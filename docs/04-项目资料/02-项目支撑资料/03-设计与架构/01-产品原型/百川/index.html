@@ -13,6 +13,9 @@
     <link rel="stylesheet" href="board.css" />
     <link rel="stylesheet" href="nodes.css" />
     <link rel="stylesheet" href="flight.css" />
+    <link rel="stylesheet" href="currents.css" />
+    <link rel="stylesheet" href="atmosphere.css" />
+    <link rel="stylesheet" href="stage.css" />
     <script src="board.js" defer></script>
   </head>
   <body>
@@ -170,12 +173,63 @@
             <button id="reset-focus" class="back-button" type="button" hidden></button>
           </div>
           <div class="graph-actions">
-            <span id="live-state" class="live-state"></span
-            ><button id="motion" type="button" class="text-button">暂停动效</button>
+            <div class="flow-readings"><span id="live-state" class="live-state"></span><span id="flow-rate" class="flow-rate" hidden></span></div>
+            <button id="motion" type="button" class="text-button">暂停动效</button>
           </div>
         </header>
         <div class="scene-layout">
           <div class="map-field">
+            <div class="stage-optics" aria-hidden="true">
+              <svg class="prism-field" viewBox="0 0 1000 400" preserveAspectRatio="none" focusable="false">
+                <defs>
+                  <linearGradient id="prism-incident" x1="150" y1="12" x2="588" y2="261" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="var(--prism-blue)" stop-opacity="0"/>
+                    <stop offset=".29" stop-color="var(--prism-blue)" stop-opacity=".55"/>
+                    <stop offset=".58" stop-color="var(--prism-cyan)"/>
+                    <stop offset=".79" stop-color="var(--prism-ice)"/>
+                    <stop offset="1" stop-color="var(--prism-mauve)" stop-opacity="0"/>
+                  </linearGradient>
+                  <linearGradient id="prism-spectral" x1="467" y1="242" x2="815" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="var(--prism-blue)" stop-opacity="0"/>
+                    <stop offset=".21" stop-color="var(--prism-blue)"/>
+                    <stop offset=".46" stop-color="var(--prism-mauve)"/>
+                    <stop offset=".64" stop-color="var(--prism-rose)"/>
+                    <stop offset=".81" stop-color="var(--prism-gold)" stop-opacity=".88"/>
+                    <stop offset="1" stop-color="var(--prism-gold)" stop-opacity="0"/>
+                  </linearGradient>
+                  <linearGradient id="prism-floor" x1="225" y1="337" x2="769" y2="273" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="var(--prism-cyan)" stop-opacity="0"/>
+                    <stop offset=".22" stop-color="var(--prism-cyan)"/>
+                    <stop offset=".44" stop-color="var(--prism-blue)"/>
+                    <stop offset=".61" stop-color="var(--prism-mauve)"/>
+                    <stop offset=".79" stop-color="var(--prism-rose)"/>
+                    <stop offset=".91" stop-color="var(--prism-gold)"/>
+                    <stop offset="1" stop-color="var(--prism-gold)" stop-opacity="0"/>
+                  </linearGradient>
+                  <filter id="prism-haze" x="-22%" y="-35%" width="144%" height="170%"><feGaussianBlur stdDeviation="15"/></filter>
+                  <filter id="prism-bloom" x="-16%" y="-22%" width="132%" height="144%"><feGaussianBlur stdDeviation="4.6"/></filter>
+                  <filter id="prism-edge" x="-10%" y="-15%" width="120%" height="130%"><feGaussianBlur stdDeviation="1.35"/></filter>
+                </defs>
+                <g class="prism-incidence" fill="url(#prism-incident)">
+                  <path class="prism-mist" filter="url(#prism-haze)" d="M142-17C295 19 360 73 439 144c49 46 75 68 151 104l-37 18c-82-16-129-48-190-99C262 83 208 52 142-17Z"/>
+                  <path class="prism-sheet" filter="url(#prism-bloom)" d="M119-20c141 18 223 77 323 164 41 37 83 77 145 98-88-14-131-43-189-93C294 57 230 25 119-20Z"/>
+                  <path class="prism-face" filter="url(#prism-edge)" d="M214 13c98 29 170 83 244 149 27 23 58 50 91 62-55-15-83-39-118-69C353 86 291 44 214 13Z"/>
+                  <path class="prism-fringe" filter="url(#prism-edge)" d="M282 45c63 34 113 79 169 129 27 24 46 37 69 46-37-11-62-31-88-54C380 119 337 79 282 45Z"/>
+                </g>
+                <g class="prism-fan" fill="url(#prism-spectral)">
+                  <path class="prism-mist" filter="url(#prism-haze)" d="M450 241c70-23 114-59 162-112C670 65 724 31 855 0c-62 50-120 91-167 124-85 71-116 101-186 120Z"/>
+                  <path class="prism-sheet" filter="url(#prism-bloom)" d="M468 240c63-24 103-57 152-105 52-51 118-91 201-116-64 30-111 70-156 113-61 63-110 98-197 108Z"/>
+                  <path class="prism-face" filter="url(#prism-edge)" d="M492 231c56-26 91-65 132-100 48-41 100-69 167-94-59 29-103 58-150 97-46 39-81 79-149 97Z"/>
+                  <path class="prism-fringe" filter="url(#prism-edge)" d="M555 201c45-29 72-64 125-98 32-20 71-39 119-52-49 20-88 40-121 65-44 32-71 62-123 85Z"/>
+                </g>
+                <g class="prism-caustic" fill="url(#prism-floor)">
+                  <path class="prism-mist" filter="url(#prism-haze)" d="M205 322c92-6 161-31 233-70 54-30 92-33 136-21 70 18 123 38 211 40-104 32-158 12-215 3-55-8-78 4-122 25-62 28-140 42-243 23Z"/>
+                  <path class="prism-sheet" filter="url(#prism-bloom)" d="M205 327c104-12 170-32 238-73 48-29 92-38 134-24 57 20 113 47 203 44-92 20-148-3-207-22-51-16-80-1-121 20-72 39-142 55-247 55Z"/>
+                  <path class="prism-face" filter="url(#prism-edge)" d="M282 316c73-19 111-35 178-73 42-23 79-26 122-8 56 22 105 41 161 41-73 7-122-18-169-34-46-15-71-7-104 10-75 38-109 50-188 64Z"/>
+                  <path class="prism-fringe" filter="url(#prism-edge)" d="M525 235c23-2 48 7 77 18 39 14 76 26 118 27-43 3-86-10-122-23-32-12-51-20-73-22Z"/>
+                </g>
+              </svg>
+            </div>
             <div class="chart-columns" id="chart-columns">
               <span>客户端入口</span><span aria-hidden="true"></span><span>供应渠道</span>
             </div>
@@ -251,8 +305,10 @@
                     </svg>
                   </div>
                 </div>
-                <div class="hub-label">Magpie</div>
-                <div class="hub-sub" id="hub-sub"></div>
+                <div class="hub-caption">
+                  <div class="hub-label">Magpie</div>
+                  <div class="hub-sub" id="hub-sub"></div>
+                </div>
               </button>
               <div id="providers" class="nodes providers"></div>
             </div>
@@ -275,7 +331,6 @@
               <div id="trace-detail"></div>
             </div>
           </aside>
-          <div class="mobile-map" id="mobile-map"></div>
         </div>
         <div class="chart-foot">
           <div class="legend">
@@ -292,8 +347,13 @@
               <h2 id="requests-title">最近请求</h2>
               <span class="panel-meta" id="trace-count"></span>
             </div>
+            <div class="ledger-switch" aria-label="查看记录或路径" role="group">
+              <button type="button" data-ledger="recent" aria-pressed="true">近期记录</button>
+              <button type="button" data-ledger="paths" aria-pressed="false">路径明细</button>
+            </div>
           </header>
           <div id="requests"></div>
+          <div class="mobile-map" id="mobile-map" hidden></div>
           <p id="trace-note" class="trace-note"></p>
         </section>
       </section>

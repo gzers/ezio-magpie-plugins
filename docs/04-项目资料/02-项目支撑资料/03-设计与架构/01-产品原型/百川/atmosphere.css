@@ -1,0 +1,112 @@
+/* The broad shafts share a waist behind the gateway. The smaller ribbon is their
+   reflection on the floor. Keep it beneath the plot so the ledger stays readable. */
+.stage-optics {
+  --prism-blue: #5789ff;
+  --prism-cyan: #4ae5d2;
+  --prism-ice: #b0f3ec;
+  --prism-mauve: #a18afe;
+  --prism-rose: #f293cc;
+  --prism-gold: #ffc185;
+  --prism-strength: .91;
+  --prism-height: 100%;
+  --prism-speed: 15s;
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  inset: -8% 0 -6%;
+  opacity: var(--prism-strength);
+  mask-image: radial-gradient(ellipse 50% 67% at 50% 49%, #000 36%, #000e 52%, #0009 75%, transparent 100%);
+}
+.stage-optics .prism-field {
+  display: block;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: var(--prism-height);
+  overflow: visible;
+  transform: translate(-50%, -50%);
+}
+/* A diffuse wash and a fading dot field give the light volume between the two banks. */
+.stage-optics::before, .stage-optics::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.stage-optics::before {
+  background:
+    radial-gradient(ellipse 32% 48% at 37% 47%, rgb(var(--haze-green) / .19), transparent 91%),
+    radial-gradient(ellipse 41% 57% at 59% 50%, rgb(var(--haze-blue) / .24), transparent 91%),
+    radial-gradient(ellipse 24% 35% at 69% 54%, rgb(206 139 183 / .09), transparent 92%);
+}
+.stage-optics::after {
+  background: radial-gradient(circle, var(--dust) .7px, transparent .9px) center / 19px 19px;
+  mask-image: radial-gradient(ellipse 36% 42% at 50% 51%, #0009, transparent 92%);
+}
+.prism-incidence, .prism-fan, .prism-caustic {
+  transform-box: view-box;
+  transform-origin: 50% 55%;
+  animation: prism-turn var(--prism-speed) ease-in-out infinite;
+}
+.prism-incidence { --ray-x: -8px; --ray-y: 3px; --ray-angle: -2.1deg; }
+.prism-fan { --ray-x: 10px; --ray-y: -5px; --ray-angle: 3.3deg; animation-delay: -4s; }
+.prism-caustic { --ray-x: 5px; --ray-y: 5px; --ray-angle: -2.5deg; animation-delay: -8s; }
+.prism-mist { opacity: .35; }
+.prism-sheet { opacity: .32; }
+.prism-face { opacity: .28; }
+.prism-fringe {
+  opacity: .19;
+  animation: prism-fringe 7.5s ease-in-out infinite;
+}
+.prism-fan .prism-fringe { animation-delay: -5s; }
+.prism-caustic .prism-fringe { animation-delay: -2s; }
+
+/* Give the white shoulder and underside a little of the light that reaches them. */
+#plumage-hand stop:first-child { stop-color: #bcc0e6; }
+#plumage-hand stop:nth-child(3) { stop-color: #57929f; }
+#plumage-back stop:last-child { stop-color: #d3c3c6; }
+#plumage-white stop:nth-child(2) { stop-color: #e7f1e9; }
+.flight-aura {
+  background:
+    radial-gradient(ellipse 32% 35% at 36% 49%, rgb(66 207 213 / 22%), transparent 94%),
+    radial-gradient(ellipse 35% 38% at 61% 47%, rgb(183 154 231 / 20%), transparent 94%);
+}
+
+[data-theme='light'] .stage-optics {
+  --prism-blue: #486cc7;
+  --prism-cyan: #35adba;
+  --prism-ice: #6ebfc2;
+  --prism-mauve: #9972d3;
+  --prism-rose: #d581ad;
+  --prism-gold: #dca260;
+  --prism-strength: .82;
+}
+.map-field .chart-columns { color: color-mix(in srgb, var(--muted) 75%, var(--text)); }
+.map-field .hub-sub { color: color-mix(in srgb, var(--muted) 58%, var(--text)); }
+#chart[data-flight='idle'] .stage-optics { --prism-speed: 20s; }
+#chart[data-flight='replay'] .stage-optics { --prism-speed: 19s; }
+#chart[data-flight='replay'] #plumage-hand stop:first-child { stop-color: #cec1e4; }
+#chart:not([data-inspect='overview']) .stage-optics { --prism-height: 80%; opacity: calc(var(--prism-strength) * .81); }
+#chart[data-flight='offline'] .stage-optics { opacity: .32; }
+#chart:has(#chart-empty:not([hidden])) .stage-optics { display: none; }
+
+@keyframes prism-turn {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  50% { transform: translate(var(--ray-x), var(--ray-y)) rotate(var(--ray-angle)); }
+}
+@keyframes prism-fringe {
+  0%, 100% { opacity: .15; transform: translate(0); }
+  50% { opacity: .42; transform: translate(-3px, 2px); }
+}
+@media (orientation: portrait) and (min-height: 640px) and (max-aspect-ratio: 4/5) {
+  .stage-optics .prism-field { width: 128%; height: min(var(--prism-height), 51cqw); }
+  .stage-optics { inset: 0; mask-image: radial-gradient(ellipse 60% 51% at 50% 50%, #000 35%, #000e 55%, #0005 80%, transparent 100%); }
+}
+#chart[data-motion='off'] .stage-optics * { animation-play-state: paused; }
+#chart[data-flight='offline'] .stage-optics * { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .stage-optics * { animation: none; }
+}

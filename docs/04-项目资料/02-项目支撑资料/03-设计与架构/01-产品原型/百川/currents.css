@@ -1,0 +1,28 @@
+/* Only fine light reaches the foreground. Icons and their hit areas remain on the stage. */
+#current-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--live-pulse);
+}
+.current-thread {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.current-marker { color: var(--live-pulse); }
+[data-flight='replay'] #current-overlay { color: var(--gold); }
+.current-marker.current-replay, .current-marker.current-result { color: var(--gold); }
+.current-marker .current-halo { fill: currentColor; opacity: .29; }
+.current-marker .current-core { fill: var(--pulse-core); stroke: currentColor; stroke-width: 1; }
+.current-marker:is(.current-replay, .current-result) .current-core { fill: currentColor; }
+.current-result .current-tail { display: none; }
+#flow-rate { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .current-marker { display: none; }
+}

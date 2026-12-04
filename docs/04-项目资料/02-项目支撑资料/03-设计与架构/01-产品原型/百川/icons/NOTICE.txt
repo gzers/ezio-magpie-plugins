@@ -6,6 +6,8 @@ codex-color.svg、claudecode-color.svg、opencode.svg、newapi-color.svg
 https://github.com/lobehub/lobe-icons
 https://github.com/yetone/magpie/tree/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/gui/assets/icons
 
+codex-cloud.svg 是 codex-color.svg 的透明底派生版本。它保留原云形路径与渐变，移除图标外围的白色底板，将原先从底板显色的终端符号填为白色，并调整 viewBox。下方 MIT 许可一并适用。
+
 MIT License
 
 Copyright (c) 2023 LobeHub

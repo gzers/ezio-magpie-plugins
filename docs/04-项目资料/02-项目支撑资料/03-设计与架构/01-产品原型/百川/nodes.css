@@ -64,6 +64,13 @@
 .node-copy {
   display: contents;
 }
+/* The touch target stays still while the four visible pieces share a single position. */
+.node-card :is(.node-symbol, .node-title, .node-value, .node-sub) {
+  transform: var(--port-drift, translate(0, 0));
+}
+#chart[data-motion='on'] .node-card .node-symbol {
+  will-change: transform;
+}
 .node-title {
   grid-area: title;
   align-self: end;
@@ -109,6 +116,26 @@
 .missing-meter {
   color: var(--status-warn);
 }
+@property --rim-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --rim-strength {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 48%;
+}
+@property --rim-thickness {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1.25px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #chart[data-motion='on'] .node-card .node-symbol {
+    transition: --rim-ink .46s ease, --rim-strength .46s ease, --rim-thickness .38s ease;
+  }
+}
 .node-symbol {
   position: relative;
   display: grid;
@@ -126,15 +153,11 @@
   --glow-radius: 6px;
   --rim-ink: var(--node-color);
   --rim-strength: 48%;
-  --rim-thickness: 1px;
-  --rim-glow: 12%;
-  --rim-highlight: color-mix(in srgb, var(--rim-ink) 65%, white);
-  --rim-bearing: 240deg;
-  --bob-period: 3.8s;
-  --tilt-period: 5.1s;
-  --phase: -1.8s;
-  --lift: 2.6px;
-  --tilt: 4deg;
+  --rim-thickness: 1.25px;
+  --rim-glow: 14%;
+  --rim-highlight: color-mix(in srgb, var(--rim-ink) 41%, white);
+  --rim-bearing: 237deg;
+  --glass-shade: rgb(10 14 26 / .48);
 }
 .node-symbol::before,
 .node-symbol::after {
@@ -144,15 +167,25 @@
   border-radius: 50%;
   pointer-events: none;
 }
+/* One glass surface, with a narrow refracting edge and a colder reflection underneath. */
 .node-symbol::before {
-  border: var(--rim-thickness) solid color-mix(in srgb, var(--rim-ink) var(--rim-strength), transparent);
-  background: radial-gradient(ellipse at 30% 18%, color-mix(in srgb, var(--rim-ink) 7%, transparent), transparent 70%);
-  box-shadow: 0 0 9px color-mix(in srgb, var(--rim-ink) var(--rim-glow), transparent);
+  background:
+    radial-gradient(ellipse 52% 15% at 33% 8%, color-mix(in srgb, var(--rim-highlight) 23%, transparent), transparent 85%),
+    radial-gradient(ellipse 75% 100% at 74% 100%, color-mix(in srgb, var(--rim-ink) 17%, transparent), transparent 63%),
+    linear-gradient(143deg, color-mix(in srgb, var(--rim-ink) 9%, transparent), var(--glass-shade) 58%, color-mix(in srgb, var(--rim-ink) 8%, transparent));
+  box-shadow: 0 1px 7px color-mix(in srgb, var(--rim-ink) var(--rim-glow), transparent);
 }
 .node-symbol::after {
-  background: conic-gradient(from var(--rim-bearing), transparent 0 42deg, var(--rim-highlight) 68deg, var(--rim-ink) 87deg, transparent 121deg 360deg);
-  mask-image: radial-gradient(closest-side, transparent calc(100% - var(--rim-thickness) - .65px), #000 calc(100% - var(--rim-thickness)) calc(100% - .55px), transparent);
-  opacity: .85;
+  background: conic-gradient(from var(--rim-bearing),
+    color-mix(in srgb, var(--rim-ink) var(--rim-strength), transparent) 0deg,
+    var(--rim-highlight) 42deg, var(--rim-highlight) 56deg,
+    color-mix(in srgb, var(--rim-ink) 55%, transparent) 93deg,
+    color-mix(in srgb, var(--rim-ink) 18%, transparent) 139deg,
+    color-mix(in srgb, var(--rim-ink) var(--rim-strength), transparent) 178deg,
+    color-mix(in srgb, var(--rim-ink) 80%, transparent) 222deg,
+    color-mix(in srgb, var(--rim-ink) 26%, transparent) 258deg,
+    color-mix(in srgb, var(--rim-ink) var(--rim-strength), transparent) 360deg);
+  mask-image: radial-gradient(closest-side, transparent calc(100% - var(--rim-thickness) - .6px), #000 calc(100% - var(--rim-thickness)) calc(100% - .55px), transparent);
 }
 .node-figure {
   position: relative;
@@ -174,66 +207,35 @@
 .symbol-codex {
   --figure-size: 72%;
   --rim-bearing: 233deg;
-  --bob-period: 3.7s;
-  --tilt-period: 5.5s;
-  --phase: -1.15s;
-  --tilt: 4deg;
 }
 .symbol-claude {
   --figure-size: 72%;
   --rim-bearing: 281deg;
-  --bob-period: 3.1s;
-  --tilt-period: 4.3s;
-  --phase: -2.2s;
-  --tilt: -5deg;
 }
 .symbol-opencode {
   --figure-size: 76%;
   --rim-bearing: 192deg;
   --figure-tone: invert(.92);
-  --bob-period: 4.05s;
-  --tilt-period: 5.7s;
-  --phase: -.6s;
-  --tilt: 3.4deg;
 }
 .symbol-krill {
   --figure-size: 84%;
   --rim-bearing: 26deg;
-  --bob-period: 3.55s;
-  --tilt-period: 4.7s;
-  --phase: -2.5s;
-  --tilt: -5.4deg;
 }
 .symbol-newapi {
   --figure-size: 65%;
   --rim-bearing: 322deg;
-  --bob-period: 4.4s;
-  --tilt-period: 5.2s;
-  --phase: -2.63s;
-  --tilt: 6deg;
 }
 .symbol-a6 {
   --figure-size: 74%;
   --rim-bearing: 8deg;
-  --bob-period: 3.45s;
-  --tilt-period: 4.9s;
-  --phase: -.35s;
-  --tilt: -3.6deg;
 }
 .symbol-shared {
   --figure-size: 78%;
   --rim-bearing: 206deg;
-  --bob-period: 4.1s;
-  --tilt-period: 5.1s;
-  --phase: -2.1s;
 }
 .symbol-unknown {
   --figure-size: 77%;
   --rim-bearing: 297deg;
-  --bob-period: 3.95s;
-  --tilt-period: 5.9s;
-  --phase: -.85s;
-  --tilt: -4deg;
 }
 [data-theme='light'] .symbol-opencode { --figure-tone: brightness(1); }
 [data-theme='light'] .symbol-krill { --figure-tone: saturate(1.25) brightness(.68); }
@@ -241,7 +243,8 @@
 [data-theme='light'] .symbol-unknown { --figure-tone: brightness(.66); }
 [data-theme='light'] .symbol-shared { --figure-tone: brightness(.82); }
 [data-theme='light'] .node-symbol {
-  --rim-highlight: color-mix(in srgb, var(--rim-ink) 86%, white);
+  --rim-highlight: color-mix(in srgb, var(--rim-ink) 82%, white);
+  --glass-shade: rgb(250 249 255 / .36);
 }
 .node-card.record-end .node-symbol,
 .mob-row.record-end .mob-node:nth-of-type(2) .node-symbol {
@@ -296,33 +299,20 @@
 .mob-row.replaying .mob-node > span:last-child {
   color: var(--gold);
 }
-@media (prefers-reduced-motion: no-preference) {
-  #chart:not([data-flight='offline']) .node-symbol:not([data-snapshot]) .node-figure {
-    animation: node-lift var(--bob-period) ease-in-out var(--phase) infinite;
-    animation-play-state: var(--node-motion, paused);
-  }
-  #chart:not([data-flight='offline']) .node-symbol:not([data-snapshot]) .node-figure img {
-    animation: node-tilt var(--tilt-period) ease-in-out var(--phase) infinite;
-    animation-play-state: var(--node-motion, paused);
-  }
-  #chart:not([data-flight='offline']) .node-symbol:not([data-snapshot])::after {
-    animation: node-rim-sheen calc(var(--tilt-period) + 2.5s) ease-in-out var(--phase) infinite;
-    animation-play-state: var(--node-motion, paused);
-  }
-  #chart[data-motion='on'] { --node-motion: running; }
+/* These marks are stills, so a selected or finished attempt cannot look like an output pulse. */
+.node-card.phase-port .node-symbol,
+#chart[data-signal='started'] .node-card[data-entry-port] .node-symbol,
+#chart:not([data-flight='replay']):is([data-signal='done'], [data-signal='dropped']) .node-card[data-channel-port] .node-symbol {
+  --rim-strength: 87%;
+  --rim-thickness: 1.85px;
+  --rim-glow: 28%;
 }
-@keyframes node-lift {
-  0%, 100% { transform: translateY(var(--lift)) scale(.97); }
-  50% { transform: translateY(calc(0px - var(--lift))) scale(1.035); }
-}
-@keyframes node-tilt {
-  0%, 100% { transform: rotate(calc(0deg - var(--tilt))); }
-  52% { transform: rotate(var(--tilt)); }
-}
-@keyframes node-rim-sheen {
-  0%, 100% { transform: rotate(-17deg); opacity: .68; }
-  55% { transform: rotate(18deg); opacity: .95; }
-}
+#chart[data-signal='attempt'] .node-card.phase-port .node-symbol { --rim-ink: var(--live-pulse); }
+#chart[data-signal='attempt_done'] .node-card.phase-port .node-symbol { --rim-ink: var(--gold); }
+#chart:not([data-flight='replay'])[data-signal='done'][data-result='success'] .node-card[data-channel-port] .node-symbol { --rim-ink: var(--teal); }
+#chart:not([data-flight='replay'])[data-signal='done'][data-result='failure'] .node-card[data-channel-port] .node-symbol { --rim-ink: var(--coral); }
+#chart:not([data-flight='replay'])[data-signal='done'][data-result='cancel'] .node-card[data-channel-port] .node-symbol,
+#chart[data-signal='dropped'] .node-card[data-channel-port] .node-symbol { --rim-ink: var(--muted); }
 .live-port {
   fill: var(--pulse-core);
   stroke: var(--live-pulse);
@@ -604,7 +594,6 @@
     content: none;
   }
   .mob-node .node-symbol {
-    --lift: 1.7px;
     width: 27px;
     height: 27px;
   }

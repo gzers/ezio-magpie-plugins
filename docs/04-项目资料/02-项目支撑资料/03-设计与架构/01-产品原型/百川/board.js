@@ -200,6 +200,7 @@ const traces = {
 const traceIds = {
   seats: ['seats'],
   normal: ['single', 'stream', 'fallback', 'failure'],
+  phases: ['single', 'fallback', 'failure'],
   shared: ['partial', 'unknown'],
   offline: ['single', 'stream', 'fallback', 'failure'],
   empty: [],
@@ -209,6 +210,7 @@ const scene = Object.hasOwn(traceIds, query.get('scene')) ? query.get('scene') :
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const state = {
   scene,
+  phaseStep: Math.max(0, phaseExamples.findIndex(s => s.id === query.get('step'))),
   hours: query.get('window') === '6' ? 6 : 24,
   inspect: traceIds[scene].includes(query.get('request')) ? 'record' : 'overview',
   ledgerView: 'recent',
@@ -280,7 +282,7 @@ const ledgers = Object.fromEntries(
 function ledger() {
   return state.scene === 'empty'
     ? []
-    : ledgers[state.scene === 'offline' ? 'normal' : state.scene].filter(
+    : (ledgers[state.scene] || ledgers.normal).filter(
         (x) => x.bucket >= 48 - state.hours * 2,
       )
 }
@@ -370,6 +372,8 @@ function renderMetrics(rows) {
       '先筛选有首内容计时的终态请求，再对当前窗口内的有效样本求中位数。',
     ],
   ]
+  const captions = ['归档请求', '非缓存 Token', '成功率', '首内容 P50']
+  const marks = ['list', 'layers', 'success', 'clock']
   $('metrics').innerHTML = cards
     .map(([label, value, unit, note, color, get, title], index) => {
       const values = series.map(get).filter((x) => x !== null)
@@ -386,10 +390,44 @@ function renderMetrics(rows) {
           .join(' ')
         spark = `<svg class="spark" viewBox="0 0 88 29" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="area-${index}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--${color})" stop-opacity=".33"/><stop offset="1" stop-color="var(--${color})" stop-opacity="0"/></linearGradient></defs><polygon fill="url(#area-${index})" points="1,29 ${points} 87,29"/><polyline fill="none" stroke="var(--${color})" stroke-width="1.5" stroke-linejoin="round" points="${points}"/></svg>`
       }
-      return `<article class="metric" title="${title}"><div class="metric-name">${label}</div>${spark}<div class="metric-value">${value}${unit ? `<small class="unit">${unit}</small>` : ''}</div><div class="metric-note">${note}</div></article>`
+      return `<div class="metric"><button type="button" class="metric-trigger" data-reading="${index}" popovertarget="metric-detail" aria-label="${label} ${value}${unit}，查看口径">
+        ${icon(marks[index])}<span class="metric-name">${captions[index]}</span><span class="metric-value">${value}${unit ? `<small class="unit">${unit}</small>` : ''}</span></button>
+        <template><header><b>${label}</b><span>${value}${unit}</span></header>${spark}<p class="metric-note">${note}</p><p>${title}</p></template></div>`
     })
     .join('')
 }
+function prepareReadouts() {
+  const detail = $('metric-detail')
+  let previous = null
+  const align = () => {
+    if (!previous) return
+    const box = previous.getBoundingClientRect(), gap = 10
+    const width = Math.min(260, innerWidth - gap * 2)
+    detail.style.width = `${width}px`
+    detail.style.left = `${Math.max(gap, Math.min(box.left, innerWidth - width - gap))}px`
+    detail.style.top = `${Math.max(gap, Math.min(innerHeight - detail.offsetHeight - gap, box.bottom + 8))}px`
+  }
+  $('metrics').addEventListener('click', (event) => {
+    const trigger = event.target.closest('[data-reading]')
+    if (!trigger) return
+    event.preventDefault()
+    if (detail.matches(':popover-open') && previous === trigger) { detail.hidePopover(); return }
+    previous?.setAttribute('aria-expanded', 'false')
+    previous = trigger
+    trigger.setAttribute('aria-expanded', 'true')
+    detail.replaceChildren(trigger.nextElementSibling.content.cloneNode(true))
+    detail.showPopover({ source: trigger })
+    align()
+  })
+  detail.addEventListener('toggle', () => {
+    if (!detail.matches(':popover-open')) {
+      previous?.setAttribute('aria-expanded', 'false')
+      previous = null
+    }
+  })
+  window.addEventListener('resize', align)
+}
+
 function paired(rows) {
   const groups = new Map()
   rows.forEach((row) => {
@@ -409,9 +447,15 @@ function relatedPairs(pairs) {
     : pairs
 }
 function livePath() {
+  const sample = selectedExample()
+  if (sample) {
+    if (!['attempt', 'responding', 'attempt_done'].includes(sample.phase)) return null
+    return { id: 'demo-reroute', client: sample.client, provider: sample.provider, attempt: sample.attempt, phase: sample.phase,
+      samples: sample.phase === 'responding' ? traces.stream.tries[0].outputSamples : null }
+  }
   if (state.scene !== 'normal') return null
   const item = traces.stream, attempt = item.tries.at(-1)
-  return { id: 'stream', client: item.client, attempt: item.tries.length, provider: attempt?.target, samples: attempt?.outputSamples }
+  return { id: 'stream', client: item.client, attempt: item.tries.length, provider: attempt?.target, samples: attempt?.outputSamples, phase: 'responding' }
 }
 function playbackStep() {
   return state.playback ? state.playback.steps[state.playback.index] : null
@@ -431,22 +475,43 @@ function inspectedRoute() {
     index,
   }
 }
-function card(id, role, rows, peers, current, record) {
-  const n = nodes[id],
-    stats = totalRows(rows.filter((x) => x[role] === id))
+function card(button, id, role, rows, peers, current, record, live) {
+  const n = nodes[id], stats = totalRows(rows.filter((row) => row[role] === id))
+  if (!button) {
+    button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.node = id
+    button.dataset.role = role
+    button.style.setProperty('--node-color', `var(--${n.color})`)
+    button.innerHTML = `${nodeSymbol(id)}<span class="node-copy"><span class="node-title">${n.name}</span><span class="node-value"><span></span> <small></small></span><small class="node-sub"></small></span>`
+  }
   const focus = state.inspect === 'node' && state.focus === id
   const req = `${number(stats.count)} 个请求`
   const coverage = stats.missing ? `，${number(stats.missing)} 个请求缺少计量` : ''
-  const unit = stats.known && stats.missing ? '已知部分' : stats.known ? 'Token' : '计量缺失'
-  const sub = id === 'shared' ? `${req} · 合并` : req
   const recordedEnd = record && (role === 'client' ? record.client === id : record.target === id)
   const activeAttempt = record?.attempt === id
   const replaying = current && (role === 'client' ? record?.client === id : current.provider === id)
-  const visual = [focus && 'is-focus', peers && !peers.has(id) && 'is-dim', recordedEnd && 'record-end', activeAttempt && 'active-attempt', replaying && 'replaying'].filter(Boolean).join(' ')
-  const label = `聚焦${n.name}，${req}，${stats.known ? number(stats.tokens) + ' 已计量 Token' : 'Token 未知'}${coverage}${activeAttempt ? `，正查看尝试 ${record.index + 1}` : ''}`
-  return `<button type="button" class="node-card ${visual}" style="--node-color:var(--${n.color})" data-node="${id}" data-role="${role}" aria-pressed="${focus}" aria-label="${label}" title="${label}">
-    ${nodeSymbol(id)}<span class="node-copy"><span class="node-title">${n.name}</span><span class="node-value">${quantToken(stats)} <small class="${stats.missing ? 'partial-flag' : 'token-unit'}">${unit}</small></span><small class="node-sub">${sub}</small></span>
-  </button>`
+  const pending = !current && role === 'provider' && live?.provider === id && ['attempt', 'attempt_done'].includes(live.phase)
+  button.className = ['node-card', focus && 'is-focus', peers && !peers.has(id) && 'is-dim', recordedEnd && 'record-end', activeAttempt && 'active-attempt', replaying && 'replaying', pending && 'phase-port'].filter(Boolean).join(' ')
+  button.setAttribute('aria-pressed', String(focus))
+  button.title = `聚焦${n.name}，${req}，${stats.known ? number(stats.tokens) + ' 已计量 Token' : 'Token 未知'}${coverage}${activeAttempt ? `，正查看尝试 ${record.index + 1}` : ''}`
+  button.setAttribute('aria-label', button.title)
+  button.querySelector('.node-symbol').toggleAttribute('data-snapshot', state.scene === 'offline')
+  const unit = button.querySelector('.node-value small')
+  unit.className = stats.missing ? 'partial-flag' : 'token-unit'
+  unit.textContent = stats.known && stats.missing ? '已知部分' : stats.known ? 'Token' : '计量缺失'
+  button.querySelector('.node-value > span').textContent = quantToken(stats)
+  button.querySelector('.node-sub').textContent = id === 'shared' ? `${req} · 合并` : req
+  return button
+}
+function renderNodeBank(bank, ids, role, rows, peers, current, record, live) {
+  const previous = new Map([...bank.children].map((button) => [button.dataset.node, button]))
+  ids.forEach((id, index) => {
+    const button = card(previous.get(id), id, role, rows, peers, current, record, live)
+    if (bank.children[index] !== button) bank.insertBefore(button, bank.children[index] || null)
+    previous.delete(id)
+  })
+  for (const removed of previous.values()) removed.remove()
 }
 function renderMap(rows) {
   const pairs = paired(rows),
@@ -461,18 +526,18 @@ function renderMap(rows) {
   $('chart-columns').hidden = !have
   $('plot').hidden = !have
   $('mobile-map').hidden = !have
-  $('clients').innerHTML = clients.map((n) => card(n, 'client', rows, peers, current, record)).join('')
-  $('providers').innerHTML = providers.map((n) => card(n, 'provider', rows, peers, current, record)).join('')
+  const live = livePath()
+  renderNodeBank($('clients'), clients, 'client', rows, peers, current, record, live)
+  renderNodeBank($('providers'), providers, 'provider', rows, peers, current, record, live)
   $('gateway').setAttribute('aria-pressed', String(state.inspect === 'node' && state.focus === 'gateway'))
   $('hub-sub').textContent = `${clients.length} 个入口 · ${providers.length} 个渠道`
-  const live = livePath()
   const mobileNode = (id) => {
     const focus = state.inspect === 'node' && state.focus === id
     return `<button type="button" class="mob-node${focus ? ' is-focus' : ''}" style="--node-color:var(--${nodes[id].color})" data-node="${id}" aria-pressed="${focus}">${nodeSymbol(id)}<span>${nameOf(id)}</span></button>`
   }
   $('mobile-map').innerHTML = `<div class="mobile-columns"><span>客户端入口</span><span>供应渠道</span><span>已计量 Token</span></div>` + pairs
       .map((p) => {
-        const active = !current && live && p.client === live.client && p.provider === live.provider
+        const active = !current && live?.phase === 'responding' && p.client === live.client && p.provider === live.provider
         const replaying =
           current && traces[state.selected].client === p.client && current.provider === p.provider
         const recorded = record && p.client === record.client && record.nodes.has(p.provider)
@@ -490,6 +555,12 @@ function renderMap(rows) {
   if (current) {
     status.textContent = `回放 ${state.playback.index + 1}/${state.playback.steps.length} · ${nameOf(current.provider)}${current.seat ? ` · ${current.seat}` : ''}`
     status.classList.add('is-replay')
+  } else if (selectedExample()) {
+    const example = selectedExample()
+    status.textContent = example.label
+    if (example.phase === 'dropped' || example.result === 'cancel') status.classList.add('is-idle')
+    if (example.result === 'failure') status.classList.add('is-failure')
+    if (example.phase === 'attempt_done') status.classList.add('is-waiting')
   } else if (state.scene === 'offline') {
     status.textContent = '实时断开 · 保留快照'
     status.classList.add('is-offline')
@@ -545,6 +616,7 @@ function sampleOutputRate(samples, elapsed) {
 function showFlowRate(live, rate) {
   const label = $('flow-rate')
   if (!label) return
+  setFlightRate(live ? rate : null)
   if (!live) {
     if (!label.hidden) label.hidden = true
     return
@@ -559,31 +631,103 @@ function showFlowRate(live, rate) {
 function routeClockRuns() {
   return state.motion && !reducedMotion.matches && !document.hidden
 }
+const bankClock = { elapsed: 0, previousFrame: null }
+const lastPortOffset = new WeakMap()
+const endpointOrder = Object.keys(nodes)
+let wireEdges = []
+
+function paintPort(edge, t) {
+  const beat = t * edge.frequency + edge.phase
+  // The label, reading and glass move together. Updating one variable leaves their hit target fixed.
+  const x = edge.amplitude * (.54 * Math.sin(beat * .69 + edge.phase) + .18 * Math.sin(beat * 1.14))
+  const y = edge.amplitude * (Math.sin(beat) + .22 * Math.sin(beat * 1.38 + edge.phase * .7))
+  const shift = edge.offset
+  shift.x = Math.round(x * 100) / 100
+  shift.y = Math.round(y * 100) / 100
+  const transform = `translate(${shift.x}px, ${shift.y}px)`
+  if (edge.transform !== transform) {
+    edge.card.style.setProperty('--port-drift', transform)
+    edge.transform = transform
+  }
+  const port = edge.port
+  port.x = edge.x + shift.x
+  port.y = edge.y + shift.y
+  const start = edge.entry ? port : edge.hub, end = edge.entry ? edge.hub : port
+  const dx = end.x - start.x, span = Math.abs(dx)
+  // Horizontal tangents meet the glass at its inward-facing rim and join under the bird.
+  edge.handle = Math.sign(dx) * Math.min(span * .64, span * .42 + Math.abs(end.y - start.y) * .14)
+  edge.segment = `C${start.x + edge.handle},${start.y} ${end.x - edge.handle},${end.y} ${end.x},${end.y}`
+  const d = `M${start.x},${start.y} ${edge.segment}`
+  if (edge.d !== d) {
+    edge.d = d
+    edge.wire.setAttribute('d', d)
+    if (edge.livePort) {
+      edge.livePort.setAttribute('cx', port.x)
+      edge.livePort.setAttribute('cy', port.y)
+    }
+  }
+}
+
+// Only the two moving-current branches need distances. The ordinary SVG lines just share each branch's d.
+function measureCurrent(edge) {
+  const a = edge.entry ? edge.port : edge.hub, b = edge.entry ? edge.hub : edge.port
+  const dx = b.x - a.x, dy = b.y - a.y, arc = edge.distances
+  let lastX = a.x, lastY = a.y
+  for (let i = 1; i < arc.length; i++) {
+    const t = i / (arc.length - 1), smooth = t * t * (3 - 2 * t)
+    const x = a.x + dx * smooth + 3 * edge.handle * t * (1 - t) * (1 - 2 * t)
+    const y = a.y + dy * smooth
+    arc[i] = arc[i - 1] + Math.hypot(x - lastX, y - lastY)
+    lastX = x
+    lastY = y
+  }
+  return arc[arc.length - 1]
+}
+function currentPosition(edge, distance) {
+  const arc = edge.distances, steps = arc.length - 1
+  let i = 1
+  while (i < steps && arc[i] < distance) i++
+  const t = (i - 1 + (distance - arc[i - 1]) / (arc[i] - arc[i - 1] || 1)) / steps
+  const a = edge.entry ? edge.port : edge.hub, b = edge.entry ? edge.hub : edge.port
+  const dx = b.x - a.x, dy = b.y - a.y, smooth = t * t * (3 - 2 * t)
+  const x = a.x + dx * smooth + 3 * edge.handle * t * (1 - t) * (1 - 2 * t)
+  const y = a.y + dy * smooth
+  const slope = 6 * t * (1 - t)
+  const angle = Math.atan2(dy * slope, dx * slope + 3 * edge.handle * (1 - slope)) * 180 / Math.PI
+  return `translate(${x} ${y}) rotate(${angle})`
+}
 function paintCurrent(now) {
   currentClock.frame = 0
-  if (!currentRoute) return
-  const { marker, path, length, samples, replay, terminal } = currentRoute
-  const running = routeClockRuns()
+  const running = routeClockRuns() && $('chart').dataset.motion === 'on'
+  const floating = running && state.scene !== 'offline'
   const dt = running && currentClock.previousFrame !== null ? Math.max(0, now - currentClock.previousFrame) : 0
-  currentClock.previousFrame = running ? now : null
-  currentClock.elapsed += dt
-  const rate = replay ? null : sampleOutputRate(samples, currentClock.elapsed)
-  const speed = baseCurrentSpeed * (rate == null ? 1 : Math.min(1.9, Math.max(.55, rate / 52)))
-  if (replay) {
-    // A recorded send traverses the route once in one compressed step; its result stays at that port.
-    currentClock.fraction = terminal ? 1 : Math.min(1, currentClock.elapsed / replayStepMs)
-  } else if (length) {
-    currentClock.fraction = (currentClock.fraction + (dt / 1000) * speed / length) % 1
+  if (floating && bankClock.previousFrame !== null) bankClock.elapsed += Math.max(0, now - bankClock.previousFrame)
+  bankClock.previousFrame = floating ? now : null
+  currentClock.previousFrame = running && currentRoute ? now : null
+  for (const edge of wireEdges) paintPort(edge, bankClock.elapsed / 1000)
+  if (currentRoute) {
+    currentClock.elapsed += dt
+    const { entry, exit, marker, path, replay, terminal, samples } = currentRoute
+    const rate = replay ? null : sampleOutputRate(samples, currentClock.elapsed)
+    showFlowRate(!replay, rate)
+    if (marker) {
+      const first = measureCurrent(entry), length = first + (exit ? measureCurrent(exit) : 0)
+      if (replay) {
+        currentClock.fraction = terminal ? 1 : Math.min(1, currentClock.elapsed / replayStepMs)
+      } else if (length) {
+        const speed = baseCurrentSpeed * (rate == null ? 1 : Math.min(1.9, Math.max(.55, rate / 52)))
+        currentClock.fraction = (currentClock.fraction + dt / 1000 * speed / length) % 1
+      }
+      const at = currentClock.fraction * length, outgoing = exit && at > first
+      const d = entry.d + (exit ? ` ${exit.segment}` : '')
+      if (currentRoute.d !== d) {
+        path.setAttribute('d', d)
+        currentRoute.d = d
+      }
+      marker.setAttribute('transform', currentPosition(outgoing ? exit : entry, outgoing ? at - first : at))
+    }
   }
-  showFlowRate(!replay, rate)
-  if (marker && length) {
-    const s = currentClock.fraction * length
-    const pos = path.getPointAtLength(s), ahead = path.getPointAtLength(Math.min(length, s + 1))
-    const behind = path.getPointAtLength(Math.max(0, s - 1))
-    const angle = Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180 / Math.PI
-    marker.setAttribute('transform', `translate(${pos.x} ${pos.y}) rotate(${angle})`)
-  }
-  if (running && (!replay || currentClock.elapsed < replayStepMs)) currentClock.frame = requestAnimationFrame(paintCurrent)
+  if ((floating && wireEdges.length) || (running && currentRoute)) currentClock.frame = requestAnimationFrame(paintCurrent)
 }
 function frontCurrents(plot, size) {
   let front = $('current-overlay')
@@ -596,99 +740,95 @@ function frontCurrents(plot, size) {
   front.setAttribute('viewBox', size)
   return front
 }
-function routeCurve(start, end) {
-  const dx = end.x - start.x, span = Math.abs(dx)
-  // Taller branches in a narrow viewport need a little more room to turn out of each port.
-  const handle = Math.sign(dx) * Math.min(span * .64, span * .42 + Math.abs(end.y - start.y) * .14)
-  return `C${start.x + handle},${start.y} ${end.x - handle},${end.y} ${end.x},${end.y}`
-}
 function drawWires() {
   const svg = $('wires'), plot = $('plot'), bounds = plot.getBoundingClientRect()
   const current = playbackStep(), live = livePath(), record = inspectedRoute()
+  const responding = live?.phase === 'responding'
   const replay = Boolean(current)
-  const key = current ? `replay-${state.selected}-${state.playback.index}` : live ? `live-${live.id}-${live.attempt}` : null
+  const key = current ? `replay-${state.selected}-${state.playback.index}` : responding ? `live-${live.id}-${live.attempt}` : null
   if (key !== currentClock.key) {
     currentClock.key = key
     currentClock.elapsed = 0
-    currentClock.fraction = live && !replay ? .16 : 0
+    currentClock.fraction = responding && !replay ? .16 : 0
     currentClock.previousFrame = null
   }
   cancelAnimationFrame(currentClock.frame)
-  currentClock.frame = 0
-  currentRoute = null
+  wireEdges = []
+  currentRoute = key ? { replay, terminal: current?.terminal, samples: live?.samples } : null
+  if (!currentRoute) showFlowRate(false)
   if (!bounds.width || !bounds.height || !svg.getBoundingClientRect().width) {
     svg.replaceChildren()
     $('current-overlay')?.replaceChildren()
-    if (key) {
-      // A list-only layout still has live text and the same rate clock.
-      currentRoute = { marker: null, length: 0, replay, terminal: current?.terminal, samples: live?.samples }
-      paintCurrent(performance.now())
-    } else showFlowRate(false)
+    bankClock.previousFrame = null
+    paintCurrent(performance.now())
     return
   }
-  const size = `0 0 ${bounds.width} ${bounds.height}`
-  svg.setAttribute('viewBox', size)
-  const front = frontCurrents(plot, size)
+  // Read layout in one pass. All frame updates below use this baseline and a shared mathematical displacement.
+  const cards = [...plot.querySelectorAll('.node-card')]
+  const rects = cards.map((card) => card.querySelector('.node-symbol').getBoundingClientRect())
   const bird = $('gateway').querySelector('.hub-visual').getBoundingClientRect()
   const hub = { x: bird.left + bird.width * .525 - bounds.left, y: bird.top + bird.height * .58 - bounds.top }
   const rows = ledger(), links = relatedPairs(paired(rows))
-  const cards = [...plot.querySelectorAll('.node-card')]
-  const values = cards.map((b) => totalRows(rows.filter((r) => r[b.dataset.role] === b.dataset.node)))
-  const max = Math.max(1, ...values.map((v) => v.tokens))
-  const geometry = {}, gradients = [], edges = [], overlays = [], seams = [], livePorts = []
-  cards.forEach((b, i) => {
-    const rect = b.querySelector('.node-symbol').getBoundingClientRect()
+  const values = cards.map((card) => totalRows(rows.filter((row) => row[card.dataset.role] === card.dataset.node)))
+  const max = Math.max(1, ...values.map((value) => value.tokens))
+  const gradients = [], edges = [], overlays = [], seams = [], geometry = new Map()
+  cards.forEach((card, i) => {
+    const rect = rects[i]
     if (!rect.width || !rect.height) return
-    const id = b.dataset.node, role = b.dataset.role, entry = role === 'client', val = values[i]
-    const port = { x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top }
-    const start = entry ? port : hub, end = entry ? hub : port
-    const curve = routeCurve(start, end), path = `M${start.x},${start.y} ${curve}`
+    const id = card.dataset.node, role = card.dataset.role, entry = role === 'client', val = values[i]
+    const offset = lastPortOffset.get(card) || { x: 0, y: 0 }
+    lastPortOffset.set(card, offset)
+    const radius = Math.max(0, rect.width / 2 - .74)
+    const x = rect.left + rect.width / 2 - bounds.left - offset.x + (entry ? radius : -radius)
+    const y = rect.top + rect.height / 2 - bounds.top - offset.y
+    const order = endpointOrder.indexOf(id)
+    const edge = { id, card, entry, hub, x, y, port: { x, y }, offset,
+      phase: order * 2.4, frequency: 1.08 + (order % 4) * .13, amplitude: Math.min(6.2, Math.max(3.0, rect.width * .097)) }
+    geometry.set(id, edge)
+    wireEdges.push(edge)
+    card.toggleAttribute('data-channel-port', id === $('chart').dataset.channel)
+    card.toggleAttribute('data-entry-port', id === $('chart').dataset.entry)
     const recordEdge = record?.nodes.has(id)
-    const focused = record ? recordEdge : !state.focus || links.some((p) => p[role] === id)
+    const focused = record ? recordEdge : !state.focus || links.some((pair) => pair[role] === id)
     const playbackEdge = current && (entry ? record?.client === id : current.provider === id)
-    const liveEdge = !current && live && (entry ? live.client === id : live.provider === id)
+    const liveEdge = !current && responding && (entry ? live.client === id : live.provider === id)
     const opacity = !focused || (current && !playbackEdge) ? '.16' : '.87'
     const width = val.known ? 1 + 2.25 * val.tokens / max : 1.3
     const dashed = !val.known ? ' stroke-dasharray="4 6"' : ''
-    const color = `var(--${nodes[id].color})`
+    const color = `var(--${nodes[id].color})`, curve = `#branch-${id}`
     const innerColor = entry ? 'var(--confluence-in)' : 'var(--confluence-out)'
-    gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${port.x}" y1="${port.y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".84"/><stop offset=".66" stop-color="${color}" stop-opacity=".59"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".78"/></linearGradient>`)
-    edges.push(`<g class="route-edge" data-edge="${id}" opacity="${opacity}" fill="none" stroke-linecap="round"><path d="${path}" stroke="${color}" stroke-width="${width + 5}" opacity=".09"${dashed}/><path class="meter-wire" d="${path}" stroke="url(#wire-${id})" stroke-width="${width}"${dashed}/></g>`)
-    // The hairline continues over the icon and bird; heavier historical widths stay behind the art.
-    seams.push(`<path class="current-thread" d="${path}" stroke="${color}" opacity="${focused ? '.37' : '.10'}"${dashed}/>`)
-    if (recordEdge) {
-      const activeAttempt = record.attempt === id
-      overlays.push(`<g class="record-wire${activeAttempt ? ' active-attempt' : ''}" data-record-edge="${id}"><path d="${path}"${dashed}/></g>`)
-    }
-    if (playbackEdge) {
-      overlays.push(`<g class="replay-wire"><path d="${path}"${dashed}/></g>`)
-    } else if (liveEdge && (focused || record)) {
-      livePorts.push({ id, entry, radius: rect.width * .44 })
-    }
-    geometry[id] = { path, curve, port }
+    gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".84"/><stop offset=".66" stop-color="${color}" stop-opacity=".59"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".78"/></linearGradient>`)
+    // Every stroke reuses its branch path, including the subtly lit seam and any recorded selection.
+    edges.push(`<g class="route-edge" data-edge="${id}" opacity="${opacity}" fill="none" stroke-linecap="round"><use href="${curve}" stroke="${color}" stroke-width="${width + 5}" opacity=".09"/><g stroke="url(#wire-${id})" stroke-width="${width}"><path id="branch-${id}" class="meter-wire"${dashed}/></g></g>`)
+    seams.push(`<use class="current-thread" href="${curve}" stroke="${color}" opacity="${focused ? '.32' : '.08'}"/>`)
+    if (recordEdge) overlays.push(`<g class="record-wire${record.attempt === id ? ' active-attempt' : ''}" data-record-edge="${id}"><use href="${curve}"/></g>`)
+    if (playbackEdge) overlays.push(`<g class="replay-wire"><use href="${curve}"/></g>`)
+    else if (liveEdge && (focused || record)) seams.push(`<circle class="live-port" data-port="${id}" r="2.3"/>`)
   })
+  const size = `0 0 ${bounds.width} ${bounds.height}`
+  svg.setAttribute('viewBox', size)
   svg.innerHTML = `<defs>${gradients.join('')}</defs>${edges.join('')}${overlays.join('')}`
-  for (const port of livePorts) {
-    const wire = svg.querySelector(`[data-edge="${port.id}"] .meter-wire`), length = wire.getTotalLength()
-    const at = wire.getPointAtLength(port.entry ? Math.min(port.radius, length) : Math.max(0, length - port.radius))
-    seams.push(`<circle class="live-port" cx="${at.x}" cy="${at.y}" r="2.4"/>`)
-  }
+  const front = frontCurrents(plot, size)
   const source = current ? record?.client : live?.client, target = current ? current.provider : live?.provider
-  const entry = geometry[source], exit = geometry[target]
+  const entry = geometry.get(source), exit = geometry.get(target)
   const relevant = replay || record || !state.focus || state.focus === 'gateway' || state.focus === source || state.focus === target
-  let trail = ''
-  if (key && entry && relevant) {
-    // Both halves meet at the same point with a rightward tangent, also on tall screens.
-    const d = `${entry.path}${exit ? ` ${exit.curve}` : ''}`
+  if (currentRoute && entry && relevant) {
     const stateClass = replay ? (current.terminal ? 'current-result' : 'current-replay') : 'live-pulse'
-    trail = `<defs><path id="current-path" d="${d}"/><linearGradient id="current-tail"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs><g class="current-marker ${stateClass}" transform="translate(${entry.port.x} ${entry.port.y})"><path class="current-tail" d="M-19 0Q-8 -1.8 0 0Q-8 1.8 -19 0Z" fill="url(#current-tail)"/><circle class="current-halo" r="4.8"/><circle class="current-core" r="2.3"/></g>`
+    seams.push(`<defs><path id="current-path"/><linearGradient id="current-tail"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs><g class="current-marker ${stateClass}"><path class="current-tail" d="M-19 0Q-8 -1.8 0 0Q-8 1.8 -19 0Z" fill="url(#current-tail)"/><circle class="current-halo" r="4.8"/><circle class="current-core" r="2.3"/></g>`)
+    entry.distances = new Float64Array(33)
+    if (exit) exit.distances = new Float64Array(33)
+    Object.assign(currentRoute, { entry, exit })
   }
-  front.innerHTML = seams.join('') + trail
-  if (key) {
-    const path = front.querySelector('#current-path')
-    currentRoute = { path, length: path?.getTotalLength() || 0, marker: front.querySelector('.current-marker'), replay, terminal: current?.terminal, samples: live?.samples }
-    paintCurrent(performance.now())
-  } else showFlowRate(false)
+  front.innerHTML = seams.join('')
+  for (const edge of wireEdges) {
+    edge.wire = $(`branch-${edge.id}`)
+    edge.livePort = front.querySelector(`[data-port="${edge.id}"]`)
+  }
+  if (currentRoute?.entry) {
+    currentRoute.path = front.querySelector('#current-path')
+    currentRoute.marker = front.querySelector('.current-marker')
+  }
+  paintCurrent(performance.now())
 }
 function filteredIds() {
   return traceIds[state.scene].filter((id) => {
@@ -865,11 +1005,20 @@ function renderInspector() {
   }
 }
 function renderMotion() {
+  const signal = routeSignal()
   const flight = state.playback ? 'replay' : state.scene === 'offline' ? 'offline' : livePath() ? 'live' : 'idle'
   const quietScene = !state.playback && ['empty', 'offline'].includes(state.scene)
   const moving = state.motion && !reducedMotion.matches && !document.hidden && !quietScene
   $('chart').dataset.flight = flight
   $('chart').dataset.motion = moving ? 'on' : 'off'
+  $('chart').dataset.signal = signal.phase
+  $('chart').dataset.result = signal.result || ''
+  $('chart').dataset.channel = signal.provider || ''
+  $('chart').dataset.entry = signal.client || ''
+  const example = selectedExample()
+  $('phase-controls').hidden = !example || Boolean(state.playback)
+  if (example) $('phase-step').value = example.id
+  updateFlight(signal)
   const button = $('motion')
   button.disabled = reducedMotion.matches || quietScene
   const label = reducedMotion.matches ? '减少动态' : button.disabled ? '动效已停' : state.motion ? '暂停动效' : '开启动效'
@@ -899,6 +1048,7 @@ function restoreFocus(prior) {
 function render() {
   const before = captureFocus(),
     rows = ledger()
+  if ($('metric-detail').matches(':popover-open')) $('metric-detail').hidePopover()
   $('scenario').value = state.scene
   renderMetrics(rows)
   renderTraces()
@@ -983,6 +1133,7 @@ function startPlayback() {
 $('scenario').addEventListener('change', (e) => {
   stopPlayback(false)
   state.scene = e.target.value
+  state.phaseStep = 0
   state.inspect = 'overview'
   state.ledgerView = 'recent'
   state.focus = null
@@ -1047,6 +1198,7 @@ document.addEventListener('click', (event) => {
 })
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return
+  if ($('metric-detail').matches(':popover-open')) return
   if (state.playback) {
     stopPlayback()
     return
@@ -1063,5 +1215,7 @@ document.addEventListener('visibilitychange', () => {
   schedulePlayback()
 })
 new ResizeObserver(() => requestAnimationFrame(drawWires)).observe($('plot'))
+preparePhasePicker()
+prepareReadouts()
 applyTheme()
 render()

@@ -40,3 +40,27 @@ kind: COL
 - 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/board.js；SHA-256：6d0333a8819951f22eee9eb0d59706958e436a1a343fa32678fd7e0f15310176。
 - 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/board.css；SHA-256：59278a928ebd1c55b0e5cb85b4f3305f11cfb76fbaa44ec12d479ca013f54898。
 - 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/magpie.svg；SHA-256：bc02dc3ef1af4fb7301bfa8757053001274e57688118c989d5a1aa76ea874280。
+
+## 收件 EMP-baichuan-stage-flight-20261205
+
+百川同台评审稿的浏览器渲染。全图与改道截图由 Chromium 在 1180 像素宽下以本地 HTML 生成，动图从同一页面的飞行与活动路径取帧。可编辑原型版本为 8c0d73efe0ef。
+
+接收／形成日：2026-12-05；敏感级别：internal。
+
+- [百川-全图.png](01-附件/02-派生件/百川-全图.png)；SHA-256：e6510d929518f62a049286c45758366792c79807e3c3c20af7563f151d4e2508。
+- [百川-同台改道.png](01-附件/02-派生件/百川-同台改道.png)；SHA-256：77b1c47397acbf32a945aee950863ca653aa309aea71c40d8253f1aca0114bbe。
+- [百川-喜鹊飞行与实时流向.webp](01-附件/02-派生件/百川-喜鹊飞行与实时流向.webp)；SHA-256：bb6974d35c22100ff56c88eb115c27687776e09f1aa9e443da2fed20c23cf9d2。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/board.css；SHA-256：3443035d20a037743bbedf0763cd11ff93815e7a56739ff47e0abc6ffde730bc。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/board.js；SHA-256：947b2832c86d1ce0dda84d04350c92b52cbfa1ca1113853645a88e13e42c8790。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/flight.css；SHA-256：ecfaad4a0215d7401d74e47ee8008c5fdaedb8527d44ec8fd2a9c2d96c32d5ac。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/icons/claudecode-color.svg；SHA-256：670b3d8d749d0815ad8f7e62a59d51cb5e2053cb19403f3541a8aed7036a877f。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/icons/codex-color.svg；SHA-256：4a2f43ce46b5b6e3722c95088f88d26ef91e6a8c2e598e70642a1c54367386e4。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/icons/krill.svg；SHA-256：6700e451bbf80fa3a41278f0fb5e31d837249219bf21e2421ef03d81da8f2b02。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/icons/newapi-color.svg；SHA-256：b54496a735b49c4e5d7d1b5f00be9f33e0e4ef3f04a7c4c167dc9209dcae334b。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/icons/opencode.svg；SHA-256：7cfa6e9d6726f7c9fa26c7d9aef0dfec52d20a137380454340f30f12ccbfd302。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/icons/prism.svg；SHA-256：8e6de6fba80c58b3860e28055a4255b0bc068c0000ce89f2c74ae22c385a4c88。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/icons/shared.svg；SHA-256：bc0ebf49e9566f3d95ddbe5ae792c49fbee415a89e463d6d998b413780632fdc。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/icons/unidentified.svg；SHA-256：26381b30471d016c833eb156a6dec4ce50b04c1b2fd91ee5b699a5fa217b7791。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/index.html；SHA-256：dabd3c5946f5887ced6c3f0987e0b6306ebeeb6ce9964f4c7456001e3066f3e6。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/magpie.svg；SHA-256：bc02dc3ef1af4fb7301bfa8757053001274e57688118c989d5a1aa76ea874280。
+- 派生来源：docs/04-项目资料/02-项目支撑资料/03-设计与架构/01-产品原型/百川/nodes.css；SHA-256：3aca73beee81234457a416086b4c379a9110772b1ead0b3b0e696681f1c3d89d。

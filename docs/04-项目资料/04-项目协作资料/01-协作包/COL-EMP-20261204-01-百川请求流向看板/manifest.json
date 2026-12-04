@@ -22,6 +22,27 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/02-派生件/百川-全图.png",
+      "role": "derived",
+      "sha256": "e6510d929518f62a049286c45758366792c79807e3c3c20af7563f151d4e2508",
+      "size_bytes": 441581,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-同台改道.png",
+      "role": "derived",
+      "sha256": "77b1c47397acbf32a945aee950863ca653aa309aea71c40d8253f1aca0114bbe",
+      "size_bytes": 463585,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-喜鹊飞行与实时流向.webp",
+      "role": "derived",
+      "sha256": "bb6974d35c22100ff56c88eb115c27687776e09f1aa9e443da2fed20c23cf9d2",
+      "size_bytes": 888938,
+      "media_type": "image/webp"
+    },
+    {
       "path": "01-附件/02-派生件/百川-跨渠道改道.png",
       "role": "derived",
       "sha256": "94c5b38ac9b48f6a04be2128b2ba4e500f264aed98e32df9803b717b638340a4",
@@ -45,29 +66,29 @@
     {
       "path": "03-迭代资料/2026-12-04/03-原型参考与设计取舍.md",
       "role": "discussion",
-      "sha256": "7ebabf8006f0800ba552a251ddff1412d29d8af5a1c35621394fd348c50d214c",
-      "size_bytes": 8968,
+      "sha256": "ee6c36e94c9a6a65b53aca250894f9ca64df3b1d8f75b3355f47a13b7e4423c2",
+      "size_bytes": 10341,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/04-功能清单.md",
       "role": "discussion",
-      "sha256": "f32c6f67645b6fa01637436291e394eea837e201917718f5c476675408c1cc3d",
-      "size_bytes": 6055,
+      "sha256": "e36a45daee610c5ab4d5fa7d47710684000f43ee54a37607ffedee542a9fcf26",
+      "size_bytes": 6351,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/README.md",
       "role": "navigation",
-      "sha256": "d43d8bf0f9376d5aae581a628a5f9ecaa90f211e5fa4b7686a830ba36458d582",
-      "size_bytes": 3867,
+      "sha256": "457a5767b80d559fbfd36ab10d6ddf5359e0209d9f5d62dc586de3c23894a843",
+      "size_bytes": 5483,
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "98fb60bc9985c5d3a9412e0cbd783441e9d0852873c2a414d35bb9ad2371cace",
-      "size_bytes": 3172,
+      "sha256": "a2e5a078a6594ebaba858330f4cf80df8d04163eb1e33c9eceb12e47f2cbced6",
+      "size_bytes": 6759,
       "media_type": "text/markdown"
     }
   ]

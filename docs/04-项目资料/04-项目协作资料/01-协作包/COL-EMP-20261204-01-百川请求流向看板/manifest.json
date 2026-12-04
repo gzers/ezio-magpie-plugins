@@ -1,0 +1,39 @@
+{
+  "files": [
+    {
+      "path": "01-附件/01-原件/01-light.png",
+      "role": "original",
+      "sha256": "063dda29c39b391a179f32157831671479cf56b6194a35431a5ed5b259377eae",
+      "size_bytes": 1090351,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/01-原件/03-dark-focus-adapter.png",
+      "role": "original",
+      "sha256": "67591877557ddd4ed36e7c65db1325a975ed451aae361f41db4f1bd10bbad9dc",
+      "size_bytes": 1034392,
+      "media_type": "image/png"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/01-功能与视觉效果讨论.md",
+      "role": "discussion",
+      "sha256": "db36a9e5457cdd10c9c8af0400d444474042609805c2d1a5213747345f63af8d",
+      "size_bytes": 3821,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/README.md",
+      "role": "navigation",
+      "sha256": "9b438824cae63fe71a6e2ae05a2705b08e1a1af774ce59a4f1599355530d5903",
+      "size_bytes": 746,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "README.md",
+      "role": "navigation",
+      "sha256": "e7c8780cc900c9760611db78fe00281ce10fc0d50f5785b4e3a3f7c253723441",
+      "size_bytes": 1265,
+      "media_type": "text/markdown"
+    }
+  ]
+}

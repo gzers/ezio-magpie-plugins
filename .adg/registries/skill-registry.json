@@ -1,0 +1,37 @@
+{
+  "baseline": {
+    "acceptance_certificate_id": null,
+    "baseline_id": "BASE-PG-EMP-72BC8C85F402",
+    "promotion_rule": "verified-project-adoption-required",
+    "status": "candidate"
+  },
+  "format": "adg-vnext-skill-registry-v2",
+  "project_id": "ezio-magpie-plugins",
+  "resolution": {
+    "mode": "global-skill",
+    "project_does_not_vendor_skill_sources": true
+  },
+  "skills": [
+    {
+      "active_in_project": true,
+      "display_name": "项目推进与治理",
+      "name": "project-governance",
+      "portfolio_tier": "domain",
+      "source_ref": "skill://project-governance"
+    },
+    {
+      "active_in_project": true,
+      "display_name": "开发知识",
+      "name": "development-knowledge",
+      "portfolio_tier": "domain",
+      "source_ref": "skill://development-knowledge"
+    },
+    {
+      "active_in_project": true,
+      "display_name": "设计工作室",
+      "name": "design-studio",
+      "portfolio_tier": "domain",
+      "source_ref": "skill://design-studio"
+    }
+  ]
+}

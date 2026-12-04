@@ -1,0 +1,18 @@
+{
+  "$id": "ADG-VNEXT-SHARED-PATH-POLICY-01",
+  "policy_digest": "82df32cc3012f4e4b1262c6a5acc182ec147eed032c9441c680b1a0c2ecccf8b",
+  "policy_id": "SPP-EMP",
+  "revision": 1,
+  "shared_paths": [
+    ".adg/authority-policy.json",
+    ".adg/cache/**",
+    ".adg/project.json",
+    ".adg/registries/**",
+    ".adg/shared-path-policy.json",
+    "docs/01-需求管理/README.md",
+    "docs/02-项目核心/**",
+    "docs/03-开发实施/01-实施/**",
+    "docs/03-开发实施/README.md",
+    "docs/README.md"
+  ]
+}

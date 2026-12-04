@@ -1,0 +1,28 @@
+{
+  "format": "adg-vnext-authority-policy-v1",
+  "human_fact_authority": {
+    "CDOC": "docs/04-项目资料/**/CDOC-*",
+    "COL": "docs/04-项目资料/**/COL-*",
+    "DMD": "docs/01-需求管理/**/DMD-*.md",
+    "EVD": "docs/04-项目资料/**/EVD-*",
+    "IMP": "docs/03-开发实施/**/IMP-*.md",
+    "KNOW": "docs/04-项目资料/**/KNOW-*",
+    "REL": "docs/03-开发实施/**/REL-*.md",
+    "RUN": "docs/03-开发实施/**/RUN-*.md"
+  },
+  "policy_id": "AUTH-EMP",
+  "projection_policy": {
+    "cache_root": ".adg/cache",
+    "owns_human_fact": false,
+    "owns_lifecycle_state": false
+  },
+  "runtime_control_authority": [
+    "TASK",
+    "RCP",
+    "EPLAN",
+    "TXN",
+    "CERT",
+    "OWNERSHIP",
+    "ICERT"
+  ]
+}

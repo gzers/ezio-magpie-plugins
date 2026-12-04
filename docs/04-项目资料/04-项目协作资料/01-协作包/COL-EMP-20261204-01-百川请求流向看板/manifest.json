@@ -57,6 +57,27 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/02-派生件/百川-游线与输出节奏.webm",
+      "role": "derived",
+      "sha256": "d238eefbae4738bc47eda96afad39120d732c42684421c0692e00226d8997499",
+      "size_bytes": 3501939,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-游线横屏.png",
+      "role": "derived",
+      "sha256": "b3ddbb4ecb463046b32a6016f3dc5517321490cdad9c33f781a4b5ce2136ce7d",
+      "size_bytes": 639062,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-游线竖屏.png",
+      "role": "derived",
+      "sha256": "b546b0c71bcf6bac34afff732d40d1910136d9ede04db45b2966f52026fbaa34",
+      "size_bytes": 792748,
+      "media_type": "image/png"
+    },
+    {
       "path": "01-附件/02-派生件/百川-竖屏总图.png",
       "role": "derived",
       "sha256": "eb1b1a77be60df0fd6dfce855f5bbd60157d36dd120d81d5dd740d36eaf18ca2",
@@ -115,36 +136,36 @@
     {
       "path": "03-迭代资料/2026-12-04/03-原型参考与设计取舍.md",
       "role": "discussion",
-      "sha256": "dd4f22de94c09909349215e2ac3dea5bca896c308d26c1a627b7e077a9029c4f",
-      "size_bytes": 14633,
+      "sha256": "410fa80bb56defd04accc4b94b32f9627c38bb754828606da3634e678dd3fac0",
+      "size_bytes": 15775,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/04-功能清单.md",
       "role": "discussion",
-      "sha256": "792006013ed645db6cedde2316688fcfbb614644b9fe34f353280145d0f60d0a",
-      "size_bytes": 8332,
+      "sha256": "b6cbea9827c3a06afed5dd979a14c6340e74e82500b6e326580b1e6bfd89bacf",
+      "size_bytes": 8822,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/05-Magpie状态与动效.md",
       "role": "discussion",
-      "sha256": "1262513d0c6076d662d33ec85db3dd02544f967a6b4c34fd544a7bd40aa04356",
-      "size_bytes": 15750,
+      "sha256": "bf83134531b53cee0685b0dcdfb72445b866a50c469c6a30030ef19becf74449",
+      "size_bytes": 17819,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/README.md",
       "role": "navigation",
-      "sha256": "23c7ccecd0d00459f40678cf1a78d2f9a3b37932ffaccb4b7fd9946bff35ab68",
-      "size_bytes": 9259,
+      "sha256": "2ec3121202a7d45a9f46c0f03f1600e48a21fb6489c2c114c9510591d99983eb",
+      "size_bytes": 10880,
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "20565ed7a1c93f6e34a2fd82bd493601f6a995b1608a1d6e4596e2f75572b3ce",
-      "size_bytes": 17201,
+      "sha256": "32d8e9b51a9a941e354f9948b51db917ca130f2e824ed7a94270f5a538d1f4ee",
+      "size_bytes": 21786,
       "media_type": "text/markdown"
     }
   ]

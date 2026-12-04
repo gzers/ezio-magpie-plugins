@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>百川 · 请求流向</title>
+    <link rel="icon" href="magpie.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="board.css" />
+    <script src="board.js" defer></script>
+  </head>
+  <body>
+    <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-mark" viewBox="0 0 32 32">
+        <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <path d="M4 21c7 0 7-12 14-12h9M4 16c5 0 6-12 13-12h5M4 26c11 0 10-12 18-12h5" />
+        </g>
+      </symbol>
+      <symbol id="i-map" viewBox="0 0 24 24">
+        <g
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 5c6 0 4 7 11 7h2M5 19c6 0 4-7 11-7M5 12h8" />
+          <circle cx="4" cy="5" r="1.4" />
+          <circle cx="4" cy="12" r="1.4" />
+          <circle cx="4" cy="19" r="1.4" />
+          <circle cx="20" cy="12" r="1.6" />
+        </g>
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3.8" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M4.8 4.8l1.4 1.4m11.6 11.6 1.4 1.4M4.8 19.2l1.4-1.4M17.8 6.2l1.4-1.4"
+          />
+        </g>
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          d="M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z"
+        />
+      </symbol>
+      <symbol id="i-list" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <path d="M8 6h12M8 12h12M8 18h9M3 6h.1M3 12h.1M3 18h.1" />
+        </g>
+      </symbol>
+      <symbol id="i-branch" viewBox="0 0 24 24">
+        <g
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="6" cy="5" r="2" />
+          <circle cx="6" cy="19" r="2" />
+          <circle cx="18" cy="7" r="2" />
+          <path d="M6 7v10m0-3h4c5 0 8-2 8-5" />
+        </g>
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m8 10 4 4 4-4"
+        />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m9 6 6 6-6 6"
+        />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          d="m7 7 10 10m0-10L7 17"
+        />
+      </symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          d="M2 12h4l3-7 5 14 3-7h5"
+        />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 7v5l3 2" />
+        </g>
+      </symbol>
+    </svg>
+    <main class="shell">
+      <header class="masthead">
+        <div class="brand">
+          <span class="brandmark"
+            ><svg aria-hidden="true"><use href="#i-mark" /></svg
+          ></span>
+          <h1>百川</h1>
+          <span class="brand-sub">请求流向看板</span>
+        </div>
+        <div class="controls">
+          <label class="scene-label" for="scenario"><span class="sample-indicator"></span>模拟数据</label>
+          <div class="select-wrap">
+            <select id="scenario" aria-label="模拟数据场景">
+              <option value="normal">正常路由</option>
+              <option value="seats">同渠道换席</option>
+              <option value="shared">共用入口</option>
+              <option value="offline">实时断开</option>
+              <option value="empty">空窗口</option></select
+            ><svg aria-hidden="true"><use href="#i-chevron" /></svg>
+          </div>
+          <button
+            id="theme"
+            class="icon-button"
+            type="button"
+            aria-label="切换为浅色主题"
+            title="切换为浅色主题"
+          >
+            <svg aria-hidden="true"><use href="#i-sun" /></svg>
+          </button>
+        </div>
+      </header>
+      <noscript>启用 JavaScript 后可查看本地示例流向与请求详情。</noscript>
+      <section class="overview" aria-label="历史窗口摘要">
+        <div class="overview-heading">
+          <h2>流量概览</h2>
+          <div class="window-group">
+            <span class="window-caption" id="window-range"></span>
+            <div class="segmented" aria-label="统计窗口">
+              <button data-window="6" type="button">6 小时</button
+              ><button data-window="24" type="button">24 小时</button>
+            </div>
+          </div>
+        </div>
+        <div id="metrics" class="metrics"></div>
+      </section>
+      <section class="panel flow-panel" aria-labelledby="flow-title">
+        <header class="panel-head">
+          <div class="panel-title">
+            <svg aria-hidden="true"><use href="#i-map" /></svg>
+            <h2 id="flow-title">请求流向</h2>
+          </div>
+          <div class="graph-actions">
+            <span id="live-state" class="live-state"></span
+            ><button id="motion" type="button" class="text-button">暂停动效</button>
+          </div>
+        </header>
+        <div id="chart" class="chart">
+          <div class="chart-columns" id="chart-columns">
+            <span>客户端入口</span><span>网关</span><span>供应渠道</span>
+          </div>
+          <div class="plot" id="plot">
+            <svg id="wires" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div id="clients" class="nodes clients"></div>
+            <button
+              type="button"
+              aria-label="聚焦 Magpie 网关，查看窗口计量覆盖"
+              class="gateway"
+              id="gateway"
+              data-node="gateway"
+              aria-pressed="false"
+            >
+              <div class="hub-visual">
+                <div class="orbit"><i></i><i></i><i></i><i></i></div>
+                <div class="hub"><img src="magpie.svg" width="47" height="47" alt="" /></div>
+              </div>
+              <div class="hub-label">Magpie</div>
+              <div class="hub-sub" id="hub-sub"></div>
+            </button>
+            <div id="providers" class="nodes providers"></div>
+          </div>
+          <div class="mobile-map" id="mobile-map"></div>
+          <div class="chart-empty" id="chart-empty" hidden>
+            <svg aria-hidden="true"><use href="#i-map" /></svg>
+            <h3>这个窗口还没有已归档的请求</h3>
+            <p>有完成记录时，客户端与渠道会出现在这里。</p>
+          </div>
+        </div>
+        <div class="focus-breakdown" id="focus-breakdown" hidden></div>
+        <div class="chart-foot">
+          <div class="legend">
+            <span><i class="line-key"></i>线宽 · 已计量 Token</span
+            ><span><i class="pulse-key"></i>光点 · 正在转发</span
+            ><span><i class="dashed-key"></i>虚线 · 计量缺失</span>
+          </div>
+          <div class="focus-line">
+            <span id="focus-caption"></span
+            ><button id="reset-focus" class="text-button" type="button" hidden>清除聚焦</button>
+          </div>
+        </div>
+      </section>
+      <div class="drilldown">
+        <section class="panel history-panel" aria-labelledby="requests-title">
+          <header class="panel-head">
+            <div class="panel-title">
+              <svg aria-hidden="true"><use href="#i-list" /></svg>
+              <h2 id="requests-title">最近请求</h2>
+            </div>
+            <span class="panel-meta" id="trace-count"></span>
+          </header>
+          <div id="requests"></div>
+          <p id="trace-note" class="trace-note"></p>
+        </section>
+        <section class="panel detail-panel" aria-labelledby="detail-title">
+          <header class="panel-head">
+            <div class="panel-title">
+              <svg aria-hidden="true"><use href="#i-branch" /></svg>
+              <h2 id="detail-title">路由解释</h2>
+            </div>
+            <span class="panel-meta" id="detail-meta"></span>
+          </header>
+          <div id="trace-detail"></div>
+        </section>
+      </div>
+      <div class="sr-only" aria-live="polite" aria-atomic="true" id="announce"></div>
+    </main>
+  </body>
+</html>

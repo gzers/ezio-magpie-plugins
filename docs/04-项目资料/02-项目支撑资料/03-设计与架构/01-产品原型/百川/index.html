@@ -189,44 +189,17 @@
               <label class="select-wrap phase-select"><select id="phase-step" aria-label="查看路由阶段"></select><svg aria-hidden="true"><use href="#i-chevron"/></svg></label>
               <button type="button" id="phase-next" class="text-button" title="下一个路由事件">下一步<svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
             </div>
-            <div class="stage-optics" aria-hidden="true">
-              <div class="optic-grain"></div>
-              <svg class="weather-field" viewBox="0 0 1000 520" preserveAspectRatio="none" focusable="false" aria-hidden="true">
-                <defs>
-                  <linearGradient id="optic-spectrum" gradientUnits="userSpaceOnUse" x1="265" y1="0" x2="757" y2="0">
-                    <stop class="optic-ice"/><stop class="optic-water" offset=".26"/><stop class="optic-shell" offset=".54"/>
-                    <stop class="optic-violet" offset=".75"/><stop class="optic-amber" offset="1"/>
-                  </linearGradient>
-                  <linearGradient id="optic-rear" gradientUnits="userSpaceOnUse" x1="320" y1="178" x2="684" y2="191">
-                    <stop class="optic-ice" stop-opacity="0"/><stop class="optic-ice" offset=".17" stop-opacity=".47"/>
-                    <stop class="optic-water" offset=".42" stop-opacity=".28"/><stop class="optic-violet" offset=".77" stop-opacity=".65"/>
-                    <stop class="optic-violet" offset="1" stop-opacity="0"/>
-                  </linearGradient>
-                  <linearGradient id="optic-caustic" gradientUnits="userSpaceOnUse" x1="256" y1="280" x2="763" y2="352">
-                    <stop class="optic-ice" stop-opacity="0"/><stop class="optic-ice" offset=".12" stop-opacity=".38"/>
-                    <stop class="optic-water" offset=".34" stop-opacity=".82"/><stop class="optic-shell" offset=".55" stop-opacity=".53"/>
-                    <stop class="optic-violet" offset=".73" stop-opacity=".70"/><stop class="optic-amber" offset=".88" stop-opacity=".40"/>
-                    <stop class="optic-amber" offset="1" stop-opacity="0"/>
-                  </linearGradient>
-                  <filter id="optic-bloom" x="-22%" y="-100%" width="144%" height="300%"><feGaussianBlur stdDeviation="8 9"/></filter>
-                  <filter id="optic-penumbra" x="-12%" y="-45%" width="124%" height="190%"><feGaussianBlur stdDeviation="1.7 2.5"/></filter>
-                  <path id="optic-near-fold" d="M258 228C278 284 331 340 418 371C496 399 566 404 630 387C681 374 723 347 754 311C728 352 686 384 632 401C570 420 505 408 443 389C350 360 285 302 258 228Z"/>
-                </defs>
-                <g class="optic-distance">
-                  <path class="optic-shoulder" d="M295 205C351 147 435 117 514 125C587 132 657 153 704 205C658 170 585 145 513 141C434 136 358 158 295 205Z" fill="url(#optic-rear)" filter="url(#optic-bloom)"/>
-                  <path class="optic-shoulder-edge" d="M312 190C379 138 445 120 521 130C587 139 628 153 674 182C631 161 577 144 521 136C443 125 378 143 312 190Z" fill="url(#optic-rear)" filter="url(#optic-penumbra)"/>
-                </g>
-                <g class="optic-near">
-                  <use href="#optic-near-fold" fill="url(#optic-spectrum)" class="optic-spill" filter="url(#optic-bloom)"/>
-                  <use href="#optic-near-fold" fill="url(#optic-caustic)" class="optic-band" filter="url(#optic-penumbra)"/>
-                  <path class="optic-fringe" d="M370 361C421 385 483 403 547 406C584 407 614 403 644 395C608 409 577 413 543 412C482 408 418 387 370 361Z" fill="url(#optic-caustic)" transform="translate(5 7)" filter="url(#optic-penumbra)"/>
-                </g>
-              </svg>
-            </div>
             <div class="chart-columns" id="chart-columns">
               <span>客户端入口</span><span aria-hidden="true"></span><span>供应渠道</span>
             </div>
             <div class="plot" id="plot">
+              <div class="stage-optics" aria-hidden="true">
+                <div class="optic-grain"></div>
+                <div id="orbital-field">
+                  <i class="orbit-cloud cloud-tide"></i><i class="orbit-cloud cloud-dusk"></i><i class="orbit-cloud cloud-dawn"></i>
+                </div>
+                <div id="node-lights"></div>
+              </div>
               <svg id="wires" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
               <div id="clients" class="nodes clients"></div>
               <button

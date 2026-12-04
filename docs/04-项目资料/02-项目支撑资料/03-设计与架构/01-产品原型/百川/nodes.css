@@ -124,17 +124,51 @@
 @property --rim-strength {
   syntax: '<percentage>';
   inherits: true;
-  initial-value: 48%;
+  initial-value: 78%;
 }
 @property --rim-thickness {
   syntax: '<length>';
   inherits: true;
-  initial-value: 1.25px;
+  initial-value: 1.45px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #chart[data-motion='on'] .node-card .node-symbol {
+  #chart[data-motion='on'] :is(.node-card .node-symbol, .hub-visual) {
     transition: --rim-ink .46s ease, --rim-strength .46s ease, --rim-thickness .38s ease;
   }
+}
+/* The face is opaque all the way to the attachment point. One continuous band catches the upper-left light. */
+.node-symbol, .hub-visual {
+  --rim-ink: var(--node-color, var(--teal));
+  --rim-thickness: var(--base-rim, 1.45px);
+  --rim-strength: 78%;
+  --face-ink: #151e2b;
+  --face-light: #303941;
+  --edge-ink: #172333;
+  --edge-light: #f2eee2;
+  --edge-color: color-mix(in srgb, var(--rim-ink) var(--rim-strength), var(--edge-ink));
+  --face-color: color-mix(in srgb, var(--rim-ink) 7%, var(--face-ink));
+  --face-paint:
+    linear-gradient(153deg, color-mix(in srgb, var(--face-light) 40%, transparent), transparent 49%),
+    linear-gradient(159deg, var(--face-color) 25%, color-mix(in srgb, var(--rim-ink) 6%, var(--face-ink)) 67%, color-mix(in srgb, var(--rim-ink) 11%, var(--face-ink)));
+  --edge-paint: conic-gradient(from -44deg,
+    color-mix(in srgb, var(--edge-color) 72%, var(--edge-light)),
+    var(--edge-color) 46deg,
+    color-mix(in srgb, var(--edge-color) 62%, var(--edge-ink)) 127deg,
+    color-mix(in srgb, var(--edge-color) 84%, var(--edge-ink)) 172deg,
+    var(--edge-color) 205deg,
+    color-mix(in srgb, var(--edge-color) 64%, var(--edge-ink)) 265deg,
+    var(--edge-color) 318deg,
+    color-mix(in srgb, var(--edge-color) 72%, var(--edge-light)));
+  --edge-cut: radial-gradient(closest-side, transparent calc(100% - var(--rim-thickness) - .38px), #000 calc(100% - var(--rim-thickness) + .22px) calc(100% - .56px), transparent);
+  isolation: isolate;
+  border-radius: 50%;
+  background: var(--face-paint);
+}
+[data-theme='light'] :is(.node-symbol, .hub-visual) {
+  --face-ink: #eff1f2;
+  --face-light: #fffefa;
+  --edge-ink: #9499a8;
+  --edge-light: #f4f3e9;
 }
 .node-symbol {
   position: relative;
@@ -145,47 +179,20 @@
   height: 46px;
   flex: none;
   pointer-events: none;
-  isolation: isolate;
   --figure-size: 73%;
   --figure-tone: brightness(1);
   --glow-color: var(--node-color);
-  --glow-strength: 22%;
-  --glow-radius: 6px;
-  --rim-ink: var(--node-color);
-  --rim-strength: 48%;
-  --rim-thickness: 1.25px;
-  --rim-glow: 14%;
-  --rim-highlight: color-mix(in srgb, var(--rim-ink) 41%, white);
-  --rim-bearing: 237deg;
-  --glass-shade: rgb(10 14 26 / .48);
+  --glow-strength: 16%;
+  --glow-radius: 3px;
 }
-.node-symbol::before,
-.node-symbol::after {
+.node-symbol::after, .gateway .hub-visual .orbit {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
   pointer-events: none;
-}
-/* One glass surface, with a narrow refracting edge and a colder reflection underneath. */
-.node-symbol::before {
-  background:
-    radial-gradient(ellipse 52% 15% at 33% 8%, color-mix(in srgb, var(--rim-highlight) 23%, transparent), transparent 85%),
-    radial-gradient(ellipse 75% 100% at 74% 100%, color-mix(in srgb, var(--rim-ink) 17%, transparent), transparent 63%),
-    linear-gradient(143deg, color-mix(in srgb, var(--rim-ink) 9%, transparent), var(--glass-shade) 58%, color-mix(in srgb, var(--rim-ink) 8%, transparent));
-  box-shadow: 0 1px 7px color-mix(in srgb, var(--rim-ink) var(--rim-glow), transparent);
-}
-.node-symbol::after {
-  background: conic-gradient(from var(--rim-bearing),
-    color-mix(in srgb, var(--rim-ink) var(--rim-strength), transparent) 0deg,
-    var(--rim-highlight) 42deg, var(--rim-highlight) 56deg,
-    color-mix(in srgb, var(--rim-ink) 55%, transparent) 93deg,
-    color-mix(in srgb, var(--rim-ink) 18%, transparent) 139deg,
-    color-mix(in srgb, var(--rim-ink) var(--rim-strength), transparent) 178deg,
-    color-mix(in srgb, var(--rim-ink) 80%, transparent) 222deg,
-    color-mix(in srgb, var(--rim-ink) 26%, transparent) 258deg,
-    color-mix(in srgb, var(--rim-ink) var(--rim-strength), transparent) 360deg);
-  mask-image: radial-gradient(closest-side, transparent calc(100% - var(--rim-thickness) - .6px), #000 calc(100% - var(--rim-thickness)) calc(100% - .55px), transparent);
+  background: var(--edge-paint);
+  mask-image: var(--edge-cut);
 }
 .node-figure {
   position: relative;
@@ -206,75 +213,61 @@
 }
 .symbol-codex {
   --figure-size: 72%;
-  --rim-bearing: 233deg;
 }
 .symbol-claude {
   --figure-size: 72%;
-  --rim-bearing: 281deg;
 }
 .symbol-opencode {
   --figure-size: 76%;
-  --rim-bearing: 192deg;
   --figure-tone: invert(.92);
 }
 .symbol-krill {
-  --figure-size: 84%;
-  --rim-bearing: 26deg;
+  --figure-size: 78%;
 }
 .symbol-newapi {
-  --figure-size: 65%;
-  --rim-bearing: 322deg;
+  --figure-size: 66%;
 }
 .symbol-a6 {
   --figure-size: 74%;
-  --rim-bearing: 8deg;
 }
 .symbol-shared {
   --figure-size: 78%;
-  --rim-bearing: 206deg;
 }
 .symbol-unknown {
   --figure-size: 77%;
-  --rim-bearing: 297deg;
 }
 [data-theme='light'] .symbol-opencode { --figure-tone: brightness(1); }
 [data-theme='light'] .symbol-krill { --figure-tone: saturate(1.25) brightness(.68); }
 [data-theme='light'] .symbol-a6 { --figure-tone: saturate(1.18) brightness(.78); }
 [data-theme='light'] .symbol-unknown { --figure-tone: brightness(.66); }
 [data-theme='light'] .symbol-shared { --figure-tone: brightness(.82); }
-[data-theme='light'] .node-symbol {
-  --rim-highlight: color-mix(in srgb, var(--rim-ink) 82%, white);
-  --glass-shade: rgb(250 249 255 / .36);
-}
 .node-card.record-end .node-symbol,
 .mob-row.record-end .mob-node:nth-of-type(2) .node-symbol {
   --glow-color: var(--record-ink);
-  --glow-strength: 64%;
+  --glow-strength: 36%;
   --rim-ink: var(--record-ink);
-  --rim-strength: 90%;
-  --rim-glow: 25%;
+  --rim-strength: 93%;
 }
 .node-card.active-attempt .node-symbol,
 .mob-row.active-attempt .mob-node:nth-of-type(2) .node-symbol {
   --glow-color: var(--record-ink);
-  --glow-strength: 85%;
-  --glow-radius: 8px;
+  --glow-strength: 50%;
+  --glow-radius: 5px;
   --rim-ink: var(--record-ink);
   --rim-strength: 100%;
-  --rim-thickness: 2px;
-  --rim-glow: 38%;
+  --rim-thickness: calc(var(--base-rim, 1.45px) + .8px);
 }
 .node-card.active-attempt .node-title,
 .mob-row.active-attempt .mob-node:nth-of-type(2) > span:last-child {
   color: var(--record-ink);
 }
 .node-card:is(:hover, :focus-visible, .is-focus) .node-symbol,
-.mob-node:is(:hover, :focus-visible, .is-focus) .node-symbol {
-  --glow-strength: 72%;
-  --glow-radius: 8px;
+.mob-node:is(:hover, :focus-visible, .is-focus) .node-symbol,
+.gateway:is(:hover, :focus-visible, [aria-pressed='true']) .hub-visual {
+  --glow-strength: 42%;
+  --glow-radius: 4px;
   --rim-strength: 100%;
-  --rim-thickness: 2px;
-  --rim-glow: 27%;
+  --rim-thickness: calc(var(--base-rim, 1.45px) + 1px);
 }
 .node-card.is-focus .node-title,
 .mob-node.is-focus > span:last-child,
@@ -288,12 +281,11 @@
 .node-card.replaying .node-symbol,
 .mob-row.replaying .node-symbol {
   --glow-color: var(--gold);
-  --glow-strength: 80%;
-  --glow-radius: 8px;
+  --glow-strength: 52%;
+  --glow-radius: 5px;
   --rim-ink: var(--gold);
   --rim-strength: 100%;
-  --rim-thickness: 2px;
-  --rim-glow: 35%;
+  --rim-thickness: calc(var(--base-rim, 1.45px) + .8px);
 }
 .node-card.replaying .node-title,
 .mob-row.replaying .mob-node > span:last-child {
@@ -303,9 +295,8 @@
 .node-card.phase-port .node-symbol,
 #chart[data-signal='started'] .node-card[data-entry-port] .node-symbol,
 #chart:not([data-flight='replay']):is([data-signal='done'], [data-signal='dropped']) .node-card[data-channel-port] .node-symbol {
-  --rim-strength: 87%;
-  --rim-thickness: 1.85px;
-  --rim-glow: 28%;
+  --rim-strength: 96%;
+  --rim-thickness: calc(var(--base-rim, 1.45px) + .6px);
 }
 #chart[data-signal='attempt'] .node-card.phase-port .node-symbol { --rim-ink: var(--live-pulse); }
 #chart[data-signal='attempt_done'] .node-card.phase-port .node-symbol { --rim-ink: var(--gold); }
@@ -456,18 +447,19 @@
 }
 @container (max-width: 890px) {
   .node-card {
-    grid-template-columns: minmax(0, 1fr) 43px;
+    --side-size: 61px;
+    grid-template-columns: minmax(0, 1fr) var(--side-size);
     grid-template-areas: 'title symbol' 'value symbol' 'sub symbol';
     row-gap: 1px;
     column-gap: 10px;
   }
   .providers .node-card {
-    grid-template-columns: 43px minmax(0, 1fr);
+    grid-template-columns: var(--side-size) minmax(0, 1fr);
     grid-template-areas: 'symbol title' 'symbol value' 'symbol sub';
   }
   .node-card .node-symbol {
-    width: 43px;
-    height: 43px;
+    width: var(--side-size);
+    height: var(--side-size);
   }
   .node-card .node-value {
     color: var(--soft);

@@ -625,17 +625,50 @@ function showFlowRate(live, rate) {
   const value = rate == null ? '输出速率待测' : `输出约 ${Math.round(rate)} tok/s`
   if (label.textContent !== value) {
     label.textContent = value
-    label.title = rate == null ? '缺少可比较的估算输出量，光点使用中性速度。' : '同一次实时尝试，按最近两次估算的输出量差和内容时间差计算。'
+    label.title = rate == null ? '等待可比较的输出估算，流光和背景光团以中性节奏运行。' : '按本次尝试最近两次估算的输出量差和内容时间差计算。输出越快，沿线的流光和喜鹊周围的光团也走得越快。'
   }
 }
 function routeClockRuns() {
   return state.motion && !reducedMotion.matches && !document.hidden
 }
 const bankClock = { elapsed: 0, previousFrame: null }
+const orbitalField = $('orbital-field')
+const orbitClock = { angle: 0, speed: null }
+const nodeLights = new Map()
 const hubMotion = { x: 0, y: 0, style: '', gate: null, point: null, centerX: 0, centerY: 0, range: 1 }
 const lastPortOffset = new WeakMap()
 const endpointOrder = Object.keys(nodes)
 let wireEdges = []
+
+function lightForNode(id, diameter, dimmed, active) {
+  let light = nodeLights.get(id)
+  if (!light) {
+    light = document.createElement('i')
+    light.className = 'node-light'
+    light.dataset.light = id
+    if (id !== 'gateway') light.style.setProperty('--node-color', `var(--${nodes[id].color})`)
+    $('node-lights').append(light)
+    nodeLights.set(id, light)
+  }
+  light.style.setProperty('--source-size', `${diameter}px`)
+  light.classList.toggle('is-dim', dimmed)
+  light.classList.toggle('is-active', active)
+  return light
+}
+
+function paintOrbit(elapsedMs, responding, rate) {
+  // Desktop's twelve-second turn is the reference at 52 tok/s. Integrate angular
+  // speed so a new sample, an interrupted ramp or a pause never resets the angle.
+  const scale = !responding ? 1 / 3 : rate == null ? 2 / 3 : Math.min(2, Math.max(.45, rate / 52))
+  const target = scale * Math.PI / 6
+  if (orbitClock.speed === null) orbitClock.speed = target
+  const seconds = elapsedMs / 1000
+  const tau = .44
+  const mix = -Math.expm1(-seconds / tau)
+  orbitClock.angle += target * seconds + (orbitClock.speed - target) * tau * mix
+  orbitClock.speed += (target - orbitClock.speed) * mix
+  orbitalField.style.setProperty('--orbit-phase', `${orbitClock.angle.toFixed(5)}rad`)
+}
 
 function paintHub(seconds) {
   if (!hubMotion.point) return
@@ -651,6 +684,9 @@ function paintHub(seconds) {
   }
   hubMotion.point.x = hubMotion.centerX + hubMotion.x
   hubMotion.point.y = hubMotion.centerY + hubMotion.y
+  const position = `translate(${hubMotion.point.x}px, ${hubMotion.point.y}px)`
+  orbitalField.style.transform = position
+  hubMotion.light.style.transform = position
 }
 function turningCurve(edge, seconds) {
   const a = edge.entry ? edge.port : edge.hub, b = edge.entry ? edge.hub : edge.port
@@ -693,6 +729,7 @@ function paintPort(edge, t) {
   }
   edge.port.x = edge.x + shift.x
   edge.port.y = edge.y + shift.y
+  edge.light.style.transform = `translate(${edge.port.x + edge.centerOffset}px, ${edge.port.y}px)`
   const d = turningCurve(edge, t)
   if (edge.d !== d) {
     edge.d = d
@@ -786,6 +823,7 @@ function paintTrain(route, first, distance, length, rate) {
     const cluster = route.clusters[i], weight = values[i], visible = weight > .001
     if (cluster.visible !== visible) {
       cluster.group.style.display = visible ? '' : 'none'
+      cluster.pool.style.display = cluster.group.style.display
       cluster.visible = visible
     }
     if (!visible) continue
@@ -795,7 +833,10 @@ function paintTrain(route, first, distance, length, rate) {
     const x = head.x, y = head.y
     cluster.group.setAttribute('transform', `translate(${x - originX} ${y - originY})`)
     const portFade = Math.min(1, Math.max(0, Math.min(at, length - at) / 6))
-    cluster.group.setAttribute('opacity', (weight * portFade).toFixed(3))
+    const opacity = (weight * portFade).toFixed(3)
+    cluster.group.setAttribute('opacity', opacity)
+    cluster.pool.setAttribute('transform', `translate(${x} ${y})`)
+    cluster.pool.setAttribute('opacity', opacity)
     for (let j = 0; j < cluster.particles.length; j++) {
       const particle = cluster.particles[j], intensity = values[4 + j], behind = values[7 + j]
       const present = intensity > .001 && at >= behind
@@ -821,16 +862,19 @@ function paintCurrent(now) {
   const running = routeClockRuns() && $('chart').dataset.motion === 'on'
   const floating = running && state.scene !== 'offline'
   const dt = running && currentClock.previousFrame !== null ? Math.max(0, now - currentClock.previousFrame) : 0
-  if (floating && bankClock.previousFrame !== null) bankClock.elapsed += Math.max(0, now - bankClock.previousFrame)
+  const fieldDt = floating && bankClock.previousFrame !== null ? Math.max(0, now - bankClock.previousFrame) : 0
+  bankClock.elapsed += fieldDt
   bankClock.previousFrame = floating ? now : null
   currentClock.previousFrame = running && currentRoute ? now : null
   const seconds = bankClock.elapsed / 1000
   paintHub(seconds)
   for (const edge of wireEdges) paintPort(edge, seconds)
+  const responding = Boolean(currentRoute && !currentRoute.replay)
+  const rate = responding ? sampleOutputRate(currentRoute.samples, currentClock.elapsed + dt) : null
+  if (hubMotion.point) paintOrbit(fieldDt, responding, rate)
   if (currentRoute) {
     currentClock.elapsed += dt
-    const { entry, exit, marker, path, replay, terminal, samples } = currentRoute
-    const rate = replay ? null : sampleOutputRate(samples, currentClock.elapsed)
+    const { entry, exit, marker, path, replay, terminal } = currentRoute
     showFlowRate(!replay, rate)
     if (marker) {
       const first = measureCurrent(entry), length = first + (exit ? measureCurrent(exit) : 0)
@@ -849,6 +893,7 @@ function paintCurrent(now) {
       if (replay) {
         const point = routePosition(currentRoute, first, at, currentRoute.headPoint, true)
         marker.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${point.angle})`)
+        currentRoute.pool.setAttribute('transform', `translate(${point.x} ${point.y})`)
       } else if (length) paintTrain(currentRoute, first, at, length, rate)
     }
   }
@@ -886,6 +931,8 @@ function drawWires() {
   if (!bounds.width || !bounds.height || !svg.getBoundingClientRect().width) {
     svg.replaceChildren()
     $('current-overlay')?.replaceChildren()
+    $('node-lights').replaceChildren()
+    nodeLights.clear()
     bankClock.previousFrame = null
     paintCurrent(performance.now())
     return
@@ -900,10 +947,12 @@ function drawWires() {
   hubMotion.centerX = hub.x - hubMotion.x
   hubMotion.centerY = hub.y - hubMotion.y
   hubMotion.range = Math.min(1.18, Math.max(.71, bird.width / 98))
+  hubMotion.light = lightForNode('gateway', bird.width, false, !replay && responding)
   const rows = ledger(), links = relatedPairs(paired(rows))
   const values = cards.map((card) => totalRows(rows.filter((row) => row[card.dataset.role] === card.dataset.node)))
   const max = Math.max(1, ...values.map((value) => value.tokens))
-  const gradients = [], edges = [], overlays = [], seams = [], geometry = new Map()
+  const gradients = [], branchLights = [], edges = [], overlays = [], seams = [], geometry = new Map()
+  const compact = bounds.width < 660
   cards.forEach((card, i) => {
     const rect = rects[i]
     if (!rect.width || !rect.height) return
@@ -926,42 +975,63 @@ function drawWires() {
     const focused = record ? recordEdge : !state.focus || links.some((pair) => pair[role] === id)
     const playbackEdge = current && (entry ? record?.client === id : current.provider === id)
     const liveEdge = !current && responding && (entry ? live.client === id : live.provider === id)
+    edge.centerOffset = entry ? -radius : radius
+    edge.light = lightForNode(id, rect.width, !focused || (replay && !playbackEdge), Boolean(focused && liveEdge))
     const opacity = !focused || (current && !playbackEdge) ? '.16' : '.87'
-    const width = val.known ? 1 + 2.25 * val.tokens / max : 1.3
-    const dashed = !val.known ? ' stroke-dasharray="4 6"' : ''
+    const width = val.known ? 2.7 + 3.9 * val.tokens / max : 2.8
+    const dashed = !val.known ? ' stroke-dasharray="5 8"' : ''
     const color = `var(--${nodes[id].color})`, curve = `#branch-${id}`
     const innerColor = entry ? 'var(--confluence-in)' : 'var(--confluence-out)'
-    gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".96"/><stop offset=".32" stop-color="${color}" stop-opacity=".60"/><stop offset=".73" stop-color="${innerColor}" stop-opacity=".84"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".57"/></linearGradient>`)
+    gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".96"/><stop offset=".32" stop-color="${color}" stop-opacity=".83"/><stop offset=".73" stop-color="${innerColor}" stop-opacity=".94"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".78"/></linearGradient>`)
     const signalLight = liveEdge && (focused || record)
     if (signalLight) {
       gradients.push(`<linearGradient id="light-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}"/><stop offset=".52" stop-color="var(--river-active-color)"/><stop offset="1" stop-color="var(--river-active-tip)"/></linearGradient>`)
     }
     const glow = signalLight ? `url(#light-${id})` : color
-    // A shadow below and a narrower reflection above give the ribbon a translucent edge.
-    edges.push(`<g class="route-edge${signalLight ? ' responding-edge' : ''}" data-edge="${id}" opacity="${opacity}" fill="none" stroke-linecap="round"><use class="river-shadow" href="${curve}" stroke-width="${width + 1.4}"/><use class="river-glow" href="${curve}" stroke="${glow}" stroke-width="${width + (signalLight ? 3.7 : 3.0)}"/><g stroke="url(#wire-${id})" stroke-width="${width}"><path id="branch-${id}" class="meter-wire"${dashed}/></g></g>`)
-    seams.push(`<use class="current-thread${signalLight ? ' responding-thread' : ''}" href="${curve}" stroke="${glow}" opacity="${signalLight ? '.89' : focused ? '.52' : '.10'}"/>`)
+    const cast = playbackEdge ? 'var(--gold)' : recordEdge ? 'var(--record-ink)' : signalLight ? glow : `url(#wire-${id})`
+    const spread = compact ? 16 : 25
+    // Draw all broad reflections first, so overlapping light also tints the surface behind adjacent branches.
+    branchLights.push(`<use class="river-reflection${signalLight ? ' responding-reflection' : ''}${playbackEdge ? ' replay-reflection' : ''}" href="${curve}" stroke="${cast}" stroke-width="${width + spread}" opacity="${focused && (!current || playbackEdge) ? 1 : .22}"/>`)
+    edges.push(`<g class="route-edge${signalLight ? ' responding-edge' : ''}" data-edge="${id}" opacity="${opacity}" fill="none" stroke-linecap="round"><use class="river-shadow" href="${curve}" stroke-width="${width + 1.7}"/><use class="river-glow" href="${curve}" stroke="${glow}" stroke-width="${width + (signalLight ? 5.5 : 4)}"/><g stroke="url(#wire-${id})" stroke-width="${width}"><path id="branch-${id}" class="meter-wire"${dashed}/></g></g>`)
+    seams.push(`<use class="current-thread${signalLight ? ' responding-thread' : ''}" href="${curve}" stroke="${glow}" opacity="${signalLight ? '.95' : focused ? '.72' : '.12'}"/>`)
     if (recordEdge) overlays.push(`<g class="record-wire${record.attempt === id ? ' active-attempt' : ''}" data-record-edge="${id}"><use href="${curve}"/></g>`)
     if (playbackEdge) overlays.push(`<g class="replay-wire"><use href="${curve}"/></g>`)
     else if (liveEdge && (focused || record)) seams.push(`<circle class="live-port" data-port="${id}" r="2.3"/>`)
   })
   const size = `0 0 ${bounds.width} ${bounds.height}`
+  for (const [id, light] of nodeLights) {
+    if (id !== 'gateway' && !geometry.has(id)) {
+      light.remove()
+      nodeLights.delete(id)
+    }
+  }
   svg.setAttribute('viewBox', size)
-  svg.innerHTML = `<defs>${gradients.join('')}</defs>${edges.join('')}${overlays.join('')}`
+
   const front = frontCurrents(plot, size)
   const source = current ? record?.client : live?.client, target = current ? current.provider : live?.provider
   const entry = geometry.get(source), exit = geometry.get(target)
   const relevant = replay || record || !state.focus || state.focus === 'gateway' || state.focus === source || state.focus === target
+  let travellingLight = ''
   if (currentRoute && entry && relevant) {
     const stateClass = replay ? (current.terminal ? 'current-result' : 'current-replay') : 'live-pulse'
     const tracerSizes = [2.45, 1.86, 1.38]
     const tracers = tracerSizes.map((r, i) => `<g class="current-tracer" opacity="${.90 - i * .20}"><circle class="tracer-bloom" r="${r * 2.3}"/><circle r="${r}"/></g>`).join('')
     const replayMark = '<path class="current-tail" d="M-16 0Q-6 -1.7 0 0Q-6 1.7 -16 0Z" fill="url(#current-tail)"/><circle class="current-halo" r="4.8"/><circle class="current-core" r="2.4"/>'
-    const responseMark = [3.1, 2.9, 2.75, 2.65].map((radius) => `<g class="current-cluster"><path class="current-ribbon"/>${tracers}<circle class="current-halo" r="${radius * 3}"/><circle class="current-glass" r="${radius * 1.45}"/><circle class="current-core" r="${radius}"/></g>`).join('')
-    seams.push(`<defs><path id="current-path"/><linearGradient id="current-tail"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor"/></linearGradient><radialGradient id="current-bloom"><stop stop-color="currentColor" stop-opacity=".8"/><stop offset=".37" stop-color="currentColor" stop-opacity=".45"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs><g class="current-marker ${stateClass}">${replay ? replayMark : responseMark}</g>`)
+    const fronts = [3.1, 2.9, 2.75, 2.65]
+    const pools = replay ? [3.3] : fronts
+    travellingLight = `<g class="travelling-light${replay ? ' replay-light' : ''}">${pools.map((r) => `<g class="light-pool"><circle class="pool-far" r="${r * (compact ? 14 : 21)}"/><circle class="pool-near" r="${r * (compact ? 7.5 : 10.2)}"/></g>`).join('')}</g>`
+    const responseMark = fronts.map((radius) => `<g class="current-cluster"><path class="current-ribbon"/>${tracers}<circle class="current-halo" r="${radius * 3}"/><circle class="current-glass" r="${radius * 1.45}"/><circle class="current-core" r="${radius}"/></g>`).join('')
+    seams.push(`<defs><path id="current-path"/><linearGradient id="current-tail"><stop stop-color="var(--current-color)" stop-opacity="0"/><stop offset="1" stop-color="var(--current-color)"/></linearGradient><radialGradient id="current-bloom"><stop stop-color="var(--current-color)" stop-opacity=".8"/><stop offset=".37" stop-color="var(--current-color)" stop-opacity=".45"/><stop offset="1" stop-color="var(--current-color)" stop-opacity="0"/></radialGradient></defs><g class="current-marker ${stateClass}">${replay ? replayMark : responseMark}</g>`)
     entry.distances = new Float64Array(57)
     if (exit) exit.distances = new Float64Array(57)
     Object.assign(currentRoute, { entry, exit, headPoint: { x: 0, y: 0 }, trailPoint: { x: 0, y: 0 } })
   }
+  const reflectionRadius = compact ? 5.3 : 8.4
+  const poolColor = replay ? 'var(--gold)' : 'var(--cast-color)'
+  const stops = [[0, .96], [.31, .78], [.62, .37], [.87, .085], [1, 0]]
+  const poolGradient = `<radialGradient id="pool-paint">${stops.map(([offset, alpha]) => `<stop offset="${offset}" stop-color="${poolColor}" stop-opacity="${alpha}"/>`).join('')}</radialGradient>`
+  // A single soft pass for the whole network; moving pools use radial paints and need no blur filter.
+  svg.innerHTML = `<defs>${gradients.join('')}<filter id="river-diffusion" filterUnits="userSpaceOnUse" x="0" y="0" width="${bounds.width}" height="${bounds.height}" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${reflectionRadius}"/></filter>${poolGradient}</defs><g class="river-reflections" fill="none" stroke-linecap="round" filter="url(#river-diffusion)">${branchLights.join('')}</g>${travellingLight}${edges.join('')}${overlays.join('')}`
   front.innerHTML = seams.join('')
   for (const edge of wireEdges) {
     edge.wire = $(`branch-${edge.id}`)
@@ -970,9 +1040,11 @@ function drawWires() {
   if (currentRoute?.entry) {
     currentRoute.path = front.querySelector('#current-path')
     currentRoute.marker = front.querySelector('.current-marker')
-    if (!replay) {
-      currentRoute.clusters = [...currentRoute.marker.querySelectorAll('.current-cluster')].map((group) => ({
-        group, particles: [...group.querySelectorAll('.current-tracer')], ribbon: group.querySelector('.current-ribbon'),
+    const pools = svg.querySelectorAll('.light-pool')
+    if (replay) currentRoute.pool = pools[0]
+    else {
+      currentRoute.clusters = [...currentRoute.marker.querySelectorAll('.current-cluster')].map((group, index) => ({
+        group, pool: pools[index], particles: [...group.querySelectorAll('.current-tracer')], ribbon: group.querySelector('.current-ribbon'),
       }))
     }
   }

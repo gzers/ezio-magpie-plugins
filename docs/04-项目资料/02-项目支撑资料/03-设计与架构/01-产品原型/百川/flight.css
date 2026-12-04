@@ -1,8 +1,10 @@
-/* The paint and the measured port share one disk. Only its feathers move. */
+/* The stage moves this port and its caption together. Its opaque face and rim are shared with the banks. */
 .plot .gateway { z-index: auto; }
 .plot .hub-caption { pointer-events: none; }
 .plot .gateway:focus-visible { outline: none; }
 .hub-visual {
+  --node-color: var(--teal);
+  --base-rim: calc(var(--stage-rim, 3.6px) * 1.16);
   --default-energy: .15;
   --effort: var(--flight-energy, var(--default-energy));
   --turn: var(--flight-turn, 0);
@@ -22,73 +24,38 @@
   --glint-turn: color-mix(in srgb, #b8eee0, #f2cfac calc(68% * var(--turn)));
   --glint-result: color-mix(in srgb, var(--glint-turn), #e7bac2 calc(74% * var(--flight-failure, 0)));
   --glint-close: color-mix(in srgb, var(--glint-result), #b3dec9 calc(68% * var(--flight-success, 0)));
-  --glass-base: #1e3440;
-  --glass-rim: #88c2bc;
-  --glass-spark: #dcf6df;
-  --glass-amber: #c0b3aa;
   position: relative;
   z-index: 5;
   aspect-ratio: 1;
-  border-radius: 50%;
-  isolation: isolate;
-  background:
-    radial-gradient(ellipse 94% 63% at 29% 3%, rgb(195 234 233 / .24), transparent 72%),
-    radial-gradient(ellipse 71% 43% at 86% 100%, rgb(159 149 189 / .18), transparent),
-    linear-gradient(138deg, #2c434e, var(--glass-base) 58%, #24323d);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-rim) 66%, transparent),
-    inset 0 -3px 10px rgb(9 26 37 / .24), 0 2px 9px rgb(8 15 24 / .25),
-    0 0 15px color-mix(in srgb, var(--glass-rim) 13%, transparent);
-}
-[data-theme='light'] .hub-visual {
-  --glass-base: #d5e6e6;
-  --glass-rim: #478b8c;
-  --glass-spark: #fcfff4;
-  --glass-amber: #ae9b8d;
-  background:
-    radial-gradient(ellipse 98% 68% at 30% 3%, rgb(255 255 255 / .86), transparent 71%),
-    radial-gradient(ellipse 70% 56% at 90% 92%, rgb(175 170 194 / .26), transparent),
-    linear-gradient(141deg, #e3edea, var(--glass-base) 59%, #cddcde);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-rim) 74%, transparent),
-    inset 0 -2px 9px rgb(51 91 103 / .09), 0 2px 8px rgb(53 78 97 / .14),
-    0 0 13px color-mix(in srgb, var(--glass-rim) 11%, transparent);
 }
 [data-flight='live'] .hub-visual { --default-energy: .7; }
 [data-flight='replay'] .hub-visual { --default-energy: .42; }
 [data-flight='offline'] .hub-visual { --default-energy: 0; --default-calm: 1; }
 .gateway .hub-visual .orbit {
-  inset: 0;
   z-index: 2;
-  pointer-events: none;
-  border: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 228deg, transparent 0 33deg, var(--glass-rim) 57deg, var(--glass-spark) 90deg, transparent 125deg 190deg, var(--glass-amber) 233deg, transparent 278deg);
-  mask-image: radial-gradient(closest-side, transparent calc(100% - 1.55px), #000 calc(100% - 1.05px), #000 calc(100% - .45px), transparent);
-  opacity: .78;
 }
-.gateway .hub-visual .orbit::before { content: none; }
 .gateway .hub-visual .orbit::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: conic-gradient(from 40deg, transparent 0 267deg, var(--glass-rim) 320deg, var(--glint-close) 338deg, transparent 354deg);
-  opacity: calc((.08 + .69 * var(--effort)) * (1 - var(--calm)));
+  background: conic-gradient(from 40deg, transparent 0 263deg, var(--glint-close) 320deg, transparent 352deg);
+  opacity: calc((.04 + .29 * var(--effort)) * (1 - var(--calm)));
   animation: hub-rim-sweep 8.6s linear infinite;
 }
 @keyframes hub-rim-sweep { to { transform: rotate(1turn); } }
-.gateway:is(:focus-visible,[aria-pressed='true']) .hub-visual::after {
-  content: '';
-  position: absolute;
-  z-index: 3;
-  pointer-events: none;
-  inset: -3px;
-  border: 1.5px solid var(--accent);
-  border-radius: 50%;
+.gateway:is(:focus-visible,[aria-pressed='true']) .hub-label {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
 }
 .gateway .hub-visual .hub {
   position: absolute;
   z-index: 1;
-  inset: 11% 7.2% 11% 12%;
+  inset-block: calc(9% + var(--rim-thickness));
+  left: calc(11% + var(--rim-thickness));
+  right: calc(6.25% + var(--rim-thickness));
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -96,21 +63,21 @@
 .flight-aura {
   position: absolute;
   pointer-events: none;
-  inset: 8%;
+  inset: 4%;
   border-radius: 50%;
-  background: radial-gradient(ellipse 58% 37% at 44% 54%, rgb(149 205 198 / .16), transparent),
-    radial-gradient(ellipse 57% 27% at 47% 87%, rgb(139 182 185 / .17), transparent);
-  opacity: calc(.45 + .50 * var(--effort));
+  background: radial-gradient(ellipse 40% 37% at 58% 47%, color-mix(in srgb, var(--node-color) 13%, transparent), transparent);
+  opacity: calc(.32 + .50 * var(--effort));
 }
 .flight-bird {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 1px .9px rgb(8 18 30 / .39));
   animation: flight-glide var(--glide-period) ease-in-out infinite;
 }
-[data-theme='light'] .flight-bird { filter: drop-shadow(0 1.1px 1px rgb(31 48 70 / .22)); }
+[data-theme='dark'] .bird-torso { stroke: #9ab0b5; stroke-width: .85px; }
+[data-theme='dark'] #plumage-hand stop:first-child { stop-color: #9ea9bf; }
+[data-theme='dark'] #plumage-tail stop:nth-child(2) { stop-color: #74a2a5; }
 .bird-bank {
   transform-box: view-box;
   transform-origin: 86px 71px;

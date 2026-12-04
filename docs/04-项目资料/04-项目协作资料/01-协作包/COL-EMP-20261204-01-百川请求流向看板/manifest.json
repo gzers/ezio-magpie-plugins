@@ -64,6 +64,27 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/02-派生件/百川-联动横屏.png",
+      "role": "derived",
+      "sha256": "9c0f9851a72cd7bfa23d23ca87a6e507aa1e2cabe695e3ff16b7a8a8ec7e8e43",
+      "size_bytes": 711243,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-联动竖屏.png",
+      "role": "derived",
+      "sha256": "84258d4aae869f9838adef87b494471612b0ef49d7bf2072115a8b4f28c275f4",
+      "size_bytes": 842574,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-节点随动与状态过渡.webm",
+      "role": "derived",
+      "sha256": "25e62a3222afb3c8b0b2563c4041547d1d2057ef1d67df543ff8d083ad721758",
+      "size_bytes": 4937439,
+      "media_type": "video/webm"
+    },
+    {
       "path": "01-附件/02-派生件/百川-跨渠道改道.png",
       "role": "derived",
       "sha256": "94c5b38ac9b48f6a04be2128b2ba4e500f264aed98e32df9803b717b638340a4",
@@ -94,29 +115,36 @@
     {
       "path": "03-迭代资料/2026-12-04/03-原型参考与设计取舍.md",
       "role": "discussion",
-      "sha256": "634f56a47d210ae28857283374a7d061018445a3e2623032f844d46af4a58255",
-      "size_bytes": 11678,
+      "sha256": "dd4f22de94c09909349215e2ac3dea5bca896c308d26c1a627b7e077a9029c4f",
+      "size_bytes": 14633,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/04-功能清单.md",
       "role": "discussion",
-      "sha256": "3dba24ffe0946fadfb0d7c70a57dabd7c7fcda371e60856696dd67153d9682b1",
-      "size_bytes": 6975,
+      "sha256": "792006013ed645db6cedde2316688fcfbb614644b9fe34f353280145d0f60d0a",
+      "size_bytes": 8332,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/05-Magpie状态与动效.md",
+      "role": "discussion",
+      "sha256": "1262513d0c6076d662d33ec85db3dd02544f967a6b4c34fd544a7bd40aa04356",
+      "size_bytes": 15750,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/README.md",
       "role": "navigation",
-      "sha256": "fc1f72230e908e387cefb86589ddebeaf37eb74e717c59217ae9fee137fbe922",
-      "size_bytes": 7330,
+      "sha256": "23c7ccecd0d00459f40678cf1a78d2f9a3b37932ffaccb4b7fd9946bff35ab68",
+      "size_bytes": 9259,
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "13e608918a324973ae1a93d21683a9383a48ce5ac32b48e0ff1c11b5538a0e10",
-      "size_bytes": 12202,
+      "sha256": "20565ed7a1c93f6e34a2fd82bd493601f6a995b1608a1d6e4596e2f75572b3ce",
+      "size_bytes": 17201,
       "media_type": "text/markdown"
     }
   ]

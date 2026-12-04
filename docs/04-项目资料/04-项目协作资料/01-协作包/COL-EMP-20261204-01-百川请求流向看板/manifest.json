@@ -15,6 +15,20 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/01-原件/codex-clipboard-5eb53dbe-91c7-4748-bd54-7db778595c29.png",
+      "role": "original",
+      "sha256": "c29ba73a29daffa3e75f87d1cf7f0f9bb0892ecf5b3b6f7258daf9a21990adfb",
+      "size_bytes": 277562,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-跨渠道改道.png",
+      "role": "derived",
+      "sha256": "94c5b38ac9b48f6a04be2128b2ba4e500f264aed98e32df9803b717b638340a4",
+      "size_bytes": 233383,
+      "media_type": "image/png"
+    },
+    {
       "path": "03-迭代资料/2026-12-04/01-功能与视觉效果讨论.md",
       "role": "discussion",
       "sha256": "db36a9e5457cdd10c9c8af0400d444474042609805c2d1a5213747345f63af8d",
@@ -22,17 +36,38 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-04/02-Magpie路由数据核对.md",
+      "role": "discussion",
+      "sha256": "a5f5bdd4762a2c518980f7f5ffabf21c1bf3e53d605197251053a1aa258eb3a9",
+      "size_bytes": 12514,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/03-原型参考与设计取舍.md",
+      "role": "discussion",
+      "sha256": "7ebabf8006f0800ba552a251ddff1412d29d8af5a1c35621394fd348c50d214c",
+      "size_bytes": 8968,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/04-功能清单.md",
+      "role": "discussion",
+      "sha256": "f32c6f67645b6fa01637436291e394eea837e201917718f5c476675408c1cc3d",
+      "size_bytes": 6055,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "03-迭代资料/2026-12-04/README.md",
       "role": "navigation",
-      "sha256": "9b438824cae63fe71a6e2ae05a2705b08e1a1af774ce59a4f1599355530d5903",
-      "size_bytes": 746,
+      "sha256": "d43d8bf0f9376d5aae581a628a5f9ecaa90f211e5fa4b7686a830ba36458d582",
+      "size_bytes": 3867,
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "e7c8780cc900c9760611db78fe00281ce10fc0d50f5785b4e3a3f7c253723441",
-      "size_bytes": 1265,
+      "sha256": "98fb60bc9985c5d3a9412e0cbd783441e9d0852873c2a414d35bb9ad2371cace",
+      "size_bytes": 3172,
       "media_type": "text/markdown"
     }
   ]

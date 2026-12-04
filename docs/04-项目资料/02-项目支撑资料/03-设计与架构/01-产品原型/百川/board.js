@@ -3,14 +3,14 @@
 // All records are illustrative fixtures. The page has no network, storage or host API calls.
 const nodes = {
   gateway: { name: 'Magpie', color: 'teal' },
-  codex: { name: 'Codex', glyph: '›_', color: 'purple' },
-  claude: { name: 'Claude Code', glyph: '✳', color: 'coral' },
-  opencode: { name: 'OpenCode', glyph: '◧', color: 'blue' },
-  shared: { name: '共用入口', glyph: '∿', color: 'purple' },
-  unknown: { name: '来源未识别', glyph: '?', color: 'neutral' },
-  krill: { name: 'Krill-1', glyph: 'K', color: 'teal' },
-  newapi: { name: 'NewAPI', glyph: 'N', color: 'blue' },
-  a6: { name: 'A6', glyph: 'A', color: 'gold' },
+  codex: { name: 'Codex', color: 'purple', file: 'codex-color.svg' },
+  claude: { name: 'Claude Code', color: 'coral', file: 'claudecode-color.svg' },
+  opencode: { name: 'OpenCode', color: 'blue', file: 'opencode.svg' },
+  shared: { name: '共用入口', color: 'purple', file: 'shared.svg' },
+  unknown: { name: '来源未识别', color: 'neutral', file: 'unidentified.svg' },
+  krill: { name: 'Krill-1', color: 'teal', file: 'krill.svg' },
+  newapi: { name: 'NewAPI', color: 'blue', file: 'newapi-color.svg' },
+  a6: { name: 'A6', color: 'gold', file: 'prism.svg' },
 }
 const statusLabels = {
   ok: '已答复',
@@ -200,7 +200,9 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const state = {
   scene,
   hours: query.get('window') === '6' ? 6 : 24,
+  inspect: traceIds[scene].includes(query.get('request')) ? 'record' : 'overview',
   focus: null,
+  focusPair: null,
   selected: traceIds[scene].includes(query.get('request'))
     ? query.get('request')
     : traceIds[scene][0] || null,
@@ -401,28 +403,44 @@ function livePath() {
 function playbackStep() {
   return state.playback ? state.playback.steps[state.playback.index] : null
 }
-function card(id, role, rows, peers, current) {
+function nodeSymbol(id) {
+  return `<span class="node-symbol symbol-${id}" aria-hidden="true"><img src="icons/${nodes[id].file}" alt="" draggable="false"></span>`
+}
+function inspectedRoute() {
+  const item = state.inspect === 'record' && traces[state.selected]
+  if (!item) return null
+  const index = playbackStep()?.attempt ?? state.attempt ?? item.tries.length - 1
+  return {
+    client: item.client,
+    target: item.target,
+    nodes: new Set([item.client, item.target, ...item.tries.map((attempt) => attempt.target)]),
+    attempt: item.tries[index]?.target,
+    index,
+  }
+}
+function card(id, role, rows, peers, current, record) {
   const n = nodes[id],
     stats = totalRows(rows.filter((x) => x[role] === id))
-  const focus = state.focus === id
-  const sub =
-    id === 'shared'
-      ? '合并计量'
-      : stats.missing && stats.known
-        ? `${stats.missing} 条计量缺失`
-        : stats.known
-          ? `${number(stats.count)} 个请求`
-          : 'Token 未知'
-  const selected =
-    !!current && (role === 'client' ? traces[state.selected].client === id : current.provider === id)
-  const visual = `${focus ? ' is-focus' : ''}${peers && !peers.has(id) ? ' is-dim' : ''}${selected ? ' replaying' : ''}`
-  return `<button type="button" class="node-card${visual}" style="--node-color:var(--${n.color})" data-node="${id}" data-role="${role}" aria-pressed="${focus}" aria-label="聚焦${nameOf(id)}，${stats.count} 个请求，${stats.known ? number(stats.tokens) + ' 已计量 Token' : '计量缺失'}"><span class="node-glyph ${id}" aria-hidden="true">${n.glyph}</span><span><span class="node-title">${n.name}</span><small class="node-sub">${sub}</small></span><span class="node-value">${quantToken(stats)}${stats.known && stats.missing ? '<small class="partial-flag">已知部分</small>' : ''}</span></button>`
+  const focus = state.inspect === 'node' && state.focus === id
+  const req = `${number(stats.count)} 个请求`
+  const coverage = stats.missing ? `，${number(stats.missing)} 个请求缺少计量` : ''
+  const unit = stats.known && stats.missing ? '已知部分' : stats.known ? 'Token' : '计量缺失'
+  const sub = id === 'shared' ? `${req} · 合并` : req
+  const recordedEnd = record && (role === 'client' ? record.client === id : record.target === id)
+  const activeAttempt = record?.attempt === id
+  const replaying = current && (role === 'client' ? record?.client === id : current.provider === id)
+  const visual = [focus && 'is-focus', peers && !peers.has(id) && 'is-dim', recordedEnd && 'record-end', activeAttempt && 'active-attempt', replaying && 'replaying'].filter(Boolean).join(' ')
+  const label = `聚焦${n.name}，${req}，${stats.known ? number(stats.tokens) + ' 已计量 Token' : 'Token 未知'}${coverage}${activeAttempt ? `，正查看尝试 ${record.index + 1}` : ''}`
+  return `<button type="button" class="node-card ${visual}" style="--node-color:var(--${n.color})" data-node="${id}" data-role="${role}" aria-pressed="${focus}" aria-label="${label}" title="${label}">
+    ${nodeSymbol(id)}<span class="node-copy"><span class="node-title">${n.name}</span><span class="node-value">${quantToken(stats)} <small class="${stats.missing ? 'partial-flag' : 'token-unit'}">${unit}</small></span><small class="node-sub">${sub}</small></span>
+  </button>`
 }
 function renderMap(rows) {
   const pairs = paired(rows),
     current = playbackStep(),
-    relevant = relatedPairs(pairs)
-  const peers = state.focus ? new Set(relevant.flatMap((p) => [p.client, p.provider])) : null
+    relevant = relatedPairs(pairs),
+    record = inspectedRoute()
+  const peers = record?.nodes ?? (state.focus ? new Set(relevant.flatMap((p) => [p.client, p.provider])) : null)
   const clients = [...new Set(pairs.map((x) => x.client))],
     providers = [...new Set(pairs.map((x) => x.provider))]
   const have = pairs.length > 0
@@ -430,23 +448,28 @@ function renderMap(rows) {
   $('chart-columns').hidden = !have
   $('plot').hidden = !have
   $('mobile-map').hidden = !have
-  $('clients').innerHTML = clients.map((n) => card(n, 'client', rows, peers, current)).join('')
-  $('providers').innerHTML = providers.map((n) => card(n, 'provider', rows, peers, current)).join('')
-  $('gateway').setAttribute('aria-pressed', String(state.focus === 'gateway'))
+  $('clients').innerHTML = clients.map((n) => card(n, 'client', rows, peers, current, record)).join('')
+  $('providers').innerHTML = providers.map((n) => card(n, 'provider', rows, peers, current, record)).join('')
+  $('gateway').setAttribute('aria-pressed', String(state.inspect === 'node' && state.focus === 'gateway'))
   $('hub-sub').textContent = `${clients.length} 个入口 · ${providers.length} 个渠道`
   const live = livePath()
-  const mobileNode = (id) =>
-    `<button type="button" class="mob-node${state.focus === id ? ' is-focus' : ''}" style="--node-color:var(--${nodes[id].color})" data-node="${id}" aria-pressed="${state.focus === id}">${nameOf(id)}</button>`
-  $('mobile-map').innerHTML =
-    `<button type="button" class="mob-gateway" data-node="gateway" aria-pressed="${state.focus === 'gateway'}"><span class="mini-hub"><img src="magpie.svg" alt=""></span><strong>Magpie</strong><span>经网关转发 · 已计量 Token</span></button>` +
-    pairs
+  const mobileNode = (id) => {
+    const focus = state.inspect === 'node' && state.focus === id
+    return `<button type="button" class="mob-node${focus ? ' is-focus' : ''}" style="--node-color:var(--${nodes[id].color})" data-node="${id}" aria-pressed="${focus}">${nodeSymbol(id)}<span>${nameOf(id)}</span></button>`
+  }
+  $('mobile-map').innerHTML = `<div class="mobile-columns"><span>客户端入口</span><span>供应渠道</span><span>已计量 Token</span></div>` + pairs
       .map((p) => {
         const active = !current && live && p.client === live.client && p.provider === live.provider
         const replaying =
           current && traces[state.selected].client === p.client && current.provider === p.provider
-        const dim =
-          state.focus && state.focus !== 'gateway' && p.client !== state.focus && p.provider !== state.focus
-        return `<div class="mob-row${dim ? ' is-dim' : ''}${active ? ' active-row' : ''}${replaying ? ' replaying' : ''}">${mobileNode(p.client)}<span class="mob-arrow" title="${active ? '转发中' : '经 Magpie'}">${active ? '●' : '→'}</span>${mobileNode(p.provider)}<span class="mono">${quantToken(p)}</span></div>`
+        const recorded = record && p.client === record.client && record.nodes.has(p.provider)
+        const end = recorded && p.provider === record.target
+        const attempt = recorded && p.provider === record.attempt
+        const dim = record ? !recorded : state.focus && state.focus !== 'gateway' && p.client !== state.focus && p.provider !== state.focus
+        const routeState = [replaying && '正在回放', active && '正在转发', recorded && '所选请求的路径', end && '记录归属渠道', attempt && `正查看尝试 ${record.index + 1}`].filter(Boolean).join(' · ') || '经 Magpie 转发'
+        const value = p.known ? quantToken(p) : '<span class="missing-meter">缺计量</span>'
+        const visual = [dim && 'is-dim', active && 'active-row', replaying && 'replaying', recorded && 'record-row', end && 'record-end', attempt && 'active-attempt'].filter(Boolean).join(' ')
+        return `<div class="mob-row ${visual}" data-pair="${p.client}-${p.provider}">${mobileNode(p.client)}<span class="mob-arrow" role="img" title="${routeState}" aria-label="${routeState}"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h16m-4-4 4 4-4 4"/></svg></span>${mobileNode(p.provider)}<span class="mono" title="${number(p.count)} 个请求${p.missing ? `，${number(p.missing)} 条缺计量` : ''}">${value}${p.known && p.missing ? '<small class="partial-flag">已知部分</small>' : ''}</span></div>`
       })
       .join('')
   const status = $('live-state')
@@ -463,28 +486,28 @@ function renderMap(rows) {
     status.textContent = state.scene === 'shared' ? '实时状态未知' : '0 条转发中'
     status.classList.add('is-idle')
   }
-  const motion = $('motion')
-  motion.disabled = reducedMotion.matches || (!live && !current)
-  motion.textContent = reducedMotion.matches ? '减少动态' : state.motion ? '暂停动效' : '开启动效'
-  motion.setAttribute('aria-pressed', String(state.motion && !reducedMotion.matches))
-  $('reset-focus').hidden = !state.focus
-  $('focus-caption').textContent = state.focus ? `已聚焦 ${nameOf(state.focus)}` : '点选节点查看分布'
-  $('focus-breakdown').hidden = !state.focus
+  if (state.inspect !== 'record') {
+    $('focus-caption').textContent = state.focus ? `已聚焦 ${nameOf(state.focus)}` : '点选节点查看分布'
+  }
   if (state.focus === 'gateway') {
     const all = totalRows(rows)
-    $('focus-breakdown').innerHTML =
-      `<strong>Magpie 的窗口计量覆盖</strong><span>归档 <b>${number(all.count)}</b> 条</span><span>已计量 <b>${number(all.known)}</b> 条</span><span>计量缺失 <b>${number(all.missing)}</b> 条</span>`
+    const measured = all.count ? all.known / all.count * 100 : 0
+    $('focus-breakdown').innerHTML = `<div class="coverage-total"><span>窗口内已归档</span><strong>${number(all.count)} <small>个请求</small></strong></div>
+      <div class="coverage-track" style="--measured:${measured}%" aria-hidden="true"></div>
+      <div class="coverage-key"><span><i></i>已计量</span><b>${number(all.known)} <small>条</small></b><span>${percent(all.known, all.count)}</span></div>
+      <div class="coverage-key missing"><span><i></i>计量缺失</span><b>${number(all.missing)} <small>条</small></b><span>${percent(all.missing, all.count)}</span></div>`
   } else if (state.focus) {
     const total = relevant.reduce((sum, p) => sum + p.tokens, 0)
     const missing = relevant.reduce((sum, p) => sum + p.missing, 0)
-    $('focus-breakdown').innerHTML =
-      `<strong>${nameOf(state.focus)} 的${missing ? `已知部分 · ${number(missing)} 条缺计量` : '已计量分布'}</strong>` +
-      relevant
-        .map(
-          (p) =>
-            `<span>${nameOf(p.client === state.focus ? p.provider : p.client)} <b>${quantToken(p)}</b> ${p.known && total ? `· ${percent(p.tokens, total)}` : '· 计量缺失'}</span>`,
-        )
-        .join('')
+    const known = relevant.some((pair) => pair.known)
+    const breakdown = relevant.slice().sort((a, b) => b.tokens - a.tokens).map((p) => {
+      const id = p.client === state.focus ? p.provider : p.client
+      const share = p.known ? percent(p.tokens, total) : '缺计量'
+      return `<div class="breakdown-row" style="--node-color:var(--${nodes[id].color})">
+        ${nodeSymbol(id)}<div class="breakdown-name"><strong>${nameOf(id)}</strong><small>${number(p.count)} 个请求</small></div><span class="breakdown-quantity">${quantToken(p)}</span><span class="breakdown-share">${share}</span>
+        ${p.known && total ? `<span class="breakdown-track" aria-hidden="true"><i style="width:${share}"></i></span>` : ''}</div>`
+    }).join('')
+    $('focus-breakdown').innerHTML = `<div class="coverage-total"><span>${missing && known ? '已计量 Token · 已知部分' : '已计量 Token'}</span><strong>${known ? compact(total) : '—'}</strong></div>${breakdown}${missing ? `<small class="coverage-note">${number(missing)} 个请求缺少 Token 计量${known ? '，占比按已知部分计算' : ''}。</small>` : ''}`
   }
   requestAnimationFrame(drawWires)
 }
@@ -492,7 +515,7 @@ function drawWires() {
   const svg = $('wires'),
     plot = $('plot')
   const sceneRect = plot.getBoundingClientRect()
-  if (!sceneRect.width || !sceneRect.height) {
+  if (!sceneRect.width || !sceneRect.height || !svg.getBoundingClientRect().width) {
     svg.replaceChildren()
     return
   }
@@ -508,13 +531,14 @@ function drawWires() {
     links = relatedPairs(pairs),
     current = playbackStep(),
     live = livePath()
-  const cards = [...plot.querySelectorAll('.node-card')]
+  const cards = [...plot.querySelectorAll('.node-card')],
+    record = inspectedRoute()
   const values = cards.map((b) => totalRows(rows.filter((r) => r[b.dataset.role] === b.dataset.node)))
   const max = Math.max(1, ...values.map((v) => v.tokens))
   const geometry = {}
-  let markup = ''
+  const gradients = [], edges = [], overlays = []
   cards.forEach((b, i) => {
-    const rect = b.getBoundingClientRect(),
+    const rect = b.querySelector('.node-symbol').getBoundingClientRect(),
       id = b.dataset.node,
       role = b.dataset.role,
       left = role === 'client',
@@ -525,32 +549,47 @@ function drawWires() {
       toX = left ? hub.left : x,
       fromY = left ? y : hub.y,
       toY = left ? hub.y : y
-    const run = toX - fromX
-    const curve = `C${fromX + run * 0.49},${fromY} ${toX - run * 0.46},${toY} ${toX},${toY}`
+    const run = toX - fromX, rise = toY - fromY
+    const curve = `c${run * .44},0 ${run * .60},${rise} ${run},${rise}`
     const path = `M${fromX},${fromY} ${curve}`
-    const playbackEdge = current && (left ? traces[state.selected].client === id : current.provider === id)
+    const recordEdge = record?.nodes.has(id)
+    const focused = record ? recordEdge : !state.focus || links.some((p) => p[role] === id)
+    const playbackEdge = current && (left ? record?.client === id : current.provider === id)
     const liveEdge = !current && live && (left ? live.client === id : live.provider === id)
-    const focused = !state.focus || links.some((p) => p[role] === id)
-    const opacity = (current && !playbackEdge) || !focused ? '.16' : val.known ? '.72' : '.63'
-    const width = val.known ? Math.max(1.25, (8.6 * val.tokens) / max) : 1.35
-    const color = playbackEdge ? 'var(--gold)' : liveEdge ? 'var(--accent)' : `var(--${nodes[id].color})`
-    const dashed = val.missing && !val.known ? ' stroke-dasharray="4 5"' : ''
-    markup += `<path d="${path}" fill="none" stroke="${color}" stroke-width="${width + 3.5}" opacity="${playbackEdge ? '.14' : '.045'}"/><path d="${path}" fill="none" stroke="${color}" stroke-width="${width}" opacity="${playbackEdge ? '.92' : opacity}" stroke-linecap="round"${dashed}/>`
-    if ((liveEdge && focused) || playbackEdge)
-      markup += `<circle cx="${x}" cy="${y}" r="3" fill="${color}" stroke="var(--chart)" stroke-width="1"/>`
-    geometry[id] = { path, curve }
+    const opacity = !focused || (current && !playbackEdge) ? '.16' : '.87'
+    const width = val.known ? 1 + 2.25 * val.tokens / max : 1.3
+    const dashed = !val.known ? ' stroke-dasharray="4 6"' : ''
+    const color = `var(--${nodes[id].color})`
+    const innerColor = left ? 'var(--confluence-in)' : 'var(--confluence-out)'
+    gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${left ? hub.left : hub.right}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".84"/><stop offset=".66" stop-color="${color}" stop-opacity=".59"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".78"/></linearGradient>`)
+    edges.push(`<g class="route-edge" data-edge="${id}" opacity="${opacity}" fill="none" stroke-linecap="round">
+      <path d="${path}" stroke="${color}" stroke-width="${width + 5}" opacity=".09"${dashed}/><path class="meter-wire" d="${path}" stroke="url(#wire-${id})" stroke-width="${width}"${dashed}/></g>`)
+    if (recordEdge) {
+      const activeAttempt = record.attempt === id
+      overlays.push(`<g class="record-wire${activeAttempt ? ' active-attempt' : ''}" data-record-edge="${id}"><path d="${path}"${dashed}/><circle cx="${x}" cy="${y}" r="${activeAttempt ? '3.4' : '2.4'}"/></g>`)
+    }
+    if (playbackEdge) {
+      overlays.push(`<g class="replay-wire"><path d="${path}"${dashed}/><circle cx="${x}" cy="${y}" r="3.1"/></g>`)
+    } else if (liveEdge && (focused || record)) {
+      overlays.push(`<circle class="live-port" cx="${x}" cy="${y}" r="2.5"/>`)
+    }
+    geometry[id] = { fromX, fromY, curve }
   })
   if (
     live &&
     !current &&
     state.motion &&
     !reducedMotion.matches &&
-    (!state.focus || state.focus === 'gateway' || [live.client, live.provider].includes(state.focus))
+    !document.hidden &&
+    (record || !state.focus || state.focus === 'gateway' || [live.client, live.provider].includes(state.focus))
   ) {
-    const steps = geometry[live.client].path + ` L${hub.right},${hub.y} ` + geometry[live.provider].curve
-    markup += `<g fill="var(--accent)"><circle r="7" opacity=".19"/><circle r="3" stroke="var(--chart)" stroke-width="1"/><animateMotion path="${steps}" dur="3.3s" repeatCount="indefinite"/></g>`
+    const entry = geometry[live.client], exit = geometry[live.provider]
+    const steps = `M0,0 ${entry.curve} h${hub.right - hub.left} ${exit.curve}`
+    gradients.push('<linearGradient id="wire-tail"><stop stop-color="var(--live-pulse)" stop-opacity="0"/><stop offset="1" stop-color="var(--live-pulse)"/></linearGradient>')
+    // Keep the first painted frame at the source port, before SMIL starts sampling the path.
+    overlays.push(`<g transform="translate(${entry.fromX} ${entry.fromY})"><g class="live-pulse"><path d="M-23 0Q-7 -3 0 0q-7 3-23 0Z" fill="url(#wire-tail)"/><circle r="5.4" fill="var(--live-pulse)" opacity=".22"/><circle r="2.6" fill="var(--pulse-core)"/><animateMotion path="${steps}" dur="3.7s" rotate="auto" repeatCount="indefinite"/></g></g>`)
   }
-  svg.innerHTML = markup
+  svg.innerHTML = `<defs>${gradients.join('')}</defs>${edges.join('')}${overlays.join('')}`
 }
 function filteredIds() {
   return traceIds[state.scene].filter((id) => {
@@ -588,7 +627,7 @@ function renderTraces() {
                   ? '终态未知'
                   : '总耗时未记录'
               : `${item.duration.toFixed(2)} s`
-          return `<button type="button" class="request" data-record="${id}" aria-pressed="${state.selected === id}"><span><span class="request-primary">${nameOf(item.client)} <b aria-label="到">→</b> ${nameOf(item.target)}</span><small class="request-secondary"><span class="time">${item.time}</span><span>${duration}</span>${item.tries.length > 1 ? `<span>${item.tries.length} 次尝试</span>` : ''}</small></span><span class="status ${status}">${statusLabels[status]}</span>${icon('arrow')}</button>`
+          return `<button type="button" class="request" data-record="${id}" aria-pressed="${state.inspect === 'record' && state.selected === id}" aria-controls="inspector"><time class="time">${item.time}</time><span class="request-route"><i style="--node-color:var(--${nodes[item.client].color})" aria-hidden="true"></i>${nameOf(item.client)} <b aria-label="到">→</b> ${nameOf(item.target)}</span><span class="request-model">${item.model || '模型未记录'}</span><span class="request-duration">${duration}</span><span class="status ${status}">${statusLabels[status]}</span>${icon('arrow')}</button>`
         })
         .join('')
     : emptyCard(
@@ -599,7 +638,6 @@ function renderTraces() {
     state.scene === 'offline'
       ? '实时连接已断开。这里保留 17:42:10 的最近快照。'
       : '近期跟踪单独取样，样例条数与上方账本统计分别计算。'
-  renderDetail()
 }
 function renderDetail() {
   const item = traces[state.selected]
@@ -678,17 +716,64 @@ function applyTheme() {
   $('theme').setAttribute('aria-label', label)
   $('theme').title = label
 }
+function renderInspector() {
+  const overview = state.inspect === 'overview',
+    record = state.inspect === 'record',
+    item = traces[state.selected]
+  $('chart').dataset.inspect = state.inspect
+  $('inspector').hidden = overview
+  $('trace-detail').hidden = !record
+  $('focus-breakdown').hidden = state.inspect !== 'node'
+  $('reset-focus').hidden = overview
+  $('record-key').hidden = !record || !item
+  if (overview) {
+    if (state.scene === 'empty') $('focus-caption').textContent = ''
+    return
+  }
+  const parent = record && state.focus ? nameOf(state.focus) : '全图'
+  $('reset-focus').innerHTML = `${icon('back')}返回${parent}`
+  if (record && item) {
+    $('detail-kind').textContent = '单次请求 · 路由解释'
+    $('detail-title').textContent = `${nameOf(item.client)} → ${nameOf(item.target)}`
+    const attempt = playbackStep()?.attempt ?? state.attempt ?? item.tries.length - 1
+    $('focus-caption').textContent = item.tries[attempt]
+      ? `尝试 ${attempt + 1} / ${item.tries.length} · ${nameOf(item.tries[attempt].target)}`
+      : '已标出归属渠道 · 尝试过程未留存'
+    renderDetail()
+  } else if (state.focus) {
+    const coverage = state.focus === 'gateway' ? '计量覆盖' : '流量分布'
+    $('detail-kind').textContent = `${coverage} · 最近 ${state.hours} 小时`
+    $('detail-title').textContent = nameOf(state.focus)
+    $('detail-meta').textContent = ''
+  }
+}
+function renderMotion() {
+  const flight = state.playback ? 'replay' : state.scene === 'offline' ? 'offline' : livePath() ? 'live' : 'idle'
+  const moving = state.motion && !reducedMotion.matches && !document.hidden
+  $('chart').dataset.flight = flight
+  $('chart').dataset.motion = moving ? 'on' : 'off'
+  const button = $('motion')
+  button.disabled = reducedMotion.matches || (!state.playback && ['empty', 'offline'].includes(state.scene))
+  const label = reducedMotion.matches ? '减少动态' : button.disabled ? '动效已停' : state.motion ? '暂停动效' : '开启动效'
+  button.innerHTML = `${icon(moving && !button.disabled ? 'pause' : 'play')}<span>${label}</span>`
+  button.setAttribute('aria-pressed', String(moving && !button.disabled))
+}
 function captureFocus() {
   const el = document.activeElement
   if (!el || !el.dataset) return null
   for (const attr of ['node', 'record', 'replay', 'attempt'])
-    if (el.dataset[attr]) return { attr, value: el.dataset[attr], mobile: !!el.closest('.mobile-map') }
+    if (el.dataset[attr]) return { attr, value: el.dataset[attr], pair: el.closest('[data-pair]')?.dataset.pair }
   return null
+}
+function visibleButton(attr, value, pair) {
+  const selector = `[data-${attr}="${value}"]`
+  const inPreviousRow = pair && document.querySelector(`[data-pair="${pair}"] ${selector}`)
+  if (inPreviousRow?.offsetWidth) return inPreviousRow
+  return [...document.querySelectorAll(selector)].find((button) => button.offsetWidth)
 }
 function restoreFocus(prior) {
   if (!prior || document.activeElement !== document.body) return
-  const within = prior.attr === 'node' ? (prior.mobile ? '.mobile-map ' : '.plot ') : ''
-  const el = document.querySelector(`${within}[data-${prior.attr}="${prior.value}"]`)
+  const el = visibleButton(prior.attr, prior.value, prior.pair)
   const fallback = prior.attr === 'replay' ? document.querySelector('[data-replay]') : null
   ;(el || fallback)?.focus({ preventScroll: true })
 }
@@ -699,13 +784,41 @@ function render() {
   renderMetrics(rows)
   renderTraces()
   renderMap(rows)
+  renderInspector()
+  renderMotion()
   restoreFocus(before)
 }
-function changeFocus(id) {
+function changeFocus(id, pair) {
   stopPlayback(false)
-  state.focus = state.focus === id ? null : id
+  state.focus = state.focus === id && state.inspect === 'node' ? null : id
+  state.focusPair = state.focus ? pair : null
+  state.inspect = state.focus ? 'node' : 'overview'
+  state.attempt = null
   render()
-  say(state.focus ? `聚焦${nameOf(state.focus)}，下方显示相关的路径分布与最近请求。` : '已回到全部路径。')
+  if (state.focus && window.matchMedia('(max-width: 590px)').matches) revealInspector()
+  say(state.focus ? `聚焦${nameOf(state.focus)}，已显示窗口分布与相关请求。` : '已回到全部路径。')
+}
+function revealInspector() {
+  $('detail-title').focus({ preventScroll: true })
+  const inspector = $('inspector').getBoundingClientRect()
+  if (inspector.top < 0 || inspector.top > innerHeight * .72)
+    $('inspector').scrollIntoView({ block: 'start', behavior: 'instant' })
+}
+function returnLevel() {
+  const record = state.inspect === 'record', previous = record ? state.selected : state.focus
+  stopPlayback(false)
+  if (!record) state.focus = null
+  state.inspect = state.focus ? 'node' : 'overview'
+  state.attempt = null
+  render()
+  const attr = record ? 'record' : 'node'
+  const target = visibleButton(attr, previous, record ? null : state.focusPair)
+  if (target) {
+    target.focus({ preventScroll: true })
+    const rect = target.getBoundingClientRect()
+    if (rect.bottom <= 0 || rect.top >= innerHeight) target.scrollIntoView({ block: 'nearest' })
+  }
+  say(state.focus ? `已返回${nameOf(state.focus)}的分布。` : '已回到全部路径。')
 }
 let playbackTimer = 0
 function stopPlayback(renderAfter = true) {
@@ -720,7 +833,8 @@ function stopPlayback(renderAfter = true) {
 function schedulePlayback() {
   clearTimeout(playbackTimer)
   playbackTimer = 0
-  if (state.playback && state.motion && !reducedMotion.matches) playbackTimer = setTimeout(nextPlayback, 1450)
+  if (state.playback && state.motion && !reducedMotion.matches && !document.hidden)
+    playbackTimer = setTimeout(nextPlayback, 1450)
 }
 function nextPlayback() {
   if (!state.playback) return
@@ -748,6 +862,7 @@ function startPlayback() {
 $('scenario').addEventListener('change', (e) => {
   stopPlayback(false)
   state.scene = e.target.value
+  state.inspect = 'overview'
   state.focus = null
   state.attempt = null
   state.selected = traceIds[state.scene][0] || null
@@ -763,13 +878,7 @@ $('motion').addEventListener('click', () => {
   render()
   schedulePlayback()
 })
-$('reset-focus').addEventListener('click', () => {
-  const previous = state.focus
-  changeFocus(previous)
-  ;[...document.querySelectorAll(`[data-node="${previous}"]`)]
-    .find((b) => b.offsetWidth)
-    ?.focus({ preventScroll: true })
-})
+$('reset-focus').addEventListener('click', returnLevel)
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button')
   if (!button) return
@@ -780,7 +889,7 @@ document.addEventListener('click', (event) => {
     return
   }
   if (button.dataset.node) {
-    changeFocus(button.dataset.node)
+    changeFocus(button.dataset.node, button.closest('[data-pair]')?.dataset.pair)
     return
   }
   if (button.hasAttribute('data-attempt')) {
@@ -792,8 +901,10 @@ document.addEventListener('click', (event) => {
     stopPlayback(false)
     state.attempt = null
     state.selected = button.dataset.record
+    state.inspect = 'record'
     render()
-    say('已更新路由解释。')
+    revealInspector()
+    say('已在流向图中展开这次请求。')
     return
   }
   if (button.dataset.replay === 'start') startPlayback()
@@ -806,10 +917,15 @@ document.addEventListener('keydown', (event) => {
     stopPlayback()
     return
   }
-  if (state.focus) $('reset-focus').click()
+  if (state.inspect !== 'overview') returnLevel()
 })
 reducedMotion.addEventListener('change', () => {
   render()
+  schedulePlayback()
+})
+document.addEventListener('visibilitychange', () => {
+  renderMotion()
+  drawWires()
   schedulePlayback()
 })
 new ResizeObserver(() => requestAnimationFrame(drawWires)).observe($('plot'))

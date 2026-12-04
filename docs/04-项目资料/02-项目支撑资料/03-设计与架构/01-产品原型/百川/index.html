@@ -11,6 +11,8 @@
     <title>百川 · 请求流向</title>
     <link rel="icon" href="magpie.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="board.css" />
+    <link rel="stylesheet" href="nodes.css" />
+    <link rel="stylesheet" href="flight.css" />
     <script src="board.js" defer></script>
   </head>
   <body>
@@ -116,6 +118,9 @@
           <path d="M12 7v5l3 2" />
         </g>
       </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13m7-13v13" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 10 7-10 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     </svg>
     <main class="shell">
       <header class="masthead">
@@ -124,7 +129,7 @@
             ><svg aria-hidden="true"><use href="#i-mark" /></svg
           ></span>
           <h1>百川</h1>
-          <span class="brand-sub">请求流向看板</span>
+          <span class="brand-sub">Magpie 请求流向</span>
         </div>
         <div class="controls">
           <label class="scene-label" for="scenario"><span class="sample-indicator"></span>模拟数据</label>
@@ -150,96 +155,148 @@
       </header>
       <noscript>启用 JavaScript 后可查看本地示例流向与请求详情。</noscript>
       <section class="overview" aria-label="历史窗口摘要">
-        <div class="overview-heading">
-          <h2>流量概览</h2>
-          <div class="window-group">
-            <span class="window-caption" id="window-range"></span>
-            <div class="segmented" aria-label="统计窗口">
-              <button data-window="6" type="button">6 小时</button
-              ><button data-window="24" type="button">24 小时</button>
-            </div>
-          </div>
-        </div>
         <div id="metrics" class="metrics"></div>
+        <div class="window-group">
+          <div class="segmented" role="group" aria-label="统计窗口">
+            <button data-window="6" type="button">6 小时</button><button data-window="24" type="button">24 小时</button>
+          </div>
+          <span class="window-caption" id="window-range"></span>
+        </div>
       </section>
-      <section class="panel flow-panel" aria-labelledby="flow-title">
+      <section class="flow-stage" aria-labelledby="flow-title" id="chart" data-inspect="overview">
         <header class="panel-head">
           <div class="panel-title">
-            <svg aria-hidden="true"><use href="#i-map" /></svg>
             <h2 id="flow-title">请求流向</h2>
+            <button id="reset-focus" class="back-button" type="button" hidden></button>
           </div>
           <div class="graph-actions">
             <span id="live-state" class="live-state"></span
             ><button id="motion" type="button" class="text-button">暂停动效</button>
           </div>
         </header>
-        <div id="chart" class="chart">
-          <div class="chart-columns" id="chart-columns">
-            <span>客户端入口</span><span>网关</span><span>供应渠道</span>
+        <div class="scene-layout">
+          <div class="map-field">
+            <div class="chart-columns" id="chart-columns">
+              <span>客户端入口</span><span aria-hidden="true"></span><span>供应渠道</span>
+            </div>
+            <div class="plot" id="plot">
+              <svg id="wires" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+              <div id="clients" class="nodes clients"></div>
+              <button
+                type="button"
+                aria-label="聚焦 Magpie 网关，查看窗口计量覆盖"
+                class="gateway"
+                id="gateway"
+                data-node="gateway"
+                aria-pressed="false"
+              >
+                <div class="hub-visual" aria-hidden="true">
+                  <span class="flight-aura"></span>
+                  <span class="orbit"></span>
+                  <div class="hub">
+                    <svg class="flight-bird" viewBox="0 0 160 128" focusable="false">
+                      <defs>
+                        <linearGradient id="plumage-back" x1="0" x2="1" y1="1" y2="0">
+                          <stop stop-color="#274458"/><stop offset=".47" stop-color="#4e758c"/>
+                          <stop offset=".74" stop-color="#829aaa"/><stop offset="1" stop-color="#c2c5cf"/>
+                        </linearGradient>
+                        <linearGradient id="plumage-tail" x1="0" x2="1" y1="1" y2="0">
+                          <stop stop-color="#233f52"/><stop offset=".24" stop-color="#438b91"/>
+                          <stop offset=".56" stop-color="#556e94"/><stop offset="1" stop-color="#142b3c"/>
+                        </linearGradient>
+                        <linearGradient id="plumage-ink" x1=".22" x2=".83" y1="1" y2="0">
+                          <stop stop-color="#1d3e53"/><stop offset=".54" stop-color="#244052"/>
+                          <stop offset=".85" stop-color="#152938"/><stop offset="1" stop-color="#384658"/>
+                        </linearGradient>
+                        <linearGradient id="plumage-hand" x1="0" x2=".82" y1="0" y2="1">
+                          <stop stop-color="#acb3ce"/><stop offset=".22" stop-color="#7a89b1"/>
+                          <stop offset=".54" stop-color="#4b7f99"/><stop offset=".82" stop-color="#31596c"/>
+                          <stop offset="1" stop-color="#223c50"/>
+                        </linearGradient>
+                        <linearGradient id="plumage-white" x1=".16" x2=".68" y1="0" y2="1">
+                          <stop stop-color="#fbfcf7"/><stop offset=".57" stop-color="#e9f3ef"/>
+                          <stop offset="1" stop-color="#99babd"/>
+                        </linearGradient>
+                      </defs>
+                      <g class="bird-lift" stroke-linecap="round" stroke-linejoin="round">
+                        <g class="bird-far-wing">
+                          <path fill="url(#plumage-back)" stroke="#82a3b0" stroke-width=".7" d="M82 70C84 54 89 39 99 28c6-7 15-13 26-19-1 7-7 17-15 25 8-5 14-9 20-11-3 9-12 20-21 28 7-3 12-6 17-7-6 12-17 20-28 25-5 3-11 4-16 1Z"/>
+                          <path fill="#b9cfce" d="M87 60c5-13 13-26 25-33-3 6-8 13-13 18 6-4 11-8 16-10-7 10-13 15-21 22Z"/>
+                          <path fill="#527488" d="M84 68c4-11 10-18 15-22-3 7-7 13-14 23Z"/>
+                        </g>
+                        <g class="bird-tail">
+                          <path fill="url(#plumage-tail)" stroke="#668291" stroke-width=".7" d="M78 77C64 80 42 93 11 105c-3 1-6 3-8 5 17 1 33-4 49-10-12 6-22 12-31 18 17-3 38-13 54-25l9-10Z"/>
+                          <path fill="none" stroke="#9bc2c2" stroke-width="1.12" d="M9 108c21-4 43-15 62-22"/>
+                          <path fill="none" stroke="#7896aa" stroke-width=".9" d="M26 114c18-6 33-14 46-23"/>
+                        </g>
+                        <path fill="url(#plumage-ink)" stroke="#8ba2a7" stroke-width=".85" d="M56 84c7-5 17-10 28-15 9-4 14-8 17-13 5-7 9-10 15-10 6-1 11 2 14 6l5 7-4 5c-3 9-10 18-21 23-14 7-34 6-54-3Z"/>
+                        <path fill="url(#plumage-white)" d="M61 85c8-2 15-6 22-7 7-2 14-2 19-1 3 1 8 1 13-1-7 10-17 16-28 16-10 1-18-1-26-7Z"/>
+                        <path fill="#4c8b97" d="M68 78c8-4 19-9 24-10l-4 6-13 7-11 2Z"/>
+                        <g class="bird-near-wing">
+                          <g class="bird-wingtip">
+                            <path fill="url(#plumage-hand)" stroke="#99adb1" stroke-width=".75" d="M75 62c-8 0-21-8-32-19C35 34 28 21 21 8c10 5 20 14 28 23-5-9-10-18-12-25 10 7 18 16 26 27-4-8-7-17-8-24 9 8 17 20 21 33 2 7 3 14-1 20Z"/>
+                            <path fill="#d7e8e6" d="M41 32c10 9 18 15 27 18 4 2 7 5 8 10-10-3-22-12-35-28Z"/>
+                            <path fill="none" stroke="#a4b3c3" stroke-width=".95" d="M29 17c9 13 18 23 30 30m-15-28c7 12 15 20 24 27m-10-26c5 11 11 19 17 24"/>
+                          </g>
+                          <path fill="url(#plumage-ink)" stroke="#7f9da6" stroke-width=".8" d="M91 73c-4-12-10-23-16-28-5-4-12-6-20-9 6 11 12 20 17 27 4 6 7 11 13 15 3 0 6-2 6-5Z"/>
+                          <path fill="url(#plumage-white)" d="M88 70c-4-10-10-19-16-23-4-3-9-5-13-6 4 6 11 15 17 21l10 11Z"/>
+                          <path fill="#6f9aa5" d="M87 74c-5-3-12-10-18-18 5 3 11 7 16 13Z"/>
+                        </g>
+                        <path fill="#416777" d="M112 50c5-2 11 0 15 4-4-2-9-3-14-2l-3 1Z"/>
+                        <path fill="#253645" stroke="#8a9e9f" stroke-width=".73" d="M128 53c5 1 15 5 21 9-4 0-12 1-19 0l-3-3Z"/>
+                        <path fill="none" stroke="#82989d" stroke-width=".8" d="m131 58 13 3"/>
+                        <circle cx="123" cy="54.6" r="2.05" fill="#12212b" stroke="#b1c2bb" stroke-width=".55"/>
+                        <circle cx="123.5" cy="54.1" r=".72" fill="#f5fcf5"/>
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+                <div class="hub-label">Magpie</div>
+                <div class="hub-sub" id="hub-sub"></div>
+              </button>
+              <div id="providers" class="nodes providers"></div>
+            </div>
+            <div class="chart-empty" id="chart-empty" hidden>
+              <svg aria-hidden="true"><use href="#i-map" /></svg>
+              <h3>这个窗口还没有已归档的请求</h3>
+              <p>有完成记录时，客户端与渠道会出现在这里。</p>
+            </div>
           </div>
-          <div class="plot" id="plot">
-            <svg id="wires" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
-            <div id="clients" class="nodes clients"></div>
-            <button
-              type="button"
-              aria-label="聚焦 Magpie 网关，查看窗口计量覆盖"
-              class="gateway"
-              id="gateway"
-              data-node="gateway"
-              aria-pressed="false"
-            >
-              <div class="hub-visual">
-                <div class="orbit"><i></i><i></i><i></i><i></i></div>
-                <div class="hub"><img src="magpie.svg" width="47" height="47" alt="" /></div>
-              </div>
-              <div class="hub-label">Magpie</div>
-              <div class="hub-sub" id="hub-sub"></div>
-            </button>
-            <div id="providers" class="nodes providers"></div>
-          </div>
+          <aside id="inspector" class="inspector" aria-labelledby="detail-title" hidden>
+            <div class="inspector-inner">
+              <header class="inspector-head">
+                <div>
+                  <p id="detail-kind" class="detail-kind"></p>
+                  <h3 id="detail-title" tabindex="-1"></h3>
+                </div>
+                <span class="panel-meta" id="detail-meta"></span>
+              </header>
+              <div class="focus-breakdown" id="focus-breakdown" hidden></div>
+              <div id="trace-detail"></div>
+            </div>
+          </aside>
           <div class="mobile-map" id="mobile-map"></div>
-          <div class="chart-empty" id="chart-empty" hidden>
-            <svg aria-hidden="true"><use href="#i-map" /></svg>
-            <h3>这个窗口还没有已归档的请求</h3>
-            <p>有完成记录时，客户端与渠道会出现在这里。</p>
-          </div>
         </div>
-        <div class="focus-breakdown" id="focus-breakdown" hidden></div>
         <div class="chart-foot">
           <div class="legend">
             <span><i class="line-key"></i>线宽 · 已计量 Token</span
             ><span><i class="pulse-key"></i>光点 · 正在转发</span
-            ><span><i class="dashed-key"></i>虚线 · 计量缺失</span>
+            ><span><i class="dashed-key"></i>虚线 · 计量缺失</span
+            ><span id="record-key" hidden><i class="record-key"></i>所选请求</span>
           </div>
-          <div class="focus-line">
-            <span id="focus-caption"></span
-            ><button id="reset-focus" class="text-button" type="button" hidden>清除聚焦</button>
-          </div>
+          <span class="focus-line" id="focus-caption"></span>
         </div>
-      </section>
-      <div class="drilldown">
-        <section class="panel history-panel" aria-labelledby="requests-title">
+        <section class="history-panel" aria-labelledby="requests-title">
           <header class="panel-head">
             <div class="panel-title">
-              <svg aria-hidden="true"><use href="#i-list" /></svg>
               <h2 id="requests-title">最近请求</h2>
+              <span class="panel-meta" id="trace-count"></span>
             </div>
-            <span class="panel-meta" id="trace-count"></span>
           </header>
           <div id="requests"></div>
           <p id="trace-note" class="trace-note"></p>
         </section>
-        <section class="panel detail-panel" aria-labelledby="detail-title">
-          <header class="panel-head">
-            <div class="panel-title">
-              <svg aria-hidden="true"><use href="#i-branch" /></svg>
-              <h2 id="detail-title">路由解释</h2>
-            </div>
-            <span class="panel-meta" id="detail-meta"></span>
-          </header>
-          <div id="trace-detail"></div>
-        </section>
-      </div>
+      </section>
       <div class="sr-only" aria-live="polite" aria-atomic="true" id="announce"></div>
     </main>
   </body>

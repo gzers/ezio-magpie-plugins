@@ -1,0 +1,173 @@
+/* The two shoulders, the outer flight feathers and the tail move about their own joints.
+   The invisible orbit is also the fixed anchor used by the routing drawing. */
+.hub-visual {
+  width: clamp(122px, 12vw, 170px);
+  height: clamp(111px, 10vw, 141px);
+  isolation: isolate;
+  overflow: visible;
+  --wing-period: 3.9s;
+  --glide-period: 6.7s;
+  --glide-x: 5.5px;
+  --glide-y: 1.1px;
+  --near-low: -42deg;
+  --far-low: 28deg;
+  --hand-low: -12deg;
+  --lift-distance: -3px;
+  --slide-distance: 1.5px;
+  --flight-bloom: 104, 196, 193;
+  --flight-violet: 158, 145, 217;
+  --under-light: .57;
+}
+[data-theme='light'] .hub-visual {
+  --flight-bloom: 64, 171, 170;
+  --flight-violet: 121, 115, 196;
+  --under-light: .43;
+}
+[data-flight='live'] .hub-visual {
+  --wing-period: 2.28s;
+  --glide-period: 4.95s;
+  --glide-x: 12px;
+  --glide-y: 1.6px;
+  --near-low: -59deg;
+  --far-low: 43deg;
+  --hand-low: -21deg;
+  --lift-distance: -5px;
+  --slide-distance: 3px;
+}
+[data-flight='replay'] .hub-visual {
+  --wing-period: 3s;
+  --glide-period: 5.8s;
+  --glide-x: 8px;
+  --glide-y: 1.5px;
+  --near-low: -48deg;
+  --far-low: 34deg;
+  --flight-bloom: 166, 153, 213;
+}
+[data-flight='offline'] .hub-visual { --under-light: .26; }
+.gateway .hub-visual .orbit {
+  inset: 24% 16% 13%;
+  border: 0;
+  pointer-events: none;
+}
+.gateway .hub-visual .orbit::before { content: none; }
+.gateway .hub-visual .hub {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.flight-aura {
+  position: absolute;
+  pointer-events: none;
+  inset: -4% -23% -3%;
+  background:
+    radial-gradient(ellipse 41% 31% at 49% 56%, rgba(var(--flight-bloom),.20), transparent),
+    radial-gradient(ellipse 47% 48% at 56% 55%, rgba(var(--flight-violet),.17), transparent);
+  opacity: .85;
+  animation: flight-lantern 5.8s ease-in-out infinite;
+}
+.hub-visual::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  left: 14%;
+  right: 9%;
+  height: 15%;
+  bottom: -1%;
+  opacity: var(--under-light);
+  background: radial-gradient(ellipse, rgba(var(--flight-bloom),.75), rgba(var(--flight-violet),.19) 40%, transparent 71%);
+  filter: blur(2px);
+  --travel-x: calc(var(--glide-x) * .44);
+  --travel-y: 0px;
+  animation: flight-reflection var(--wing-period) ease-in-out infinite,
+    flight-glide var(--glide-period) ease-in-out infinite;
+}
+.flight-bird {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2.5px 2.5px rgb(16 23 35 / .32)) drop-shadow(0 0 5px rgba(var(--flight-bloom),.21));
+  --travel-x: var(--glide-x);
+  --travel-y: var(--glide-y);
+  animation: flight-glide var(--glide-period) ease-in-out infinite;
+}
+[data-theme='light'] .flight-bird {
+  filter: drop-shadow(0 3px 3px rgb(48 69 88 / .18));
+}
+.bird-lift, .bird-near-wing, .bird-far-wing, .bird-wingtip, .bird-tail {
+  transform-box: view-box;
+  animation-duration: var(--wing-period);
+  animation-timing-function: cubic-bezier(.42, 0, .39, 1);
+  animation-iteration-count: infinite;
+}
+.bird-lift { transform-origin: 88px 67px; animation-name: flight-lift; }
+.bird-near-wing { transform-origin: 86px 72px; animation-name: flight-near-wing; }
+.bird-wingtip { transform-origin: 67px 50px; animation-name: flight-primaries; }
+.bird-far-wing { transform-origin: 85px 69px; animation-name: flight-far-wing; }
+.bird-tail { transform-origin: 77px 82px; animation-name: flight-tail; }
+
+@keyframes flight-near-wing {
+  0%, 100% { transform: rotate(4deg) scaleY(1); }
+  17% { transform: rotate(var(--near-low)) scaleY(.78); }
+  38% { transform: rotate(9deg) scaleY(1.02); }
+  55% { transform: rotate(var(--near-low)) scaleY(.83); }
+  77% { transform: rotate(0deg) scaleY(.96); }
+  88% { transform: rotate(-4deg) scaleY(.96); }
+}
+@keyframes flight-primaries {
+  0%, 100% { transform: rotate(0deg); }
+  10%, 48% { transform: rotate(6deg) scaleX(1.03); }
+  24%, 62% { transform: rotate(var(--hand-low)) scaleX(.88); }
+  39% { transform: rotate(1deg); }
+  79%, 88% { transform: rotate(-5deg); }
+}
+@keyframes flight-far-wing {
+  0%, 100% { transform: rotate(-3deg) scaleY(1); }
+  16%, 54% { transform: rotate(var(--far-low)) scaleY(.49); }
+  36% { transform: rotate(-8deg) scaleY(1.05); }
+  77%, 89% { transform: rotate(2deg) scaleY(.94); }
+}
+@keyframes flight-lift {
+  0%, 100% { transform: translate(0,-1px) rotate(-1deg); }
+  9%, 48% { transform: translate(0,2px) rotate(.9deg); }
+  25%, 64% { transform: translate(var(--slide-distance),var(--lift-distance)) rotate(-2.3deg); }
+  39% { transform: translate(-1px,0) rotate(0deg); }
+  78% { transform: translate(1px,-2px) rotate(-1.6deg); }
+}
+@keyframes flight-tail {
+  0%, 100% { transform: rotate(-1deg); }
+  12%, 49% { transform: rotate(-4deg); }
+  29%, 67% { transform: rotate(5deg); }
+  42%, 83% { transform: rotate(-2deg); }
+}
+@keyframes flight-glide {
+  0%, 100% { translate: calc(-1 * var(--travel-x)) var(--travel-y); }
+  44% { translate: var(--travel-x) calc(-1 * var(--travel-y)); }
+}
+@keyframes flight-lantern {
+  0%, 100% { opacity: .75; transform: scale(.94); }
+  50% { opacity: 1; transform: scale(1.09); }
+}
+@keyframes flight-reflection {
+  0%, 43%, 82%, 100% { transform: scale(.94,1.02); }
+  24%, 64% { transform: scale(1.08,.88); }
+}
+/* A disconnected feed has no animated gateway, even when the browser allows motion. */
+[data-flight='offline'] .hub-visual *, [data-flight='offline'] .hub-visual::after {
+  animation: none;
+}
+[data-motion='off'] .hub-visual *, [data-motion='off'] .hub-visual::after {
+  animation-play-state: paused;
+}
+@media (max-width: 590px) {
+  .hub-visual { width: 119px; height: 103px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-visual *, .hub-visual::after { animation: none; }
+}

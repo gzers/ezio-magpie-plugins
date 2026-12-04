@@ -1,74 +1,117 @@
-/* The three sheets share a horizontal horizon. Light changes inside the mist. */
+/* This independent fade keeps opening a detail from interrupting a route transition. */
+@property --field-strength {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: .94;
+}
 .stage-optics {
-  --water-dark: #397793;
-  --water-light: #69c1bb;
-  --water-blue: #697fae;
-  --heather: #a59ac6;
-  --peach: #c4a68a;
-  --pearl: #8ec9c5;
-  --field-strength: .85;
+  --bank-west: 63 161 174;
+  --bank-east: 141 127 193;
+  --well: 2 9 19;
+  --mesh: 153 185 203;
+  --ice: #719bc8;
+  --water: #77d2c7;
+  --shell: #c1d9cf;
+  --violet: #b2a2cb;
+  --amber: #d7b884;
+  --field-strength: .94;
+  transition: --field-strength 320ms cubic-bezier(.30, 0, .25, 1);
+  --dot-space: clamp(13px, 1.4cqw, 23px);
+  --upper-fold: .51;
+  --near-fold: .54;
+  --west-light: .26;
+  --east-light: .24;
   position: absolute;
   z-index: -1;
+  inset: 0;
   pointer-events: none;
   user-select: none;
   overflow: hidden;
-  inset: -3% 0;
-  opacity: calc(var(--field-strength) * (1 - .58 * var(--flight-calm, var(--default-calm, 0)) - .16 * var(--flight-trace-lost, 0)));
-  mask-image: radial-gradient(ellipse 62% 65% at 48% 51%, #000 43%, #000e 58%, #0007 80%, transparent 100%),
-    linear-gradient(to right, transparent, #000 11%, #000 89%, transparent);
-  mask-composite: intersect;
+  opacity: calc(var(--field-strength) * (1 - .58 * var(--flight-calm, var(--default-calm, 0)) - .15 * var(--flight-trace-lost, 0)));
+  mask-image: radial-gradient(ellipse 61% 56% at 50% 50%, #000 48%, #000e 67%, transparent 100%);
 }
-.weather-field {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: block;
-  width: 113%;
-  height: min(125%, 55cqw);
-  overflow: visible;
-  transform: translate(-50%, -50%);
-}
+.stage-optics::before, .stage-optics::after, .optic-grain, .weather-field { position: absolute; }
 .stage-optics::before {
   content: '';
-  position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 54% 40% at 29% 51%, color-mix(in srgb, var(--water-dark) 15%, transparent), transparent),
-    radial-gradient(ellipse 45% 37% at 66% 51%, color-mix(in srgb, var(--heather) 12%, transparent), transparent);
+    radial-gradient(ellipse 30% 23% at 36% 55%, rgb(var(--bank-west) / var(--west-light)), transparent 94%),
+    radial-gradient(ellipse 29% 27% at 63% 42%, rgb(var(--bank-east) / var(--east-light)), transparent 94%),
+    radial-gradient(ellipse 45% 39% at 52% 51%, rgb(var(--well) / .36) 13%, rgb(var(--well) / .15) 58%, transparent 94%);
 }
-.haze-west, .haze-east, .haze-pearl {
-  animation: weather-light 15s ease-in-out infinite;
+.stage-optics::after {
+  content: '';
+  left: 32%; right: 29%; top: 34%; bottom: 27%;
+  mask-image: radial-gradient(ellipse 50% 50% at center, #000 38%, #000e 56%, transparent 97%);
+  background: radial-gradient(ellipse at 39% 48%, rgb(var(--bank-west) / .22), transparent 64%),
+    radial-gradient(ellipse at 64% 53%, rgb(var(--bank-east) / .13), transparent 63%);
+  animation: optic-breath 23s ease-in-out infinite alternate;
 }
-.haze-west { --low-light: .62; --high-light: 1; }
-.haze-east { --low-light: .52; --high-light: .95; animation-delay: -5.7s; }
-.haze-pearl { --low-light: .38; --high-light: .91; animation-delay: -11.2s; }
-@keyframes weather-light {
-  0%, 100% { opacity: var(--low-light); }
-  50% { opacity: var(--high-light); }
+.optic-grain {
+  inset: 0;
+  background: radial-gradient(circle at center, rgb(var(--mesh) / .19) .64px, transparent 1.1px);
+  background-size: var(--dot-space) var(--dot-space);
+  background-position: center;
+  mask-image: radial-gradient(ellipse 39% 46% at 49% 50%, #000b 12%, #0008 47%, transparent 90%);
 }
+.weather-field {
+  left: 50%; top: 49%;
+  width: min(100%, 1480px);
+  height: min(86%, 48cqw);
+  transform: translate(-50%, -50%);
+  display: block; overflow: visible;
+}
+.optic-ice { stop-color: var(--ice); }
+.optic-water { stop-color: var(--water); }
+.optic-shell { stop-color: var(--shell); }
+.optic-violet { stop-color: var(--violet); }
+.optic-amber { stop-color: var(--amber); }
+.optic-shoulder { opacity: var(--upper-fold); }
+.optic-shoulder-edge { opacity: calc(var(--upper-fold) * .80); }
+.optic-spill { opacity: calc(var(--near-fold) * .80); }
+.optic-band { opacity: var(--near-fold); }
+.optic-fringe { opacity: calc(var(--near-fold) * .51); }
+.optic-distance, .optic-near { transform-box: view-box; transform-origin: 50% 50%; }
+.optic-distance { animation: optic-distant-shift 33s ease-in-out -9s infinite alternate; }
+.optic-near { animation: optic-near-shift 28s ease-in-out -6s infinite alternate; }
+@keyframes optic-breath { from { transform: translate(-1.2%, .5%); opacity: .65; } to { transform: translate(1.6%, -.8%); opacity: 1; } }
+@keyframes optic-distant-shift { from { transform: translate(-.9%, -.45%) rotate(-1.2deg); } to { transform: translate(.75%, .45%) rotate(1.4deg); } }
+@keyframes optic-near-shift { from { transform: translate(.6%, .45%) rotate(.8deg); } to { transform: translate(-.7%, -.4%) rotate(-1.5deg); } }
 [data-theme='light'] .stage-optics {
-  --water-dark: #588cae;
-  --water-light: #88ccbd;
-  --water-blue: #8e9fc8;
-  --heather: #b4a0c9;
-  --peach: #cda987;
-  --pearl: #a5c5bc;
-  --field-strength: .80;
+  --bank-west: 62 156 160;
+  --bank-east: 136 116 171;
+  --well: 189 210 222;
+  --mesh: 45 80 113;
+  --ice: #6293af;
+  --water: #479c93;
+  --shell: #ceddca;
+  --violet: #9d87ae;
+  --amber: #b19865;
+  --field-strength: .90;
+  --upper-fold: .62;
+  --west-light: .32;
+  --east-light: .28;
+  --near-fold: .69;
 }
 .map-field .chart-columns { color: color-mix(in srgb, var(--muted) 75%, var(--text)); }
 .map-field .plot .node-sub { color: color-mix(in srgb, var(--muted) 49%, var(--text)); }
 .map-field .hub-sub { color: color-mix(in srgb, var(--muted) 58%, var(--text)); }
-#chart:not([data-inspect='overview']) .stage-optics { --field-strength: .67; }
-#chart[data-flight='offline'] .stage-optics { --default-calm: 1; }
+#chart:not([data-inspect='overview']) .stage-optics { --field-strength: .78; }
 #chart:has(#chart-empty:not([hidden])) .stage-optics { display: none; }
-@media (orientation: portrait) and (min-height: 640px) and (max-aspect-ratio: 4/5) {
-  .weather-field { width: 142%; height: min(105%, 79cqw); }
-  .stage-optics {
-    mask-image: radial-gradient(ellipse 77% 52% at 50% 50%, #000 28%, #000e 47%, #0006 75%, transparent 100%),
-      linear-gradient(to right, transparent, #000 13%, #000 87%, transparent);
-  }
+@media (max-aspect-ratio: 4/5) {
+  .stage-optics { mask-image: radial-gradient(ellipse 68% 48% at 50% 50%, #000 35%, #000e 63%, transparent 100%); }
+  .weather-field { width: 116%; height: min(69%, 92cqw); }
+  .optic-grain { mask-image: radial-gradient(ellipse 47% 39% at 50% 50%, #000a 12%, #0007 48%, transparent 92%); }
 }
-#chart[data-motion='off'] .stage-optics *, #chart[data-flight='offline'] .stage-optics * { animation-play-state: paused; }
+@container (max-width: 530px) {
+  .map-field .hub-sub { color: color-mix(in srgb, var(--text) 96%, var(--muted)); }
+  .stage-optics { --dot-space: 13px; }
+  .weather-field { width: 126%; height: min(79%, 95cqw); }
+}
+#chart[data-motion='off'] .stage-optics { transition-duration: 0s; }
+#chart[data-motion='off'] .stage-optics *, #chart[data-motion='off'] .stage-optics::after,
+#chart:has(.plot .node-symbol[data-snapshot]) .stage-optics *, #chart:has(.plot .node-symbol[data-snapshot]) .stage-optics::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .stage-optics * { animation: none; }
+  .stage-optics { transition-duration: 0s; }
+  .stage-optics *, .stage-optics::after { animation: none; }
 }

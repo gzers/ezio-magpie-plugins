@@ -632,13 +632,55 @@ function routeClockRuns() {
   return state.motion && !reducedMotion.matches && !document.hidden
 }
 const bankClock = { elapsed: 0, previousFrame: null }
+const hubMotion = { x: 0, y: 0, style: '', gate: null, point: null, centerX: 0, centerY: 0, range: 1 }
 const lastPortOffset = new WeakMap()
 const endpointOrder = Object.keys(nodes)
 let wireEdges = []
 
+function paintHub(seconds) {
+  if (!hubMotion.point) return
+  const range = hubMotion.range
+  const x = range * (2.55 * Math.sin(seconds * .65 + .34) + .53 * Math.sin(seconds * .91 + 2.15))
+  const y = range * (3.03 * Math.sin(seconds * .82 + 2.05) + .63 * Math.sin(seconds * .49 + .24))
+  hubMotion.x = Math.round(x * 100) / 100
+  hubMotion.y = Math.round(y * 100) / 100
+  const style = `${hubMotion.x}px ${hubMotion.y}px`
+  if (hubMotion.style !== style) {
+    hubMotion.gate.style.setProperty('--hub-drift', style)
+    hubMotion.style = style
+  }
+  hubMotion.point.x = hubMotion.centerX + hubMotion.x
+  hubMotion.point.y = hubMotion.centerY + hubMotion.y
+}
+function turningCurve(edge, seconds) {
+  const a = edge.entry ? edge.port : edge.hub, b = edge.entry ? edge.hub : edge.port
+  const dx = b.x - a.x, dy = b.y - a.y
+  const tide = seconds * (.42 + edge.frequency * .065) + edge.phase
+  const depth = edge.depth
+  // Two smooth cubics share a wandering bend. Only the bend and its tangent drift;
+  // the outer rim and the point hidden under the hub disk keep horizontal tangents.
+  const slide = .49 + .073 * Math.sin(tide * .72) + .026 * Math.sin(tide * 1.26 + edge.phase)
+  const progress = slide * slide * (3 - 2 * slide)
+  const bow = depth * (.80 * Math.sin(tide) + .32 * Math.sin(tide * .59 + 1.8) + .13 * Math.sin(tide * 1.57 + edge.phase))
+  const lateral = depth * (.35 * Math.sin(.69 * tide + .9) + .20 * Math.sin(1.22 * tide + edge.phase))
+  const mx = a.x + dx * slide + lateral, my = a.y + dy * progress + bow
+  const dxBend = dx * (.115 + .022 * Math.sin(tide * .84 + 1))
+  const dyBend = dy * .235 + depth * .40 * Math.sin(tide * .79 + 1.7)
+  const handle = dx * (.194 + .014 * Math.sin(tide * .54 + edge.phase))
+  const c = edge.controls
+  c[0] = a.x; c[1] = a.y
+  c[2] = a.x + handle; c[3] = a.y
+  c[4] = mx - dxBend; c[5] = my - dyBend
+  c[6] = mx; c[7] = my
+  c[8] = mx + dxBend; c[9] = my + dyBend
+  c[10] = b.x - handle; c[11] = b.y
+  c[12] = b.x; c[13] = b.y
+  edge.segment = `C${c[2]},${c[3]} ${c[4]},${c[5]} ${mx},${my} C${c[8]},${c[9]} ${c[10]},${c[11]} ${b.x},${b.y}`
+  return `M${a.x},${a.y} ${edge.segment}`
+}
 function paintPort(edge, t) {
   const beat = t * edge.frequency + edge.phase
-  // The label, reading and glass move together. Updating one variable leaves their hit target fixed.
+  // One displacement drives the figure, label, reading and attachment. The touch target stays still.
   const x = edge.amplitude * (.54 * Math.sin(beat * .69 + edge.phase) + .18 * Math.sin(beat * 1.14))
   const y = edge.amplitude * (Math.sin(beat) + .22 * Math.sin(beat * 1.38 + edge.phase * .7))
   const shift = edge.offset
@@ -649,52 +691,130 @@ function paintPort(edge, t) {
     edge.card.style.setProperty('--port-drift', transform)
     edge.transform = transform
   }
-  const port = edge.port
-  port.x = edge.x + shift.x
-  port.y = edge.y + shift.y
-  const start = edge.entry ? port : edge.hub, end = edge.entry ? edge.hub : port
-  const dx = end.x - start.x, span = Math.abs(dx)
-  // Horizontal tangents meet the glass at its inward-facing rim and join under the bird.
-  edge.handle = Math.sign(dx) * Math.min(span * .64, span * .42 + Math.abs(end.y - start.y) * .14)
-  edge.segment = `C${start.x + edge.handle},${start.y} ${end.x - edge.handle},${end.y} ${end.x},${end.y}`
-  const d = `M${start.x},${start.y} ${edge.segment}`
+  edge.port.x = edge.x + shift.x
+  edge.port.y = edge.y + shift.y
+  const d = turningCurve(edge, t)
   if (edge.d !== d) {
     edge.d = d
     edge.wire.setAttribute('d', d)
     if (edge.livePort) {
-      edge.livePort.setAttribute('cx', port.x)
-      edge.livePort.setAttribute('cy', port.y)
+      edge.livePort.setAttribute('cx', edge.port.x)
+      edge.livePort.setAttribute('cy', edge.port.y)
     }
   }
 }
-
-// Only the two moving-current branches need distances. The ordinary SVG lines just share each branch's d.
+function curveSample(edge, u, point, tangent = false) {
+  const c = edge.controls, k = u <= .5 ? 0 : 6
+  const t = k === 0 ? u * 2 : u * 2 - 1, s = 1 - t
+  const h0 = s * s * s, h1 = 3 * s * s * t, h2 = 3 * s * t * t, h3 = t * t * t
+  point.x = h0 * c[k] + h1 * c[k + 2] + h2 * c[k + 4] + h3 * c[k + 6]
+  point.y = h0 * c[k + 1] + h1 * c[k + 3] + h2 * c[k + 5] + h3 * c[k + 7]
+  if (tangent) {
+    const dx = s * s * (c[k + 2] - c[k]) + 2 * s * t * (c[k + 4] - c[k + 2]) + t * t * (c[k + 6] - c[k + 4])
+    const dy = s * s * (c[k + 3] - c[k + 1]) + 2 * s * t * (c[k + 5] - c[k + 3]) + t * t * (c[k + 7] - c[k + 5])
+    point.angle = Math.atan2(dy, dx) * 180 / Math.PI
+  }
+  return point
+}
+// Only the active pair is sampled. Every luminous stroke and tracer uses these exact same cubics.
 function measureCurrent(edge) {
-  const a = edge.entry ? edge.port : edge.hub, b = edge.entry ? edge.hub : edge.port
-  const dx = b.x - a.x, dy = b.y - a.y, arc = edge.distances
-  let lastX = a.x, lastY = a.y
+  const arc = edge.distances, point = edge.sample
+  let lastX = edge.controls[0], lastY = edge.controls[1]
   for (let i = 1; i < arc.length; i++) {
-    const t = i / (arc.length - 1), smooth = t * t * (3 - 2 * t)
-    const x = a.x + dx * smooth + 3 * edge.handle * t * (1 - t) * (1 - 2 * t)
-    const y = a.y + dy * smooth
-    arc[i] = arc[i - 1] + Math.hypot(x - lastX, y - lastY)
-    lastX = x
-    lastY = y
+    curveSample(edge, i / (arc.length - 1), point)
+    arc[i] = arc[i - 1] + Math.hypot(point.x - lastX, point.y - lastY)
+    lastX = point.x
+    lastY = point.y
   }
   return arc[arc.length - 1]
 }
-function currentPosition(edge, distance) {
+function currentPosition(edge, distance, point, tangent = false) {
   const arc = edge.distances, steps = arc.length - 1
-  let i = 1
-  while (i < steps && arc[i] < distance) i++
-  const t = (i - 1 + (distance - arc[i - 1]) / (arc[i] - arc[i - 1] || 1)) / steps
-  const a = edge.entry ? edge.port : edge.hub, b = edge.entry ? edge.hub : edge.port
-  const dx = b.x - a.x, dy = b.y - a.y, smooth = t * t * (3 - 2 * t)
-  const x = a.x + dx * smooth + 3 * edge.handle * t * (1 - t) * (1 - 2 * t)
-  const y = a.y + dy * smooth
-  const slope = 6 * t * (1 - t)
-  const angle = Math.atan2(dy * slope, dx * slope + 3 * edge.handle * (1 - slope)) * 180 / Math.PI
-  return `translate(${x} ${y}) rotate(${angle})`
+  let low = 1, high = steps
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if (arc[middle] < distance) low = middle + 1
+    else high = middle
+  }
+  const i = low, part = (distance - arc[i - 1]) / (arc[i] - arc[i - 1] || 1)
+  return curveSample(edge, (i - 1 + part) / steps, point, tangent)
+}
+function routePosition(route, first, at, point, tangent = false) {
+  return route.exit && at > first
+    ? currentPosition(route.exit, at - first, point, tangent)
+    : currentPosition(route.entry, at, point, tangent)
+}
+
+// The fronts are phase-spaced on ONE responding route. Each front's own wake is clipped at the entry.
+const liveTrains = [
+  { fronts: 2, gaps: [12], ribbon: 16 },
+  { fronts: 3, gaps: [9, 25], ribbon: 27 },
+  { fronts: 4, gaps: [7, 17, 31], ribbon: 42 },
+]
+const trainPhases = [0, .5, .25, .75]
+const trainFadeMs = 480
+function trainAppearance(rate, length) {
+  const tier = rate == null ? 1 : rate < 40 ? 0 : rate < 78 ? 1 : 2
+  const spec = liveTrains[tier]
+  // Three banks of lights occupy quarter, half, quarter intervals. Preserve their physical clearance.
+  const minGap = Math.min(52, Math.max(36, currentRoute.entry.amplitude * 8))
+  const capacity = length >= minGap * 4 ? 4 : length >= minGap * 2 ? 2 : 1
+  const count = Math.min(spec.fronts, capacity)
+  const signature = `${tier}-${count}`
+  let blend = currentClock.train
+  if (!blend || blend.signature !== signature) {
+    const levels = trainPhases.map((_, i) => Number(i < count))
+    const gaps = [0, 1, 2].map((i) => spec.gaps[i] ?? 0)
+    const tails = gaps.map((gap) => Number(gap > 0))
+    const target = [...levels, ...tails, ...gaps, spec.ribbon]
+    const from = blend ? blend.values.slice() : target
+    blend = currentClock.train = { signature, target, from, values: from.slice(), started: blend ? currentClock.elapsed : currentClock.elapsed - trainFadeMs }
+  }
+  const t = Math.min(1, Math.max(0, (currentClock.elapsed - blend.started) / trainFadeMs))
+  const eased = t * t * (3 - 2 * t)
+  for (let i = 0; i < blend.values.length; i++) blend.values[i] = blend.from[i] + (blend.target[i] - blend.from[i]) * eased
+  return { tier, count, values: blend.values }
+}
+function paintTrain(route, first, distance, length, rate) {
+  const { tier, count, values } = trainAppearance(rate, length)
+  const lead = routePosition(route, first, distance, route.headPoint)
+  const originX = lead.x, originY = lead.y
+  route.marker.setAttribute('transform', `translate(${originX} ${originY})`)
+  if (route.marker.dataset.density !== String(tier)) route.marker.dataset.density = tier
+  if (route.marker.dataset.fronts !== String(count)) route.marker.dataset.fronts = count
+  for (let i = 0; i < route.clusters.length; i++) {
+    const cluster = route.clusters[i], weight = values[i], visible = weight > .001
+    if (cluster.visible !== visible) {
+      cluster.group.style.display = visible ? '' : 'none'
+      cluster.visible = visible
+    }
+    if (!visible) continue
+    // Existing fronts keep their phases through a speed change. Only the new front's opacity changes.
+    const at = i === 0 ? distance : (distance + length * trainPhases[i]) % length
+    const head = routePosition(route, first, at, route.headPoint)
+    const x = head.x, y = head.y
+    cluster.group.setAttribute('transform', `translate(${x - originX} ${y - originY})`)
+    const portFade = Math.min(1, Math.max(0, Math.min(at, length - at) / 6))
+    cluster.group.setAttribute('opacity', (weight * portFade).toFixed(3))
+    for (let j = 0; j < cluster.particles.length; j++) {
+      const particle = cluster.particles[j], intensity = values[4 + j], behind = values[7 + j]
+      const present = intensity > .001 && at >= behind
+      const display = present ? '' : 'none'
+      if (particle.style.display !== display) particle.style.display = display
+      if (present) {
+        const point = routePosition(route, first, at - behind, route.trailPoint)
+        particle.setAttribute('transform', `translate(${point.x - x} ${point.y - y})`)
+        particle.setAttribute('opacity', ((.9 - j * .2) * intensity * Math.min(1, (at - behind) / 4)).toFixed(3))
+      }
+    }
+    const reach = Math.min(at, values[10])
+    let wake = 'M0 0'
+    for (let j = 1; j <= 8; j++) {
+      const point = routePosition(route, first, at - reach * j / 8, route.trailPoint)
+      wake += `L${point.x - x},${point.y - y}`
+    }
+    cluster.ribbon.setAttribute('d', wake)
+  }
 }
 function paintCurrent(now) {
   currentClock.frame = 0
@@ -704,7 +824,9 @@ function paintCurrent(now) {
   if (floating && bankClock.previousFrame !== null) bankClock.elapsed += Math.max(0, now - bankClock.previousFrame)
   bankClock.previousFrame = floating ? now : null
   currentClock.previousFrame = running && currentRoute ? now : null
-  for (const edge of wireEdges) paintPort(edge, bankClock.elapsed / 1000)
+  const seconds = bankClock.elapsed / 1000
+  paintHub(seconds)
+  for (const edge of wireEdges) paintPort(edge, seconds)
   if (currentRoute) {
     currentClock.elapsed += dt
     const { entry, exit, marker, path, replay, terminal, samples } = currentRoute
@@ -718,13 +840,16 @@ function paintCurrent(now) {
         const speed = baseCurrentSpeed * (rate == null ? 1 : Math.min(1.9, Math.max(.55, rate / 52)))
         currentClock.fraction = (currentClock.fraction + dt / 1000 * speed / length) % 1
       }
-      const at = currentClock.fraction * length, outgoing = exit && at > first
+      const at = currentClock.fraction * length
       const d = entry.d + (exit ? ` ${exit.segment}` : '')
       if (currentRoute.d !== d) {
         path.setAttribute('d', d)
         currentRoute.d = d
       }
-      marker.setAttribute('transform', currentPosition(outgoing ? exit : entry, outgoing ? at - first : at))
+      if (replay) {
+        const point = routePosition(currentRoute, first, at, currentRoute.headPoint, true)
+        marker.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${point.angle})`)
+      } else if (length) paintTrain(currentRoute, first, at, length, rate)
     }
   }
   if ((floating && wireEdges.length) || (running && currentRoute)) currentClock.frame = requestAnimationFrame(paintCurrent)
@@ -748,12 +873,14 @@ function drawWires() {
   const key = current ? `replay-${state.selected}-${state.playback.index}` : responding ? `live-${live.id}-${live.attempt}` : null
   if (key !== currentClock.key) {
     currentClock.key = key
+    currentClock.train = null
     currentClock.elapsed = 0
     currentClock.fraction = responding && !replay ? .16 : 0
     currentClock.previousFrame = null
   }
   cancelAnimationFrame(currentClock.frame)
   wireEdges = []
+  hubMotion.point = null
   currentRoute = key ? { replay, terminal: current?.terminal, samples: live?.samples } : null
   if (!currentRoute) showFlowRate(false)
   if (!bounds.width || !bounds.height || !svg.getBoundingClientRect().width) {
@@ -766,8 +893,13 @@ function drawWires() {
   // Read layout in one pass. All frame updates below use this baseline and a shared mathematical displacement.
   const cards = [...plot.querySelectorAll('.node-card')]
   const rects = cards.map((card) => card.querySelector('.node-symbol').getBoundingClientRect())
-  const bird = $('gateway').querySelector('.hub-visual').getBoundingClientRect()
-  const hub = { x: bird.left + bird.width * .525 - bounds.left, y: bird.top + bird.height * .58 - bounds.top }
+  const gate = $('gateway'), bird = gate.querySelector('.hub-visual').getBoundingClientRect()
+  const hub = { x: bird.left + bird.width * .5 - bounds.left, y: bird.top + bird.height * .5 - bounds.top }
+  hubMotion.gate = gate
+  hubMotion.point = hub
+  hubMotion.centerX = hub.x - hubMotion.x
+  hubMotion.centerY = hub.y - hubMotion.y
+  hubMotion.range = Math.min(1.18, Math.max(.71, bird.width / 98))
   const rows = ledger(), links = relatedPairs(paired(rows))
   const values = cards.map((card) => totalRows(rows.filter((row) => row[card.dataset.role] === card.dataset.node)))
   const max = Math.max(1, ...values.map((value) => value.tokens))
@@ -783,6 +915,8 @@ function drawWires() {
     const y = rect.top + rect.height / 2 - bounds.top - offset.y
     const order = endpointOrder.indexOf(id)
     const edge = { id, card, entry, hub, x, y, port: { x, y }, offset,
+      controls: new Float64Array(14), sample: { x, y },
+      depth: Math.min(25, Math.max(8, Math.abs(hub.x - x) * .073)),
       phase: order * 2.4, frequency: 1.08 + (order % 4) * .13, amplitude: Math.min(6.2, Math.max(3.0, rect.width * .097)) }
     geometry.set(id, edge)
     wireEdges.push(edge)
@@ -797,10 +931,15 @@ function drawWires() {
     const dashed = !val.known ? ' stroke-dasharray="4 6"' : ''
     const color = `var(--${nodes[id].color})`, curve = `#branch-${id}`
     const innerColor = entry ? 'var(--confluence-in)' : 'var(--confluence-out)'
-    gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".84"/><stop offset=".66" stop-color="${color}" stop-opacity=".59"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".78"/></linearGradient>`)
-    // Every stroke reuses its branch path, including the subtly lit seam and any recorded selection.
-    edges.push(`<g class="route-edge" data-edge="${id}" opacity="${opacity}" fill="none" stroke-linecap="round"><use href="${curve}" stroke="${color}" stroke-width="${width + 5}" opacity=".09"/><g stroke="url(#wire-${id})" stroke-width="${width}"><path id="branch-${id}" class="meter-wire"${dashed}/></g></g>`)
-    seams.push(`<use class="current-thread" href="${curve}" stroke="${color}" opacity="${focused ? '.32' : '.08'}"/>`)
+    gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".96"/><stop offset=".32" stop-color="${color}" stop-opacity=".60"/><stop offset=".73" stop-color="${innerColor}" stop-opacity=".84"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".57"/></linearGradient>`)
+    const signalLight = liveEdge && (focused || record)
+    if (signalLight) {
+      gradients.push(`<linearGradient id="light-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}"/><stop offset=".52" stop-color="var(--river-active-color)"/><stop offset="1" stop-color="var(--river-active-tip)"/></linearGradient>`)
+    }
+    const glow = signalLight ? `url(#light-${id})` : color
+    // A shadow below and a narrower reflection above give the ribbon a translucent edge.
+    edges.push(`<g class="route-edge${signalLight ? ' responding-edge' : ''}" data-edge="${id}" opacity="${opacity}" fill="none" stroke-linecap="round"><use class="river-shadow" href="${curve}" stroke-width="${width + 1.4}"/><use class="river-glow" href="${curve}" stroke="${glow}" stroke-width="${width + (signalLight ? 3.7 : 3.0)}"/><g stroke="url(#wire-${id})" stroke-width="${width}"><path id="branch-${id}" class="meter-wire"${dashed}/></g></g>`)
+    seams.push(`<use class="current-thread${signalLight ? ' responding-thread' : ''}" href="${curve}" stroke="${glow}" opacity="${signalLight ? '.89' : focused ? '.52' : '.10'}"/>`)
     if (recordEdge) overlays.push(`<g class="record-wire${record.attempt === id ? ' active-attempt' : ''}" data-record-edge="${id}"><use href="${curve}"/></g>`)
     if (playbackEdge) overlays.push(`<g class="replay-wire"><use href="${curve}"/></g>`)
     else if (liveEdge && (focused || record)) seams.push(`<circle class="live-port" data-port="${id}" r="2.3"/>`)
@@ -814,10 +953,14 @@ function drawWires() {
   const relevant = replay || record || !state.focus || state.focus === 'gateway' || state.focus === source || state.focus === target
   if (currentRoute && entry && relevant) {
     const stateClass = replay ? (current.terminal ? 'current-result' : 'current-replay') : 'live-pulse'
-    seams.push(`<defs><path id="current-path"/><linearGradient id="current-tail"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs><g class="current-marker ${stateClass}"><path class="current-tail" d="M-19 0Q-8 -1.8 0 0Q-8 1.8 -19 0Z" fill="url(#current-tail)"/><circle class="current-halo" r="4.8"/><circle class="current-core" r="2.3"/></g>`)
-    entry.distances = new Float64Array(33)
-    if (exit) exit.distances = new Float64Array(33)
-    Object.assign(currentRoute, { entry, exit })
+    const tracerSizes = [2.45, 1.86, 1.38]
+    const tracers = tracerSizes.map((r, i) => `<g class="current-tracer" opacity="${.90 - i * .20}"><circle class="tracer-bloom" r="${r * 2.3}"/><circle r="${r}"/></g>`).join('')
+    const replayMark = '<path class="current-tail" d="M-16 0Q-6 -1.7 0 0Q-6 1.7 -16 0Z" fill="url(#current-tail)"/><circle class="current-halo" r="4.8"/><circle class="current-core" r="2.4"/>'
+    const responseMark = [3.1, 2.9, 2.75, 2.65].map((radius) => `<g class="current-cluster"><path class="current-ribbon"/>${tracers}<circle class="current-halo" r="${radius * 3}"/><circle class="current-glass" r="${radius * 1.45}"/><circle class="current-core" r="${radius}"/></g>`).join('')
+    seams.push(`<defs><path id="current-path"/><linearGradient id="current-tail"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor"/></linearGradient><radialGradient id="current-bloom"><stop stop-color="currentColor" stop-opacity=".8"/><stop offset=".37" stop-color="currentColor" stop-opacity=".45"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs><g class="current-marker ${stateClass}">${replay ? replayMark : responseMark}</g>`)
+    entry.distances = new Float64Array(57)
+    if (exit) exit.distances = new Float64Array(57)
+    Object.assign(currentRoute, { entry, exit, headPoint: { x: 0, y: 0 }, trailPoint: { x: 0, y: 0 } })
   }
   front.innerHTML = seams.join('')
   for (const edge of wireEdges) {
@@ -827,6 +970,11 @@ function drawWires() {
   if (currentRoute?.entry) {
     currentRoute.path = front.querySelector('#current-path')
     currentRoute.marker = front.querySelector('.current-marker')
+    if (!replay) {
+      currentRoute.clusters = [...currentRoute.marker.querySelectorAll('.current-cluster')].map((group) => ({
+        group, particles: [...group.querySelectorAll('.current-tracer')], ribbon: group.querySelector('.current-ribbon'),
+      }))
+    }
   }
   paintCurrent(performance.now())
 }

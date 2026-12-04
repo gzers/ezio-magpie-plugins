@@ -1,6 +1,7 @@
-/* Only the bird rises above the routing overlay. Its caption and hit area keep their own place. */
+/* The paint and the measured port share one disk. Only its feathers move. */
 .plot .gateway { z-index: auto; }
 .plot .hub-caption { pointer-events: none; }
+.plot .gateway:focus-visible { outline: none; }
 .hub-visual {
   --default-energy: .15;
   --effort: var(--flight-energy, var(--default-energy));
@@ -14,43 +15,91 @@
   --hand-low: calc(-5deg - 18deg * var(--effort));
   --lift-distance: calc(-1px - 4px * var(--effort));
   --slide-distance: calc(.5px + 2.5px * var(--effort));
-  --glide-x: calc(4px + 9px * var(--effort));
-  --glide-y: calc(.6px + 1.3px * var(--effort));
+  --glide-x: calc(.7% + 1.75% * var(--effort));
+  --glide-y: calc(.35% + .55% * var(--effort));
   --plume-alpha: calc((.21 + .43 * var(--effort)) * (1 - var(--calm)));
   --wake-alpha: calc((.03 + .66 * var(--effort)) * (1 - var(--calm)) * (1 - .92 * var(--lost)));
   --glint-turn: color-mix(in srgb, #b8eee0, #f2cfac calc(68% * var(--turn)));
   --glint-result: color-mix(in srgb, var(--glint-turn), #e7bac2 calc(74% * var(--flight-failure, 0)));
   --glint-close: color-mix(in srgb, var(--glint-result), #b3dec9 calc(68% * var(--flight-success, 0)));
+  --glass-base: #1e3440;
+  --glass-rim: #88c2bc;
+  --glass-spark: #dcf6df;
+  --glass-amber: #c0b3aa;
   position: relative;
   z-index: 5;
-  width: clamp(122px, 12vw, 170px);
-  height: clamp(111px, 10vw, 141px);
+  aspect-ratio: 1;
+  border-radius: 50%;
   isolation: isolate;
-  overflow: visible;
+  background:
+    radial-gradient(ellipse 94% 63% at 29% 3%, rgb(195 234 233 / .24), transparent 72%),
+    radial-gradient(ellipse 71% 43% at 86% 100%, rgb(159 149 189 / .18), transparent),
+    linear-gradient(138deg, #2c434e, var(--glass-base) 58%, #24323d);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-rim) 66%, transparent),
+    inset 0 -3px 10px rgb(9 26 37 / .24), 0 2px 9px rgb(8 15 24 / .25),
+    0 0 15px color-mix(in srgb, var(--glass-rim) 13%, transparent);
+}
+[data-theme='light'] .hub-visual {
+  --glass-base: #d5e6e6;
+  --glass-rim: #478b8c;
+  --glass-spark: #fcfff4;
+  --glass-amber: #ae9b8d;
+  background:
+    radial-gradient(ellipse 98% 68% at 30% 3%, rgb(255 255 255 / .86), transparent 71%),
+    radial-gradient(ellipse 70% 56% at 90% 92%, rgb(175 170 194 / .26), transparent),
+    linear-gradient(141deg, #e3edea, var(--glass-base) 59%, #cddcde);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-rim) 74%, transparent),
+    inset 0 -2px 9px rgb(51 91 103 / .09), 0 2px 8px rgb(53 78 97 / .14),
+    0 0 13px color-mix(in srgb, var(--glass-rim) 11%, transparent);
 }
 [data-flight='live'] .hub-visual { --default-energy: .7; }
 [data-flight='replay'] .hub-visual { --default-energy: .42; }
 [data-flight='offline'] .hub-visual { --default-energy: 0; --default-calm: 1; }
-.gateway .hub-visual .orbit { inset: 24% 16% 13%; border: 0; pointer-events: none; }
+.gateway .hub-visual .orbit {
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 228deg, transparent 0 33deg, var(--glass-rim) 57deg, var(--glass-spark) 90deg, transparent 125deg 190deg, var(--glass-amber) 233deg, transparent 278deg);
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 1.55px), #000 calc(100% - 1.05px), #000 calc(100% - .45px), transparent);
+  opacity: .78;
+}
 .gateway .hub-visual .orbit::before { content: none; }
+.gateway .hub-visual .orbit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(from 40deg, transparent 0 267deg, var(--glass-rim) 320deg, var(--glint-close) 338deg, transparent 354deg);
+  opacity: calc((.08 + .69 * var(--effort)) * (1 - var(--calm)));
+  animation: hub-rim-sweep 8.6s linear infinite;
+}
+@keyframes hub-rim-sweep { to { transform: rotate(1turn); } }
+.gateway:is(:focus-visible,[aria-pressed='true']) .hub-visual::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  inset: -3px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+}
 .gateway .hub-visual .hub {
   position: absolute;
   z-index: 1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  inset: 11% 7.2% 11% 12%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
 }
 .flight-aura {
   position: absolute;
   pointer-events: none;
-  inset: 24% -24% 15%;
-  background:
-    radial-gradient(ellipse 39% 48% at 44% 60%, rgb(134 207 202 / .13), transparent),
-    radial-gradient(ellipse 32% 40% at 55% 48%, rgb(207 192 206 / .11), transparent);
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 58% 37% at 44% 54%, rgb(149 205 198 / .16), transparent),
+    radial-gradient(ellipse 57% 27% at 47% 87%, rgb(139 182 185 / .17), transparent);
   opacity: calc(.45 + .50 * var(--effort));
 }
 .flight-bird {
@@ -58,10 +107,10 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 1.8px 1.8px rgb(8 18 30 / .44));
+  filter: drop-shadow(0 1px .9px rgb(8 18 30 / .39));
   animation: flight-glide var(--glide-period) ease-in-out infinite;
 }
-[data-theme='light'] .flight-bird { filter: drop-shadow(0 2px 1.8px rgb(31 48 70 / .22)); }
+[data-theme='light'] .flight-bird { filter: drop-shadow(0 1.1px 1px rgb(31 48 70 / .22)); }
 .bird-bank {
   transform-box: view-box;
   transform-origin: 86px 71px;
@@ -94,11 +143,11 @@
   filter: url(#feather-echo);
   transform-box: view-box;
   transform-origin: 75px 86px;
-  transform: scaleX(calc(.50 + .72 * var(--effort)));
+  transform: scale(calc(.55 + .19 * var(--effort)), calc(.65 + .17 * var(--effort)));
 }
 .wing-wake {
   transform-origin: 65px 51px;
-  transform: translate(calc(-3px * var(--effort)), calc(2px * var(--effort))) scale(calc(.83 + .22 * var(--effort)));
+  transform: translate(calc(-1.5px * var(--effort)), calc(1px * var(--effort))) scale(calc(.75 + .13 * var(--effort)));
 }
 @keyframes feather-light {
   from { transform: translate(calc(-.55 * var(--glint-x)), calc(-.55 * var(--glint-y))); }
@@ -143,10 +192,9 @@
   44% { translate: var(--glide-x) calc(-1 * var(--glide-y)); }
 }
 [data-motion='off'] .hub-visual *, [data-flight='offline'] .hub-visual * { animation-play-state: paused; }
-@media (max-width: 590px) {
-  .hub-visual { width: 119px; height: 103px; }
-}
+#chart:is([data-motion='off'],[data-flight='offline']) .gateway .orbit::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   .hub-visual * { animation: none; }
+  .gateway .hub-visual .orbit::after { animation: none; }
   .feather-reflex, .tail-wake, .wing-wake { opacity: 0; }
 }

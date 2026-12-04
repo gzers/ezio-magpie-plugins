@@ -232,7 +232,14 @@ h2 { font-size: 20px; line-height: 1.3; font-weight: 630; letter-spacing: .015em
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { display: inline-block; flex: none; }
 .line-key { width: 19px; height: 5px; background: var(--purple); clip-path: polygon(0 42%,100% 0,100% 100%,0 58%); }
-.pulse-key { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.pulse-key {
+  width: 18px; height: 8px; color: var(--accent);
+  background:
+    radial-gradient(circle at 90% 50%, currentColor 1.7px, transparent 2.2px),
+    radial-gradient(circle at 51% 50%, currentColor 1.15px, transparent 1.7px),
+    radial-gradient(circle at 18% 50%, currentColor .7px, transparent 1.25px),
+    linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 48%, transparent)) left center / 90% 1px no-repeat;
+}
 .dashed-key { width: 18px; border-top: 1px dashed var(--neutral); }
 .record-key { width: 16px; height: 2px; background: var(--record-ink, var(--gold)); }
 .focus-line, .panel-meta, .trace-note { color: var(--muted); font-size: 11px; }

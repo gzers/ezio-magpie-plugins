@@ -1,4 +1,4 @@
-/* The route lies under the glass ports and the opaque body of the bird. */
+/* Every stroke and front stays beneath the disk and the glass ports. */
 #plot #wires { z-index: 0; }
 #plot .nodes { z-index: 3; }
 #current-overlay {
@@ -11,18 +11,56 @@
   pointer-events: none;
   color: var(--live-pulse);
 }
+#chart {
+  --river-active-color: #86c6de;
+  --river-active-tip: #8de3cf;
+}
+[data-theme='light'] #chart {
+  --river-active-color: #477a91;
+  --river-active-tip: #398775;
+}
+.river-shadow {
+  stroke: #111825;
+  transform: translateY(.75px);
+  opacity: .5;
+}
+.river-glow {
+  filter: blur(1.9px);
+  opacity: .26;
+}
+.responding-edge .river-glow {
+  filter: blur(2.35px);
+  opacity: .58;
+}
 .current-thread {
   fill: none;
   stroke-linecap: round;
-  stroke-width: 1;
+  stroke-width: .73;
+  transform: translateY(-.38px);
   vector-effect: non-scaling-stroke;
 }
+.responding-thread { stroke-width: 1; transform: translateY(-.28px); }
+[data-theme='light'] .responding-edge .river-glow { opacity: .32; filter: blur(1.65px); }
+[data-theme='light'] .responding-thread { stroke-width: .83; }
+[data-theme='light'] .river-shadow { stroke: #516577; opacity: .19; }
+[data-theme='light'] .river-glow { opacity: .19; }
 .current-marker { color: var(--live-pulse); }
 [data-flight='replay'] #current-overlay { color: var(--gold); }
 .current-marker.current-replay, .current-marker.current-result { color: var(--gold); }
-.current-marker .current-halo { fill: currentColor; opacity: .29; }
-.current-marker .current-core { fill: var(--pulse-core); stroke: currentColor; stroke-width: 1; }
+.current-marker .current-halo, .current-tracer .tracer-bloom { fill: url(#current-bloom); }
+.current-tracer { fill: color-mix(in srgb, currentColor 84%, var(--pulse-core)); }
+.current-marker .current-glass { fill: currentColor; opacity: .55; }
+.current-marker .current-core { fill: var(--pulse-core); }
 .current-marker:is(.current-replay, .current-result) .current-core { fill: currentColor; }
+.current-marker.live-pulse { filter: none; }
+.current-ribbon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.65;
+  stroke-linecap: round;
+  opacity: .38;
+  filter: blur(.55px);
+}
 .current-result .current-tail { display: none; }
 #flow-rate { font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {

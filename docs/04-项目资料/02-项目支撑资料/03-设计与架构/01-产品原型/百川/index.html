@@ -190,38 +190,36 @@
               <button type="button" id="phase-next" class="text-button" title="下一个路由事件">下一步<svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
             </div>
             <div class="stage-optics" aria-hidden="true">
-              <svg class="weather-field" viewBox="0 0 1000 400" preserveAspectRatio="none" focusable="false">
+              <div class="optic-grain"></div>
+              <svg class="weather-field" viewBox="0 0 1000 520" preserveAspectRatio="none" focusable="false" aria-hidden="true">
                 <defs>
-                  <linearGradient id="haze-water" x1="0" y1=".7" x2="1" y2=".24">
-                    <stop stop-color="var(--water-dark)" stop-opacity="0"/><stop offset=".22" stop-color="var(--water-dark)"/>
-                    <stop offset=".48" stop-color="var(--water-light)"/><stop offset=".72" stop-color="var(--water-blue)"/>
-                    <stop offset="1" stop-color="var(--water-blue)" stop-opacity="0"/>
+                  <linearGradient id="optic-spectrum" gradientUnits="userSpaceOnUse" x1="265" y1="0" x2="757" y2="0">
+                    <stop class="optic-ice"/><stop class="optic-water" offset=".26"/><stop class="optic-shell" offset=".54"/>
+                    <stop class="optic-violet" offset=".75"/><stop class="optic-amber" offset="1"/>
                   </linearGradient>
-                  <linearGradient id="haze-heather" x1="0" y1=".32" x2="1" y2=".55">
-                    <stop stop-color="var(--water-blue)" stop-opacity="0"/><stop offset=".24" stop-color="var(--water-blue)"/>
-                    <stop offset=".57" stop-color="var(--heather)"/><stop offset=".78" stop-color="var(--peach)"/>
-                    <stop offset="1" stop-color="var(--peach)" stop-opacity="0"/>
+                  <linearGradient id="optic-rear" gradientUnits="userSpaceOnUse" x1="320" y1="178" x2="684" y2="191">
+                    <stop class="optic-ice" stop-opacity="0"/><stop class="optic-ice" offset=".17" stop-opacity=".47"/>
+                    <stop class="optic-water" offset=".42" stop-opacity=".28"/><stop class="optic-violet" offset=".77" stop-opacity=".65"/>
+                    <stop class="optic-violet" offset="1" stop-opacity="0"/>
                   </linearGradient>
-                  <linearGradient id="haze-pearl" x1="0" y1=".5" x2="1" y2=".5">
-                    <stop stop-color="var(--water-dark)" stop-opacity="0"/><stop offset=".24" stop-color="var(--water-light)"/>
-                    <stop offset=".46" stop-color="var(--pearl)"/><stop offset=".68" stop-color="var(--heather)"/>
-                    <stop offset="1" stop-color="var(--peach)" stop-opacity="0"/>
+                  <linearGradient id="optic-caustic" gradientUnits="userSpaceOnUse" x1="256" y1="280" x2="763" y2="352">
+                    <stop class="optic-ice" stop-opacity="0"/><stop class="optic-ice" offset=".12" stop-opacity=".38"/>
+                    <stop class="optic-water" offset=".34" stop-opacity=".82"/><stop class="optic-shell" offset=".55" stop-opacity=".53"/>
+                    <stop class="optic-violet" offset=".73" stop-opacity=".70"/><stop class="optic-amber" offset=".88" stop-opacity=".40"/>
+                    <stop class="optic-amber" offset="1" stop-opacity="0"/>
                   </linearGradient>
-                  <filter id="haze-distant" x="-25%" y="-120%" width="150%" height="340%"><feGaussianBlur stdDeviation="37 30"/></filter>
-                  <filter id="haze-fold" x="-22%" y="-155%" width="144%" height="410%"><feGaussianBlur stdDeviation="15 11"/></filter>
-                  <filter id="haze-rim" x="-15%" y="-95%" width="130%" height="290%"><feGaussianBlur stdDeviation="6 4.3"/></filter>
+                  <filter id="optic-bloom" x="-22%" y="-100%" width="144%" height="300%"><feGaussianBlur stdDeviation="8 9"/></filter>
+                  <filter id="optic-penumbra" x="-12%" y="-45%" width="124%" height="190%"><feGaussianBlur stdDeviation="1.7 2.5"/></filter>
+                  <path id="optic-near-fold" d="M258 228C278 284 331 340 418 371C496 399 566 404 630 387C681 374 723 347 754 311C728 352 686 384 632 401C570 420 505 408 443 389C350 360 285 302 258 228Z"/>
                 </defs>
-                <g class="haze-west" fill="url(#haze-water)">
-                  <path opacity=".66" filter="url(#haze-distant)" d="M-61 255C91 255 157 220 245 189c103-36 162-68 269-63 75 4 131 21 189 48-114-10-195 8-284 45-143 61-304 95-480 36Z"/>
-                  <path opacity=".28" filter="url(#haze-fold)" d="M19 247c103-6 167-28 255-64 97-39 159-60 239-53 40 3 82 13 131 30-82-10-146-1-211 19-131 42-266 82-414 68Z"/>
+                <g class="optic-distance">
+                  <path class="optic-shoulder" d="M295 205C351 147 435 117 514 125C587 132 657 153 704 205C658 170 585 145 513 141C434 136 358 158 295 205Z" fill="url(#optic-rear)" filter="url(#optic-bloom)"/>
+                  <path class="optic-shoulder-edge" d="M312 190C379 138 445 120 521 130C587 139 628 153 674 182C631 161 577 144 521 136C443 125 378 143 312 190Z" fill="url(#optic-rear)" filter="url(#optic-penumbra)"/>
                 </g>
-                <g class="haze-east" fill="url(#haze-heather)">
-                  <path opacity=".58" filter="url(#haze-distant)" d="M227 221c127-63 202-52 299-34 99 18 181 25 279-6 90-29 161-45 253-31-106 19-157 69-251 92-121 31-182 9-298-11-77-14-163-33-282-10Z"/>
-                  <path opacity=".24" filter="url(#haze-fold)" d="M412 188c75-11 123 5 196 15 77 11 133 8 191-9 73-21 115-47 190-45-84 19-113 45-184 67-79 24-151 21-217 3-48-13-102-29-176-31Z"/>
-                </g>
-                <g class="haze-pearl" fill="url(#haze-pearl)">
-                  <path opacity=".22" filter="url(#haze-rim)" d="M95 240c84-9 144-34 217-60 57-20 113-32 166-31 36 1 69 6 99 14-61-8-103-6-150 4-106 21-211 72-332 73Z"/>
-                  <path opacity=".17" filter="url(#haze-fold)" d="M289 247c84-29 152-34 238-24 77 10 154 19 208 10-65 20-141 16-223 7-78-8-152-7-223 7Z"/>
+                <g class="optic-near">
+                  <use href="#optic-near-fold" fill="url(#optic-spectrum)" class="optic-spill" filter="url(#optic-bloom)"/>
+                  <use href="#optic-near-fold" fill="url(#optic-caustic)" class="optic-band" filter="url(#optic-penumbra)"/>
+                  <path class="optic-fringe" d="M370 361C421 385 483 403 547 406C584 407 614 403 644 395C608 409 577 413 543 412C482 408 418 387 370 361Z" fill="url(#optic-caustic)" transform="translate(5 7)" filter="url(#optic-penumbra)"/>
                 </g>
               </svg>
             </div>
@@ -352,7 +350,7 @@
         <div class="chart-foot">
           <div class="legend">
             <span><i class="line-key"></i>线宽 · 已计量 Token</span
-            ><span><i class="pulse-key"></i>光点 · 正在转发</span
+            ><span title="一条应答可有多束流光。输出越快，光束前进越快，尾迹越长。"><i class="pulse-key" aria-hidden="true"></i>流光 · 应答中</span
             ><span><i class="dashed-key"></i>虚线 · 计量缺失</span
             ><span id="record-key" hidden><i class="record-key"></i>所选请求</span>
           </div>

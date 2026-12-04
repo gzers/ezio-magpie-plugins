@@ -49,7 +49,7 @@ function targetsForSignal(signal) {
   const energy = signal.phase === 'responding' && Number.isFinite(rate)
     ? .52 + .44 * Math.max(0, Math.min(1, (rate - 20) / 84))
     : flightEnergy[signal.phase]
-  return [energy, signal.turn ? 1 : signal.seatChange ? .35 : 0, signal.phase === 'offline' ? 1 : 0,
+  return [energy, signal.turn ? 1 : signal.seatChange ? .35 : 0, state.scene === 'offline' ? 1 : 0,
     Number(signal.result === 'success'), Number(signal.result === 'failure'), Number(signal.result === 'cancel'), Number(signal.phase === 'dropped')]
 }
 

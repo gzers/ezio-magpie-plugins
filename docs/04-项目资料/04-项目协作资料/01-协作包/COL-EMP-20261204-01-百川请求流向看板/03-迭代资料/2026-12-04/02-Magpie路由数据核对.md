@@ -12,6 +12,12 @@
 
 静态插件页的 bridge 只开放 `usage:summary`、`usage:day` 和 `providers:list`。`usage:summary` 的时段取今日、7 日或 30 日，供应商列表仅含名称、ID。iframe 的 CSP 设有 `connect-src 'none'`。百川可参考 Usage Board 在 `server()` 启动插件服务，由宿主侧取数，在页面服务上返回聚合或脱敏后的视图。原型用固定样本模拟三层数据。[可用 bridge](https://github.com/yetone/magpie/blob/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/gui/pluginpage.go#L641-L686) · [iframe 网络边界](https://github.com/yetone/magpie/blob/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/gui/pluginpage.go#L248-L272) · [Usage Board 宿主](https://github.com/magpie-community/plugins/blob/092e25d1982b43f9887f98522e5a1bb04df14618/packages/page-usage-board/index.mjs) · [页面入口](https://github.com/magpie-community/plugins/blob/092e25d1982b43f9887f98522e5a1bb04df14618/packages/page-usage-board/page/boot.js)
 
+## 转发光点何时可以显示速度
+
+`route-events` 提供请求身份、当前尝试、供应商和阶段，可用来确定哪条线正在转发。输出量需要本机完整 `Route` 的连续快照。`estTok` 是 Magpie 按供应商和模型估算的累计输出 Token，`contentAt` 是最近到达内容的毫秒时间戳，`bytes` 还包含协议封装。`estTok` 为零或省略时，此次快照缺少有效估算。[事件字段](https://github.com/yetone/magpie/blob/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/gateway/route_events.go#L52-L67) · [本机 trace 的三个字段](https://github.com/yetone/magpie/blob/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/gateway/trace.go#L183-L188) · [原生页面对估算值的说明](https://github.com/yetone/magpie/blob/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/gui/assets/plugins/routing/client.js#L5123-L5128)
+
+百川把前后两份快照限定在同一网关、同一请求、同一次正在输出的尝试。估算量和内容时间均增加时，用 `1000 × ΔestTok / ΔcontentAt` 得到该间隔的约值。每次换席、改道或重新同步都重新取样。数据不足时显示「输出速率待测」，光点按中性速度走完当前路径；仅有事件权限时也可以展示已确认的活动。原型用固定样本演示这一口径，供应商的实际覆盖和宿主采样节奏留待插件接入验证。[本轮功能清单](04-功能清单.md)
+
 ## 数据怎样变成线宽、动效和数字
 
 - **请求与成功率。** 首屏统计本机已转发请求。`via=through` 排除直连会话、客户端上报、自测及本地提前拒绝，`computer=this` 排除同步来的其他设备。账本的 `handed_on` 行描述失败后交给下一次尝试的过程；只有终态行计一次请求。终态再分成功、失败、客户端取消。若成功率采用“成功 ÷（成功＋失败）”，旁边单列取消数，分母为零时显示 `—`。历史缺字段时优先采用 Magpie 整理过的账本。普通分页默认 100 行、上限 500；聚合应覆盖整窗，读取中或分页失败时保留上次完整结果。持续同步可用 `cursor` feed 的稳定 `id` 更新，并处理 `deleted`。[请求接口](https://github.com/yetone/magpie/blob/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/gateway/usage_api.go#L64-L103) · [来源过滤](https://github.com/yetone/magpie/blob/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/usage/ledger.go#L125-L182) · [终态计数](https://github.com/yetone/magpie/blob/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/usage/usage.go#L1058-L1083) · [分页上限](https://github.com/yetone/magpie/blob/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/usage/request_page.go#L1006-L1013) · [增量语义](https://github.com/yetone/magpie/blob/35b630e1b0302f0ed655501a41a813ea6ef82288/internal/usageapi/feed.go#L26-L62)

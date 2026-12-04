@@ -22,6 +22,13 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/01-原件/codex-clipboard-c7efaa96-fd56-428a-b99a-1d663329ba9d.png",
+      "role": "original",
+      "sha256": "ba6cc201c4f39e6f341d38979a3a65695d208cb5da1815c463838921ecc94f87",
+      "size_bytes": 455644,
+      "media_type": "image/png"
+    },
+    {
       "path": "01-附件/02-派生件/百川-全图.png",
       "role": "derived",
       "sha256": "e6510d929518f62a049286c45758366792c79807e3c3c20af7563f151d4e2508",
@@ -43,6 +50,20 @@
       "media_type": "image/webp"
     },
     {
+      "path": "01-附件/02-派生件/百川-横屏总图.png",
+      "role": "derived",
+      "sha256": "bf1ca1757a17f8ca7353f2759a4b059a9e9cbc738884625e12090b1d8f62fd4f",
+      "size_bytes": 834199,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-竖屏总图.png",
+      "role": "derived",
+      "sha256": "eb1b1a77be60df0fd6dfce855f5bbd60157d36dd120d81d5dd740d36eaf18ca2",
+      "size_bytes": 929666,
+      "media_type": "image/png"
+    },
+    {
       "path": "01-附件/02-派生件/百川-跨渠道改道.png",
       "role": "derived",
       "sha256": "94c5b38ac9b48f6a04be2128b2ba4e500f264aed98e32df9803b717b638340a4",
@@ -50,45 +71,52 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/02-派生件/百川-透射与光点实录.webm",
+      "role": "derived",
+      "sha256": "46125da8fdf96b7922b5383c142f6515984593b5a99291670791176a90d5010c",
+      "size_bytes": 2913521,
+      "media_type": "video/webm"
+    },
+    {
       "path": "03-迭代资料/2026-12-04/01-功能与视觉效果讨论.md",
       "role": "discussion",
-      "sha256": "db36a9e5457cdd10c9c8af0400d444474042609805c2d1a5213747345f63af8d",
-      "size_bytes": 3821,
+      "sha256": "c3ff26b4a18cacc68f29e315ddd9f6f9a8d058dc3c566ac8de2896acfca563bb",
+      "size_bytes": 4023,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/02-Magpie路由数据核对.md",
       "role": "discussion",
-      "sha256": "a5f5bdd4762a2c518980f7f5ffabf21c1bf3e53d605197251053a1aa258eb3a9",
-      "size_bytes": 12514,
+      "sha256": "97f1963a1657740379b7b73c76713f404db3fa36e55d8a5937d7c4b3880291ff",
+      "size_bytes": 13963,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/03-原型参考与设计取舍.md",
       "role": "discussion",
-      "sha256": "ee6c36e94c9a6a65b53aca250894f9ca64df3b1d8f75b3355f47a13b7e4423c2",
-      "size_bytes": 10341,
+      "sha256": "634f56a47d210ae28857283374a7d061018445a3e2623032f844d46af4a58255",
+      "size_bytes": 11678,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/04-功能清单.md",
       "role": "discussion",
-      "sha256": "e36a45daee610c5ab4d5fa7d47710684000f43ee54a37607ffedee542a9fcf26",
-      "size_bytes": 6351,
+      "sha256": "3dba24ffe0946fadfb0d7c70a57dabd7c7fcda371e60856696dd67153d9682b1",
+      "size_bytes": 6975,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-04/README.md",
       "role": "navigation",
-      "sha256": "457a5767b80d559fbfd36ab10d6ddf5359e0209d9f5d62dc586de3c23894a843",
-      "size_bytes": 5483,
+      "sha256": "fc1f72230e908e387cefb86589ddebeaf37eb74e717c59217ae9fee137fbe922",
+      "size_bytes": 7330,
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "a2e5a078a6594ebaba858330f4cf80df8d04163eb1e33c9eceb12e47f2cbced6",
-      "size_bytes": 6759,
+      "sha256": "13e608918a324973ae1a93d21683a9383a48ce5ac32b48e0ff1c11b5538a0e10",
+      "size_bytes": 12202,
       "media_type": "text/markdown"
     }
   ]

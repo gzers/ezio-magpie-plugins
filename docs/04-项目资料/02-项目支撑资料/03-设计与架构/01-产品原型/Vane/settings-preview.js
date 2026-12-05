@@ -3,20 +3,36 @@
 mountVaneSettings()
 
 function mountVaneSettings() {
-  const agents = ['codex', 'claude', 'opencode', 'shared', 'unknown']
-  const providers = [...channelsById.keys(), 'newapi']
+  const observedAgents = new Set(Object.values(traces).map(trace => trace.client))
+  // Offline snapshot of the native provider switches. Plugin channels have no switch in this snapshot.
+  const disabledProviders = new Set(['yunshu', 'input-1', 'input-2', 'agentrouter-1', 'agentrouter-2', 'agentrouter-3',
+    'ciii-1', 'ciii-2', 'justdowoker-1', 'justdowoker-2', 'pite', 'seekai-1', 'seekai-2', 'seekai-3', 'tokeasy', 'vsllm', 'codex'])
+  const unknownProviders = new Set(['newapi', 'agy-cli', 'ai-studio', 'gemini-web'])
   const sampleUrl = 'https://example.com/vane/node-icon.png'
   const missingUrl = 'https://example.com/vane/missing.png'
-  const automatic = Object.fromEntries([
-    ...agents.map(id => [`agent:${id}`, ['shared', 'unknown'].includes(id)
-      ? iconsByKey.get(`generic:${id}`) : defaultNodeIcon('agent', id)]),
-    ...providers.map(id => [`provider:${id}`, defaultNodeIcon('provider', id)]),
-  ])
+  const filters = {
+    agent: { all: '全部', observed: '已观测', custom: '已自定义' },
+    provider: { all: '全部', enabled: '已启用', disabled: '已停用', custom: '已自定义' },
+  }
+  const endpointStatus = { observed: '已观测', enabled: '已启用', disabled: '已停用', unknown: '状态未知' }
+  const endpoints = {
+    agent: [...findNodeIcons('agent', ''), ...['shared', 'unknown'].map(id => iconsByKey.get(`generic:${id}`))]
+      .map(entry => ({ ...entry, status: observedAgents.has(entry.id) ? 'observed' : '' })),
+    provider: [...configuredChannels, iconsByKey.get('provider:newapi')].map(entry => ({ ...entry,
+      status: unknownProviders.has(entry.id) ? 'unknown' : disabledProviders.has(entry.id) ? 'disabled' : 'enabled',
+    })),
+  }
+  const roleOrder = { observed: 0, enabled: 0, disabled: 1, unknown: 2, '': 2 }
+  for (const entries of Object.values(endpoints)) entries.sort((a, b) => roleOrder[a.status] - roleOrder[b.status] || a.name.localeCompare(b.name))
+  const endpointByKey = new Map(Object.entries(endpoints).flatMap(([role, entries]) => entries.map(entry => [`${role}:${entry.id}`, entry])))
+  const automatic = Object.fromEntries([...endpointByKey].map(([key, entry]) => [key,
+    entry.group === 'generic' ? entry : defaultNodeIcon(key.split(':')[0], entry.id, entry.name),
+  ]))
   let draftIcons = {}
   const defaults = { period: '24', theme: 'system', motion: true, showIdle: false, limit: '4', icons: {} }
   const viewKeys = ['themeMode', 'motion', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
   const view = () => Object.fromEntries(viewKeys.map(key => [key, state[key]]))
-  let saved = structuredClone(defaults), before, activeTab = 'display'
+  let saved = structuredClone(defaults), before, activeTab = 'display', activeRole = 'agent'
   const trigger = document.createElement('button')
   trigger.type = 'button'
   trigger.id = 'vane-settings-button'
@@ -29,11 +45,12 @@ function mountVaneSettings() {
   const dialog = document.createElement('dialog')
   dialog.id = 'vane-options'
   dialog.setAttribute('aria-labelledby', 'vane-options-title')
-  const channelName = id => channelsById.get(id)?.name || automatic[`provider:${id}`].name
-  const iconRow = (role, id) => `
-    <details class="vane-icon-row" name="vane-icon-picker" data-icon="${id}" data-icon-key="${role}:${id}">
+  const channelName = id => endpointByKey.get(`provider:${id}`).name
+  const iconRow = (role, { id, name, supplierName, status }) => `
+    <details class="vane-icon-row" name="vane-icon-picker-${role}" data-icon="${id}" data-icon-key="${role}:${id}">
       <summary class="vane-setting-row">
-        <span class="vane-icon-label"><img alt=""><strong>${role === 'provider' ? channelName(id) : automatic[`agent:${id}`].name}</strong></span>
+        <span class="vane-icon-label"><img alt="" loading="lazy"><span><strong>${name}</strong>${supplierName && supplierName !== name ? `<small>${supplierName}</small>` : ''}</span></span>
+        <span class="vane-endpoint-status" data-status="${status}">${endpointStatus[status] || ''}</span>
         <span class="vane-icon-mode"></span>
       </summary>
       <div class="vane-icon-editor">
@@ -57,6 +74,23 @@ function mountVaneSettings() {
         </div>
       </div>
     </details>`
+  const rolePanel = (role, label) => `
+    <section id="vane-icon-pane-${role}" class="vane-icon-pane" role="tabpanel" aria-labelledby="vane-icon-tab-${role}" hidden>
+      <div class="vane-icon-controls">
+        <div class="vane-icon-filters" role="group" aria-label="筛选${label}">
+          ${Object.entries(filters[role]).map(([id, name]) => `<button type="button" data-filter="${id}" aria-pressed="${id === 'all'}">${name}</button>`).join('')}
+        </div>
+        <label class="catalog-controls vane-endpoint-search">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="4.75"/><path d="m11.5 11.5 4 4"/></svg>
+          <input type="search" aria-label="搜索${label}" placeholder="搜索${label}或 ID">
+        </label>
+      </div>
+      <div class="vane-endpoint-results" tabindex="0" role="region" aria-label="${label}列表">
+        <div class="vane-endpoint-list-head"><span>${role === 'provider' ? '渠道' : '客户端'}</span><span class="vane-endpoint-count" role="status"></span></div>
+        <div class="vane-endpoint-rows">${endpoints[role].map(entry => iconRow(role, entry)).join('')}</div>
+        <p class="vane-endpoint-empty" hidden>没有符合条件的条目</p>
+      </div>
+    </section>`
   dialog.innerHTML = `
     <header class="vane-options-head vane-settings-width">
       <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板">${icon('back')}</button><h2 id="vane-options-title">显示设置</h2></div>
@@ -80,29 +114,53 @@ function mountVaneSettings() {
           <div class="vane-layout-sample" aria-label="渠道排列预览"></div>
         </section>
       </div>
-      <div class="vane-settings-columns vane-settings-width" id="vane-icons" role="tabpanel" aria-labelledby="vane-tab-icons" hidden>
-        <section class="vane-settings-section"><h3>Agent</h3>${agents.map(id => iconRow('agent', id)).join('')}</section>
-        <section class="vane-settings-section">
-          <h3>供应渠道</h3>
-          <div class="catalog-controls vane-channel-filter"><input type="search" aria-label="搜索渠道" placeholder="搜索渠道"></div>
-          <div class="vane-channel-rows">${providers.map(id => iconRow('provider', id)).join('')}</div>
-          <p class="vane-channel-empty" role="status" hidden>没有匹配的渠道</p>
-        </section>
+      <div class="vane-settings-width" id="vane-icons" role="tabpanel" aria-labelledby="vane-tab-icons" hidden>
+        <div class="vane-icon-tabs" role="tablist" aria-label="节点类型">
+          <button type="button" id="vane-icon-tab-agent" role="tab" data-role-tab="agent" aria-controls="vane-icon-pane-agent">Agent</button>
+          <button type="button" id="vane-icon-tab-provider" role="tab" data-role-tab="provider" aria-controls="vane-icon-pane-provider">供应商</button>
+        </div>
+        ${rolePanel('agent', 'Agent')}
+        ${rolePanel('provider', '供应商')}
       </div>
     </div>
     <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="dismiss">取消</button><button type="button" class="vane-apply" data-action="save">应用</button></div></footer>`
   document.body.append(dialog)
   const field = name => dialog.querySelector(`[name="${name}"]`)
   const iconRows = [...dialog.querySelectorAll('[data-icon]')]
-  const channelSearch = dialog.querySelector('.vane-channel-filter input')
-  const channelRows = dialog.querySelectorAll('.vane-channel-rows [data-icon]')
-  function filterChannels() {
-    const matches = new Set(findNodeIcons('configured', channelSearch.value).map(entry => entry.id))
-    if (findNodeIcons('provider', channelSearch.value).some(entry => entry.id === 'newapi')) matches.add('newapi')
-    for (const row of channelRows) row.hidden = !matches.has(row.dataset.icon)
-    dialog.querySelector('.vane-channel-empty').hidden = providers.some(id => matches.has(id))
+  const panes = Object.fromEntries(Object.keys(endpoints).map(role => [role, dialog.querySelector(`#vane-icon-pane-${role}`)]))
+  function filterEndpoints(role, scrollToTop = false) {
+    const pane = panes[role], search = pane.querySelector('input[type="search"]')
+    const term = search.value.trim().toLowerCase()
+    const filter = pane.querySelector('[data-filter][aria-pressed="true"]').dataset.filter
+    let visible = 0
+    for (const row of pane.querySelectorAll('.vane-icon-row')) {
+      const key = row.dataset.iconKey, entry = endpointByKey.get(key)
+      const matchesStatus = filter === 'all' || (filter === 'custom' ? Boolean(draftIcons[key]) : entry.status === filter)
+      const matchesSearch = [entry.name, entry.id, entry.supplierName || '', ...entry.aliases]
+        .some(value => value.toLowerCase().includes(term))
+      row.hidden = !matchesStatus || !matchesSearch
+      if (!row.hidden) visible++
+    }
+    pane.querySelector('.vane-endpoint-count').textContent = `${visible} 项`
+    pane.querySelector('.vane-endpoint-empty').hidden = visible > 0
+    if (scrollToTop) pane.querySelector('.vane-endpoint-results').scrollTop = 0
   }
-  channelSearch.addEventListener('input', filterChannels)
+  function selectFilter(role, id) {
+    for (const button of panes[role].querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button.dataset.filter === id))
+    filterEndpoints(role, true)
+  }
+  function selectRole(role) {
+    activeRole = role
+    for (const tab of dialog.querySelectorAll('[data-role-tab]')) {
+      const selected = tab.dataset.roleTab === role
+      tab.setAttribute('aria-selected', String(selected))
+      tab.tabIndex = selected ? 0 : -1
+      panes[tab.dataset.roleTab].hidden = !selected
+    }
+  }
+  for (const [role, pane] of Object.entries(panes)) {
+    pane.querySelector('.vane-endpoint-search input').addEventListener('input', () => filterEndpoints(role, true))
+  }
   const read = () => ({ period: field('period').value, theme: field('theme').value, motion: field('motion').checked,
     showIdle: field('showIdle').checked, limit: field('limit').value, icons: structuredClone(draftIcons) })
   function populate(settings) {
@@ -120,6 +178,7 @@ function mountVaneSettings() {
       setIconMode(row, choice?.mode || 'auto')
     }
     applyIcons(draftIcons)
+    for (const role of Object.keys(panes)) filterEndpoints(role)
   }
   function urlMessage(url) {
     if (url === sampleUrl) return '图片已加载。'
@@ -160,6 +219,7 @@ function mountVaneSettings() {
     if (choice) draftIcons[id] = choice
     else delete draftIcons[id]
     applyIcons(draftIcons)
+    filterEndpoints(activeRole)
     render()
   }
   function readNodeUrl(row) {
@@ -189,7 +249,13 @@ function mountVaneSettings() {
       }
       const url = readNodeUrl(row)
       if (!url) {
+        const role = id.split(':')[0]
         selectTab('icons')
+        selectRole(role)
+        if (row.hidden) {
+          panes[role].querySelector('.vane-endpoint-search input').value = ''
+          selectFilter(role, 'all')
+        }
         row.open = true
         field.focus()
         return null
@@ -218,7 +284,8 @@ function mountVaneSettings() {
       const entry = choice?.mode === 'library' ? iconsByKey.get(choice.value) : fallback
       const file = choice?.mode === 'url' && choice.value === sampleUrl ? 'custom-preview.svg' : iconFile(entry || fallback)
       const image = row.querySelector('summary img')
-      image.src = glyphSrc(file)
+      const src = glyphSrc(file)
+      if (image.getAttribute('src') !== src) image.src = src
       row.querySelector('.vane-icon-mode').textContent = choice?.mode === 'url' ? '图片地址' : choice && entry ? entry.name : '自动'
       const node = key.startsWith('provider:') ? providerNodes[id] : nodes[id]
       if (node) node.file = file
@@ -254,7 +321,9 @@ function mountVaneSettings() {
     updateLayout(settings)
   }
   function selectTab(id) {
-    if (activeTab !== id) dialog.querySelector('.vane-options-content').scrollTop = 0
+    const content = dialog.querySelector('.vane-options-content')
+    if (activeTab !== id) content.scrollTop = 0
+    content.dataset.panel = id
     activeTab = id
     for (const tab of dialog.querySelectorAll('[data-tab]')) {
       const selected = id === tab.dataset.tab
@@ -275,27 +344,36 @@ function mountVaneSettings() {
   }
   trigger.addEventListener('click', () => {
     before = view()
-    channelSearch.value = ''
-    filterChannels()
     populate(saved)
     selectTab(activeTab)
     updateLayout(saved)
     dialog.showModal()
     dialog.querySelector('.vane-options-content').scrollTop = 0
-    dialog.querySelector('[role="tab"][aria-selected="true"]').focus({ preventScroll: true })
+    dialog.querySelector('[data-tab][aria-selected="true"]').focus({ preventScroll: true })
   })
   dialog.addEventListener('change', event => { if (event.target.closest('#vane-display')) preview(read()) })
   dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss() })
   dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }))
   dialog.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.stopPropagation(); return }
-    if (!event.target.matches('[data-tab]') || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    if (!event.target.matches('[data-tab], [data-role-tab]') || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    if (event.target.matches('[data-role-tab]')) {
+      event.preventDefault()
+      const next = event.key === 'Home' ? 'agent' : event.key === 'End' ? 'provider' : activeRole === 'agent' ? 'provider' : 'agent'
+      selectRole(next)
+      dialog.querySelector(`[data-role-tab="${next}"]`).focus()
+      return
+    }
     event.preventDefault()
     const next = event.key === 'Home' ? 'display' : event.key === 'End' ? 'icons' : activeTab === 'display' ? 'icons' : 'display'
     selectTab(next)
     dialog.querySelector(`[data-tab="${next}"]`).focus()
   })
   dialog.addEventListener('click', event => {
+    const roleTab = event.target.closest('[data-role-tab]')
+    if (roleTab) return selectRole(roleTab.dataset.roleTab)
+    const filter = event.target.closest('[data-filter]')
+    if (filter) return selectFilter(activeRole, filter.dataset.filter)
     const row = event.target.closest('.vane-icon-row')
     const source = event.target.closest('[data-source]')?.dataset.source
     if (row && source) {
@@ -330,6 +408,6 @@ function mountVaneSettings() {
   applyIcons(defaults.icons)
   render()
   const selected = new URLSearchParams(location.search).get('options')
-  if (selected === 'icons') iconRows[0].open = true
-  selectTab(selected === 'icons' ? 'icons' : 'display')
+  selectRole(selected === 'providers' ? 'provider' : 'agent')
+  selectTab(['icons', 'providers'].includes(selected) ? 'icons' : 'display')
 }

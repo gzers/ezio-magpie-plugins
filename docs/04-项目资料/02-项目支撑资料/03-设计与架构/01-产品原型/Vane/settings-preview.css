@@ -112,5 +112,41 @@ body:has(#vane-options[open]) > .shell { filter: blur(12px); }
 .vane-icon-url label { display: grid; gap: 5px; margin-bottom: 5px; }
 .vane-url-status { margin-top: 5px; }
 
-.vane-channel-filter { margin: 2px 0 8px; }
-.vane-channel-empty { color: var(--muted); font-size: 12px; }
+/* Each endpoint type owns its scroll surface. Its filters stay above it. */
+.vane-options-content[data-panel='icons'] { overflow: hidden; }
+#vane-icons { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr); padding-block: 12px; }
+.vane-icon-tabs { display: flex; gap: 15px; border-bottom: 1px solid var(--settings-line); }
+#vane-options .vane-icon-tabs button { min-width: 62px; min-height: 35px; padding: 4px 10px; border-bottom: 2px solid transparent; color: var(--soft); }
+#vane-options .vane-icon-tabs button[aria-selected='true'] { color: var(--text); font-weight: 640; border-color: var(--accent); }
+.vane-icon-pane { min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr); gap: 9px; padding-top: 10px; }
+.vane-icon-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.vane-icon-filters { display: flex; flex-wrap: wrap; gap: 3px; }
+#vane-options .vane-icon-filters button { min-height: 28px; padding-inline: 8px; color: var(--soft); border-radius: 20px; }
+#vane-options .vane-icon-filters button[aria-pressed='true'] { color: var(--text); background: var(--tool-selected, var(--panel2)); }
+.vane-endpoint-search { position: relative; flex: 0 1 230px; }
+.vane-endpoint-search svg { position: absolute; inset-inline-start: 9px; width: 15px; height: 15px; stroke: var(--soft); stroke-width: 1.4; pointer-events: none; }
+.vane-endpoint-search input { width: 100%; padding-inline-start: 30px; }
+.vane-endpoint-results { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 1px 4px 4px 1px; }
+.vane-endpoint-results:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; border-radius: 7px; }
+.vane-endpoint-list-head { display: flex; justify-content: space-between; color: var(--soft); font-size: 11px; padding: 2px 9px 7px; }
+.vane-endpoint-count { font-variant-numeric: tabular-nums; }
+.vane-endpoint-rows { border: 1px solid var(--settings-line); border-radius: 12px; background: var(--settings-surface); overflow: clip; }
+.vane-endpoint-rows:not(:has(.vane-icon-row:not([hidden]))) { display: none; }
+.vane-endpoint-rows summary.vane-setting-row { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(54px,auto); gap: 8px; padding: 7px 10px; }
+.vane-endpoint-rows summary.vane-setting-row:hover, .vane-endpoint-rows details[open] > summary { background: color-mix(in srgb, var(--soft), transparent 91%); }
+.vane-endpoint-rows summary.vane-setting-row:focus-visible { outline-offset: -3px !important; }
+.vane-endpoint-rows .vane-icon-label, .vane-endpoint-rows .vane-icon-label > span { min-width: 0; }
+.vane-endpoint-rows .vane-icon-label img { flex: none; }
+.vane-endpoint-rows .vane-icon-label strong, .vane-endpoint-rows .vane-icon-label small { overflow-wrap: anywhere; }
+.vane-endpoint-rows .vane-icon-label small { margin-top: 1px; font-size: 10px; }
+.vane-endpoint-status { display: flex; align-items: center; gap: 4px; color: var(--soft); font-size: 10px; white-space: nowrap; }
+.vane-endpoint-status:is([data-status='observed'],[data-status='enabled'])::before { content: ''; width: 4px; height: 4px; background: var(--teal); border-radius: 50%; }
+.vane-endpoint-rows .vane-icon-mode { justify-content: flex-end; min-width: 0; max-width: 14ch; font-size: 11px; overflow-wrap: anywhere; }
+.vane-endpoint-rows .vane-icon-mode::after { flex: none; }
+.vane-endpoint-rows .vane-icon-editor { padding-inline: 10px; }
+.vane-endpoint-empty { min-height: 78px; display: grid; place-items: center; color: var(--soft); }
+@media (max-width: 560px) {
+  .vane-endpoint-search { flex: 1 1 100%; }
+  .vane-icon-pane { gap: 7px; }
+  .vane-endpoint-rows .vane-icon-mode { max-width: 9ch; }
+}

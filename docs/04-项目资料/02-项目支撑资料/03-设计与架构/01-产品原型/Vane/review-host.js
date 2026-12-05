@@ -1,7 +1,7 @@
 'use strict'
 
 // Only the review document loads this adapter. The board also opens independently.
-const boardUrl = new URL('board.html?v=node-library-tabs', location.href)
+const boardUrl = new URL('board.html?v=general-settings', location.href)
 const query = new URLSearchParams(location.search)
 for (const key of ['design', 'scene', 'step', 'request', 'window', 'from', 'to', 'theme', 'options']) {
   if (query.has(key)) boardUrl.searchParams.set(key, query.get(key))
@@ -121,10 +121,10 @@ function mountReview() {
   review = PrototypeReview.mount({
     layout: 'full', persistentSidebar: true, container: document.getElementById('review-layout'),
     workspace, viewport: document.getElementById('viewport'), frame, host, completeWindow: true,
-    product: 'Vane · 请求流向', version: query.has('options') ? '显示与图标设置' : '水镜 · 离线样例', previewUrl: boardUrl.href,
+    product: 'Vane · 请求流向', version: query.has('options') ? 'Vane 设置' : '水镜 · 离线样例', previewUrl: boardUrl.href,
     environment, platforms: ['web'], toolTheme: 'dark',
     expandedGroups: ['object', 'parameters', 'canvas'], groupOrder: ['object', 'parameters', 'canvas', 'navigation'],
-    pages: [{ id: 'routing', title: query.has('options') ? '概览与显示设置' : '请求流向', kind: 'functional' }],
+    pages: [{ id: 'routing', title: query.has('options') ? '概览与设置' : '请求流向', kind: 'functional' }],
     sources: ['本页使用项目内的离线路由记录和输出采样。插件可读字段与原生路由页的对照见协作包。'],
     components: [{ name: '回传链路', description: '渠道在右，客户端在左。青色箭头指向收到应答的一侧。',
       render(sample) { sample.textContent = 'OpenCode　←　Magpie　←　NewAPI' } }],

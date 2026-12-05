@@ -261,6 +261,8 @@ const state = {
   themeMode,
   theme: resolveTheme(themeMode),
   motion: true,
+  motionScale: 1,
+  ambient: 'standard',
   playback: null,
 }
 const $ = (id) => document.getElementById(id)
@@ -718,7 +720,7 @@ function showFlowRate(route) {
 function routeClockRuns() {
   return state.motion && !reducedMotion.matches && !document.hidden
 }
-const bankClock = { elapsed: 0, previousFrame: null }
+const bankClock = { elapsed: 0, previousFrame: null, scale: 1 }
 const orbitalField = $('orbital-field')
 const orbitClock = { angle: 0, speed: null }
 const nodeLights = new Map()
@@ -965,9 +967,10 @@ function paintTrain(route, first, distance, length, rate) {
     cluster.ribbon.setAttribute('d', wake)
   }
 }
-function advanceFlow(route, dt) {
+function advanceFlow(route, dt, visualDt) {
   const { clock, entry, exit, returning, replay } = route
   clock.elapsed += dt
+  clock.visualElapsed += visualDt
   const rate = returning && !replay ? reviewRates.get(reviewRateKey(route)) ?? sampleOutputRate(route.samples, clock.elapsed) : null
   const first = entry.length, length = first + (exit?.length || 0)
   route.length = length
@@ -976,13 +979,13 @@ function advanceFlow(route, dt) {
   else if (replay) clock.fraction = Math.min(1, clock.elapsed / replayStepMs)
   else if (returning) {
     const speed = baseCurrentSpeed * (rate == null ? 1 : Math.min(1.9, Math.max(.55, rate / 52)))
-    const previous = clock.speed ?? speed, blend = -Math.expm1(-dt / 250)
-    const travel = dt / 1000 * speed + (previous - speed) * .25 * blend
+    const previous = clock.speed ?? speed, blend = -Math.expm1(-visualDt / 250)
+    const travel = visualDt / 1000 * speed + (previous - speed) * .25 * blend
     clock.speed = previous + (speed - previous) * blend
     clock.fraction = (clock.fraction + travel / length) % 1
   } else {
     // An attempt is a single dispatch. Hold at the receiving port until the next event.
-    clock.fraction = Math.min(1, clock.elapsed / Math.min(4200, Math.max(1050, length / .14)))
+    clock.fraction = Math.min(1, clock.visualElapsed / Math.min(4200, Math.max(1050, length / .14)))
   }
   const at = clock.fraction * length
   if (route.clusters) paintTrain(route, first, at, length, rate)
@@ -1002,7 +1005,11 @@ function paintCurrent(now) {
   const running = routeClockRuns() && $('chart').dataset.motion === 'on'
   const floating = running && (state.scene !== 'offline' || state.playback)
   const dt = floating && bankClock.previousFrame !== null ? Math.max(0, now - bankClock.previousFrame) : 0
-  bankClock.elapsed += dt
+  // Preserve phase when changing speed while keeping sample/replay time on the real clock.
+  const acceleration = -Math.expm1(-dt / 160)
+  const visualDt = dt * state.motionScale + (bankClock.scale - state.motionScale) * 160 * acceleration
+  bankClock.scale += (state.motionScale - bankClock.scale) * acceleration
+  bankClock.elapsed += visualDt
   bankClock.previousFrame = floating ? now : null
   const seconds = bankClock.elapsed / 1000
   paintHub(seconds)
@@ -1012,7 +1019,7 @@ function paintCurrent(now) {
   }
   const replying = []
   for (const route of paintedFlows) {
-    route.rate = advanceFlow(route, dt)
+    route.rate = advanceFlow(route, dt, visualDt)
     if (!route.replay && route.returning && flowInFocus(route)) replying.push(route)
   }
   const rates = replying.map(route => route.rate).filter(Number.isFinite)
@@ -1020,8 +1027,8 @@ function paintCurrent(now) {
   showFlowRate(replying.length === 1 ? replying[0] : null)
   setFlightRate(rate)
   if (hubMotion.point) {
-    paintOrbit(dt, replying.length > 0, rate)
-    lensStudy?.paint(orbitClock.angle, hubMotion, wireEdges, paintedFlows, state.theme, dt, reducedMotion.matches)
+    paintOrbit(visualDt, replying.length > 0, rate)
+    lensStudy?.paint(orbitClock.angle, hubMotion, wireEdges, paintedFlows, state.theme, visualDt, reducedMotion.matches)
   }
   if (floating && wireEdges.length) flowFrame = requestAnimationFrame(paintCurrent)
 }
@@ -1144,7 +1151,7 @@ function drawWires() {
     if (!entry || (flow.provider && !provider)) return
     const returning = flow.phase === 'responding', train = returning && !replay
     const key = keys[i]
-    if (!flowClocks.has(key)) flowClocks.set(key, { elapsed: 0, fraction: train ? (.16 + i * .29) % 1 : 0, speed: null })
+    if (!flowClocks.has(key)) flowClocks.set(key, { elapsed: 0, visualElapsed: 0, fraction: train ? (.16 + i * .29) % 1 : 0, speed: null })
     const emphasis = flowInFocus(flow) ? 1 : .13
     const route = { ...flow, entry, exit, providerEdge: provider, returning, key, clock: flowClocks.get(key), lanes: new Map(), emphasis,
       hubRadius: bird.width / 2, portReach: Math.max(18, Math.abs(entry.centerOffset)), headPoint: { x: 0, y: 0 }, trailPoint: { x: 0, y: 0 } }
@@ -1461,6 +1468,7 @@ function renderMotion() {
   const flight = state.playback ? 'replay' : state.scene === 'offline' ? 'offline' : liveFlows().length ? 'live' : 'idle'
   const quietScene = !state.playback && ['empty', 'offline'].includes(state.scene)
   const moving = state.motion && !reducedMotion.matches && !document.hidden && !quietScene
+  document.documentElement.dataset.ambient = state.ambient
   $('chart').dataset.flight = flight
   $('chart').dataset.motion = moving ? 'on' : 'off'
   lensStudy?.signal(signal, state.playback ? `replay-${state.selected}-${state.playback.index}` : `${state.scene}-${signal.id || signal.phase}`)

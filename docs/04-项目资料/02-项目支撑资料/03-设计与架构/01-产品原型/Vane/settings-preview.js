@@ -29,16 +29,17 @@ function mountVaneSettings() {
     entry.group === 'generic' ? entry : defaultNodeIcon(key.split(':')[0], entry.id, entry.name),
   ]))
   let draftIcons = {}
-  const defaults = { period: '24', theme: 'system', motion: true, showIdle: false, limit: '4', icons: {} }
-  const viewKeys = ['themeMode', 'motion', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
+  const defaults = { period: '24', theme: 'system', ambient: 'standard', motion: true, motionScale: 1, showIdle: false, limit: '4', icons: {} }
+  const settingsTabs = ['general', 'icons', 'about']
+  const viewKeys = ['themeMode', 'ambient', 'motion', 'motionScale', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
   const view = () => Object.fromEntries(viewKeys.map(key => [key, state[key]]))
-  let saved = structuredClone(defaults), before, activeTab = 'display', activeRole = 'agent'
+  let saved = structuredClone(defaults), before, activeTab = 'general', activeRole = 'agent'
   const trigger = document.createElement('button')
   trigger.type = 'button'
   trigger.id = 'vane-settings-button'
   trigger.className = 'icon-button'
-  trigger.title = '显示设置'
-  trigger.setAttribute('aria-label', '显示设置')
+  trigger.title = '设置'
+  trigger.setAttribute('aria-label', '设置')
   trigger.setAttribute('aria-haspopup', 'dialog')
   trigger.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 3-.6 2.4-2 .9-2.2-1.1-2 2 1.1 2.2-.9 2L1 12v2l2.4.6.9 2-1.1 2.2 2 2 2.2-1.1 2 .9L10 23h3l.6-2.4 2-.9 2.2 1.1 2-2-1.1-2.2.9-2L22 14v-2l-2.4-.6-.9-2 1.1-2.2-2-2-2.2 1.1-2-.9L13 3Z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="2.9"/></svg>'
   $('theme').after(trigger)
@@ -93,19 +94,43 @@ function mountVaneSettings() {
     </section>`
   dialog.innerHTML = `
     <header class="vane-options-head vane-settings-width">
-      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板">${icon('back')}</button><h2 id="vane-options-title">显示设置</h2></div>
+      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板">${icon('back')}</button><h2 id="vane-options-title">设置</h2></div>
       <div class="vane-options-tabs" role="tablist" aria-label="设置分类">
-        <button type="button" id="vane-tab-display" role="tab" data-tab="display" aria-controls="vane-display">显示</button>
+        <button type="button" id="vane-tab-general" role="tab" data-tab="general" aria-controls="vane-general">常规</button>
         <button type="button" id="vane-tab-icons" role="tab" data-tab="icons" aria-controls="vane-icons">节点图标</button>
+        <button type="button" id="vane-tab-about" role="tab" data-tab="about" aria-controls="vane-about">关于</button>
       </div>
     </header>
     <div class="vane-options-content">
-      <div class="vane-settings-columns vane-settings-width" id="vane-display" role="tabpanel" aria-labelledby="vane-tab-display">
+      <div class="vane-settings-columns vane-settings-width" id="vane-general" role="tabpanel" aria-labelledby="vane-tab-general">
+        <section class="vane-settings-section">
+          <h3>外观</h3>
+          <div class="vane-setting-row vane-choice-row" role="group" aria-labelledby="vane-theme-label">
+            <strong id="vane-theme-label">主题</strong>
+            <div class="vane-setting-choices">
+              <label><input type="radio" name="theme" value="system"><span>跟随系统</span></label>
+              <label><input type="radio" name="theme" value="light"><span>浅色</span></label>
+              <label><input type="radio" name="theme" value="dark"><span>深色</span></label>
+            </div>
+          </div>
+          <div class="vane-setting-row vane-choice-row" role="group" aria-labelledby="vane-ambient-label">
+            <strong id="vane-ambient-label">背景光</strong>
+            <div class="vane-setting-choices">
+              <label><input type="radio" name="ambient" value="standard"><span>标准</span></label>
+              <label><input type="radio" name="ambient" value="soft"><span>柔和</span></label>
+              <label><input type="radio" name="ambient" value="off"><span>关闭</span></label>
+            </div>
+          </div>
+        </section>
+        <section class="vane-settings-section">
+          <h3>动效</h3>
+          <label class="vane-setting-row"><span><strong>播放动效</strong><small>遵循系统的减少动态设置</small></span><input name="motion" type="checkbox" role="switch"></label>
+          <label class="vane-setting-row"><span><strong>动画倍率</strong><small>调节流光、漂移和背景光的速度</small></span><select name="motionScale"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+          <div class="vane-motion-sample" aria-hidden="true"><i></i></div>
+        </section>
         <section class="vane-settings-section">
           <h3>看板</h3>
           <label class="vane-setting-row"><span><strong>默认时间范围</strong><small>打开看板时使用</small></span><select name="period"><option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24">近 24 小时</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option><option value="all">全部</option></select></label>
-          <label class="vane-setting-row"><strong>主题</strong><select name="theme"><option value="system">跟随系统</option><option value="dark">深色</option><option value="light">浅色</option></select></label>
-          <label class="vane-setting-row"><span><strong>播放动效</strong><small>仍遵循系统的减少动态设置</small></span><input name="motion" type="checkbox" role="switch"></label>
         </section>
         <section class="vane-settings-section">
           <h3>拓扑布局</h3>
@@ -122,10 +147,31 @@ function mountVaneSettings() {
         ${rolePanel('agent', 'Agent')}
         ${rolePanel('provider', '供应商')}
       </div>
+      <section class="vane-settings-width" id="vane-about" role="tabpanel" aria-labelledby="vane-tab-about" hidden>
+        <div class="vane-settings-section vane-about-card">
+          <span class="vane-about-mark" aria-hidden="true"></span>
+          <div><h3>Vane</h3><p>已发行版本 <span>0.1.0-alpha.1</span></p></div>
+          <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.1.0-alpha.1" target="_blank" rel="noopener noreferrer">发行说明 <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
     </div>
     <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="dismiss">取消</button><button type="button" class="vane-apply" data-action="save">应用</button></div></footer>`
   document.body.append(dialog)
   const field = name => dialog.querySelector(`[name="${name}"]`)
+  const selectedValue = name => dialog.querySelector(`input[name="${name}"]:checked`).value
+  const previewDot = dialog.querySelector('.vane-motion-sample i')
+  const sampleMotion = previewDot.animate([
+    { left: '0%', opacity: .2, offset: 0 }, { opacity: 1, offset: .14 },
+    { opacity: 1, offset: .85 }, { left: '100%', opacity: .1, offset: 1 },
+  ], { duration: 2250, iterations: Infinity })
+  sampleMotion.pause()
+  function updateMotionSample(settings) {
+    const available = settings.motion && !reducedMotion.matches
+    field('motionScale').disabled = !available
+    sampleMotion.updatePlaybackRate(settings.motionScale)
+    if (available && dialog.open && activeTab === 'general') sampleMotion.play()
+    else sampleMotion.pause()
+  }
   const iconRows = [...dialog.querySelectorAll('[data-icon]')]
   const panes = Object.fromEntries(Object.keys(endpoints).map(role => [role, dialog.querySelector(`#vane-icon-pane-${role}`)]))
   function filterEndpoints(role, scrollToTop = false) {
@@ -161,10 +207,12 @@ function mountVaneSettings() {
   for (const [role, pane] of Object.entries(panes)) {
     pane.querySelector('.vane-endpoint-search input').addEventListener('input', () => filterEndpoints(role, true))
   }
-  const read = () => ({ period: field('period').value, theme: field('theme').value, motion: field('motion').checked,
+  const read = () => ({ period: field('period').value, theme: selectedValue('theme'), ambient: selectedValue('ambient'),
+    motion: field('motion').checked, motionScale: Number(field('motionScale').value),
     showIdle: field('showIdle').checked, limit: field('limit').value, icons: structuredClone(draftIcons) })
   function populate(settings) {
-    for (const key of ['period', 'theme', 'limit']) field(key).value = settings[key]
+    for (const key of ['period', 'limit', 'motionScale']) field(key).value = settings[key]
+    for (const key of ['theme', 'ambient']) dialog.querySelector(`input[name="${key}"][value="${settings[key]}"]`).checked = true
     for (const key of ['motion', 'showIdle']) field(key).checked = settings[key]
     draftIcons = structuredClone(settings.icons)
     for (const row of iconRows) {
@@ -313,6 +361,9 @@ function mountVaneSettings() {
     applyIcons(settings.icons)
     setBoardTheme(settings.theme === saved.theme ? before.themeMode : settings.theme)
     state.motion = settings.motion === saved.motion ? before.motion : settings.motion
+    state.motionScale = settings.motionScale
+    state.ambient = settings.ambient
+    updateMotionSample(settings)
     const period = settings.period === saved.period ? before.period
       : settings.period === state.period.key ? state.period : readPeriod(settings.period)
     if (period !== state.period) applyPeriod(period)
@@ -325,6 +376,8 @@ function mountVaneSettings() {
     if (activeTab !== id) content.scrollTop = 0
     content.dataset.panel = id
     activeTab = id
+    dialog.querySelector('.vane-options-actions').hidden = id === 'about'
+    if (dialog.open) updateMotionSample(read())
     for (const tab of dialog.querySelectorAll('[data-tab]')) {
       const selected = id === tab.dataset.tab
       tab.setAttribute('aria-selected', String(selected))
@@ -348,12 +401,17 @@ function mountVaneSettings() {
     selectTab(activeTab)
     updateLayout(saved)
     dialog.showModal()
+    updateMotionSample(saved)
     dialog.querySelector('.vane-options-content').scrollTop = 0
     dialog.querySelector('[data-tab][aria-selected="true"]').focus({ preventScroll: true })
   })
-  dialog.addEventListener('change', event => { if (event.target.closest('#vane-display')) preview(read()) })
+  dialog.addEventListener('change', event => { if (event.target.closest('#vane-general')) preview(read()) })
   dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss() })
-  dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }))
+  dialog.addEventListener('close', () => {
+    sampleMotion.pause()
+    trigger.focus({ preventScroll: true })
+  })
+  reducedMotion.addEventListener('change', () => { if (dialog.open) updateMotionSample(read()) })
   dialog.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.stopPropagation(); return }
     if (!event.target.matches('[data-tab], [data-role-tab]') || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
@@ -365,7 +423,10 @@ function mountVaneSettings() {
       return
     }
     event.preventDefault()
-    const next = event.key === 'Home' ? 'display' : event.key === 'End' ? 'icons' : activeTab === 'display' ? 'icons' : 'display'
+    const index = settingsTabs.indexOf(activeTab)
+    const offset = event.key === 'ArrowLeft' ? -1 : 1
+    const next = event.key === 'Home' ? settingsTabs[0] : event.key === 'End' ? settingsTabs.at(-1)
+      : settingsTabs[(index + offset + settingsTabs.length) % settingsTabs.length]
     selectTab(next)
     dialog.querySelector(`[data-tab="${next}"]`).focus()
   })
@@ -400,7 +461,7 @@ function mountVaneSettings() {
         preview(settings)
         saved = settings
         dialog.close()
-        say('显示设置已应用。')
+        say('设置已应用。')
         break
       }
     }
@@ -409,5 +470,5 @@ function mountVaneSettings() {
   render()
   const selected = new URLSearchParams(location.search).get('options')
   selectRole(selected === 'providers' ? 'provider' : 'agent')
-  selectTab(['icons', 'providers'].includes(selected) ? 'icons' : 'display')
+  selectTab(['icons', 'providers'].includes(selected) ? 'icons' : selected === 'about' ? 'about' : 'general')
 }

@@ -99,3 +99,7 @@
 [data-design='lens'] #plumage-back stop:last-child { stop-color: #698090; }
 [data-design='lens'] .bird-torso { stroke: #9babb3; stroke-width: .8px; }
 [data-design='lens'] .tail-catch, [data-design='lens'] .shoulder-catch { opacity: 0; }
+
+/* Background light level leaves the node material, links and signal accents in place. */
+[data-ambient='soft'] .glass-field, [data-ambient='soft'] .stage-optics { opacity: .48; }
+[data-ambient='off'] .glass-field, [data-ambient='off'] .stage-optics { visibility: hidden; }

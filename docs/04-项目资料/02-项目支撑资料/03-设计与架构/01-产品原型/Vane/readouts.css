@@ -2,7 +2,7 @@
 .shell { grid-template-rows: auto minmax(0,1fr); }
 .brandmark {
   width: 26px; height: 26px; background: currentColor;
-  mask: url('icons/vane.svg') center / contain no-repeat;
+  mask: url('icons/vane.svg?v=wings') center / contain no-repeat;
 }
 .overview {
   display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center;

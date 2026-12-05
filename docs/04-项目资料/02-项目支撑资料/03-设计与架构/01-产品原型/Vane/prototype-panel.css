@@ -52,6 +52,6 @@ html, body, #review-layout { height: 100%; margin: 0; }
 .brand-sample-label { font-size: 10px; opacity: .72; }
 .brand-sample-line { display: flex; align-items: center; gap: 7px; height: 32px; font-size: 12px; white-space: nowrap; }
 .vane-glyph { display: grid; place-items: center; flex: none; width: 16px; height: 16px; }
-.vane-glyph::before { content: ''; width: 100%; height: 100%; background: currentColor; mask: url('icons/vane.svg') center / contain no-repeat; }
+.vane-glyph::before { content: ''; width: 100%; height: 100%; background: currentColor; mask: url('icons/vane.svg?v=wings') center / contain no-repeat; }
 .vane-glyph-tile { width: 28px; height: 28px; border-radius: 8px; background: var(--sample-chip); color: var(--sample-tint); }
 .vane-glyph-tile::before { width: 22px; height: 22px; }

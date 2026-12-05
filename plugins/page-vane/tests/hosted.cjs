@@ -14,7 +14,7 @@ async function check(engine, expected) {
       const response = await fetch('/api/plugin-pages');
       return { status: response.status, titles: response.ok ? (await response.json()).map(p => ({ title: p.title, localized: p.titles?.zh })) : [] };
     });
-    assert.deepEqual(registry, { status: 200, titles: [{ title: 'Vane', localized: '概览' }] });
+    assert.deepEqual(registry, { status: 200, titles: [{ title: 'Vane', localized: 'Vane概览' }] });
     const button = page.locator('button[data-plugin-page]').filter({ hasText: /Vane|概览/ });
     await button.click();
     const frame = page.frameLocator('iframe.plugin-frame');
@@ -30,7 +30,7 @@ async function check(engine, expected) {
     await frame.locator('.request').first().click();
     await frame.locator('#trace-detail').getByText(/HTTP 200/).waitFor();
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ browser: engine.name(), build: browser.version(), title: '概览', route: 'responding → archived', calls: expected }));
+    console.log(JSON.stringify({ browser: engine.name(), build: browser.version(), title: 'Vane概览', route: 'responding → archived', calls: expected }));
   } finally { await browser.close(); }
 }
 (async () => { await check(chromium, 1); await check(webkit, 2); })().catch(err => { console.error(err); process.exitCode = 1; });

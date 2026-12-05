@@ -9,7 +9,7 @@
     "page": {
       "file": "page/index.html",
       "title": "Vane",
-      "titles": { "zh": "概览", "zh-TW": "概覽" },
+      "titles": { "zh": "Vane概览", "zh-TW": "Vane概覽" },
       "service": { "port": 43691 }
     }
   }

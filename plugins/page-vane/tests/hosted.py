@@ -62,7 +62,7 @@ def run():
         shutil.copytree(source, package, ignore=shutil.ignore_patterns('tests'))
         manifest = package / 'package.json'
         data = json.loads(manifest.read_text())
-        assert data['magpie']['page']['titles']['zh'] == '概览'
+        assert data['magpie']['page']['titles']['zh'] == 'Vane概览'
         data['magpie']['page']['service']['port'] = svc_port  # Keep the user's desktop plugin on its own port.
         manifest.write_text(json.dumps(data))
         env = {name: str(tmp / name) for name in ['HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_STATE_HOME', 'TMPDIR']}

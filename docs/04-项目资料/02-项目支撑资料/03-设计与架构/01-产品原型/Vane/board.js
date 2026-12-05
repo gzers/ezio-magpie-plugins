@@ -1,18 +1,18 @@
 'use strict'
 
 // All records are illustrative fixtures. The page has no network, storage or host API calls.
-const providerNodes = Object.fromEntries(Object.entries({ 'krill-1': 'teal', maofei: 'purple', 'gzgg-newapi': 'blue', newapi: 'blue', a6api: 'gold' })
-  .map(([id, color]) => {
-    const { name, file } = defaultNodeIcon('provider', id)
-    return [id, { name: channelsById.get(id)?.name || name, file, color }]
-  }))
+const providerNodes = Object.fromEntries(['krill-1', 'maofei', 'gzgg-newapi', 'newapi', 'a6api'].map(id => {
+  const { name, file } = defaultNodeIcon('provider', id)
+  return [id, { name: channelsById.get(id)?.name || name, file }]
+}))
+const nodeAccent = id => `var(--${nodeIconAccent(nodes[id].file)})`
 const nodes = {
   gateway: { name: 'Magpie', color: 'teal' },
-  codex: { name: 'Codex', color: 'purple', file: 'codex-cloud.svg' },
-  claude: { name: 'Claude Code', color: 'coral', file: 'claudecode-color.svg' },
-  opencode: { name: 'OpenCode', color: 'blue', file: 'opencode.svg' },
-  shared: { name: '共用入口', color: 'purple', file: 'shared.svg' },
-  unknown: { name: '来源未识别', color: 'neutral', file: 'unidentified.svg' },
+  codex: { name: 'Codex', file: 'codex-cloud.svg' },
+  claude: { name: 'Claude Code', file: 'claudecode-color.svg' },
+  opencode: { name: 'OpenCode', file: 'opencode.svg' },
+  shared: { name: '共用入口', file: 'shared.svg' },
+  unknown: { name: '来源未识别', file: 'unidentified.svg' },
   ...providerNodes,
 }
 const statusLabels = {
@@ -553,9 +553,9 @@ function card(button, id, role, rows, peers, current, record, live) {
     button.type = 'button'
     button.dataset.node = id
     button.dataset.role = role
-    button.style.setProperty('--node-color', `var(--${n.color})`)
     button.innerHTML = `${nodeSymbol(id)}<span class="node-copy"><span class="node-title">${n.name}</span><span class="node-value"><span></span> <small></small></span><small class="node-sub"></small></span>`
   }
+  button.style.setProperty('--node-color', nodeAccent(id))
   const image = button.querySelector('.node-figure img')
   const glyph = `${glyphSrc(n.file)}`
   if (image.getAttribute('src') !== glyph) image.setAttribute('src', glyph)
@@ -611,7 +611,7 @@ function renderMap(rows) {
   $('hub-sub').textContent = `${clients.length} 个入口 · ${providers.length} 个渠道`
   const mobileNode = (id) => {
     const focus = state.inspect === 'node' && state.focus === id
-    return `<button type="button" class="mob-node${focus ? ' is-focus' : ''}" style="--node-color:var(--${nodes[id].color})" data-node="${id}" aria-pressed="${focus}">${nodeSymbol(id)}<span>${nameOf(id)}</span></button>`
+    return `<button type="button" class="mob-node${focus ? ' is-focus' : ''}" style="--node-color:${nodeAccent(id)}" data-node="${id}" aria-pressed="${focus}">${nodeSymbol(id)}<span>${nameOf(id)}</span></button>`
   }
   $('mobile-map').innerHTML = pairs
       .map((p) => {
@@ -673,7 +673,7 @@ function renderMap(rows) {
     const breakdown = relevant.slice().sort((a, b) => b.tokens - a.tokens).map((p) => {
       const id = p.client === state.focus ? p.provider : p.client
       const share = p.known ? percent(p.tokens, total) : '缺计量'
-      return `<div class="breakdown-row" style="--node-color:var(--${nodes[id].color})">
+      return `<div class="breakdown-row" style="--node-color:${nodeAccent(id)}">
         ${nodeSymbol(id)}<div class="breakdown-name"><strong>${nameOf(id)}</strong><small>${number(p.count)} 个请求</small></div><span class="breakdown-quantity">${quantToken(p)}</span><span class="breakdown-share">${share}</span>
         ${p.known && total ? `<span class="breakdown-track" aria-hidden="true"><i style="width:${share}"></i></span>` : ''}</div>`
     }).join('')
@@ -734,10 +734,10 @@ function lightForNode(id, diameter, dimmed, active) {
     light.className = 'node-light'
     light.dataset.light = id
     if (lensStudy) light.append(document.createElement('i'))
-    if (id !== 'gateway') light.style.setProperty('--node-color', `var(--${nodes[id].color})`)
     $('node-lights').append(light)
     nodeLights.set(id, light)
   }
+  if (id !== 'gateway') light.style.setProperty('--node-color', nodeAccent(id))
   light.style.setProperty('--source-size', `${diameter}px`)
   light.classList.toggle('is-dim', dimmed)
   light.classList.toggle('is-active', active)
@@ -1102,7 +1102,7 @@ function drawWires() {
     const opacity = !focused || (current && !playbackEdge) ? '.16' : '.87'
     const width = val.known ? 2.7 + 3.9 * val.tokens / max : 2.8
     const dashed = !val.known ? ' stroke-dasharray="5 8"' : ''
-    const color = `var(--${nodes[id].color})`, curve = `#branch-${id}`
+    const color = nodeAccent(id), curve = `#branch-${id}`
     const innerColor = entry ? 'var(--confluence-in)' : 'var(--confluence-out)'
     gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".96"/><stop offset=".32" stop-color="${color}" stop-opacity=".83"/><stop offset=".73" stop-color="${innerColor}" stop-opacity=".94"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".78"/></linearGradient>`)
     const signalLight = liveEdge && (focused || record)
@@ -1229,7 +1229,7 @@ function renderTraces() {
           const arrow = back ? '<b aria-label="回传至客户端">←</b>' : '<b aria-label="发往渠道">→</b>'
           const routeLabel = lensStudy
             ? `<img src="${glyphSrc(nodes[item.client].file)}" alt="">${nameOf(item.client)} ${arrow} <img src="${glyphSrc(nodes[item.target].file)}" alt="">${nameOf(item.target)}`
-            : `<i style="--node-color:var(--${nodes[item.client].color})" aria-hidden="true"></i>${nameOf(item.client)} ${arrow} ${nameOf(item.target)}`
+            : `<i style="--node-color:${nodeAccent(item.client)}" aria-hidden="true"></i>${nameOf(item.client)} ${arrow} ${nameOf(item.target)}`
           return `<button type="button" class="request" data-record="${id}" aria-pressed="${state.inspect === 'record' && state.selected === id}" aria-controls="inspector"><time class="time" title="${item.date || fixtureDay} ${item.time}">${item.date ? item.date.slice(5).replace('-', '.') + ' ' + item.time.slice(0, 5) : item.time}</time><span class="request-route">${routeLabel}</span><span class="request-model">${item.model || '模型未记录'}</span><span class="request-duration">${duration}</span><span class="status ${status}"${activeFlow ? ` data-phase="${activeFlow.phase}"` : ''}>${activeFlow ? directionLabel(activeFlow) : statusLabels[status]}</span>${icon('arrow')}</button>`
         })
         .join('')

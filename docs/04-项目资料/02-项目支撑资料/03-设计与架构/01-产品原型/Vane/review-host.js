@@ -1,7 +1,7 @@
 'use strict'
 
 // Only the review document loads this adapter. The board also opens independently.
-const boardUrl = new URL('board.html?v=supplier-references', location.href)
+const boardUrl = new URL('board.html?v=icon-matching', location.href)
 const query = new URLSearchParams(location.search)
 for (const key of ['design', 'scene', 'step', 'request', 'window', 'from', 'to', 'theme', 'options']) {
   if (query.has(key)) boardUrl.searchParams.set(key, query.get(key))

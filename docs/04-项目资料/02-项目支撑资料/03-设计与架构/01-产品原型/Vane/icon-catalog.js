@@ -241,6 +241,51 @@ for (const entry of iconEntries) {
   }
 }
 
+// Controlled accents sampled from the local icons, with a neutral fallback.
+const iconAccents = new Map([
+  ['channels/krill-brand.svg', 'krill'], ['channels/maofei-brand.svg', 'cat'],
+  ['channels/a6api-brand.svg', 'teal'], ['newapi-color.svg', 'pink'],
+  ['channels/gzgg.svg', 'blue'], ['codex-cloud.svg', 'purple'],
+  ['claudecode-color.svg', 'coral'], ['opencode.svg', 'neutral'],
+  ['shared.svg', 'purple'], ['custom-preview.svg', 'teal'],
+  ['channels/input-brand.svg', 'krill'], ['channels/codekey-brand.svg', 'blue'],
+  ['channels/ciii-brand.svg', 'coral'], ['channels/tokeasy-brand.svg', 'teal'],
+  ['prism.svg', 'gold'], ['library/gemini-color.svg', 'blue'],
+  ['channels/justdowoker.svg', 'gold'], ['channels/pite.svg', 'purple'],
+  ['channels/vsllm.svg', 'purple'], ['library/antigravity-color.svg', 'blue'],
+  ['agent-terminal.svg', 'purple'], ['channel-gateway.svg', 'teal'], ['channel-local.svg', 'blue'],
+])
+
+function nodeIconAccent(file) {
+  return iconAccents.get(file) || 'neutral'
+}
+
+// A sequence of whole words may appear before, after or between channel labels.
+const iconWords = value => value.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []
+const supplierIconPhrases = configuredSuppliers.flatMap(([id, name, , , ...aliases]) =>
+  [id, name, ...aliases].map(value => {
+      const words = iconWords(value)
+      return { icon: `provider:${id}`, words, length: words.join('').length }
+    }).filter(rule => rule.length >= 4))
+
+function supplierIconMatch(id, name) {
+  for (const value of [id, name]) {
+    const words = iconWords(value)
+    let longest = 0
+    const matches = new Set()
+    for (const rule of supplierIconPhrases) {
+      if (rule.length < longest) continue
+      const matched = words.some((_, index) => rule.words.every((word, offset) => words[index + offset] === word))
+      if (!matched) continue
+      if (rule.length > longest) matches.clear()
+      longest = rule.length
+      matches.add(rule.icon)
+    }
+    if (matches.size === 1) return iconsByKey.get([...matches][0])
+    if (matches.size > 1) return undefined
+  }
+}
+
 function iconFile(entry) {
   if (entry.file) return entry.file
   // Distinct letter marks for known names without an imported brand asset.
@@ -260,7 +305,8 @@ function defaultNodeIcon(group, id, name = id) {
   const fallback = group === 'agent' ? 'generic:terminal' : 'generic:gateway'
   const supplier = group === 'provider' ? channelsById.get(id)?.supplier : undefined
   return iconsByKey.get(`${group}:${supplier || id}`) || iconIdentities.get(`${group}:${normalizeIconName(id)}`) ||
-    iconIdentities.get(`${group}:${normalizeIconName(name)}`) || iconsByKey.get(fallback)
+    iconIdentities.get(`${group}:${normalizeIconName(name)}`) ||
+    (group === 'provider' && supplierIconMatch(id, name)) || iconsByKey.get(fallback)
 }
 
 function findNodeIcons(group, query) {

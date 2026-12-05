@@ -40,3 +40,18 @@ html, body, #review-layout { height: 100%; margin: 0; }
 .viewport-presets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); flex-basis: 100%; gap: 4px; }
 .viewport-presets button { padding-inline: 4px; }
 .viewport-presets button[aria-pressed='true'] { border-color: #9eb0c8; background: #344152; color: #fff; }
+.brand-preview { flex-basis: 100%; min-width: 0; margin-top: 4px; }
+.brand-preview summary { padding: 3px 0; cursor: pointer; color: var(--pr-text); }
+.brand-preview p { margin: 6px 0 0; color: var(--pr-muted); font-size: 11px; }
+.brand-samples { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(108px,100%),1fr)); gap: 6px; margin-top: 6px; }
+.brand-sample {
+  --sample-tint: #b2e9df; --sample-chip: #2c333c;
+  padding: 7px; border-radius: 7px; background: #222329; color: #ecedf2;
+}
+.brand-sample[data-scheme='light'] { --sample-tint: #26645f; --sample-chip: #dbe8e6; background: #eef1f4; color: #242b37; }
+.brand-sample-label { font-size: 10px; opacity: .72; }
+.brand-sample-line { display: flex; align-items: center; gap: 7px; height: 32px; font-size: 12px; white-space: nowrap; }
+.vane-glyph { display: grid; place-items: center; flex: none; width: 16px; height: 16px; }
+.vane-glyph::before { content: ''; width: 100%; height: 100%; background: currentColor; mask: url('icons/vane.svg') center / contain no-repeat; }
+.vane-glyph-tile { width: 28px; height: 28px; border-radius: 8px; background: var(--sample-chip); color: var(--sample-tint); }
+.vane-glyph-tile::before { width: 22px; height: 22px; }

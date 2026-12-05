@@ -5,17 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
     <title>Vane · 原型评审</title>
-    <link rel="icon" href="magpie.svg" type="image/svg+xml">
+    <link rel="icon" href="icons/vane.svg" type="image/svg+xml">
     <link rel="stylesheet" href="prototype-review/review.css?v=000454a7">
-    <link rel="stylesheet" href="prototype-panel.css?v=20261205-viewport">
+    <link rel="stylesheet" href="prototype-panel.css?v=20261206-vane">
     <script src="prototype-review/review.js?v=075fd0c7" defer></script>
-    <script src="review-host.js?v=20261205-viewport" defer></script>
+    <script src="review-host.js?v=20261206-vane" defer></script>
   </head>
   <body>
     <div id="review-layout">
       <main id="workspace" aria-label="看板预览"><div id="viewport"><iframe id="board" title="Vane · 请求流向"></iframe></div></main>
       <aside id="review-tools" aria-label="原型面板"><h1>原型面板</h1></aside>
     </div>
+    <template id="brand-preview">
+      <details class="brand-preview">
+        <summary>Vane 图标</summary>
+        <div class="brand-samples">
+          <div class="brand-sample" data-scheme="dark">
+            <span class="brand-sample-label">深色</span>
+            <div class="brand-sample-line"><span class="vane-glyph" aria-hidden="true"></span>Vane概览</div>
+            <div class="brand-sample-line"><span class="vane-glyph vane-glyph-tile" aria-hidden="true"></span>Vane</div>
+          </div>
+          <div class="brand-sample" data-scheme="light">
+            <span class="brand-sample-label">浅色</span>
+            <div class="brand-sample-line"><span class="vane-glyph" aria-hidden="true"></span>Vane概览</div>
+            <div class="brand-sample-line"><span class="vane-glyph vane-glyph-tile" aria-hidden="true"></span>Vane</div>
+          </div>
+        </div>
+        <p>上方预览 Magpie 侧栏图标，下方预览已安装插件图标。</p>
+      </details>
+    </template>
     <template id="route-parameters">
       <div class="prototype-scenes">
         <div class="prototype-field"><label for="scenario">模拟场景</label>

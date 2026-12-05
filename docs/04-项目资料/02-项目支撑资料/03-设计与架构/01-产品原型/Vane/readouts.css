@@ -1,6 +1,9 @@
 /* A single quiet toolbar leaves the brightest part of the page to the routing stage. */
 .shell { grid-template-rows: auto minmax(0,1fr); }
-.brandmark svg { display: block; width: 26px; height: 26px; }
+.brandmark {
+  width: 26px; height: 26px; background: currentColor;
+  mask: url('icons/vane.svg') center / contain no-repeat;
+}
 .overview {
   display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center;
   grid-template-areas: 'brand metrics window controls';

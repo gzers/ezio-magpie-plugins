@@ -135,6 +135,9 @@ function mountReview() {
     },
   })
   review.setPage('routing')
+  const brandPreview = document.getElementById('brand-preview').content.cloneNode(true)
+  brandPreview.querySelector('details').open = query.get('review') === 'icons'
+  review.getSlots().object.append(brandPreview)
   const canvas = review.getSlots().canvas
   const presetsGroup = document.createElement('div')
   presetsGroup.className = 'viewport-presets'

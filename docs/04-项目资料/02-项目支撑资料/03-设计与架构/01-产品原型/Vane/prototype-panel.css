@@ -55,3 +55,16 @@ html, body, #review-layout { height: 100%; margin: 0; }
 .vane-glyph::before { content: ''; width: 100%; height: 100%; background: currentColor; mask: url('icons/vane.svg?v=wings') center / contain no-repeat; }
 .vane-glyph-tile { width: 28px; height: 28px; border-radius: 8px; background: var(--sample-chip); color: var(--sample-tint); }
 .vane-glyph-tile::before { width: 22px; height: 22px; }
+.icon-topic-open { flex-basis: 100%; text-align: start; }
+.icon-topic {
+  width: min(740px,calc(100vw - 24px)); max-height: min(720px,calc(100dvh - 24px));
+  padding: 16px; border: 1px solid var(--pr-border); border-radius: 14px;
+  background: var(--pr-background); color: var(--pr-text);
+}
+.icon-topic[open] { display: grid; grid-template-rows: auto auto auto minmax(0,1fr) auto; gap: 9px; }
+.icon-topic::backdrop { background: #090e16a0; backdrop-filter: blur(6px); }
+.icon-topic header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.icon-topic h2 { margin: 0; font-size: 17px; }
+.icon-topic-count, .icon-topic-note { margin: 0; font-size: 11px; color: var(--pr-muted); }
+.icon-topic .catalog-grid { gap: 6px; overflow: auto; align-content: start; }
+.icon-topic .catalog-grid .catalog-tile { min-height: 58px; background: var(--pr-surface); border: 1px solid var(--pr-border); border-radius: 8px; }

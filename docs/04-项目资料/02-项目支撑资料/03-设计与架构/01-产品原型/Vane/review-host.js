@@ -138,6 +138,7 @@ function mountReview() {
   const brandPreview = document.getElementById('brand-preview').content.cloneNode(true)
   brandPreview.querySelector('details').open = query.get('review') === 'icons'
   review.getSlots().object.append(brandPreview)
+  mountIconTopic(review.getSlots().object)
   const canvas = review.getSlots().canvas
   const presetsGroup = document.createElement('div')
   presetsGroup.className = 'viewport-presets'
@@ -169,4 +170,29 @@ function mountReview() {
   updatePresets(environment.getState())
   fitCanvas()
   new ResizeObserver(fitCanvas).observe(workspace)
+}
+
+function mountIconTopic(slot) {
+  slot.append(document.getElementById('icon-topic').content.cloneNode(true))
+  const open = slot.querySelector('.icon-topic-open'), dialog = slot.querySelector('.icon-topic')
+  const group = dialog.querySelector('select'), search = dialog.querySelector('input')
+  const grid = dialog.querySelector('.catalog-grid'), count = dialog.querySelector('.icon-topic-count')
+  function render() {
+    const entries = findNodeIcons(group.value, search.value)
+    count.textContent = `${iconGroups[group.value]} · ${entries.length} 项`
+    grid.replaceChildren(...entries.map(entry => {
+      const tile = nodeIconTile(entry)
+      tile.title = `${entry.name} · ${entry.id}${entry.aliases.length ? ` · ${entry.aliases.join(' / ')}` : ''}${entry.file ? '' : ' · 字标'}`
+      return tile
+    }))
+    if (!entries.length) grid.textContent = '没有匹配图标'
+    grid.scrollTop = 0
+  }
+  function show() { render(); dialog.showModal(); search.focus() }
+  open.addEventListener('click', show)
+  dialog.querySelector('header button').addEventListener('click', () => dialog.close())
+  dialog.addEventListener('close', () => open.focus({ preventScroll: true }))
+  group.addEventListener('change', render)
+  search.addEventListener('input', render)
+  if (query.get('review') === 'library') show()
 }

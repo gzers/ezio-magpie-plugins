@@ -212,7 +212,6 @@
 }
 .symbol-opencode {
   --figure-size: 76%;
-  --figure-tone: invert(.92);
 }
 .symbol-krill {
   --figure-size: 78%;
@@ -229,7 +228,6 @@
 .symbol-unknown {
   --figure-size: 77%;
 }
-[data-theme='light'] .symbol-opencode { --figure-tone: brightness(1); }
 [data-theme='light'] .symbol-krill { --figure-tone: saturate(1.25) brightness(.68); }
 [data-theme='light'] .symbol-a6 { --figure-tone: saturate(1.18) brightness(.78); }
 [data-theme='light'] .symbol-unknown { --figure-tone: brightness(.66); }

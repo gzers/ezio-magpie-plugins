@@ -31,3 +31,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Krill-1、A6、共用入口和来源未识别采用本原型绘制的示例图形。
+
+library/*.svg 来自 MIT 许可的 @lobehub/icons-static-svg 1.107.0，保留相同源码。品牌素材用于标识对应产品。
+https://www.npmjs.com/package/@lobehub/icons-static-svg/v/1.107.0
+
+通用 Agent、通用渠道、本地服务、URL 示例及名牌占位由 Vane 原型绘制。名牌占位不代表品牌标识。

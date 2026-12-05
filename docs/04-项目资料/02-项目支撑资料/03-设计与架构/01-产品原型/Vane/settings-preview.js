@@ -3,11 +3,18 @@
 mountVaneSettings()
 
 function mountVaneSettings() {
-  const agents = ['codex', 'claude', 'opencode']
+  const agents = ['codex', 'claude', 'opencode', 'shared', 'unknown']
   const providers = ['krill', 'newapi', 'a6', 'gzgg']
   const targets = [...agents, ...providers]
-  const optionsIcons = [['', '自动'], ['unidentified.svg', '通用链路'], ['prism.svg', '立方体'], ['shared.svg', '共享入口']]
-  const original = Object.fromEntries(targets.map(id => [id, nodes[id].file]))
+  const sampleUrl = 'https://example.com/vane/node-icon.png'
+  const missingUrl = 'https://example.com/vane/missing.png'
+  const automatic = Object.fromEntries(targets.map(id => {
+    const entry = agents.includes(id) && ['shared', 'unknown'].includes(id)
+      ? iconsByKey.get(`generic:${id}`)
+      : defaultNodeIcon(agents.includes(id) ? 'agent' : 'provider', id, nodes[id].name)
+    return [id, entry]
+  }))
+  let draftIcons = {}
   const defaults = { period: '24', theme: 'system', motion: true, showIdle: false, limit: '4', icons: {} }
   const viewKeys = ['themeMode', 'motion', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
   const view = () => Object.fromEntries(viewKeys.map(key => [key, state[key]]))
@@ -27,13 +34,29 @@ function mountVaneSettings() {
   const iconRow = id => `
     <details class="vane-icon-row" name="vane-icon-picker" data-icon="${id}">
       <summary class="vane-setting-row">
-        <span class="vane-icon-label"><img src="icons/${original[id]}" alt=""><strong>${nodes[id].name}</strong></span>
+        <span class="vane-icon-label"><img alt=""><strong>${nodes[id].name}</strong></span>
         <span class="vane-icon-mode"></span>
       </summary>
-      <fieldset class="vane-icon-choices" aria-label="${nodes[id].name} 图标">
-        ${optionsIcons.map(([file, label]) => `
-          <label><input type="radio" name="icon-${id}" value="${file}"><span><img src="icons/${file || original[id]}" alt="">${label}</span></label>`).join('')}
-      </fieldset>
+      <div class="vane-icon-editor">
+        <div class="vane-icon-modes" role="group" aria-label="图标来源">
+          <button type="button" data-source="auto">自动</button>
+          <button type="button" data-source="library">图标库</button>
+          <button type="button" data-source="url">图片地址</button>
+        </div>
+        <div class="vane-icon-auto"></div>
+        <div class="vane-icon-library" hidden>
+          <div class="catalog-controls">
+            <select aria-label="图标库分类"><option value="agent">Agent</option><option value="provider">供应渠道</option><option value="generic">通用图标</option></select>
+            <input type="search" aria-label="搜索图标" placeholder="搜索图标">
+          </div>
+          <div class="catalog-grid"></div>
+        </div>
+        <div class="vane-icon-url" hidden>
+          <label>HTTPS 图片地址 <input type="url" placeholder="https://…" spellcheck="false" autocomplete="off"></label>
+          <div class="vane-url-actions"><button type="button" data-action="preview-url">预览</button></div>
+          <p class="vane-url-status" role="status"></p>
+        </div>
+      </div>
     </details>`
   dialog.innerHTML = `
     <header class="vane-options-head vane-settings-width">
@@ -67,17 +90,100 @@ function mountVaneSettings() {
   document.body.append(dialog)
   const field = name => dialog.querySelector(`[name="${name}"]`)
   const iconRows = [...dialog.querySelectorAll('[data-icon]')]
-  const iconValues = () => Object.fromEntries(iconRows.map(row => [row.dataset.icon, row.querySelector(':checked').value]))
   const read = () => ({ period: field('period').value, theme: field('theme').value, motion: field('motion').checked,
-    showIdle: field('showIdle').checked, limit: field('limit').value, icons: iconValues() })
+    showIdle: field('showIdle').checked, limit: field('limit').value, icons: structuredClone(draftIcons) })
   function populate(settings) {
     for (const key of ['period', 'theme', 'limit']) field(key).value = settings[key]
     for (const key of ['motion', 'showIdle']) field(key).checked = settings[key]
+    draftIcons = structuredClone(settings.icons)
     for (const row of iconRows) {
-      const value = settings.icons[row.dataset.icon] || ''
-      for (const input of row.querySelectorAll('input')) input.checked = input.value === value
+      const choice = draftIcons[row.dataset.icon]
+      const url = row.querySelector('input[type="url"]')
+      url.value = choice?.mode === 'url' ? choice.value : ''
+      url.removeAttribute('aria-invalid')
+      row.querySelector('.vane-url-status').textContent = choice?.mode === 'url' ? urlMessage(choice.value) : ''
+      row.querySelector('.vane-icon-library select').value = automatic[row.dataset.icon].group === 'generic'
+        ? 'generic' : automatic[row.dataset.icon].group
+      setIconMode(row, choice?.mode || 'auto')
     }
-    applyIcons(settings.icons)
+    applyIcons(draftIcons)
+  }
+  function urlMessage(url) {
+    if (url === sampleUrl) return '图片已加载。'
+    if (url === missingUrl) return '图片不可用，已显示默认图标。'
+    return '地址已记录，暂时显示默认图标。'
+  }
+  function setIconMode(row, mode) {
+    row.dataset.mode = mode
+    for (const button of row.querySelectorAll('[data-source]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.source === mode))
+    }
+    for (const source of ['auto', 'library', 'url']) row.querySelector(`.vane-icon-${source}`).hidden = source !== mode
+    if (mode === 'library' && row.open) updateLibrary(row)
+  }
+  function updateLibrary(row) {
+    const library = row.querySelector('.vane-icon-library')
+    const list = library.querySelector('.catalog-grid')
+    const group = library.querySelector('select').value, search = library.querySelector('input').value
+    const entries = findNodeIcons(group, search)
+    const defaultEntry = automatic[row.dataset.icon]
+    if (!search.trim() && entries.includes(defaultEntry)) {
+      entries.splice(entries.indexOf(defaultEntry), 1)
+      entries.unshift(defaultEntry)
+    }
+    list.replaceChildren(...entries.map(entry => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.dataset.chooseIcon = entry.key
+      button.title = entry.name
+      button.setAttribute('aria-pressed', String(draftIcons[row.dataset.icon]?.value === entry.key))
+      button.append(nodeIconTile(entry))
+      return button
+    }))
+    if (!entries.length) list.textContent = '没有匹配图标'
+    list.scrollTop = 0
+  }
+  function setNodeIcon(id, choice) {
+    if (choice) draftIcons[id] = choice
+    else delete draftIcons[id]
+    applyIcons(draftIcons)
+    render()
+  }
+  function readNodeUrl(row) {
+    const field = row.querySelector('input[type="url"]'), status = row.querySelector('.vane-url-status')
+    const value = field.value.trim()
+    let address
+    try { address = new URL(value) } catch { /* Input validation is shown beside the field. */ }
+    const valid = address?.protocol === 'https:' && !address.username && !address.password
+    field.setAttribute('aria-invalid', String(!valid))
+    if (!valid) { status.textContent = '请输入不含用户名或密码的 HTTPS 图片地址。'; return }
+    const url = address.href
+    status.textContent = urlMessage(url)
+    return url
+  }
+  function previewNodeUrl(row) {
+    const url = readNodeUrl(row)
+    if (url) setNodeIcon(row.dataset.icon, { mode: 'url', value: url })
+  }
+  function readIconChoices() {
+    const icons = structuredClone(draftIcons)
+    for (const row of iconRows) {
+      if (row.dataset.mode !== 'url') continue
+      const field = row.querySelector('input[type="url"]'), id = row.dataset.icon
+      if (!field.value.trim()) {
+        if (icons[id]?.mode === 'url') delete icons[id]
+        continue
+      }
+      const url = readNodeUrl(row)
+      if (!url) {
+        selectTab('icons')
+        row.open = true
+        field.focus()
+        return null
+      }
+      icons[id] = { mode: 'url', value: url }
+    }
+    return icons
   }
   function updateLayout(settings) {
     const sample = dialog.querySelector('.vane-layout-sample')
@@ -93,11 +199,32 @@ function mountVaneSettings() {
   }
   function applyIcons(icons) {
     for (const row of iconRows) {
-      const id = row.dataset.icon, file = icons[id] || original[id]
-      row.querySelector('summary img').setAttribute('src', `icons/${file}`)
-      row.querySelector('.vane-icon-mode').textContent = optionsIcons.find(([value]) => value === (icons[id] || ''))[1]
+      const id = row.dataset.icon, choice = icons[id], fallback = automatic[id]
+      const entry = choice?.mode === 'library' ? iconsByKey.get(choice.value) : fallback
+      const file = choice?.mode === 'url' && choice.value === sampleUrl ? 'custom-preview.svg' : iconFile(entry || fallback)
+      const image = row.querySelector('summary img')
+      image.src = glyphSrc(file)
+      row.querySelector('.vane-icon-mode').textContent = choice?.mode === 'url' ? '图片地址' : choice && entry ? entry.name : '自动'
       nodes[id].file = file
     }
+  }
+  for (const row of iconRows) {
+    const entry = automatic[row.dataset.icon]
+    const tile = nodeIconTile(entry)
+    const hint = document.createElement('small')
+    hint.textContent = entry.file ? '默认匹配' : '默认字标'
+    row.querySelector('.vane-icon-auto').append(tile, hint)
+    row.addEventListener('toggle', () => { if (row.open && row.dataset.mode === 'library') updateLibrary(row) })
+    row.querySelector('.vane-icon-library input').addEventListener('input', () => updateLibrary(row))
+    row.querySelector('.vane-icon-library select').addEventListener('change', () => updateLibrary(row))
+    const url = row.querySelector('input[type="url"]')
+    url.addEventListener('input', () => {
+      url.removeAttribute('aria-invalid')
+      row.querySelector('.vane-url-status').textContent = ''
+    })
+    url.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); previewNodeUrl(row) }
+    })
   }
   function preview(settings) {
     applyIcons(settings.icons)
@@ -139,7 +266,7 @@ function mountVaneSettings() {
     dialog.querySelector('.vane-options-content').scrollTop = 0
     dialog.querySelector('[role="tab"][aria-selected="true"]').focus({ preventScroll: true })
   })
-  dialog.addEventListener('change', () => preview(read()))
+  dialog.addEventListener('change', event => { if (event.target.closest('#vane-display')) preview(read()) })
   dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss() })
   dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }))
   dialog.addEventListener('keydown', event => {
@@ -151,13 +278,29 @@ function mountVaneSettings() {
     dialog.querySelector(`[data-tab="${next}"]`).focus()
   })
   dialog.addEventListener('click', event => {
+    const row = event.target.closest('.vane-icon-row')
+    const source = event.target.closest('[data-source]')?.dataset.source
+    if (row && source) {
+      setIconMode(row, source)
+      if (source === 'auto') setNodeIcon(row.dataset.icon, null)
+      return
+    }
+    const glyph = event.target.closest('[data-choose-icon]')
+    if (row && glyph) {
+      setNodeIcon(row.dataset.icon, { mode: 'library', value: glyph.dataset.chooseIcon })
+      for (const button of row.querySelectorAll('[data-choose-icon]')) button.setAttribute('aria-pressed', String(button === glyph))
+      return
+    }
     const tab = event.target.closest('[data-tab]')
     if (tab) selectTab(tab.dataset.tab)
     switch (event.target.closest('[data-action]')?.dataset.action) {
+      case 'preview-url': previewNodeUrl(row); break
       case 'dismiss': dismiss(); break
       case 'reset': populate(defaults); preview(read()); break
       case 'save': {
-        const settings = read()
+        const icons = readIconChoices()
+        if (!icons) break
+        const settings = { ...read(), icons }
         preview(settings)
         saved = settings
         dialog.close()
@@ -166,6 +309,8 @@ function mountVaneSettings() {
       }
     }
   })
+  applyIcons(defaults.icons)
+  render()
   const selected = new URLSearchParams(location.search).get('options')
   if (selected === 'icons') iconRows[0].open = true
   selectTab(selected === 'icons' ? 'icons' : 'display')

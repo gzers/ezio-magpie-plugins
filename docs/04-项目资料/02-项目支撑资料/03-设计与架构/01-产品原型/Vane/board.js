@@ -530,7 +530,7 @@ function playbackStep() {
   return state.playback ? state.playback.steps[state.playback.index] : null
 }
 function nodeSymbol(id) {
-  return `<span class="node-symbol symbol-${id}" aria-hidden="true"${state.scene === 'offline' ? ' data-snapshot' : ''}><span class="node-figure"><img src="icons/${nodes[id].file}" alt="" draggable="false"></span></span>`
+  return `<span class="node-symbol symbol-${id}" aria-hidden="true"${state.scene === 'offline' ? ' data-snapshot' : ''}><span class="node-figure"><img src="${glyphSrc(nodes[id].file)}" alt="" draggable="false"></span></span>`
 }
 function inspectedRoute() {
   const item = state.inspect === 'record' && traces[state.selected]
@@ -555,7 +555,7 @@ function card(button, id, role, rows, peers, current, record, live) {
     button.innerHTML = `${nodeSymbol(id)}<span class="node-copy"><span class="node-title">${n.name}</span><span class="node-value"><span></span> <small></small></span><small class="node-sub"></small></span>`
   }
   const image = button.querySelector('.node-figure img')
-  const glyph = `icons/${n.file}`
+  const glyph = `${glyphSrc(n.file)}`
   if (image.getAttribute('src') !== glyph) image.setAttribute('src', glyph)
   const traffic = current ? [] : live.filter(flow => (role === 'client' ? flow.client : flow.provider) === id)
   const title = button.querySelector('.node-title')
@@ -1226,7 +1226,7 @@ function renderTraces() {
           const back = activeFlow?.phase === 'responding'
           const arrow = back ? '<b aria-label="回传至客户端">←</b>' : '<b aria-label="发往渠道">→</b>'
           const routeLabel = lensStudy
-            ? `<img src="icons/${nodes[item.client].file}" alt="">${nameOf(item.client)} ${arrow} <img src="icons/${nodes[item.target].file}" alt="">${nameOf(item.target)}`
+            ? `<img src="${glyphSrc(nodes[item.client].file)}" alt="">${nameOf(item.client)} ${arrow} <img src="${glyphSrc(nodes[item.target].file)}" alt="">${nameOf(item.target)}`
             : `<i style="--node-color:var(--${nodes[item.client].color})" aria-hidden="true"></i>${nameOf(item.client)} ${arrow} ${nameOf(item.target)}`
           return `<button type="button" class="request" data-record="${id}" aria-pressed="${state.inspect === 'record' && state.selected === id}" aria-controls="inspector"><time class="time" title="${item.date || fixtureDay} ${item.time}">${item.date ? item.date.slice(5).replace('-', '.') + ' ' + item.time.slice(0, 5) : item.time}</time><span class="request-route">${routeLabel}</span><span class="request-model">${item.model || '模型未记录'}</span><span class="request-duration">${duration}</span><span class="status ${status}"${activeFlow ? ` data-phase="${activeFlow.phase}"` : ''}>${activeFlow ? directionLabel(activeFlow) : statusLabels[status]}</span>${icon('arrow')}</button>`
         })
@@ -1300,7 +1300,7 @@ function renderDetail() {
             item.tries.length > 1
               ? `<button type="button" class="try-time" data-attempt="${i}" aria-label="查看尝试 ${i + 1} 的耗时" aria-pressed="${i === attemptIndex}" ${current ? 'disabled' : ''}>尝试 ${i + 1}</button>`
               : `<small>尝试 ${i + 1}</small>`
-          const stepMark = lensStudy ? `<img src="icons/${nodes[attempt.target].file}" alt="">` : ''
+          const stepMark = lensStudy ? `<img src="${glyphSrc(nodes[attempt.target].file)}" alt="">` : ''
           return `<li class="step ${tone}${activeHere ? ' playing' : ''}"><i aria-hidden="true">${stepMark}</i><span><strong>${nameOf(attempt.target)}${attempt.seat ? ` · ${attempt.seat}` : ''}</strong> · 发往 <span class="mono">${attempt.upstream}</span><br>${text}</span>${timeButton}</li>`
         })
         .join('')
@@ -1434,7 +1434,7 @@ function renderInspector(departing) {
     const arrow = flow?.phase === 'responding' ? '←' : '→'
     const endpoint = flow?.provider ?? item.target
     if (lensStudy) {
-      $('detail-title').innerHTML = `<img alt="" src="icons/${nodes[item.client].file}">${nameOf(item.client)} <span class="detail-arrow">${arrow}</span> <img alt="" src="icons/${nodes[endpoint].file}">${nameOf(endpoint)}`
+      $('detail-title').innerHTML = `<img alt="" src="${glyphSrc(nodes[item.client].file)}">${nameOf(item.client)} <span class="detail-arrow">${arrow}</span> <img alt="" src="${glyphSrc(nodes[endpoint].file)}">${nameOf(endpoint)}`
     } else $('detail-title').textContent = `${nameOf(item.client)} ${arrow} ${nameOf(endpoint)}`
     const attempt = playbackStep()?.attempt ?? state.attempt ?? item.tries.length - 1
     $('focus-caption').textContent = item.tries[attempt]
@@ -1448,7 +1448,7 @@ function renderInspector(departing) {
     if (lensStudy) {
       const mark = document.createElement('img')
       mark.alt = ''
-      mark.src = state.focus === 'gateway' ? 'magpie.svg' : `icons/${nodes[state.focus].file}`
+      mark.src = state.focus === 'gateway' ? 'magpie.svg' : `${glyphSrc(nodes[state.focus].file)}`
       $('detail-title').prepend(mark)
     }
     $('detail-meta').textContent = ''

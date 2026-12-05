@@ -81,17 +81,6 @@ body:has(#vane-options[open]) > .shell { filter: blur(12px); }
   border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(-45deg);
 }
 .vane-icon-row[open] .vane-icon-mode::after { transform: rotate(45deg); }
-.vane-icon-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; padding: 0; border: 0; }
-.vane-icon-choices label { position: relative; cursor: pointer; }
-.vane-icon-choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.vane-icon-choices span {
-  display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 50px;
-  border: 1px solid color-mix(in srgb, var(--soft), transparent 84%); border-radius: 11px;
-  background: color-mix(in srgb, var(--soft), transparent 94%); font-size: 11px;
-}
-.vane-icon-choices img { width: 20px; height: 20px; object-fit: contain; }
-.vane-icon-choices :checked + span { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent), transparent 90%); }
-.vane-icon-choices :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .vane-options-content [hidden] { display: none !important; }
 .vane-layout-sample { display: flex; flex-wrap: wrap; align-items: center; min-height: 32px; gap: 4px; }
 .vane-layout-sample span { border-radius: 22px; padding: 3px 7px; background: color-mix(in srgb, var(--soft), transparent 89%); font-size: 11px; color: var(--soft); }
@@ -107,3 +96,18 @@ body:has(#vane-options[open]) > .shell { filter: blur(12px); }
   #vane-options[open] { animation: vane-settings-open 220ms cubic-bezier(.22,.61,.36,1) both; }
   @keyframes vane-settings-open { from { opacity: 0; } }
 }
+.vane-icon-editor { display: grid; gap: 9px; padding-block: 7px 12px; }
+.vane-icon-modes, .vane-url-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+#vane-options :is(.vane-icon-modes,.vane-url-actions) button { min-height: 29px; padding-inline: 9px; border-radius: 20px; background: var(--settings-surface); }
+#vane-options .vane-icon-modes button[aria-pressed='true'], #vane-options .catalog-grid button[aria-pressed='true'] {
+  color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--accent) 42%,transparent);
+  background: var(--tool-selected,var(--panel2));
+}
+.vane-icon-auto { display: flex; align-items: center; gap: 8px; }
+.vane-icon-auto small, .vane-url-status { color: var(--soft); font-size: 11px; }
+.vane-icon-auto .catalog-tile { padding-inline: 8px; border-radius: 7px; background: var(--settings-surface); }
+.vane-icon-library .catalog-grid { max-height: min(230px,38vh); overflow: auto; overscroll-behavior: contain; margin-top: 6px; padding: 2px; }
+#vane-options .catalog-grid button { display: block; min-width: 0; padding: 0; border-radius: 8px; background: var(--settings-surface); }
+#vane-options .catalog-grid button:hover { background: var(--tool-selected,var(--panel2)); }
+.vane-icon-url label { display: grid; gap: 5px; margin-bottom: 5px; }
+.vane-url-status { margin-top: 5px; }

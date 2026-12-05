@@ -82,3 +82,12 @@
 @media (prefers-reduced-motion: reduce) {
   .current-marker, .travelling-light { display: none; }
 }
+
+.current-marker.dispatch-pulse { color: var(--gold); }
+.current-marker.dispatch-pulse .current-halo { fill: currentColor; opacity: .17; }
+.current-marker .port-bead, .current-marker.at-port :is(.packet-head,.current-tail) { display: none; }
+.current-marker.at-port .port-bead { display: block; }
+.dispatch-pool { fill: url(#dispatch-paint); }
+
+#chart[data-flight='live'][data-motion='on'] .mob-arrow[data-direction='return']::after { animation-direction: reverse; }
+.mob-arrow[data-direction='send']::after, .mob-arrow[data-direction='both']::after { display: none; }

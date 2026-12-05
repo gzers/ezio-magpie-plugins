@@ -29,6 +29,13 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/02-派生件/百川-三路并发与双向流光.webm",
+      "role": "derived",
+      "sha256": "5608e7dacfc8be6d36812d4e1b860120b572b55e698b5de91301dcba0b3b75f6",
+      "size_bytes": 2611748,
+      "media_type": "video/webm"
+    },
+    {
       "path": "01-附件/02-派生件/百川-光团与路由流光.webm",
       "role": "derived",
       "sha256": "e85db16b22b3e35e35c45c903251a6171ca20c0ea370d1e4a1232fbe84426c03",
@@ -337,10 +344,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-05/09-双向流光与并发链路.md",
+      "role": "discussion",
+      "sha256": "fcb15a1b150e00c221351dd67e3d990f3cfdfe0e06d98ebf575f17a0648ee95f",
+      "size_bytes": 3847,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "fcb819d97e8ad7da744dfc7031cad9cfbe9c98123ab75656cab4834ff2ac1a36",
-      "size_bytes": 36683,
+      "sha256": "62d0977c0e5eec45eb5a248f88c65c91a6a0701cab7b7431172fd5831a8c1466",
+      "size_bytes": 36823,
       "media_type": "text/markdown"
     }
   ]

@@ -61,7 +61,7 @@ function createLensStudy() {
     }
     let optics = glassState.get(canvas)
     if (!optics) {
-      optics = { ctx: canvas.getContext('2d'), x: 0, y: 0 }
+      optics = { ctx: canvas.getContext('2d'), x: 0, y: 0, warm: 0 }
       glassState.set(canvas, optics)
     }
     optics.size = size
@@ -107,13 +107,13 @@ function createLensStudy() {
     return tile
   }
 
-  function paintField(angle, hub, exit, light, mix) {
+  function paintField(angle, hub, focus, light, mix) {
     // Lighting follows the actual responding channel. Inactive scenes return to ambient light.
-    const targetX = exit ? (exit.port.x - hub.x) * .52 : 0
-    const targetY = exit ? (exit.port.y - hub.y) * .52 : 0
+    const targetX = focus ? (focus.x - hub.x) * .52 : 0
+    const targetY = focus ? (focus.y - hub.y) * .52 : 0
     pool.x += (targetX - pool.x) * mix
     pool.y += (targetY - pool.y) * mix
-    pool.level += (Number(Boolean(exit)) - pool.level) * mix
+    pool.level += (Number(Boolean(focus)) - pool.level) * mix
     const base = light ? '239,242,243' : '10,15,24'
     const x = hub.x + plotLeft, y = hub.y + plotTop
     field.setTransform(scaleX, 0, 0, scaleY, 0, 0)
@@ -148,13 +148,15 @@ function createLensStudy() {
     if (!port || !port.diameter) return
     const { ctx, size, diameter } = port
     const r = size / 2
-    let vectorX = 0, vectorY = 0
+    let vectorX = 0, vectorY = 0, totalLight = 0, warmLight = 0
     for (const point of lights) {
       const dx = point.x - x, dy = point.y - y
       const distance = Math.hypot(dx, dy)
       // Soften the direction through the optical centre; normalizing a zero-length
       // vector would flip a full-strength glint from one side to the other.
       const intensity = point.strength * Math.exp(-distance / (diameter * .54))
+      totalLight += intensity
+      if (point.warm) warmLight += intensity
       const divisor = Math.max(distance, diameter * .35)
       vectorX += intensity * dx / divisor
       vectorY += intensity * dy / divisor
@@ -162,10 +164,13 @@ function createLensStudy() {
     const ceiling = Math.max(1, Math.hypot(vectorX, vectorY))
     port.x += (vectorX / ceiling - port.x) * mix
     port.y += (vectorY / ceiling - port.y) * mix
+    port.warm += (warmLight / Math.max(.015, totalLight) - port.warm) * mix
+    const tint = `${Math.round(125 + 121 * port.warm)},${Math.round(250 - 48 * port.warm)},${Math.round(221 - 93 * port.warm)}`
     const near = Math.hypot(port.x, port.y)
     const incidence = Math.atan2(port.y, port.x)
     const pressureX = port.x * diameter * .08, pressureY = port.y * diameter * .08
     if (projection) {
+      projection.style.setProperty('--cast-color', `rgb(${tint})`)
       projection.style.opacity = Math.min(.8, near * 1.6).toFixed(3)
       const offset = diameter * .53
       projection.style.transform = `translate(-50%, -50%) rotate(${incidence}rad) translateX(${offset}px)`
@@ -184,8 +189,8 @@ function createLensStudy() {
     }
     const incidenceX = r * (1 + .84 * Math.cos(incidence)), incidenceY = r * (1 + .84 * Math.sin(incidence))
     const cast = ctx.createRadialGradient(incidenceX, incidenceY, 0, incidenceX, incidenceY, r * 1.17)
-    cast.addColorStop(0, `rgba(125,250,221,${near * .98})`)
-    cast.addColorStop(1, 'rgba(125,250,221,0)')
+    cast.addColorStop(0, `rgba(${tint},${near * .98})`)
+    cast.addColorStop(1, `rgba(${tint},0)`)
     ctx.fillStyle = cast
     ctx.fillRect(0, 0, size, size)
     // The opposite side concentrates a narrower, secondary reflection.
@@ -203,23 +208,28 @@ function createLensStudy() {
     }
   }
 
-  function paint(angle, hub, edges, route, theme, elapsedMs, staticPose) {
+  function paint(angle, hub, edges, routes, theme, elapsedMs, staticPose) {
     // The route clock stops during pause and while hidden. The material never
     // has to catch up with wall time, even on a high-refresh secondary display.
     const mix = staticPose ? 1 : -Math.expm1(-elapsedMs / 115)
     const lights = []
-    for (const cluster of route?.clusters || []) {
-      if (cluster.visible && cluster.light) lights.push(cluster.light)
+    let weight = 0, x = 0, y = 0
+    for (const route of routes) {
+      for (const cluster of route.clusters || []) if (cluster.visible && cluster.light) lights.push(cluster.light)
+      if (route.lamp) lights.push(route.lamp)
+      if (!route.replay && route.providerEdge && route.phase !== 'attempt_done') {
+        const w = route.emphasis * (route.returning ? 1 : .32)
+        x += route.providerEdge.port.x * w
+        y += route.providerEdge.port.y * w
+        weight += w
+      }
     }
-    paintField(angle, hub.point, route?.replay ? null : route?.exit, theme === 'light', mix)
+    paintField(angle, hub.point, weight ? { x: x / weight, y: y / weight } : null, theme === 'light', mix)
     for (const edge of edges) {
       paintLens(surfaces.get(edge.id), edge.port.x + edge.centerOffset, edge.port.y, lights, mix, edge.light.firstElementChild)
     }
     const glass = surfaces.get('gateway')
-    if (route?.replay && !route.terminal && route.marker) {
-      lights.push({ x: route.headPoint.x, y: route.headPoint.y, strength: .8 })
-    }
-    const incident = plumage.paint(hub.point, glass.diameter / 2, lights, route?.replay, elapsedMs, staticPose, flightBlend.current[0])
+    const incident = plumage.paint(hub.point, glass.diameter / 2, lights, routes.some(route => route.replay), elapsedMs, staticPose, flightBlend.current[0])
     paintLens(glass, hub.point.x, hub.point.y, incident, mix, hub.light.firstElementChild)
   }
   return { layout, paint, signal: plumage.signal }

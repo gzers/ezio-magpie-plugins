@@ -78,7 +78,7 @@
   align-self: start;
   max-width: none;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--vane-type-caption, 11px);
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -643,3 +643,18 @@
     width: 11px;
   }
 }
+
+/* Presence and focus combine without detaching the animated port. */
+.plot .node-card { opacity: var(--port-presence, 1); transition: none; }
+.plot .node-card.is-dim { opacity: calc(.54 * var(--port-presence, 1)); }
+#node-lights .node-light { opacity: var(--port-presence, 1); }
+#node-lights .node-light.is-dim { opacity: calc(.37 * var(--port-presence, 1)); }
+@property --vane-port-tone { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+.plot .node-card .node-symbol {
+  --rim-ink: color-mix(in srgb, var(--node-color) var(--vane-port-tone), var(--neutral));
+}
+#chart[data-motion='on'] .plot .node-card .node-symbol { transition: --vane-port-tone 420ms ease; }
+.plot .node-card:not([data-busy], .record-end, .active-attempt, .replaying, .is-focus) .node-symbol { --vane-port-tone: 47%; }
+.plot .node-card .node-figure { transition: filter 340ms ease; }
+.plot .node-card:not([data-busy], .record-end, .active-attempt, .replaying, .is-focus) .node-figure { filter: saturate(.72); }
+@media (prefers-reduced-motion: reduce) { .plot .node-card .node-figure { transition: none; } }

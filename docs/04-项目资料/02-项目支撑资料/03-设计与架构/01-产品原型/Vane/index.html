@@ -8,14 +8,14 @@
     <link rel="icon" href="icons/vane.svg?v=wings" type="image/svg+xml">
     <link rel="stylesheet" href="prototype-review/review.css?v=000454a7">
     <link rel="stylesheet" href="icon-catalog.css?v=library-2">
-    <link rel="stylesheet" href="prototype-panel.css?v=configured-channels">
+    <link rel="stylesheet" href="prototype-panel.css?v=motion-lifecycle">
     <script src="prototype-review/review.js?v=075fd0c7" defer></script>
     <script src="icon-catalog.js?v=icon-matching" defer></script>
-    <script src="review-host.js?v=general-settings" defer></script>
+    <script src="review-host.js?v=motion-lifecycle" defer></script>
   </head>
   <body>
     <div id="review-layout">
-      <main id="workspace" aria-label="看板预览"><div id="viewport"><iframe id="board" title="Vane · 请求流向"></iframe></div></main>
+      <main id="workspace" aria-label="看板预览"><div id="viewport"><iframe id="board" title="Vane · 请求流向"></iframe><iframe id="components" title="Vane · 组件风格" hidden></iframe></div></main>
       <aside id="review-tools" aria-label="原型面板"><h1>原型面板</h1></aside>
     </div>
     <template id="icon-topic">
@@ -55,6 +55,7 @@
           <select id="scenario">
             <option value="normal">正常路由</option>
             <option value="concurrent">多路并发</option>
+            <option value="idle">空闲 · 保留拓扑</option>
             <option value="phases">路由阶段</option>
             <option value="seats">同渠道换席</option>
             <option value="shared">共用入口</option>

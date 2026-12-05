@@ -103,3 +103,6 @@
 /* Background light level leaves the node material, links and signal accents in place. */
 [data-ambient='soft'] .glass-field, [data-ambient='soft'] .stage-optics { opacity: .48; }
 [data-ambient='off'] .glass-field, [data-ambient='off'] .stage-optics { visibility: hidden; }
+
+/* The gateway and ambient field remain visible in a window awaiting traffic. */
+[data-design='lens'] #chart[data-mood='empty'] .gateway { opacity: .88; }

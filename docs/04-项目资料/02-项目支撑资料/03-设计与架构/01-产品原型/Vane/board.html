@@ -9,25 +9,28 @@
       content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <link rel="stylesheet" href="icon-catalog.css?v=library-2">
-    <link rel="stylesheet" href="settings-preview.css?v=general-settings">
+    <link rel="stylesheet" href="vane-tokens.css?v=1">
+    <link rel="stylesheet" href="vane-select.css?v=1">
+    <link rel="stylesheet" href="settings-preview.css?v=motion-lifecycle">
     <title>Vane · 请求流向</title>
     <link rel="icon" href="icons/vane.svg?v=wings" type="image/svg+xml" />
-    <link rel="stylesheet" href="board.css?v=icon-matching" />
-    <link rel="stylesheet" href="nodes.css?v=krill-red" />
+    <link rel="stylesheet" href="board.css?v=motion-lifecycle" />
+    <link rel="stylesheet" href="nodes.css?v=motion-lifecycle" />
     <link rel="stylesheet" href="flight.css?v=b874f85b" />
     <link rel="stylesheet" href="currents.css?v=c1b32779" />
     <link rel="stylesheet" href="atmosphere.css?v=f6a6367e" />
     <link rel="stylesheet" href="stage.css?v=20261205-metrics" />
-    <link rel="stylesheet" href="readouts.css?v=20261206-wings" />
-    <link rel="stylesheet" href="lens.css?v=general-settings" />
+    <link rel="stylesheet" href="readouts.css?v=motion-lifecycle" />
+    <link rel="stylesheet" href="lens.css?v=motion-lifecycle" />
     <link rel="stylesheet" href="lens-interface.css?v=20261205-metrics" />
     <script src="plumage.js?v=76b4658c" defer></script>
-    <script src="lens.js?v=20261205" defer></script>
+    <script src="lens.js?v=motion-lifecycle" defer></script>
     <script src="signals.js?v=supplier-identity" defer></script>
     <script src="periods.js?v=965ce51e" defer></script>
     <script src="icon-catalog.js?v=icon-matching" defer></script>
-    <script src="board.js?v=general-settings" defer></script>
-    <script src="settings-preview.js?v=general-settings" defer></script>
+    <script src="board.js?v=motion-lifecycle" defer></script>
+    <script src="vane-select.js?v=1" defer></script>
+    <script src="settings-preview.js?v=motion-lifecycle" defer></script>
   </head>
   <body>
     <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -314,11 +317,6 @@
                 </div>
               </button>
               <div id="providers" class="nodes providers" role="group" aria-label="供应渠道"></div>
-            </div>
-            <div class="chart-empty" id="chart-empty" hidden>
-              <svg aria-hidden="true"><use href="#i-map" /></svg>
-              <h3>这个窗口还没有已归档的请求</h3>
-              <p>有完成记录时，客户端与渠道会出现在这里。</p>
             </div>
           </div>
           <aside id="inspector" class="inspector" aria-labelledby="detail-title" hidden>

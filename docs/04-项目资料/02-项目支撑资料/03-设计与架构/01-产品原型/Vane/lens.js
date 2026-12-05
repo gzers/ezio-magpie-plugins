@@ -12,7 +12,14 @@ function createLensStudy() {
   let surfaces = new Map()
   let width, height, scaleX, scaleY, plotLeft, plotTop, span
   const washes = new Map()
-  const pool = { x: 0, y: 0, level: 0 }
+  let ambientElapsed = 0
+  const pool = { x: 0, y: 0, level: 0, tint: null, strength: null }
+  const fieldMoods = {
+    empty: [[96, 139, 178], .62], idle: [[93, 151, 166], .73],
+    sending: [[177, 147, 111], .89], responding: [[96, 192, 176], 1],
+    history: [[123, 128, 175], .56], offline: [[115, 128, 151], .44],
+    replay: [[195, 150, 106], .84],
+  }
   const glassState = new WeakMap()
   const textures = new Map()
 
@@ -125,6 +132,12 @@ function createLensStudy() {
     field.translate(x, y)
     field.scale(1, .82)
     field.rotate(angle)
+    const [moodTint, strength] = fieldMoods[document.getElementById('chart').dataset.mood] || fieldMoods.idle
+    pool.tint ??= [...moodTint]
+    pool.strength ??= strength
+    pool.strength += (strength - pool.strength) * mix
+    for (let i = 0; i < 3; i++) pool.tint[i] += (moodTint[i] - pool.tint[i]) * mix
+    field.globalAlpha = pool.strength
     field.drawImage(waterTexture(light), -span / 2, -span / 2, span, span)
     field.restore()
     const cx = x + pool.x, cy = y + pool.y
@@ -140,8 +153,8 @@ function createLensStudy() {
     const reach = Math.max(width, height) * .75
     const spillX = cx + Math.cos(angle) * span * .14, spillY = cy + Math.sin(angle) * span * .14
     const spill = field.createRadialGradient(spillX, spillY, 0, spillX, spillY, reach)
-    const tint = light ? '108,157,155' : '94,162,169'
-    spill.addColorStop(0, `rgba(${tint},${.018 + pool.level * .065})`)
+    const tint = pool.tint.map(value => Math.round(value)).join(',')
+    spill.addColorStop(0, `rgba(${tint},${.028 + pool.level * .065})`)
     spill.addColorStop(1, `rgba(${tint},0)`)
     field.fillStyle = spill
     field.fillRect(0, 0, width, height)
@@ -212,8 +225,15 @@ function createLensStudy() {
   }
 
   function paint(angle, hub, edges, routes, theme, elapsedMs, staticPose) {
+    if (!stage.width || !stage.height) return
     // The route clock stops during pause and while hidden. The material never
     // has to catch up with wall time, even on a high-refresh secondary display.
+    const mood = document.getElementById('chart').dataset.mood
+    const ambient = ['empty', 'idle', 'history', 'offline'].includes(mood)
+    ambientElapsed += elapsedMs
+    if (ambient && !staticPose && elapsedMs > 0 && ambientElapsed < 32) return
+    elapsedMs = ambientElapsed
+    ambientElapsed = 0
     const mix = staticPose ? 1 : -Math.expm1(-elapsedMs / 115)
     const lights = []
     let weight = 0, x = 0, y = 0

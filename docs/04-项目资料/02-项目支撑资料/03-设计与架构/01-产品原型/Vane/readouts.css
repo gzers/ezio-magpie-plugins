@@ -25,10 +25,10 @@
 .metric-trigger:hover, .metric-trigger:focus-visible { color: var(--accent); }
 .metric-label { display: flex; align-items: center; gap: 4px; max-width: 100%; }
 .metric-label svg { width: 10px; height: 10px; opacity: .65; flex: none; }
-.metric-trigger .metric-name { color: inherit; font: 500 11px/1.2 var(--sans); white-space: nowrap; }
+.metric-trigger .metric-name { color: inherit; font: 500 var(--vane-type-caption, 11px)/1.2 var(--sans); white-space: nowrap; }
 .metric-trigger .metric-value {
   width: auto; margin: 0; color: var(--text); white-space: nowrap;
-  font: 550 clamp(15px,1.55vw,20px)/1.1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.015em;
+  font: 550 clamp(15px,1.55vw,var(--vane-type-overview, 20px))/1.1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.015em;
 }
 .metric-trigger .unit { color: var(--muted); font-size: .72em; margin-inline-start: .2em; letter-spacing: 0; }
 .overview .segmented { padding: 2px; border-radius: 5px; background: color-mix(in srgb,var(--muted) 6%,transparent); }

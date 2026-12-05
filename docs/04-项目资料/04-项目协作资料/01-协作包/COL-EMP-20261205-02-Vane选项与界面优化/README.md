@@ -16,5 +16,7 @@ kind: COL
 - [节点图标设置 · Agent（点齿轮进入）](../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?options=icons&scene=normal)
 - [节点图标设置 · 供应商（点齿轮进入）](../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?options=providers&scene=concurrent)
 - [关于 Vane（点齿轮）](../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?options=about&scene=concurrent)
+- [组件风格专题](../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?review=components)
+- [空闲动效与保留拓扑](../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?scene=idle)
 - [本轮功能与验收清单](03-迭代资料/2026-12-05/README.md)
 - [第一轮协作包](../COL-EMP-20261204-01-Vane请求流向看板/README.md) · [Alpha.1 发行记录](../../../../03-开发实施/REL-EMP-20261205-02-Vane-0.1.0-alpha.1.md)

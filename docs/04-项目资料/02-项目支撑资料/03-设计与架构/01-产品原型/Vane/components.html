@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Vane · 组件风格</title>
+  <link rel="stylesheet" href="board.css?v=motion-lifecycle">
+  <link rel="stylesheet" href="vane-tokens.css?v=1">
+  <link rel="stylesheet" href="vane-select.css?v=1">
+  <link rel="stylesheet" href="components.css?v=1">
+  <script src="vane-select.js?v=1" defer></script><script src="components.js?v=1" defer></script>
+</head>
+<body>
+  <main class="spec">
+    <header class="spec-head"><div><span>Vane</span><h1>组件风格</h1></div><button id="spec-theme" type="button" aria-pressed="false">浅色</button></header>
+    <nav aria-label="组件风格目录"><a href="#typography">文字</a><a href="#colors">色彩</a><a href="#layout">布局</a><a href="#controls">控件</a><a href="#motion">动效</a></nav>
+    <section id="typography">
+      <h2>文字</h2>
+      <dl class="type-scale">
+        <div><dt class="sample-metric">2.09M</dt><dd>详情大读数 · 24 px · 600 · 等宽数字</dd></div>
+        <div><dt class="sample-title">节点图标</dt><dd>页面标题 · 17 px · 600</dd></div>
+        <div><dt class="sample-body">请求流向</dt><dd>正文与节点名称 · 14 px · 500</dd></div>
+        <div><dt class="sample-control">默认时间范围</dt><dd>控件与列表 · 12 px · 500</dd></div>
+        <div><dt class="sample-caption">近 24 小时 · 1.01 s</dt><dd>辅助文字 · 11 px · 400</dd></div>
+      </dl>
+      <p class="spec-note">界面用 Inter 与系统中文字体。模型 ID、时间戳用等宽字体。顶栏读数随画布压缩，常规 15–20 px，极窄 14 px。节点名称常规 13–15 px。指标标题在极窄视口可收至 9–10 px。</p>
+    </section>
+    <section id="colors">
+      <h2>色彩与玻璃</h2>
+      <dl class="spec-palette" aria-label="主题色"></dl>
+      <p class="spec-note">背景雾光铺满画面。内容表面使用细描边和低对比玻璃，交互焦点用主题强调色。品牌色用于节点和线路，状态还用文字与图形提示。</p>
+    </section>
+    <section id="layout">
+      <h2>布局与间距</h2>
+      <dl class="spec-spacing"><div><dt>4 px</dt><dd>图标相邻元素</dd></div><div><dt>8 px</dt><dd>标签内距</dd></div><div><dt>12 px</dt><dd>控件与组间距</dd></div><div><dt>16 px</dt><dd>面板内距</dd></div><div><dt>24 px</dt><dd>版块间距</dd></div><div><dt>32 px</dt><dd>大区块间距</dd></div></dl>
+      <ul class="spec-note"><li>看板适配单屏，横屏 1100 × 760，竖屏 540 × 960。拓扑保持左入口、右渠道。</li><li>设置内容最大宽度 740 px。外边距 18–78 px。普通控件最小高 30 px，可展开节点行最小高 44 px。</li><li>设置小控件圆角 8–11 px，面板 12–13 px，分段按钮为胶囊，节点图标外侧保持圆形。</li><li>窄屏固定设置顶部与底部，中间内容独立滚动。点击空白退出详情，键盘焦点回到原入口。</li></ul>
+    </section>
+    <section id="controls">
+      <h2>控件与读数</h2>
+      <div class="spec-controls">
+        <label>动画倍率<select aria-label="动画倍率样例"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select></label>
+        <label>播放动效<input type="checkbox" role="switch" checked></label>
+        <div class="spec-segments" role="group" aria-label="主题选择示例"><button type="button" aria-pressed="true">跟随系统</button><button type="button" aria-pressed="false">浅色</button><button type="button" aria-pressed="false">深色</button></div>
+        <input type="search" aria-label="搜索示例" placeholder="搜索节点或 ID">
+        <button class="spec-apply" type="button">应用</button>
+      </div>
+      <div class="spec-request"><time>17:41:48</time><img src="icons/codex-cloud.svg" alt=""><span>Codex → Krill-1</span><strong>14.00 s</strong><span class="spec-status" style="--mark:var(--status-good)">已答复</span></div>
+      <div class="spec-statuses"><span class="spec-status" style="--mark:var(--status-good)">已答复</span><span class="spec-status" style="--mark:var(--teal)">回传</span><span class="spec-status" style="--mark:var(--status-warn)">改道</span><span class="spec-status" style="--mark:var(--status-bad)">最终错误</span><span class="spec-status" style="--mark:var(--muted)">状态未知</span></div>
+      <p class="spec-note">下拉菜单供键盘上下选择，Enter 应用，Escape 关闭并返回触发按钮。当前选项和焦点均有区分。</p>
+    </section>
+    <section id="motion">
+      <h2>拓扑与动效</h2>
+      <div class="spec-motion-modes" role="group" aria-label="动效状态">
+        <button type="button" data-mode="empty">空窗口</button><button type="button" data-mode="idle" aria-pressed="true">空闲</button><button type="button" data-mode="sending">等待首内容</button><button type="button" data-mode="responding">回传</button><button type="button" data-mode="history">历史</button><button type="button" data-mode="offline">断线</button><button type="button" data-mode="replay">回放</button><button type="button" data-mode="paused">暂停</button>
+      </div>
+      <div class="spec-motion" data-mode="idle" aria-hidden="true"><span class="spec-glow"></span><span class="spec-flow"></span><span class="spec-node left"><img src="icons/codex-cloud.svg" alt=""></span><span class="spec-node hub"><img src="magpie.svg" alt=""></span><span class="spec-node right"><img src="icons/channels/krill-brand.svg" alt=""></span></div>
+      <p class="spec-motion-note" aria-live="polite"></p>
+      <div class="spec-motion-actions"><button type="button" id="spec-port" aria-pressed="true">移出渠道</button></div>
+      <dl class="spec-spacing"><div><dt>340 ms</dt><dd>节点淡入</dd></div><div><dt>240 ms</dt><dd>节点与支路淡出</dd></div><div><dt>135 ms</dt><dd>节点归位缓动常数</dd></div><div><dt>410 ms</dt><dd>漂移速度过渡常数</dd></div></dl>
+      <p class="spec-note">实线代表已计量，虚线提示计量缺失。发送走向渠道，回传走向客户端。已有归档的节点在停止请求后保留，以柔和品牌色呈现。离开当前范围的节点淡出，重新进入时从当前透明度恢复。</p>
+    </section>
+  </main>
+</body>
+</html>

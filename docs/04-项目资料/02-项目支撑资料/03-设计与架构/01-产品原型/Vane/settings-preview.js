@@ -157,6 +157,7 @@ function mountVaneSettings() {
     </div>
     <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="dismiss">取消</button><button type="button" class="vane-apply" data-action="save">应用</button></div></footer>`
   document.body.append(dialog)
+  mountVaneSelects(dialog.querySelector('#vane-general'))
   const field = name => dialog.querySelector(`[name="${name}"]`)
   const selectedValue = name => dialog.querySelector(`input[name="${name}"]:checked`).value
   const previewDot = dialog.querySelector('.vane-motion-sample i')
@@ -168,6 +169,7 @@ function mountVaneSettings() {
   function updateMotionSample(settings) {
     const available = settings.motion && !reducedMotion.matches
     field('motionScale').disabled = !available
+    syncVaneSelects(dialog)
     sampleMotion.updatePlaybackRate(settings.motionScale)
     if (available && dialog.open && activeTab === 'general') sampleMotion.play()
     else sampleMotion.pause()
@@ -243,6 +245,8 @@ function mountVaneSettings() {
   }
   function updateLibrary(row) {
     const library = row.querySelector('.vane-icon-library')
+    mountVaneSelects(library)
+    syncVaneSelects(library)
     const list = library.querySelector('.catalog-grid')
     const group = library.querySelector('select').value, search = library.querySelector('input').value
     const entries = findNodeIcons(group, search)

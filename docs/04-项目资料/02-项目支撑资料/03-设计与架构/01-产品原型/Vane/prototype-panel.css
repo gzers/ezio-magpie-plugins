@@ -76,3 +76,5 @@ html, body, #review-layout { height: 100%; margin: 0; }
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+#viewport > iframe[hidden] { display: none; }

@@ -46,7 +46,6 @@
 .plot .node-card .node-symbol { --base-rim: var(--stage-rim); }
 .hub-caption { text-align: center; }
 .plot .hub-label { font-size: clamp(17px, 1.42vw, 23px); }
-.chart-empty { grid-row: 1 / -1; min-height: 0; }
 .chart-foot { min-height: 0; padding: 4px 0 clamp(5px, 1.1vh, 18px); }
 .inspector { display: grid; align-content: center; min-height: 0; }
 .inspector-inner { padding-block: 8px; }

@@ -1,7 +1,7 @@
 'use strict'
 
 // Only the review document loads this adapter. The board also opens independently.
-const boardUrl = new URL('board.html?v=general-settings', location.href)
+const boardUrl = new URL('board.html?v=motion-lifecycle', location.href)
 const query = new URLSearchParams(location.search)
 for (const key of ['design', 'scene', 'step', 'request', 'window', 'from', 'to', 'theme', 'options']) {
   if (query.has(key)) boardUrl.searchParams.set(key, query.get(key))
@@ -11,6 +11,7 @@ else mountReview()
 
 function mountReview() {
   const frame = document.getElementById('board')
+  const componentFrame = document.getElementById('components')
   const workspace = document.getElementById('workspace')
   const host = document.getElementById('review-tools')
   const presets = { landscape: { width: 1100, height: 760 }, portrait: { width: 540, height: 960 } }
@@ -32,6 +33,11 @@ function mountReview() {
   }
   function ready(doc) {
     const view = doc.defaultView, board = view.vanePreview
+    if (view.setComponentTheme) {
+      const apply = state => view.setComponentTheme(state.theme)
+      apply(environment.getState())
+      return environment.subscribe(apply)
+    }
     if (!board) throw new Error('看板加载失败，请刷新重试。')
     function apply(state) {
       board.setBoardTheme(state.theme)
@@ -52,6 +58,7 @@ function mountReview() {
   }
   function renderParameters(slot, context) {
     const view = context.doc.defaultView, board = view.vanePreview
+    if (!board) return
     slot.append(document.getElementById('route-parameters').content.cloneNode(true))
     const control = id => slot.querySelector(`#${id}`)
     const scene = control('scenario'), phase = control('phase-step'), route = control('speed-route')
@@ -124,7 +131,11 @@ function mountReview() {
     product: 'Vane · 请求流向', version: query.has('options') ? 'Vane 设置' : '水镜 · 离线样例', previewUrl: boardUrl.href,
     environment, platforms: ['web'], toolTheme: 'dark',
     expandedGroups: ['object', 'parameters', 'canvas'], groupOrder: ['object', 'parameters', 'canvas', 'navigation'],
-    pages: [{ id: 'routing', title: query.has('options') ? '概览与设置' : '请求流向', kind: 'functional' }],
+    pages: [
+      { id: 'routing', title: query.has('options') ? '概览与设置' : '请求流向', kind: 'functional' },
+      { id: 'components', title: '组件风格', kind: 'nonfunctional' },
+    ],
+    onPageChange(page) { showPage(page.id) },
     sources: ['本页使用项目内的离线路由记录和输出采样。插件可读字段与原生路由页的对照见协作包。'],
     components: [{ name: '回传链路', description: '渠道在右，客户端在左。青色箭头指向收到应答的一侧。',
       render(sample) { sample.textContent = 'OpenCode　←　Magpie　←　NewAPI' } }],
@@ -134,11 +145,28 @@ function mountReview() {
       if (board) board.resetScene(board.snapshot().scene)
     },
   })
-  review.setPage('routing')
+  let componentLink
+  function showPage(id) {
+    const components = id === 'components'
+    frame.hidden = components
+    componentFrame.hidden = !components
+    if (components && !componentFrame.hasAttribute('src')) componentFrame.src = 'components.html?v=motion-lifecycle'
+    review.setPage(id, { frame: components ? componentFrame : frame })
+    frame.contentWindow?.vanePreview?.setReviewVisible(!components)
+    if (componentLink) componentLink.setAttribute('aria-pressed', String(components))
+  }
+  showPage(query.get('review') === 'components' ? 'components' : 'routing')
   const brandPreview = document.getElementById('brand-preview').content.cloneNode(true)
   brandPreview.querySelector('details').open = query.get('review') === 'icons'
   review.getSlots().object.append(brandPreview)
   mountIconTopic(review.getSlots().object)
+  componentLink = document.createElement('button')
+  componentLink.type = 'button'
+  componentLink.className = 'icon-topic-open'
+  componentLink.textContent = '组件风格专题'
+  componentLink.setAttribute('aria-pressed', String(!componentFrame.hidden))
+  componentLink.onclick = () => showPage(componentFrame.hidden ? 'components' : 'routing')
+  review.getSlots().object.append(componentLink)
   const canvas = review.getSlots().canvas
   const presetsGroup = document.createElement('div')
   presetsGroup.className = 'viewport-presets'

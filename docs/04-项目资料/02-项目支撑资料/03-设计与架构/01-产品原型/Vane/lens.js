@@ -94,7 +94,9 @@ function createLensStudy() {
     tile.width = tile.height = 256
     const ctx = tile.getContext('2d')
     const pigments = light ? ['119,108,176', '77,151,151', '179,131,106'] : ['91,87,166', '55,133,135', '152,104,133']
-    const pools = [[.09, .12, .61, .06], [.92, .38, .7, .065], [.40, .96, .53, .035]]
+    const pools = light
+      ? [[.08, .11, .67, .17], [.97, .40, .73, .18], [.34, .97, .61, .09]]
+      : [[.09, .12, .61, .06], [.92, .38, .7, .065], [.40, .96, .53, .035]]
     pools.forEach(([x, y, radius, opacity], i) => {
       const glow = ctx.createRadialGradient(x * 256, y * 256, 0, x * 256, y * 256, radius * 256)
       glow.addColorStop(0, `rgba(${pigments[i]},${opacity})`)
@@ -114,7 +116,7 @@ function createLensStudy() {
     pool.x += (targetX - pool.x) * mix
     pool.y += (targetY - pool.y) * mix
     pool.level += (Number(Boolean(focus)) - pool.level) * mix
-    const base = light ? '239,242,243' : '10,15,24'
+    const base = light ? '223,233,234' : '10,15,24'
     const x = hub.x + plotLeft, y = hub.y + plotTop
     field.setTransform(scaleX, 0, 0, scaleY, 0, 0)
     field.fillStyle = `rgb(${base})`
@@ -127,7 +129,8 @@ function createLensStudy() {
     field.restore()
     const cx = x + pool.x, cy = y + pool.y
     const shade = field.createRadialGradient(cx, cy, 0, cx, cy, span * .49)
-    shade.addColorStop(0, `rgba(${base},${.78 - .47 * pool.level})`)
+    const center = light ? '238,247,244' : base
+    shade.addColorStop(0, `rgba(${center},${.78 - .47 * pool.level})`)
     shade.addColorStop(.57, `rgba(${base},${.8 - .22 * pool.level})`)
     shade.addColorStop(1, `rgba(${base},.85)`)
     field.fillStyle = shade

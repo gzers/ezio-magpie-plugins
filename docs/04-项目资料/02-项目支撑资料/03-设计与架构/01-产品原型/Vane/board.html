@@ -11,17 +11,17 @@
     <link rel="stylesheet" href="settings-preview.css">
     <title>Vane · 请求流向</title>
     <link rel="icon" href="magpie.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="board.css?v=77838cf3" />
+    <link rel="stylesheet" href="board.css?v=20261205" />
     <link rel="stylesheet" href="nodes.css?v=61c0777e" />
     <link rel="stylesheet" href="flight.css?v=b874f85b" />
     <link rel="stylesheet" href="currents.css?v=c1b32779" />
     <link rel="stylesheet" href="atmosphere.css?v=f6a6367e" />
     <link rel="stylesheet" href="stage.css?v=15841da2" />
-    <link rel="stylesheet" href="readouts.css?v=18dfbf9c" />
+    <link rel="stylesheet" href="readouts.css?v=20261205" />
     <link rel="stylesheet" href="lens.css?v=d7e5bf58" />
-    <link rel="stylesheet" href="lens-interface.css?v=7ede4ff7" />
+    <link rel="stylesheet" href="lens-interface.css?v=20261205" />
     <script src="plumage.js?v=76b4658c" defer></script>
-    <script src="lens.js?v=36705347" defer></script>
+    <script src="lens.js?v=20261205" defer></script>
     <script src="signals.js?v=c03884dc" defer></script>
     <script src="periods.js?v=965ce51e" defer></script>
     <script src="board.js?v=f41eaeed" defer></script>
@@ -135,6 +135,7 @@
       <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5m-18 4 9 5 9-5"/></g></symbol>
       <symbol id="i-success" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-5-7.4"/><path d="m8.5 11.5 3 3 8-9"/></g></symbol>
       <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-system" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></g></symbol>
     </svg>
     <main class="shell">
       <noscript>启用 JavaScript 后可查看请求详情。</noscript>
@@ -162,11 +163,16 @@
             id="theme"
             class="icon-button"
             type="button"
-            aria-label="切换为浅色主题"
-            title="切换为浅色主题"
+            aria-label="本页主题"
+            popovertarget="theme-picker"
           >
-            <svg aria-hidden="true"><use href="#i-sun" /></svg>
+            <svg aria-hidden="true"><use href="#i-system" /></svg>
           </button>
+          <div id="theme-picker" popover="auto" role="group" aria-label="本页主题">
+            <button type="button" data-theme-choice="system"><svg aria-hidden="true"><use href="#i-system" /></svg>跟随系统</button>
+            <button type="button" data-theme-choice="light"><svg aria-hidden="true"><use href="#i-sun" /></svg>浅色</button>
+            <button type="button" data-theme-choice="dark"><svg aria-hidden="true"><use href="#i-moon" /></svg>深色</button>
+          </div>
         </div>
       </section>
       <section class="flow-stage" aria-label="请求流向" id="chart" data-inspect="overview">

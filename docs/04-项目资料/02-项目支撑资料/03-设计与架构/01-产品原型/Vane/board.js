@@ -234,6 +234,10 @@ const traceIds = {
   empty: [],
 }
 const query = new URLSearchParams(location.search)
+const themeNames = { system: '跟随系统', light: '浅色', dark: '深色' }
+const systemDark = matchMedia('(prefers-color-scheme: dark)')
+const themeMode = Object.hasOwn(themeNames, query.get('theme')) ? query.get('theme') : 'dark'
+const resolveTheme = mode => mode === 'system' ? (systemDark.matches ? 'dark' : 'light') : mode
 const scene = Object.hasOwn(traceIds, query.get('scene')) ? query.get('scene') : 'normal'
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const portraitViewport = matchMedia('(orientation: portrait)')
@@ -252,7 +256,8 @@ const state = {
     ? query.get('request')
     : traceIds[scene][0] || null,
   attempt: null,
-  theme: query.get('theme') === 'light' ? 'light' : 'dark',
+  themeMode,
+  theme: resolveTheme(themeMode),
   motion: true,
   playback: null,
 }
@@ -1343,12 +1348,12 @@ function renderDetail() {
   }
 }
 function applyTheme() {
-  document.documentElement.dataset.theme = state.theme
-  const dark = state.theme === 'dark',
-    label = `切换为${dark ? '浅' : '深'}色主题`
-  $('theme').innerHTML = icon(dark ? 'sun' : 'moon')
-  $('theme').setAttribute('aria-label', label)
-  $('theme').title = label
+  document.documentElement.dataset.theme = state.theme = resolveTheme(state.themeMode)
+  $('theme').innerHTML = icon({ system: 'system', light: 'sun', dark: 'moon' }[state.themeMode])
+  $('theme').setAttribute('aria-label', `本页主题（${themeNames[state.themeMode]}）`)
+  for (const button of $('theme-picker').querySelectorAll('[data-theme-choice]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.themeChoice === state.themeMode))
+  }
   if (lensStudy && hubMotion.point && !flowFrame) drawWires()
 }
 // Keep the outgoing panel out of layout and hit testing while its surface fades.
@@ -1598,15 +1603,15 @@ function visibleReplies() {
   return state.playback ? [] : liveFlows().filter(flow => flow.phase === 'responding' && flowInFocus(flow))
 }
 function setBoardTheme(theme) {
-  if (!['dark', 'light'].includes(theme) || state.theme === theme) return
-  state.theme = theme
+  if (!Object.hasOwn(themeNames, theme) || state.themeMode === theme) return
+  state.themeMode = theme
   applyTheme()
   window.dispatchEvent(new Event('vane-themechange'))
 }
 window.vanePreview = Object.freeze({
   phases: phaseExamples.map(({ id, label, group }) => ({ id, label, group })),
   snapshot() {
-    return { scene: state.scene, theme: state.theme, phase: !state.playback && selectedExample()?.id,
+    return { scene: state.scene, theme: state.theme, themeMode: state.themeMode, phase: !state.playback && selectedExample()?.id,
       period: state.period.key, from: state.period.from, to: state.period.to,
       request: state.inspect === 'record' ? state.selected : null,
       concurrent: state.scene === 'concurrent' && state.period.live && !state.playback,
@@ -1635,7 +1640,22 @@ window.vanePreview = Object.freeze({
     if (!flowFrame) paintCurrent(performance.now())
   },
 })
-$('theme').addEventListener('click', () => setBoardTheme(state.theme === 'dark' ? 'light' : 'dark'))
+const themePicker = $('theme-picker')
+function alignThemePicker() {
+  const button = $('theme').getBoundingClientRect()
+  themePicker.style.left = `${Math.max(8, button.right - themePicker.offsetWidth)}px`
+  themePicker.style.top = `${Math.max(8, Math.min(button.bottom + 8, innerHeight - themePicker.offsetHeight - 8))}px`
+}
+themePicker.addEventListener('toggle', () => { if (themePicker.matches(':popover-open')) alignThemePicker() })
+themePicker.addEventListener('click', event => {
+  const choice = event.target.closest('[data-theme-choice]')
+  if (!choice) return
+  setBoardTheme(choice.dataset.themeChoice)
+  themePicker.hidePopover()
+  $('theme').focus({ preventScroll: true })
+})
+systemDark.addEventListener('change', () => { if (state.themeMode === 'system') applyTheme() })
+window.addEventListener('resize', () => { if (themePicker.matches(':popover-open')) alignThemePicker() })
 $('motion').addEventListener('click', () => {
   state.motion = !state.motion
   render()

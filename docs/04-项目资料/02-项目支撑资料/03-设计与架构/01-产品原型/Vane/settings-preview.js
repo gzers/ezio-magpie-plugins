@@ -8,10 +8,9 @@ function mountVaneSettings() {
   const optionsIcons = [['', '自动'], ['unidentified.svg', '通用链路'], ['prism.svg', '立方体'], ['shared.svg', '共享入口']]
   const original = Object.fromEntries(targets.map(id => [id, nodes[id].file]))
   const defaults = { period: '24', theme: 'system', motion: true, showIdle: false, limit: '4', icons: {} }
-  const viewKeys = ['theme', 'motion', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
+  const viewKeys = ['themeMode', 'motion', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
   const view = () => Object.fromEntries(viewKeys.map(key => [key, state[key]]))
   let saved = structuredClone(defaults), before, activeTab = 'display'
-  const system = matchMedia('(prefers-color-scheme: dark)')
   const trigger = document.createElement('button')
   trigger.type = 'button'
   trigger.id = 'vane-settings-button'
@@ -91,8 +90,7 @@ function mountVaneSettings() {
   }
   function preview(settings) {
     applyIcons(settings.icons)
-    const theme = settings.theme === 'system' ? (system.matches ? 'dark' : 'light') : settings.theme
-    setBoardTheme(settings.theme === saved.theme ? before.theme : theme)
+    setBoardTheme(settings.theme === saved.theme ? before.themeMode : settings.theme)
     state.motion = settings.motion === saved.motion ? before.motion : settings.motion
     const period = settings.period === saved.period ? before.period
       : settings.period === state.period.key ? state.period : readPeriod(settings.period)
@@ -112,7 +110,7 @@ function mountVaneSettings() {
   }
   function dismiss() {
     applyIcons(saved.icons)
-    setBoardTheme(before.theme)
+    setBoardTheme(before.themeMode)
     state.motion = before.motion
     if (state.period !== before.period) applyPeriod(before.period)
     Object.assign(state, before)

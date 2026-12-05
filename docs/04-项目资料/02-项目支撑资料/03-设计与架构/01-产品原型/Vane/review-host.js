@@ -14,8 +14,7 @@ function mountReview() {
   const workspace = document.getElementById('workspace')
   const host = document.getElementById('review-tools')
   const narrow = matchMedia('(max-width: 760px)')
-  const systemDark = matchMedia('(prefers-color-scheme: dark)')
-  const theme = query.get('theme') === 'light' ? 'light' : 'dark'
+  const theme = ['light', 'system'].includes(query.get('theme')) ? query.get('theme') : 'dark'
   const baseAccent = '#96e1d1'
   const environment = PrototypeReview.createEnvironment({ viewportMode: 'fill', theme, accent: baseAccent })
   let fitPortrait = narrow.matches
@@ -31,25 +30,20 @@ function mountReview() {
     const view = doc.defaultView, board = view.vanePreview
     if (!board) throw new Error('看板加载失败，请刷新重试。')
     function apply(state) {
-      const effectiveTheme = state.theme === 'system' ? (systemDark.matches ? 'dark' : 'light') : state.theme
-      board.setBoardTheme(effectiveTheme)
+      board.setBoardTheme(state.theme)
       if (state.accent === baseAccent) doc.documentElement.style.removeProperty('--accent')
       else doc.documentElement.style.setProperty('--accent', state.accent)
     }
     const fromBoard = () => {
-      const chosen = board.snapshot().theme, current = environment.getState().theme
-      const resolved = current === 'system' ? (systemDark.matches ? 'dark' : 'light') : current
-      if (chosen !== resolved) environment.set({ theme: chosen })
+      const chosen = board.snapshot().themeMode
+      if (chosen !== environment.getState().theme) environment.set({ theme: chosen })
     }
-    const fromSystem = () => apply(environment.getState())
     apply(environment.getState())
     const unsub = environment.subscribe(apply)
     view.addEventListener('vane-themechange', fromBoard)
-    systemDark.addEventListener('change', fromSystem)
     return () => {
       unsub()
       view.removeEventListener('vane-themechange', fromBoard)
-      systemDark.removeEventListener('change', fromSystem)
     }
   }
   function renderParameters(slot, context) {
@@ -90,7 +84,7 @@ function mountReview() {
       const link = review?.getSlots().object.querySelector('a')
       if (link) {
         const url = new URL(boardUrl)
-        for (const [key, value] of Object.entries({scene: model.scene, step: model.phase, window: model.period, from: model.from, to: model.to, request: model.request, theme: model.theme})) {
+        for (const [key, value] of Object.entries({scene: model.scene, step: model.phase, window: model.period, from: model.from, to: model.to, request: model.request, theme: model.themeMode})) {
           if (value) url.searchParams.set(key, value)
           else url.searchParams.delete(key)
         }

@@ -99,3 +99,6 @@
 [data-design='lens'] #plumage-back stop:last-child { stop-color: #698090; }
 [data-design='lens'] .bird-torso { stroke: #9babb3; stroke-width: .8px; }
 [data-design='lens'] .tail-catch, [data-design='lens'] .shoulder-catch { opacity: 0; }
+
+/* The gateway and ambient field remain visible in a window awaiting traffic. */
+[data-design='lens'] #chart[data-mood='empty'] .gateway { opacity: .88; }

@@ -36,6 +36,36 @@ async function embeddedVisibility(browser, fixture) {
   } finally { await page.close(); }
 }
 
+async function idleLifecycle(browser, fixture) {
+  fixture.fake.load([]);
+  const page = await browser.newPage({ reducedMotion: 'no-preference' });
+  try {
+    await page.goto(fixture.url);
+    const chart = page.locator('#chart');
+    await page.waitForFunction(() => document.getElementById('chart').dataset.mood === 'idle');
+    const orbitPhase = () => document.getElementById('orbital-field').style.getPropertyValue('--orbit-phase');
+    const before = await page.evaluate(orbitPhase);
+    await page.waitForFunction(phase => document.getElementById('orbital-field').style.getPropertyValue('--orbit-phase') !== phase, before);
+    assert.equal(await chart.getAttribute('data-motion'), 'on');
+    assert.equal(await page.locator('.current-marker').count(), 0);
+    fixture.fake.load(['lifecycle-fixture']);
+    fixture.fake.event(0, 'responding');
+    const fresh = page.locator('#providers .node-card').filter({ hasText: 'lifecycle-fixture' });
+    await fresh.waitFor();
+    await page.waitForFunction(() => document.querySelector('.current-marker'));
+    fixture.fake.event(0, 'dropped');
+    await page.waitForFunction(() => document.getElementById('chart').dataset.mood === 'idle' && !document.querySelector('.current-marker'));
+    await page.waitForFunction(() => [...document.querySelectorAll('#providers .node-card')].some(card => card.inert && card.textContent.includes('lifecycle-fixture')));
+    const leaving = await fresh.elementHandle();
+    fixture.fake.event(0, 'responding');
+    await page.waitForFunction(card => card.isConnected && !card.inert, leaving);
+    assert.equal(await fresh.count(), 1);
+    fixture.fake.event(0, 'dropped');
+    await fresh.waitFor({ state: 'detached' });
+    assert.equal(await chart.getAttribute('data-motion'), 'on');
+  } finally { await page.close(); }
+}
+
 async function check(engine) {
   const fixture = await serve();
   const browser = await engine.launch();
@@ -161,7 +191,8 @@ async function check(engine) {
       await expectText(retry, '#live-state', '1 条转发中');
       assert.equal(new URL(retry.url()).searchParams.get('_vane_retry'), '1');
     } finally { await retry.close(); }
-    console.log(`${engine.name()} ${browser.version()} · overview, geometry, history race, routing, context, replay, events, recovery, stream cleanup: passed`);
+    await idleLifecycle(browser, fixture);
+    console.log(`${engine.name()} ${browser.version()} · idle and node lifecycle, overview, geometry, history race, routing, context, replay, events, recovery, stream cleanup: passed`);
   } finally { await browser.close(); fixture.stop(); }
 }
 (async () => { for (const engine of [chromium, webkit]) await check(engine); })().catch(error => { console.error(error); process.exitCode = 1; });

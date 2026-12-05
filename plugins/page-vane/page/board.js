@@ -286,6 +286,7 @@ function card(button, id, role, rows, peers, current, record, live) {
   const activeAttempt = record?.attempt === id
   const replaying = current && (role === 'client' ? record?.client === id : current.provider === id)
   const pending = !current && role === 'provider' && live.some(flow => flow.provider === id && ['attempt', 'attempt_done'].includes(flow.phase))
+  button.toggleAttribute('data-busy', traffic.length > 0)
   button.className = ['node-card', focus && 'is-focus', peers && !peers.has(id) && 'is-dim', recordedEnd && 'record-end', activeAttempt && 'active-attempt', replaying && 'replaying', pending && 'phase-port'].filter(Boolean).join(' ')
   button.setAttribute('aria-pressed', String(focus))
   button.title = `聚焦${n.name}，${req}，${stats.known ? number(stats.tokens) + ' 已计量 Token' : 'Token 未知'}${coverage}${activeAttempt ? `，正查看尝试 ${record.index + 1}` : ''}`
@@ -299,14 +300,52 @@ function card(button, id, role, rows, peers, current, record, live) {
   button.querySelector('.node-sub').textContent = id === 'shared' ? `${req} · 合并` : req
   return button
 }
+const nodePresence = new WeakMap()
+function presenceAt(card, now) {
+  const phase = nodePresence.get(card)
+  if (!phase) return 1
+  const progress = Math.min(1, Math.max(0, (now - phase.start) / phase.duration))
+  const eased = progress * progress * (3 - 2 * progress)
+  return phase.from + (phase.to - phase.from) * eased
+}
+function setNodePresence(card, visible, now) {
+  const previous = nodePresence.get(card)
+  if (previous?.to === Number(visible)) return
+  clearTimeout(previous?.timer)
+  const phase = { from: previous ? presenceAt(card, now) : Number(!visible), to: Number(visible), start: now,
+    duration: visible ? 340 : 240 }
+  nodePresence.set(card, phase)
+  card.inert = !visible
+  if (!visible) phase.timer = setTimeout(() => {
+    card.remove()
+    requestAnimationFrame(drawWires)
+  }, phase.duration)
+}
 function renderNodeBank(bank, ids, role, rows, peers, current, record, live) {
-  const previous = new Map([...bank.children].map((button) => [button.dataset.node, button]))
-  ids.forEach((id, index) => {
-    const button = card(previous.get(id), id, role, rows, peers, current, record, live)
-    if (bank.children[index] !== button) bank.insertBefore(button, bank.children[index] || null)
+  const previous = new Map([...bank.children].map(button => [button.dataset.node, button]))
+  const animate = routeClockRuns(), now = performance.now()
+  const active = ids.map(id => {
+    const existing = previous.get(id)
+    const button = card(existing, id, role, rows, peers, current, record, live)
     previous.delete(id)
+    if (animate && (!existing || button.inert)) setNodePresence(button, true, now)
+    else if (!animate) {
+      clearTimeout(nodePresence.get(button)?.timer)
+      nodePresence.delete(button)
+      button.inert = false
+    }
+    return button
   })
-  for (const removed of previous.values()) removed.remove()
+  // Retain an exiting port at its old slot until the card and its edge have faded.
+  for (const removed of previous.values()) {
+    if (!animate) { clearTimeout(nodePresence.get(removed)?.timer); removed.remove(); continue }
+    const index = Array.prototype.indexOf.call(bank.children, removed)
+    active.splice(index, 0, removed)
+    setNodePresence(removed, false, now)
+  }
+  active.forEach((button, index) => {
+    if (bank.children[index] !== button) bank.insertBefore(button, bank.children[index] || null)
+  })
 }
 function renderMap(rows) {
   const pairs = paired(rows),
@@ -318,13 +357,13 @@ function renderMap(rows) {
   const clients = [...new Set(connections.map(x => x.client))],
     providers = [...new Set(connections.map(x => x.provider).filter(Boolean))]
   const have = connections.length > 0
-  $('chart-empty').hidden = have
-  $('plot').hidden = !have
+  $('chart').dataset.empty = String(!have)
   $('mobile-map').hidden = !have
   renderNodeBank($('clients'), clients, 'client', rows, peers, current, record, live)
   renderNodeBank($('providers'), providers, 'provider', rows, peers, current, record, live)
   $('gateway').setAttribute('aria-pressed', String(state.inspect === 'node' && state.focus === 'gateway'))
-  $('hub-sub').textContent = `${clients.length} 个入口 · ${providers.length} 个渠道`
+  $('hub-sub').textContent = have ? `${clients.length} 个入口 · ${providers.length} 个渠道`
+    : state.period.live ? '等待请求' : '时段内暂无请求'
   const mobileNode = (id) => {
     const focus = state.inspect === 'node' && state.focus === id
     return `<button type="button" class="mob-node${focus ? ' is-focus' : ''}" style="--node-color:var(--${nodes[id].color})" data-node="${id}" aria-pressed="${focus}">${nodeSymbol(id)}<span>${nameOf(id)}</span></button>`
@@ -415,11 +454,26 @@ function routeClockRuns() {
   return state.motion && !reducedMotion && pageVisible()
 }
 const bankClock = { elapsed: 0, previousFrame: null }
+const moodMotion = {
+  empty: { drift: .30, orbit: .22 }, idle: { drift: .43, orbit: .34 },
+  sending: { drift: .70, orbit: .64 }, responding: { drift: 1, orbit: 1 },
+  history: { drift: .28, orbit: .21 }, offline: { drift: .18, orbit: .13 },
+  replay: { drift: .65, orbit: .54 },
+}
+let driftRate = null
+function smoothDrift(dt, target) {
+  if (driftRate === null) driftRate = target
+  const mix = -Math.expm1(-dt / 410)
+  const delta = dt * target + (driftRate - target) * 410 * mix
+  driftRate += (target - driftRate) * mix
+  return delta
+}
 const orbitalField = $('orbital-field')
 const orbitClock = { angle: 0, speed: null }
 const nodeLights = new Map()
 const hubMotion = { x: 0, y: 0, style: '', gate: null, point: null, centerX: 0, centerY: 0, range: 1 }
 const lastPortOffset = new WeakMap()
+const lastPortGeometry = new WeakMap()
 let wireEdges = []
 
 function lightForNode(id, diameter, dimmed, active) {
@@ -442,7 +496,7 @@ function lightForNode(id, diameter, dimmed, active) {
 function paintOrbit(elapsedMs, responding, rate) {
   // Desktop's twelve-second turn is the reference at 52 tok/s. Integrate angular
   // speed so a new sample, an interrupted ramp or a pause never resets the angle.
-  const scale = !responding ? 1 / 3 : rate == null ? 2 / 3 : Math.min(2, Math.max(.45, rate / 52))
+  const scale = !responding ? (moodMotion[$('chart').dataset.mood] || moodMotion.idle).orbit : rate == null ? 2 / 3 : Math.min(2, Math.max(.45, rate / 52))
   const target = scale * Math.PI / 6
   if (orbitClock.speed === null) orbitClock.speed = target
   const seconds = elapsedMs / 1000
@@ -497,12 +551,22 @@ function turningCurve(edge, seconds) {
   edge.segment = `C${c[2]},${c[3]} ${c[4]},${c[5]} ${mx},${my} C${c[8]},${c[9]} ${c[10]},${c[11]} ${b.x},${b.y}`
   return `M${a.x},${a.y} ${edge.segment}`
 }
-function paintPort(edge, t) {
+function paintPort(edge, t, now) {
   const beat = t * edge.frequency + edge.phase
   // One displacement drives the figure, label, reading and attachment. The touch target stays still.
-  const x = edge.amplitude * (.54 * Math.sin(beat * .69 + edge.phase) + .18 * Math.sin(beat * 1.14))
-  const y = edge.amplitude * (Math.sin(beat) + .22 * Math.sin(beat * 1.38 + edge.phase * .7))
+  const blend = Math.exp(-Math.max(0, now - edge.relayoutAt) / 135)
+  const x = edge.relayoutX * blend + edge.amplitude * (.54 * Math.sin(beat * .69 + edge.phase) + .18 * Math.sin(beat * 1.14))
+  const y = edge.relayoutY * blend + edge.amplitude * (Math.sin(beat) + .22 * Math.sin(beat * 1.38 + edge.phase * .7))
   const shift = edge.offset
+  const presence = presenceAt(edge.card, now)
+  if (edge.presence !== presence) {
+    edge.presence = presence
+    edge.card.style.setProperty('--port-presence', presence)
+    edge.light.style.setProperty('--port-presence', presence)
+    for (const piece of edge.pieces) piece.style.opacity = presence * Number(piece.getAttribute('opacity') ?? 1)
+  }
+  edge.driftX = x - edge.relayoutX * blend
+  edge.driftY = y - edge.relayoutY * blend
   shift.x = Math.round(x * 100) / 100
   shift.y = Math.round(y * 100) / 100
   const transform = `translate(${shift.x}px, ${shift.y}px)`
@@ -660,9 +724,10 @@ function paintTrain(route, first, distance, length, rate) {
     cluster.ribbon.setAttribute('d', wake)
   }
 }
-function advanceFlow(route, dt) {
+function advanceFlow(route, dt, visualDt) {
   const { clock, entry, exit, returning, replay } = route
   clock.elapsed += dt
+  clock.visualElapsed += visualDt
   const rate = returning && !replay ? outputRate(route) : null
   const first = entry.length, length = first + (exit?.length || 0)
   route.length = length
@@ -671,13 +736,13 @@ function advanceFlow(route, dt) {
   else if (replay) clock.fraction = Math.min(1, clock.elapsed / replayStepMs)
   else if (returning) {
     const speed = baseCurrentSpeed * (rate == null ? 1 : Math.min(1.9, Math.max(.55, rate / 52)))
-    const previous = clock.speed ?? speed, blend = -Math.expm1(-dt / 250)
-    const travel = dt / 1000 * speed + (previous - speed) * .25 * blend
+    const previous = clock.speed ?? speed, blend = -Math.expm1(-visualDt / 250)
+    const travel = visualDt / 1000 * speed + (previous - speed) * .25 * blend
     clock.speed = previous + (speed - previous) * blend
     clock.fraction = (clock.fraction + travel / length) % 1
   } else {
     // An attempt is a single dispatch. Hold at the receiving port until the next event.
-    clock.fraction = Math.min(1, clock.elapsed / Math.min(4200, Math.max(1050, length / .14)))
+    clock.fraction = Math.min(1, clock.visualElapsed / Math.min(4200, Math.max(1050, length / .14)))
   }
   const at = clock.fraction * length
   if (route.clusters) paintTrain(route, first, at, length, rate)
@@ -695,19 +760,21 @@ function advanceFlow(route, dt) {
 function paintCurrent(now) {
   flowFrame = 0
   const running = routeClockRuns() && $('chart').dataset.motion === 'on'
-  const floating = running && (connection !== 'offline' || state.playback)
+  const floating = running && Boolean(hubMotion.point)
   const dt = floating && bankClock.previousFrame !== null ? Math.max(0, now - bankClock.previousFrame) : 0
-  bankClock.elapsed += dt
+  const visualDt = Math.min(80, dt)
+  const mood = moodMotion[$('chart').dataset.mood] || moodMotion.idle
+  bankClock.elapsed += smoothDrift(visualDt, mood.drift)
   bankClock.previousFrame = floating ? now : null
   const seconds = bankClock.elapsed / 1000
   paintHub(seconds)
   for (const edge of wireEdges) {
-    paintPort(edge, seconds)
+    paintPort(edge, seconds, now)
     if (edge.distances) edge.length = measureCurrent(edge)
   }
   const replying = []
   for (const route of paintedFlows) {
-    route.rate = advanceFlow(route, dt)
+    route.rate = advanceFlow(route, dt, visualDt)
     if (!route.replay && route.returning && flowInFocus(route)) replying.push(route)
   }
   const rates = replying.map(route => route.rate).filter(Number.isFinite)
@@ -715,10 +782,10 @@ function paintCurrent(now) {
   showFlowRate(replying.length === 1 ? replying[0] : null)
   setFlightRate(rate)
   if (hubMotion.point) {
-    paintOrbit(dt, replying.length > 0, rate)
-    lensStudy?.paint(orbitClock.angle, hubMotion, wireEdges, paintedFlows, state.theme, dt, reducedMotion)
+    paintOrbit(visualDt, replying.length > 0, rate)
+    lensStudy?.paint(orbitClock.angle, hubMotion, wireEdges, paintedFlows, state.theme, visualDt, reducedMotion)
   }
-  if (floating && wireEdges.length) flowFrame = requestAnimationFrame(paintCurrent)
+  if (floating) flowFrame = requestAnimationFrame(paintCurrent)
 }
 function frontCurrents(plot, size) {
   let front = $('current-overlay')
@@ -778,11 +845,18 @@ function drawWires() {
     const radius = Math.max(0, rect.width / 2 - .74)
     const x = rect.left + rect.width / 2 - bounds.left - offset.x + (entry ? radius : -radius)
     const y = rect.top + rect.height / 2 - bounds.top - offset.y
-    const order = i
-    const edge = { id, card, entry, hub, x, y, port: { x, y }, offset,
+    const previous = lastPortGeometry.get(card)
+    const order = previous?.order ?? i
+    const moved = previous && (previous.x !== x || previous.y !== y)
+    const animate = routeClockRuns()
+    const relayoutX = animate && previous ? (moved ? previous.port.x - x - previous.driftX : previous.relayoutX) : 0
+    const relayoutY = animate && previous ? (moved ? previous.port.y - y - previous.driftY : previous.relayoutY) : 0
+    const relayoutAt = moved ? performance.now() : previous?.relayoutAt ?? 0
+    const edge = { order, relayoutX, relayoutY, relayoutAt, driftX: previous?.driftX || 0, driftY: previous?.driftY || 0, id, card, entry, hub, x, y, port: { x, y }, offset,
       controls: new Float64Array(14), sample: { x, y },
       depth: Math.min(25, Math.max(8, Math.abs(hub.x - x) * .073)),
       phase: order * 2.4, frequency: 1.08 + (order % 4) * .13, amplitude: Math.min(6.2, Math.max(3.0, rect.width * .097)) }
+    lastPortGeometry.set(card, edge)
     geometry.set(id, edge)
     wireEdges.push(edge)
     card.toggleAttribute('data-channel-port', id === $('chart').dataset.channel)
@@ -809,9 +883,9 @@ function drawWires() {
     const cast = playbackEdge ? 'var(--gold)' : recordEdge ? 'var(--record-ink)' : signalLight ? glow : `url(#wire-${id})`
     const spread = lensStudy ? (compact ? 7 : 11) : (compact ? 16 : 25)
     // Draw all broad reflections first, so overlapping light also tints the surface behind adjacent branches.
-    branchLights.push(`<use class="river-reflection${signalLight ? ' responding-reflection' : ''}${playbackEdge ? ' replay-reflection' : ''}" href="${curve}" stroke="${cast}" stroke-width="${width + spread}" opacity="${focused && (!current || playbackEdge) ? 1 : .22}"/>`)
-    edges.push(`<g class="route-edge${signalLight ? ' responding-edge' : waitingEdge ? ' waiting-edge' : ''}" data-edge="${id}" opacity="${opacity}" fill="none" stroke-linecap="round"><use class="river-shadow" href="${curve}" stroke-width="${width + 1.7}"/><use class="river-glow" href="${curve}" stroke="${glow}" stroke-width="${width + (signalLight ? 5.5 : 4)}"/><g stroke="url(#wire-${id})" stroke-width="${width}"><path id="branch-${id}" class="meter-wire"${dashed}/></g></g>`)
-    seams.push(`<use class="current-thread${signalLight ? ' responding-thread' : ''}" href="${curve}" stroke="${glow}" opacity="${signalLight ? '.95' : focused ? '.72' : '.12'}"/>`)
+    branchLights.push(`<use data-presence="${id}" class="river-reflection${signalLight ? ' responding-reflection' : ''}${playbackEdge ? ' replay-reflection' : ''}" href="${curve}" stroke="${cast}" stroke-width="${width + spread}" opacity="${focused && (!current || playbackEdge) ? 1 : .22}"/>`)
+    edges.push(`<g class="route-edge${signalLight ? ' responding-edge' : waitingEdge ? ' waiting-edge' : ''}" data-edge="${id}" data-presence="${id}" opacity="${opacity}" fill="none" stroke-linecap="round"><use class="river-shadow" href="${curve}" stroke-width="${width + 1.7}"/><use class="river-glow" href="${curve}" stroke="${glow}" stroke-width="${width + (signalLight ? 5.5 : 4)}"/><g stroke="url(#wire-${id})" stroke-width="${width}"><path id="branch-${id}" class="meter-wire"${dashed}/></g></g>`)
+    seams.push(`<use data-presence="${id}" class="current-thread${signalLight ? ' responding-thread' : ''}" href="${curve}" stroke="${glow}" opacity="${signalLight ? '.95' : focused ? '.72' : '.12'}"/>`)
     if (recordEdge) overlays.push(`<g class="record-wire${record.attempt === id ? ' active-attempt' : ''}" data-record-edge="${id}"><use href="${curve}"/></g>`)
     if (playbackEdge) overlays.push(`<g class="replay-wire"><use href="${curve}"/></g>`)
     else if (liveEdge && (focused || record)) seams.push(`<circle class="live-port" data-port="${id}" r="2.3"/>`)
@@ -839,7 +913,7 @@ function drawWires() {
     if (!entry || (flow.provider && !provider)) return
     const returning = flow.phase === 'responding', train = returning && !replay
     const key = keys[i]
-    if (!flowClocks.has(key)) flowClocks.set(key, { elapsed: 0, fraction: train ? (.16 + i * .29) % 1 : 0, speed: null })
+    if (!flowClocks.has(key)) flowClocks.set(key, { elapsed: 0, visualElapsed: 0, fraction: train ? (.16 + i * .29) % 1 : 0, speed: null })
     const emphasis = flowInFocus(flow) ? 1 : .13
     const route = { ...flow, entry, exit, providerEdge: provider, returning, key, clock: flowClocks.get(key), lanes: new Map(), emphasis,
       hubRadius: bird.width / 2, portReach: Math.max(18, Math.abs(entry.centerOffset)), headPoint: { x: 0, y: 0 }, trailPoint: { x: 0, y: 0 } }
@@ -867,6 +941,7 @@ function drawWires() {
   svg.innerHTML = `<defs>${gradients.join('')}<filter id="river-diffusion" filterUnits="userSpaceOnUse" x="${-bleed}" y="${-bleed}" width="${bounds.width + 2 * bleed}" height="${bounds.height + 2 * bleed}" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${reflectionRadius}"/></filter>${poolGradient}</defs><g class="river-reflections" fill="none" stroke-linecap="round" filter="url(#river-diffusion)">${branchLights.join('')}</g>${travellingLights.join('')}${edges.join('')}${overlays.join('')}`
   front.innerHTML = seams.join('')
   for (const edge of wireEdges) {
+    edge.pieces = [...svg.querySelectorAll(`[data-presence="${edge.id}"]`), ...front.querySelectorAll(`[data-presence="${edge.id}"]`)]
     edge.wire = $(`branch-${edge.id}`)
     edge.livePort = front.querySelector(`[data-port="${edge.id}"]`)
   }
@@ -1086,7 +1161,6 @@ function renderInspector(departing) {
     record = state.inspect === 'record',
     item = traces[state.selected]
   $('chart').dataset.inspect = state.inspect
-  $('chart').dataset.empty = String($('plot').hidden)
   if (lensStudy) {
     const portrait = portraitDock(), node = state.inspect === 'node'
     const related = portrait && node && state.relatedOpen
@@ -1151,8 +1225,13 @@ function renderInspector(departing) {
 function renderMotion() {
   const signal = routeSignal()
   const flight = state.playback ? 'replay' : connection === 'offline' ? 'offline' : liveFlows().length ? 'live' : 'idle'
-  const quietScene = !state.playback && (!state.period.live || connection !== 'online' || !activityRows.size)
-  const moving = state.motion && !reducedMotion && pageVisible() && !quietScene
+  const live = liveFlows()
+  const chart = $('chart')
+  const mood = state.playback ? 'replay' : connection !== 'online' ? 'offline' : !state.period.live ? 'history'
+    : live.some(flow => flow.phase === 'responding') ? 'responding' : live.length ? 'sending'
+    : chart.dataset.empty === 'true' ? 'empty' : 'idle'
+  chart.dataset.mood = mood
+  const moving = routeClockRuns()
   $('chart').dataset.flight = flight
   $('chart').dataset.motion = moving ? 'on' : 'off'
   lensStudy?.signal(signal, state.playback ? `replay-${state.selected}-${state.playback.index}` : `${state.scene}-${signal.id || signal.phase}`)
@@ -1162,8 +1241,8 @@ function renderMotion() {
   $('chart').dataset.entry = signal.client || ''
   updateFlight(signal)
   const button = $('motion')
-  button.disabled = reducedMotion || quietScene
-  const label = reducedMotion ? '减少动态' : button.disabled ? '动效已停' : state.motion ? '暂停动效' : '开启动效'
+  button.disabled = reducedMotion
+  const label = reducedMotion ? '减少动态' : state.motion ? '暂停动效' : '开启动效'
   button.innerHTML = `${icon(moving && !button.disabled ? 'pause' : 'play')}<span>${label}</span>`
   button.setAttribute('aria-pressed', String(moving && !button.disabled))
   button.title = label

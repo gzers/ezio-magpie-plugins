@@ -2,6 +2,7 @@
 
 ;(async () => {
   const form = document.querySelector('form')
+  mountVaneSelects(form)
   const { theme, window: period, motion, glyph } = form.elements
   const endpoint = document.getElementById('endpoint')
   const apply = document.getElementById('apply')
@@ -23,6 +24,7 @@
     motion.checked = typeof options.motion === 'boolean' ? options.motion : defaults.motion
     icons = Object.fromEntries(Object.entries(options.icons || {}).filter(([, value]) => ['unidentified', 'prism', 'shared'].includes(value)))
     updateGlyph()
+    syncVaneSelects(form)
   }
   try {
     await magpie.ready

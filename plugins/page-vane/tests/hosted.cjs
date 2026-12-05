@@ -38,12 +38,14 @@ async function check(engine, expected) {
     const settings = page.frameLocator('#setPage-plugins .plugin-panel iframe');
     await settings.getByRole('radio', { name: '跟随系统' }).waitFor();
     await settings.getByRole('radio', { name: '浅色' }).check();
-    await settings.locator('[name="window"]').selectOption('today');
+    await settings.getByRole('button', { name: /^默认时间范围/ }).click();
+    await settings.getByRole('option', { name: '今天', exact: true }).click();
     await settings.getByRole('switch', { name: '播放动效' }).uncheck();
     await settings.getByText('节点图标', { exact: true }).click();
     const provider = settings.locator('#providers option').filter({ hasText: 'fixture' });
     await provider.waitFor({ state: 'attached' });
-    await settings.locator('#endpoint').selectOption(await provider.getAttribute('value'));
+    await settings.getByRole('button', { name: /^节点，/ }).click();
+    await settings.getByRole('option', { name: await provider.textContent(), exact: true }).click();
     await settings.getByRole('radio', { name: '立方体' }).check();
     await settings.locator('.glyphs img').first().evaluate(img => img.decode());
     await settings.getByRole('button', { name: '应用', exact: true }).click();
@@ -61,13 +63,17 @@ async function check(engine, expected) {
     assert.equal(await frame.locator('#chart').getAttribute('data-motion'), 'off');
     await frame.locator('#providers .node-figure img[src="icons/prism.svg"]').first().waitFor();
     const standalone = await browser.newPage();
-    let ready = false;
-    for (let attempt = 0; attempt < 30 && !ready; attempt++) {
-      ready = await fetch(service).then(r => r.ok).catch(() => false);
-      if (!ready) await new Promise(resolve => setTimeout(resolve, 100));
+    // Magpie may hand the port over after the first healthy response.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await standalone.goto(service, { waitUntil: 'domcontentloaded', timeout: 3000 });
+        assert.ok(response?.ok(), 'the local service resumed after saving settings');
+        break;
+      } catch (error) {
+        if (attempt === 14) throw error;
+        await new Promise(resolve => setTimeout(resolve, 120));
+      }
     }
-    assert.ok(ready, 'the local service resumed after saving settings');
-    await standalone.goto(service);
     assert.equal(await standalone.locator('html').getAttribute('data-theme'), 'light');
     assert.match(await standalone.locator('#period-toggle').textContent(), /今天/);
     await standalone.close();

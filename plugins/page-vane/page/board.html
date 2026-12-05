@@ -7,20 +7,21 @@
     <!--VANE_API-->
     <title>Vane · 请求流向</title>
     <link rel="icon" href="magpie.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="board.css?v=20261205-metrics" />
-    <link rel="stylesheet" href="nodes.css?v=61c0777e" />
+    <link rel="stylesheet" href="vane-tokens.css?v=1">
+    <link rel="stylesheet" href="board.css?v=motion-lifecycle" />
+    <link rel="stylesheet" href="nodes.css?v=motion-lifecycle" />
     <link rel="stylesheet" href="flight.css?v=b874f85b" />
     <link rel="stylesheet" href="currents.css?v=c1b32779" />
     <link rel="stylesheet" href="atmosphere.css?v=f6a6367e" />
     <link rel="stylesheet" href="stage.css?v=20261205-metrics" />
-    <link rel="stylesheet" href="readouts.css?v=20261205-metrics" />
-    <link rel="stylesheet" href="lens.css?v=d7e5bf58" />
+    <link rel="stylesheet" href="readouts.css?v=motion-lifecycle" />
+    <link rel="stylesheet" href="lens.css?v=motion-lifecycle" />
     <link rel="stylesheet" href="lens-interface.css?v=20261205-metrics" />
     <script src="plumage.js?v=76b4658c" defer></script>
-    <script src="lens.js?v=20261205" defer></script>
+    <script src="lens.js?v=motion-lifecycle" defer></script>
     <script src="signals.js?v=c03884dc" defer></script>
     <script src="periods.js?v=965ce51e" defer></script>
-    <script src="board.js" defer></script>
+    <script src="board.js?v=motion-lifecycle" defer></script>
     <script src="live.js" defer></script>
   </head>
   <body>
@@ -313,11 +314,6 @@
                 </div>
               </button>
               <div id="providers" class="nodes providers" role="group" aria-label="供应渠道"></div>
-            </div>
-            <div class="chart-empty" id="chart-empty" hidden>
-              <svg aria-hidden="true"><use href="#i-map" /></svg>
-              <h3>这个窗口还没有已归档的请求</h3>
-              <p>有完成记录时，客户端与渠道会出现在这里。</p>
             </div>
           </div>
           <aside id="inspector" class="inspector" aria-labelledby="detail-title" hidden>

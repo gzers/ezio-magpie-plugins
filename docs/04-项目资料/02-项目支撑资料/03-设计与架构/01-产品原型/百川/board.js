@@ -1056,11 +1056,12 @@ function drawWires() {
     Object.assign(currentRoute, { entry, exit, headPoint: { x: 0, y: 0 }, trailPoint: { x: 0, y: 0 } })
   }
   const reflectionRadius = lensStudy ? 4 : compact ? 5.3 : 8.4
+  const bleed = lensStudy ? 48 : 0
   const poolColor = replay ? 'var(--gold)' : 'var(--cast-color)'
   const stops = [[0, .96], [.31, .78], [.62, .37], [.87, .085], [1, 0]]
   const poolGradient = `<radialGradient id="pool-paint">${stops.map(([offset, alpha]) => `<stop offset="${offset}" stop-color="${poolColor}" stop-opacity="${alpha}"/>`).join('')}</radialGradient>`
   // A single soft pass for the whole network; moving pools use radial paints and need no blur filter.
-  svg.innerHTML = `<defs>${gradients.join('')}<filter id="river-diffusion" filterUnits="userSpaceOnUse" x="0" y="0" width="${bounds.width}" height="${bounds.height}" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${reflectionRadius}"/></filter>${poolGradient}</defs><g class="river-reflections" fill="none" stroke-linecap="round" filter="url(#river-diffusion)">${branchLights.join('')}</g>${travellingLight}${edges.join('')}${overlays.join('')}`
+  svg.innerHTML = `<defs>${gradients.join('')}<filter id="river-diffusion" filterUnits="userSpaceOnUse" x="${-bleed}" y="${-bleed}" width="${bounds.width + 2 * bleed}" height="${bounds.height + 2 * bleed}" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${reflectionRadius}"/></filter>${poolGradient}</defs><g class="river-reflections" fill="none" stroke-linecap="round" filter="url(#river-diffusion)">${branchLights.join('')}</g>${travellingLight}${edges.join('')}${overlays.join('')}`
   front.innerHTML = seams.join('')
   for (const edge of wireEdges) {
     edge.wire = $(`branch-${edge.id}`)
@@ -1115,7 +1116,10 @@ function renderTraces() {
                   ? '终态未知'
                   : '总耗时未记录'
               : `${item.duration.toFixed(2)} s`
-          return `<button type="button" class="request" data-record="${id}" aria-pressed="${state.inspect === 'record' && state.selected === id}" aria-controls="inspector"><time class="time">${item.time}</time><span class="request-route"><i style="--node-color:var(--${nodes[item.client].color})" aria-hidden="true"></i>${nameOf(item.client)} <b aria-label="到">→</b> ${nameOf(item.target)}</span><span class="request-model">${item.model || '模型未记录'}</span><span class="request-duration">${duration}</span><span class="status ${status}">${statusLabels[status]}</span>${icon('arrow')}</button>`
+          const routeLabel = lensStudy
+            ? `<img src="icons/${nodes[item.client].file}" alt="">${nameOf(item.client)} <b aria-label="到">→</b> <img src="icons/${nodes[item.target].file}" alt="">${nameOf(item.target)}`
+            : `<i style="--node-color:var(--${nodes[item.client].color})" aria-hidden="true"></i>${nameOf(item.client)} <b aria-label="到">→</b> ${nameOf(item.target)}`
+          return `<button type="button" class="request" data-record="${id}" aria-pressed="${state.inspect === 'record' && state.selected === id}" aria-controls="inspector"><time class="time">${item.time}</time><span class="request-route">${routeLabel}</span><span class="request-model">${item.model || '模型未记录'}</span><span class="request-duration">${duration}</span><span class="status ${status}">${statusLabels[status]}</span>${icon('arrow')}</button>`
         })
         .join('')
     : emptyCard(
@@ -1220,6 +1224,7 @@ function applyTheme() {
   $('theme').innerHTML = icon(dark ? 'sun' : 'moon')
   $('theme').setAttribute('aria-label', label)
   $('theme').title = label
+  if (lensStudy && hubMotion.point && !currentClock.frame) drawWires()
 }
 function renderInspector() {
   const overview = state.inspect === 'overview',
@@ -1464,7 +1469,9 @@ document.addEventListener('visibilitychange', () => {
   drawWires()
   schedulePlayback()
 })
-new ResizeObserver(() => requestAnimationFrame(drawWires)).observe($('plot'))
+const layoutObserver = new ResizeObserver(() => requestAnimationFrame(drawWires))
+layoutObserver.observe($('plot'))
+if (lensStudy) layoutObserver.observe(document.body)
 preparePhasePicker()
 prepareReadouts()
 applyTheme()

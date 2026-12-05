@@ -2,11 +2,11 @@
 [data-design='lens'] {
   --sans: 'Inter', 'PingFang SC', system-ui, sans-serif;
 }
-[data-design='lens'][data-theme='dark'] body {
-  background: radial-gradient(ellipse at 55% 42%, #121927, #0a101b 65%, #090e17);
-}
-[data-design='lens'] .glass-field { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-[data-design='lens'] .stage-optics { mask-image: radial-gradient(ellipse 72% 70% at center, black 48%, transparent 99%); }
+[data-design='lens'] body { isolation: isolate; }
+[data-design='lens'] .glass-field { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+[data-design='lens'] body:has(#plot[hidden]) .glass-field { visibility: hidden; }
+[data-design='lens'] .stage-optics { overflow: visible; mask-image: none; }
+[data-design='lens'] .plot #wires { overflow: visible; }
 [data-design='lens'] #orbital-field { opacity: .20; }
 [data-design='lens'] .optic-grain { opacity: .4; }
 [data-design='lens'] #chart { --bank-reflection: .035; --active-reflection: .26; --near-cast: .56; --far-cast: .14; }

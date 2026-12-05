@@ -6,10 +6,12 @@ function createLensStudy() {
   const stage = document.createElement('canvas')
   stage.className = 'glass-field'
   const field = stage.getContext('2d', { alpha: false })
-  document.querySelector('.stage-optics').prepend(stage)
+  stage.setAttribute('aria-hidden', 'true')
+  document.body.prepend(stage)
   const plumage = createPlumage(document.querySelector('.flight-bird'))
   let surfaces = new Map()
-  let width, height, fieldScale
+  let width, height, scaleX, scaleY, plotLeft, plotTop, span
+  const washes = new Map()
   const pool = { x: 0, y: 0, level: 0 }
   const glassState = new WeakMap()
   const textures = new Map()
@@ -68,14 +70,41 @@ function createLensStudy() {
   }
 
   function layout(plot, bounds, bird, cards, rects) {
-    width = bounds.width
-    height = bounds.height
-    fieldScale = Math.min(1, 900 / Math.max(width, height))
+    // The optics use plot coordinates; the light field also runs under the type and controls.
+    const viewport = stage.getBoundingClientRect()
+    width = viewport.width
+    height = viewport.height
+    plotLeft = bounds.left - viewport.left
+    plotTop = bounds.top - viewport.top
+    span = Math.min(bounds.width * .98, bounds.height * 1.68)
+    const fieldScale = Math.min(1, 900 / Math.max(width, height))
     const w = Math.ceil(width * fieldScale), h = Math.ceil(height * fieldScale)
     if (stage.width !== w) stage.width = w
     if (stage.height !== h) stage.height = h
+    scaleX = w / width
+    scaleY = h / height
     surfaces = new Map(cards.map((card, i) => [card.dataset.node, surface(card.querySelector('.node-symbol'), rects[i].width)]))
     surfaces.set('gateway', surface(plot.querySelector('.hub-visual'), bird.width))
+  }
+
+  // Cache the broad, quiet colour behind the interface; only the routing light moves.
+  function ambientWash(light) {
+    if (washes.has(light)) return washes.get(light)
+    const tile = document.createElement('canvas')
+    tile.width = tile.height = 256
+    const ctx = tile.getContext('2d')
+    const pigments = light ? ['119,108,176', '77,151,151', '179,131,106'] : ['91,87,166', '55,133,135', '152,104,133']
+    const pools = [[.09, .12, .61, .15], [.92, .38, .7, .16], [.40, .96, .53, .11]]
+    pools.forEach(([x, y, radius, opacity], i) => {
+      const glow = ctx.createRadialGradient(x * 256, y * 256, 0, x * 256, y * 256, radius * 256)
+      glow.addColorStop(0, `rgba(${pigments[i]},${opacity})`)
+      glow.addColorStop(.52, `rgba(${pigments[i]},${opacity * .45})`)
+      glow.addColorStop(1, `rgba(${pigments[i]},0)`)
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, 256, 256)
+    })
+    washes.set(light, tile)
+    return tile
   }
 
   function paintField(angle, hub, exit, light, mix) {
@@ -85,30 +114,40 @@ function createLensStudy() {
     pool.x += (targetX - pool.x) * mix
     pool.y += (targetY - pool.y) * mix
     pool.level += (Number(Boolean(exit)) - pool.level) * mix
-    const base = light ? '232,237,237' : '9,14,23'
-    const span = Math.min(width * .92, height * 1.62)
-    field.setTransform(fieldScale, 0, 0, fieldScale, 0, 0)
+    const base = light ? '239,242,243' : '10,15,24'
+    const x = hub.x + plotLeft, y = hub.y + plotTop
+    field.setTransform(scaleX, 0, 0, scaleY, 0, 0)
     field.fillStyle = `rgb(${base})`
     field.fillRect(0, 0, width, height)
     field.save()
-    field.translate(hub.x, hub.y)
+    field.translate(x, y)
     field.scale(1, .82)
     field.rotate(angle)
     field.drawImage(waterTexture(light), -span / 2, -span / 2, span, span)
     field.restore()
-    const cx = hub.x + pool.x, cy = hub.y + pool.y
+    const cx = x + pool.x, cy = y + pool.y
     const shade = field.createRadialGradient(cx, cy, 0, cx, cy, span * .49)
     shade.addColorStop(0, `rgba(${base},${.78 - .47 * pool.level})`)
     shade.addColorStop(.57, `rgba(${base},${.8 - .22 * pool.level})`)
     shade.addColorStop(1, `rgba(${base},.85)`)
     field.fillStyle = shade
     field.fillRect(0, 0, width, height)
+    field.drawImage(ambientWash(light), 0, 0, width, height)
+    // A much wider reflection shares the orbit and fades through the header and ledger.
+    const reach = Math.max(width, height) * .75
+    const spillX = cx + Math.cos(angle) * span * .14, spillY = cy + Math.sin(angle) * span * .14
+    const spill = field.createRadialGradient(spillX, spillY, 0, spillX, spillY, reach)
+    const tint = light ? '108,157,155' : '94,162,169'
+    spill.addColorStop(0, `rgba(${tint},${.018 + pool.level * .065})`)
+    spill.addColorStop(1, `rgba(${tint},0)`)
+    field.fillStyle = spill
+    field.fillRect(0, 0, width, height)
   }
 
   function paintLens(port, x, y, lights, mix, projection) {
     if (!port || !port.diameter) return
     const { ctx, size, diameter } = port
-    const r = size / 2, scale = fieldScale * diameter
+    const r = size / 2
     let vectorX = 0, vectorY = 0
     for (const point of lights) {
       const dx = point.x - x, dy = point.y - y
@@ -125,7 +164,7 @@ function createLensStudy() {
     port.y += (vectorY / ceiling - port.y) * mix
     const near = Math.hypot(port.x, port.y)
     const incidence = Math.atan2(port.y, port.x)
-    const pressureX = port.x * scale * .08, pressureY = port.y * scale * .08
+    const pressureX = port.x * diameter * .08, pressureY = port.y * diameter * .08
     if (projection) {
       projection.style.opacity = Math.min(.8, near * 1.6).toFixed(3)
       const offset = diameter * .53
@@ -134,12 +173,13 @@ function createLensStudy() {
     ctx.clearRect(0, 0, size, size)
     // Shrinking samples towards the centre emulate a convex section. The rim gathers a wider field.
     for (const [radius, reach] of [[1, 2.65], [.93, 2.06], [.86, 1.50], [.77, 1.1], [.66, .86]]) {
-      const d = scale * reach
+      const d = diameter * reach
       ctx.save()
       ctx.beginPath()
       ctx.arc(r, r, r * radius, 0, Math.PI * 2)
       ctx.clip()
-      ctx.drawImage(stage, x * fieldScale - d / 2 + pressureX * reach, y * fieldScale - d / 2 + pressureY * reach, d, d, 0, 0, size, size)
+      const sourceX = x + plotLeft - d / 2 + pressureX * reach, sourceY = y + plotTop - d / 2 + pressureY * reach
+      ctx.drawImage(stage, sourceX * scaleX, sourceY * scaleY, d * scaleX, d * scaleY, 0, 0, size, size)
       ctx.restore()
     }
     const incidenceX = r * (1 + .84 * Math.cos(incidence)), incidenceY = r * (1 + .84 * Math.sin(incidence))

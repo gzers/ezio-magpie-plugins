@@ -32,7 +32,7 @@ async function serve(names = ['brook', 'lake', 'river'], fieldSide = 900) {
   try {
     for (let attempt = 0; attempt < 40; attempt++) {
       const ready = await fetch(url).then(r => r.ok).catch(() => false);
-      if (ready) return { url, fake, bun, stop };
+      if (ready) return { url, fake, bun, stop, modulePath: path.join(sandbox, 'index.mjs') };
       await new Promise(resolve => setTimeout(resolve, 50));
     }
     throw Error('Vane fixture startup timeout');

@@ -30,6 +30,7 @@ function safeText(value) {
 }
 async function api(path, signal) {
   const response = await fetch(`api/${path}`, { signal, headers: { 'X-Vane-Key': apiKey }, cache: 'no-store' })
+  if (response.status === 401 && pageVisible() && !signal.aborted) location.reload()
   if (!response.ok) throw Error(`Vane read ${response.status}`)
   return response
 }

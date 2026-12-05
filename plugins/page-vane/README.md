@@ -29,6 +29,7 @@ Vane 读取本机网关可见的用量账本、活动事件和近期轨迹。近
 ```sh
 node tests/board.cjs
 python3 tests/hosted.py
+node tests/takeover.cjs
 VANE_WINDOW_POSITION=-795,0 node tests/portrait.cjs
 ```
 

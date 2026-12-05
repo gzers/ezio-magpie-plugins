@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
@@ -8,6 +9,7 @@ import manifest from './package.json' with { type: 'json' };
 const port = manifest.magpie.page.service.port;
 const page = fileURLToPath(new URL('./page/', import.meta.url));
 const assets = new Set(readdirSync(page, { recursive: true }).filter(path => /\.(?:js|css|svg)$/.test(path)));
+const origin = `http://127.0.0.1:${port}`;
 const snapshotPath = '/v1/magpie/route-events/snapshot';
 const contentPolicy = `default-src 'none'; script-src 'self' http://127.0.0.1:${port}; style-src 'self' http://127.0.0.1:${port} 'unsafe-inline'; img-src 'self' http://127.0.0.1:${port}; connect-src 'self' http://127.0.0.1:${port}; object-src 'none'; base-uri 'none'; form-action 'none'`;
 
@@ -57,10 +59,14 @@ function projectEvents(response) {
   } }));
 }
 
-let service;
-function start() {
-  const base = gatewayURL(), nonce = crypto.randomUUID(), closedWindows = new Map();
-  const origin = `http://127.0.0.1:${port}`;
+let service, takeover;
+function instanceFor(base) {
+  return createHash('sha256').update(`${manifest.name}:${manifest.version}:${base.origin}`).digest('hex');
+}
+
+function start(base = gatewayURL()) {
+  const nonce = crypto.randomUUID(), closedWindows = new Map();
+  const instance = instanceFor(base);
   const html = Bun.file(`${page}board.html`).text().then(body => body.replace('<!--VANE_API-->', `<meta name="vane-api" content="${nonce}">`));
   const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
   const localFetch = (path, signal) => fetch(new URL(path, base), { redirect: 'error', signal });
@@ -107,13 +113,16 @@ function start() {
     if (req.headers.get('Host') !== `127.0.0.1:${port}` || (reqOrigin && reqOrigin !== 'null' && reqOrigin !== origin)) {
       return new Response(null, { status: 403 });
     }
-    if (!key) return new Response(await html, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': contentPolicy } });
+    if (!key) return new Response(await html, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': contentPolicy, 'X-Vane-Instance': instance } });
     if (req.method === 'GET' && assets.has(key)) return new Response(Bun.file(`${page}${key}`), { headers });
     if (!key.startsWith('api/')) return new Response(null, { status: 404 });
     const cors = { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, Vary: 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors,
       'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'X-Vane-Key' } });
-    if (req.method !== 'GET' || req.headers.get('X-Vane-Key') !== nonce) return new Response(null, { status: 403, headers: cors });
+    const pageKey = req.headers.get('X-Vane-Key');
+    if (req.method !== 'GET' || !pageKey) return new Response(null, { status: 403, headers: cors });
+    if (pageKey !== nonce) return new Response(null, { status: 401, headers: cors });
     const reply = value => Response.json(value, { headers: cors });
     const { signal } = req;
     try {
@@ -148,8 +157,33 @@ function start() {
 
 export default {
   id: 'ezio-magpie-page-vane',
-  server() {
-    service ??= start();
+  async server() {
+    if (service || takeover) return {};
+    const base = gatewayURL();
+    try {
+      service = start(base);
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE') throw error;
+      const response = await fetch(origin, { redirect: 'error', signal: AbortSignal.timeout(1500) });
+      await response.body?.cancel();
+      if (response.headers.get('X-Vane-Instance') !== instanceFor(base)) throw error;
+      // The app and its CLI can load the same plugin at once. If the CLI
+      // was first, the longer-lived desktop host takes over when it exits.
+      takeover = setInterval(() => {
+        try {
+          service = start(base);
+          clearInterval(takeover);
+          takeover = null;
+        } catch (again) {
+          if (again.code !== 'EADDRINUSE') {
+            clearInterval(takeover);
+            takeover = null;
+            console.error('Vane: could not resume the page service');
+          }
+        }
+      }, 1000);
+      takeover.unref();
+    }
     return {};
   },
 };

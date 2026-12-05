@@ -7,14 +7,13 @@
 }
 [data-design='lens'] .glass-field { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 [data-design='lens'] .stage-optics { mask-image: radial-gradient(ellipse 72% 70% at center, black 48%, transparent 99%); }
-[data-design='lens'] #orbital-field { opacity: .51; }
+[data-design='lens'] #orbital-field { opacity: .20; }
 [data-design='lens'] .optic-grain { opacity: .4; }
-[data-design='lens'] #chart { --bank-reflection: .35; --near-cast: .54; --far-cast: .31; }
+[data-design='lens'] #chart { --bank-reflection: .035; --active-reflection: .26; --near-cast: .56; --far-cast: .14; }
 [data-design='lens'] .plot :is(.node-symbol,.hub-visual) {
   --glass-ink: var(--rim-ink, var(--teal));
-  --glass-angle: 0rad;
   background: #111d2b;
-  box-shadow: 0 7px 16px -10px #01030b, 0 0 28px -9px color-mix(in srgb,var(--glass-ink) 49%,transparent);
+  box-shadow: 0 7px 16px -10px #01030b, 0 0 10px -6px color-mix(in srgb,var(--glass-ink) 35%,transparent);
 }
 [data-design='lens'] .glass-sample {
   position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; pointer-events: none;
@@ -22,23 +21,23 @@
 [data-design='lens'] .plot :is(.node-symbol,.hub-visual)::before {
   content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background:
-    radial-gradient(ellipse 60% 38% at 56% 7%, rgb(222 242 255 / .30), transparent 86%),
+    radial-gradient(ellipse 60% 38% at 56% 7%, rgb(222 242 255 / .18), transparent 86%),
     radial-gradient(ellipse 62% 58% at 41% 53%, transparent 44%, color-mix(in srgb,var(--glass-ink) 27%,transparent) 87%, transparent),
-    radial-gradient(ellipse 47% 25% at 49% 90%, color-mix(in srgb,var(--glass-ink) 62%,transparent), transparent 98%),
+    radial-gradient(ellipse 47% 25% at 49% 90%, color-mix(in srgb,var(--glass-ink) 32%,transparent), transparent 98%),
     linear-gradient(127deg, transparent 30%, rgb(173 221 236 / .07) 35%, transparent 48%);
-  box-shadow: inset 0 0 0 1px rgb(233 253 255 / .56), inset 0 -3px 5px -3px white;
+  box-shadow: inset 0 0 0 1px rgb(233 253 255 / .38), inset 0 -2px 4px -3px #d4e7ef;
   z-index: 1;
 }
 [data-design='lens'] .plot .node-symbol::after,
 [data-design='lens'] .plot .gateway .hub-visual .orbit {
   inset: 1px;
-  background: conic-gradient(from calc(-65deg + var(--glass-angle)),
+  background: conic-gradient(from -58deg,
     #b7d6ee, #f1ffff 22deg, #aadbe4 35deg, #52657e 65deg, #101727 89deg,
     var(--glass-ink) 114deg, #fbf1e3 124deg, #8f8eca 136deg, #353d63 159deg,
     #17212d 195deg, var(--glass-ink) 221deg, #c9fff5 242deg, #927fbd 267deg,
     #323650 295deg, #151f2c 320deg, #b7d6ee);
   mask-image: radial-gradient(closest-side, transparent 74%, rgb(0 0 0 / .32) 84%, #000b 91%, #000 97%, #0007 99%);
-  opacity: .94;
+  opacity: .67;
   pointer-events: none;
 }
 [data-design='lens'] .plot .node-figure { z-index: 3; width: 60%; height: 60%; }
@@ -58,4 +57,30 @@
 }
 [data-design='lens'] #chart:is([data-signal='attempt'],[data-signal='attempt_done'],[data-signal='done']) .node-card[data-channel-port] .node-symbol::before {
   box-shadow: inset 3px 0 5px -1px var(--glass-ink), inset 0 0 0 1px rgb(235 253 255 / .65), inset 0 -3px 5px -3px white;
+}
+
+/* Quiet banks keep their measured widths and a coloured edge. Light spills from the live route. */
+[data-design='lens'] .route-edge:not(.responding-edge) .meter-wire { stroke-opacity: .43; }
+[data-design='lens'] .route-edge:not(.responding-edge) .river-glow { opacity: .055; }
+[data-design='lens'] .route-edge.waiting-edge .meter-wire { stroke-opacity: .68; }
+[data-design='lens'] .current-thread:not(.responding-thread) { stroke-opacity: .20; }
+[data-design='lens'] .responding-edge .river-glow { opacity: .39; }
+[data-design='lens'] .tracer-bloom { fill-opacity: .12; }
+[data-design='lens'] .current-tracer { fill-opacity: .76; }
+[data-design='lens'] .light-pool .pool-near { transform: scale(.75); }
+[data-design='lens'] .light-pool .pool-far { transform: scale(.64); }
+[data-design='lens'] .node-light { --cast-soft: .06; --cast-light: .17; }
+[data-design='lens'] .node-light.is-active { --cast-soft: .14; --cast-light: .35; }
+[data-design='lens'] .node-light[data-light='gateway'] { --cast-soft: .10; --cast-light: .20; }
+[data-design='lens'] .node-light::before { width: calc(var(--source-size) * 1.9); height: calc(var(--source-size) * 1.55); }
+[data-design='lens'] .node-light::after { width: calc(var(--source-size) * 1.47); height: calc(var(--source-size) * 1.19); }
+[data-design='lens'] .node-light > i {
+  position: absolute; inset: 0 auto auto 0; width: calc(var(--source-size) * .95); height: calc(var(--source-size) * 1.15);
+  pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse closest-side, var(--cast-color), transparent);
+}
+[data-design='lens'] .node-card:is([data-channel-port], [data-entry-port]) .node-symbol::after { opacity: .88; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-design='lens'] #chart[data-motion='on'] .node-card .node-symbol::after { transition: opacity .22s ease; }
+  [data-design='lens'] #chart[data-motion='on'] .node-card .node-symbol::before { transition: box-shadow .26s ease-out; }
 }

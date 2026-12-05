@@ -8,7 +8,9 @@ function createLensStudy() {
   const field = stage.getContext('2d', { alpha: false })
   document.querySelector('.stage-optics').prepend(stage)
   let surfaces = new Map()
-  let width, height, fieldScale, previousAngle, lastPaint = 0
+  let width, height, fieldScale
+  const pool = { x: 0, y: 0, level: 0 }
+  const glassState = new WeakMap()
   const textures = new Map()
 
   // A folded band with a softer second reflection. Only the angle changes in playback.
@@ -54,48 +56,80 @@ function createLensStudy() {
       canvas.width = size
       canvas.height = size
     }
-    return { ctx: canvas.getContext('2d'), element, size, diameter }
+    let optics = glassState.get(canvas)
+    if (!optics) {
+      optics = { ctx: canvas.getContext('2d'), x: 0, y: 0 }
+      glassState.set(canvas, optics)
+    }
+    optics.size = size
+    optics.diameter = diameter
+    return optics
   }
 
   function layout(plot, bounds, bird, cards, rects) {
     width = bounds.width
     height = bounds.height
     fieldScale = Math.min(1, 900 / Math.max(width, height))
-    stage.width = Math.ceil(width * fieldScale)
-    stage.height = Math.ceil(height * fieldScale)
+    const w = Math.ceil(width * fieldScale), h = Math.ceil(height * fieldScale)
+    if (stage.width !== w) stage.width = w
+    if (stage.height !== h) stage.height = h
     surfaces = new Map(cards.map((card, i) => [card.dataset.node, surface(card.querySelector('.node-symbol'), rects[i].width)]))
     surfaces.set('gateway', surface(plot.querySelector('.hub-visual'), bird.width))
-    previousAngle = null
   }
 
-  function paintField(angle, hub, light) {
+  function paintField(angle, hub, exit, light, mix) {
+    // Lighting follows the actual responding channel. Inactive scenes return to ambient light.
+    const targetX = exit ? (exit.port.x - hub.x) * .52 : 0
+    const targetY = exit ? (exit.port.y - hub.y) * .52 : 0
+    pool.x += (targetX - pool.x) * mix
+    pool.y += (targetY - pool.y) * mix
+    pool.level += (Number(Boolean(exit)) - pool.level) * mix
+    const base = light ? '232,237,237' : '9,14,23'
     const span = Math.min(width * .92, height * 1.62)
     field.setTransform(fieldScale, 0, 0, fieldScale, 0, 0)
-    field.fillStyle = light ? '#e8eded' : '#090e17'
+    field.fillStyle = `rgb(${base})`
     field.fillRect(0, 0, width, height)
+    field.save()
     field.translate(hub.x, hub.y)
     field.scale(1, .82)
     field.rotate(angle)
     field.drawImage(waterTexture(light), -span / 2, -span / 2, span, span)
+    field.restore()
+    const cx = hub.x + pool.x, cy = hub.y + pool.y
+    const shade = field.createRadialGradient(cx, cy, 0, cx, cy, span * .49)
+    shade.addColorStop(0, `rgba(${base},${.78 - .47 * pool.level})`)
+    shade.addColorStop(.57, `rgba(${base},${.8 - .22 * pool.level})`)
+    shade.addColorStop(1, `rgba(${base},.85)`)
+    field.fillStyle = shade
+    field.fillRect(0, 0, width, height)
   }
 
-  function paintLens(port, x, y, angle, lights) {
+  function paintLens(port, x, y, lights, mix, projection) {
     if (!port || !port.diameter) return
-    const { ctx, size, diameter, element } = port
+    const { ctx, size, diameter } = port
     const r = size / 2, scale = fieldScale * diameter
-    let near = 0, vectorX = 0, vectorY = 0
+    let vectorX = 0, vectorY = 0
     for (const point of lights) {
       const dx = point.x - x, dy = point.y - y
-      const distance = Math.max(.01, Math.hypot(dx, dy))
-      const intensity = point.strength * Math.exp(-distance / (diameter * .78))
-      near = Math.max(intensity, near)
-      vectorX += intensity * dx / distance
-      vectorY += intensity * dy / distance
+      const distance = Math.hypot(dx, dy)
+      // Soften the direction through the optical centre; normalizing a zero-length
+      // vector would flip a full-strength glint from one side to the other.
+      const intensity = point.strength * Math.exp(-distance / (diameter * .54))
+      const divisor = Math.max(distance, diameter * .35)
+      vectorX += intensity * dx / divisor
+      vectorY += intensity * dy / divisor
     }
-    const incidence = Math.atan2(vectorY, vectorX)
-    near = Math.min(near, Math.hypot(vectorX, vectorY))
-    const pressureX = near * scale * .10 * Math.cos(incidence)
-    const pressureY = near * scale * .10 * Math.sin(incidence)
+    const ceiling = Math.max(1, Math.hypot(vectorX, vectorY))
+    port.x += (vectorX / ceiling - port.x) * mix
+    port.y += (vectorY / ceiling - port.y) * mix
+    const near = Math.hypot(port.x, port.y)
+    const incidence = Math.atan2(port.y, port.x)
+    const pressureX = port.x * scale * .08, pressureY = port.y * scale * .08
+    if (projection) {
+      projection.style.opacity = Math.min(.8, near * 1.6).toFixed(3)
+      const offset = diameter * .53
+      projection.style.transform = `translate(-50%, -50%) rotate(${incidence}rad) translateX(${offset}px)`
+    }
     ctx.clearRect(0, 0, size, size)
     // Shrinking samples towards the centre emulate a convex section. The rim gathers a wider field.
     for (const [radius, reach] of [[1, 2.65], [.93, 2.06], [.86, 1.50], [.77, 1.1], [.66, .86]]) {
@@ -126,20 +160,21 @@ function createLensStudy() {
       ctx.stroke()
       ctx.restore()
     }
-    // A directed reflection crosses the meniscus as a front approaches its rim.
-    element.style.setProperty('--glass-angle', `${(angle * .56 + .16 * Math.sin(angle) + .15).toFixed(4)}rad`)
   }
 
-  function paint(angle, hub, edges, route, theme) {
-    const now = performance.now()
-    if (previousAngle !== null && now - lastPaint < 1000 / 30) return
-    const light = theme === 'light'
-    if (angle !== previousAngle) paintField(angle, hub, light)
-    previousAngle = angle
-    lastPaint = now
-    const lights = (route?.clusters || []).filter(c => c.visible && c.light).map(c => c.light)
-    for (const edge of edges) paintLens(surfaces.get(edge.id), edge.port.x + edge.centerOffset, edge.port.y, angle, lights)
-    paintLens(surfaces.get('gateway'), hub.x, hub.y, angle, lights)
+  function paint(angle, hub, edges, route, theme, elapsedMs, staticPose) {
+    // The route clock stops during pause and while hidden. The material never
+    // has to catch up with wall time, even on a high-refresh secondary display.
+    const mix = staticPose ? 1 : -Math.expm1(-elapsedMs / 115)
+    const lights = []
+    for (const cluster of route?.clusters || []) {
+      if (cluster.visible && cluster.light) lights.push(cluster.light)
+    }
+    paintField(angle, hub.point, route?.replay ? null : route?.exit, theme === 'light', mix)
+    for (const edge of edges) {
+      paintLens(surfaces.get(edge.id), edge.port.x + edge.centerOffset, edge.port.y, lights, mix, edge.light.firstElementChild)
+    }
+    paintLens(surfaces.get('gateway'), hub.point.x, hub.point.y, lights, mix, hub.light.firstElementChild)
   }
   return { layout, paint }
 }

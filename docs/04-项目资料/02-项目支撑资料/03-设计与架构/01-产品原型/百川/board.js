@@ -598,7 +598,7 @@ function renderMap(rows) {
 // The old Desktop map used CSS pixels per second, independently of route length or request count.
 const baseCurrentSpeed = 80
 const replayStepMs = 1450
-const currentClock = { key: null, elapsed: 0, fraction: 0, previousFrame: null, frame: 0 }
+const currentClock = { key: null, elapsed: 0, fraction: 0, speed: null, previousFrame: null, frame: 0 }
 let currentRoute = null
 
 function sampleOutputRate(samples, elapsed) {
@@ -646,6 +646,7 @@ function lightForNode(id, diameter, dimmed, active) {
     light = document.createElement('i')
     light.className = 'node-light'
     light.dataset.light = id
+    if (lensStudy) light.append(document.createElement('i'))
     if (id !== 'gateway') light.style.setProperty('--node-color', `var(--${nodes[id].color})`)
     $('node-lights').append(light)
     nodeLights.set(id, light)
@@ -833,11 +834,19 @@ function paintTrain(route, first, distance, length, rate) {
     const x = head.x, y = head.y
     cluster.group.setAttribute('transform', `translate(${x - originX} ${y - originY})`)
     const portFade = Math.min(1, Math.max(0, Math.min(at, length - at) / 6))
-    if (lensStudy) cluster.light = { x, y, strength: weight * portFade }
+    let poolShare = 1
+    if (lensStudy) {
+      // Transfer the broad reflection onto the receiving glass. The head remains visible.
+      const clearance = Math.min(at, Math.max(0, Math.abs(at - first) - route.hubRadius), length - at)
+      poolShare = .16 + .84 * Math.min(1, clearance / route.portReach)
+      cluster.light.x = x
+      cluster.light.y = y
+      cluster.light.strength = weight * portFade
+    }
     const opacity = (weight * portFade).toFixed(3)
     cluster.group.setAttribute('opacity', opacity)
     cluster.pool.setAttribute('transform', `translate(${x} ${y})`)
-    cluster.pool.setAttribute('opacity', opacity)
+    cluster.pool.setAttribute('opacity', (weight * portFade * poolShare).toFixed(3))
     for (let j = 0; j < cluster.particles.length; j++) {
       const particle = cluster.particles[j], intensity = values[4 + j], behind = values[7 + j]
       const present = intensity > .001 && at >= behind
@@ -883,7 +892,14 @@ function paintCurrent(now) {
         currentClock.fraction = terminal ? 1 : Math.min(1, currentClock.elapsed / replayStepMs)
       } else if (length) {
         const speed = baseCurrentSpeed * (rate == null ? 1 : Math.min(1.9, Math.max(.55, rate / 52)))
-        currentClock.fraction = (currentClock.fraction + dt / 1000 * speed / length) % 1
+        let travel = dt / 1000 * speed
+        if (lensStudy) {
+          const prior = currentClock.speed ?? speed
+          const blend = -Math.expm1(-dt / 250)
+          travel += (prior - speed) * .25 * blend
+          currentClock.speed = prior + (speed - prior) * blend
+        }
+        currentClock.fraction = (currentClock.fraction + travel / length) % 1
       }
       const at = currentClock.fraction * length
       const d = entry.d + (exit ? ` ${exit.segment}` : '')
@@ -899,7 +915,7 @@ function paintCurrent(now) {
     }
   }
   if (lensStudy && hubMotion.point) {
-    lensStudy.paint(orbitClock.angle, hubMotion.point, wireEdges, currentRoute, state.theme)
+    lensStudy.paint(orbitClock.angle, hubMotion, wireEdges, currentRoute, state.theme, fieldDt, reducedMotion.matches)
   }
   if ((floating && wireEdges.length) || (running && currentRoute)) currentClock.frame = requestAnimationFrame(paintCurrent)
 }
@@ -923,6 +939,7 @@ function drawWires() {
   if (key !== currentClock.key) {
     currentClock.key = key
     currentClock.train = null
+    currentClock.speed = null
     currentClock.elapsed = 0
     currentClock.fraction = responding && !replay ? .16 : 0
     currentClock.previousFrame = null
@@ -989,15 +1006,16 @@ function drawWires() {
     const innerColor = entry ? 'var(--confluence-in)' : 'var(--confluence-out)'
     gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".96"/><stop offset=".32" stop-color="${color}" stop-opacity=".83"/><stop offset=".73" stop-color="${innerColor}" stop-opacity=".94"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".78"/></linearGradient>`)
     const signalLight = liveEdge && (focused || record)
+    const waitingEdge = lensStudy && focused && !current && live?.phase === 'attempt' && (entry ? live.client : live.provider) === id
     if (signalLight) {
       gradients.push(`<linearGradient id="light-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}"/><stop offset=".52" stop-color="var(--river-active-color)"/><stop offset="1" stop-color="var(--river-active-tip)"/></linearGradient>`)
     }
     const glow = signalLight ? `url(#light-${id})` : color
     const cast = playbackEdge ? 'var(--gold)' : recordEdge ? 'var(--record-ink)' : signalLight ? glow : `url(#wire-${id})`
-    const spread = compact ? 16 : 25
+    const spread = lensStudy ? (compact ? 7 : 11) : (compact ? 16 : 25)
     // Draw all broad reflections first, so overlapping light also tints the surface behind adjacent branches.
     branchLights.push(`<use class="river-reflection${signalLight ? ' responding-reflection' : ''}${playbackEdge ? ' replay-reflection' : ''}" href="${curve}" stroke="${cast}" stroke-width="${width + spread}" opacity="${focused && (!current || playbackEdge) ? 1 : .22}"/>`)
-    edges.push(`<g class="route-edge${signalLight ? ' responding-edge' : ''}" data-edge="${id}" opacity="${opacity}" fill="none" stroke-linecap="round"><use class="river-shadow" href="${curve}" stroke-width="${width + 1.7}"/><use class="river-glow" href="${curve}" stroke="${glow}" stroke-width="${width + (signalLight ? 5.5 : 4)}"/><g stroke="url(#wire-${id})" stroke-width="${width}"><path id="branch-${id}" class="meter-wire"${dashed}/></g></g>`)
+    edges.push(`<g class="route-edge${signalLight ? ' responding-edge' : waitingEdge ? ' waiting-edge' : ''}" data-edge="${id}" opacity="${opacity}" fill="none" stroke-linecap="round"><use class="river-shadow" href="${curve}" stroke-width="${width + 1.7}"/><use class="river-glow" href="${curve}" stroke="${glow}" stroke-width="${width + (signalLight ? 5.5 : 4)}"/><g stroke="url(#wire-${id})" stroke-width="${width}"><path id="branch-${id}" class="meter-wire"${dashed}/></g></g>`)
     seams.push(`<use class="current-thread${signalLight ? ' responding-thread' : ''}" href="${curve}" stroke="${glow}" opacity="${signalLight ? '.95' : focused ? '.72' : '.12'}"/>`)
     if (recordEdge) overlays.push(`<g class="record-wire${record.attempt === id ? ' active-attempt' : ''}" data-record-edge="${id}"><use href="${curve}"/></g>`)
     if (playbackEdge) overlays.push(`<g class="replay-wire"><use href="${curve}"/></g>`)
@@ -1027,11 +1045,15 @@ function drawWires() {
     travellingLight = `<g class="travelling-light${replay ? ' replay-light' : ''}">${pools.map((r) => `<g class="light-pool"><circle class="pool-far" r="${r * (compact ? 14 : 21)}"/><circle class="pool-near" r="${r * (compact ? 7.5 : 10.2)}"/></g>`).join('')}</g>`
     const responseMark = fronts.map((radius) => `<g class="current-cluster"><path class="current-ribbon"/>${tracers}<circle class="current-halo" r="${radius * 3}"/><circle class="current-glass" r="${radius * 1.45}"/><circle class="current-core" r="${radius}"/></g>`).join('')
     seams.push(`<defs><path id="current-path"/><linearGradient id="current-tail"><stop stop-color="var(--current-color)" stop-opacity="0"/><stop offset="1" stop-color="var(--current-color)"/></linearGradient><radialGradient id="current-bloom"><stop stop-color="var(--current-color)" stop-opacity=".8"/><stop offset=".37" stop-color="var(--current-color)" stop-opacity=".45"/><stop offset="1" stop-color="var(--current-color)" stop-opacity="0"/></radialGradient></defs><g class="current-marker ${stateClass}">${replay ? replayMark : responseMark}</g>`)
+    if (lensStudy) {
+      currentRoute.hubRadius = bird.width * .5
+      currentRoute.portReach = Math.max(18, Math.abs(entry.centerOffset))
+    }
     entry.distances = new Float64Array(57)
     if (exit) exit.distances = new Float64Array(57)
     Object.assign(currentRoute, { entry, exit, headPoint: { x: 0, y: 0 }, trailPoint: { x: 0, y: 0 } })
   }
-  const reflectionRadius = compact ? 5.3 : 8.4
+  const reflectionRadius = lensStudy ? 4 : compact ? 5.3 : 8.4
   const poolColor = replay ? 'var(--gold)' : 'var(--cast-color)'
   const stops = [[0, .96], [.31, .78], [.62, .37], [.87, .085], [1, 0]]
   const poolGradient = `<radialGradient id="pool-paint">${stops.map(([offset, alpha]) => `<stop offset="${offset}" stop-color="${poolColor}" stop-opacity="${alpha}"/>`).join('')}</radialGradient>`
@@ -1049,7 +1071,7 @@ function drawWires() {
     if (replay) currentRoute.pool = pools[0]
     else {
       currentRoute.clusters = [...currentRoute.marker.querySelectorAll('.current-cluster')].map((group, index) => ({
-        group, pool: pools[index], particles: [...group.querySelectorAll('.current-tracer')], ribbon: group.querySelector('.current-ribbon'),
+        group, pool: pools[index], light: lensStudy ? { x: 0, y: 0, strength: 0 } : null, particles: [...group.querySelectorAll('.current-tracer')], ribbon: group.querySelector('.current-ribbon'),
       }))
     }
   }

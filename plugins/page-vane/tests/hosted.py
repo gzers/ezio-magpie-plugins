@@ -104,7 +104,8 @@ def run():
                 if proc.poll() is not None or attempt == 99:
                     raise
                 time.sleep(.1)
-        fixture = json.dumps(dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key))
+        fixture = json.dumps(dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key,
+                                  service=f'http://127.0.0.1:{svc_port}'))
         subprocess.run(['node', str(Path(__file__).with_suffix('.cjs'))],
                        env={**os.environ, 'VANE_HOST_FIXTURE': fixture}, check=True, timeout=100)
 

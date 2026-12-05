@@ -42,7 +42,7 @@ async function check(engine) {
   const browserErrors = [];
   try {
     assert.equal((await fetch(new URL('api/summary?window=today', fixture.url))).status, 403);
-    const page = await browser.newPage({ viewport: { width: 540, height: 960 }, reducedMotion: 'no-preference' });
+    const page = await browser.newPage({ viewport: { width: 540, height: 960 }, reducedMotion: 'no-preference', colorScheme: 'dark' });
     page.on('pageerror', e => browserErrors.push(e.message));
     await page.goto(fixture.url);
     await expectText(page, '#live-state', '3 条并发 · 1 发出 / 2 回传');
@@ -100,13 +100,44 @@ async function check(engine) {
       assert.ok(await floor(), `request detail scrolls at ${width} × ${height}`);
       await page.keyboard.press('Escape');
     }
-    await page.locator('#theme').click();
+    for (const [width, height] of [[320, 640], [390, 844], [670, 480], [800, 520], [900, 640], [901, 640], [1240, 720]]) {
+      await page.setViewportSize({ width, height });
+      const overlaps = await page.evaluate(() => {
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+        const { right, left } = bounds('.overview');
+        const metrics = [...document.querySelectorAll('.metric-trigger')];
+        const clipped = metrics.some(cell => [...cell.querySelectorAll('span')].some(text => text.getBoundingClientRect().right > cell.getBoundingClientRect().right + 1));
+        return clipped || bounds('.controls').right > right + 1 || bounds('.window-group').left < left - 1 ||
+          bounds('.window-group').right > bounds('.controls').left + 1;
+      });
+      assert.equal(overlaps, false, `overview toolbar overlaps at ${width} × ${height}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `overview scrolls at ${width} × ${height}`);
+    }
+    const pickTheme = async mode => {
+      await page.locator('#theme').click();
+      await page.locator(`[data-theme-choice="${mode}"]`).click();
+    };
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+    await pickTheme('dark');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await pickTheme('light');
+    await page.emulateMedia({ colorScheme: 'dark' });
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await pickTheme('system');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     await page.close();
     for (let i = 0; i < 30 && fixture.fake.streamCount(); i++) await new Promise(r => setTimeout(r, 30));
     assert.equal(fixture.fake.streamCount(), 0);
     assert.deepEqual(browserErrors, []);
     await embeddedVisibility(browser, fixture);
+    const retry = await browser.newPage();
+    await retry.route('**/live.js', route => route.fulfill({ status: 502 }), { times: 1 });
+    try {
+      await retry.goto(fixture.url);
+      await expectText(retry, '#live-state', '1 条转发中');
+      assert.equal(new URL(retry.url()).searchParams.get('_vane_retry'), '1');
+    } finally { await retry.close(); }
     console.log(`${engine.name()} ${browser.version()} · overview, geometry, history race, routing, context, replay, events, recovery, stream cleanup: passed`);
   } finally { await browser.close(); fixture.stop(); }
 }

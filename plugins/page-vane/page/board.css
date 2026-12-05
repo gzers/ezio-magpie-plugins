@@ -29,11 +29,11 @@
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --page: #f6f7fa;
-  --panel: #f0f2f7;
-  --panel2: #e6eaf1;
-  --elevated: #fff;
-  --chart: #f1f2fa;
+  --page: #dce7e9;
+  --panel: #e8eef0;
+  --panel2: #dce6ea;
+  --elevated: #f0f5f4;
+  --chart: #e2ebed;
   --stroke: #a6b4c7;
   --soft-stroke: rgb(44 61 97 / 14%);
   --text: #182235;
@@ -63,6 +63,11 @@ body {
   background: radial-gradient(ellipse 80% 65vh at 73% -32vh, rgb(var(--haze-blue) / .13), transparent 92%), var(--page);
   font: 14px/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
+}
+[data-theme='light'] body {
+  background: radial-gradient(ellipse at 12% 4%, #d7d9e9, transparent 56%),
+    radial-gradient(ellipse at 92% 50%, #cddfe2, transparent 62%),
+    radial-gradient(ellipse at 52% 35%, #eaf1f0, transparent 61%), var(--page);
 }
 svg { display: block; }
 button, select { font: inherit; color: inherit; }

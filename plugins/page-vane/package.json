@@ -6,6 +6,9 @@
   "main": "./index.mjs",
   "description": "Vane · 请求流向看板",
   "magpie": {
+    "options": { "theme": "system", "window": "24", "motion": true, "icons": {} },
+    "permissions": ["providers:list"],
+    "panels": [{ "slot": "settings", "file": "page/settings.html", "title": "Vane Settings", "titles": { "zh": "Vane 设置" } }],
     "page": {
       "file": "page/index.html",
       "title": "Vane",

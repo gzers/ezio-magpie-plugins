@@ -29,7 +29,7 @@
 [data-design='lens'] #period-toggle span { min-inline-size: 4.8em; text-align: center; }
 [data-design='lens'] .window-caption { white-space: nowrap; }
 /* A floating menu needs its own reading surface above the moving map. */
-[data-design='lens'] :is(#period-picker,#metric-detail) {
+[data-design='lens'] :is(#period-picker,#metric-detail,#theme-picker) {
   border: 1px solid var(--tool-rim); border-radius: 14px;
   background: var(--tool-glass), color-mix(in srgb,var(--panel) 91%,transparent);
   box-shadow: var(--tool-gleam), 0 7px 20px #0002;
@@ -71,12 +71,12 @@
   [data-design='lens'] .history-panel .ledger-switch { padding: 2px; }
   [data-design='lens'] .history-panel .ledger-switch button { padding-block: 2px; }
 }
-@media (min-width: 1160px) {
+@media (min-width: 1240px) {
   [data-design='lens'] .overview { padding-block: 0; }
   [data-design='lens'] .overview .window-group { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; }
   [data-design='lens'] .window-caption { font-size: 10px; }
 }
-@media (min-width: 1160px) and (min-height: 561px) {
+@media (min-width: 1240px) and (min-height: 561px) {
   [data-design='lens'] .overview { min-height: clamp(57px,6.8vh,76px); gap: clamp(15px,2vw,32px); }
   [data-design='lens'] .metrics { max-width: 650px; }
   [data-design='lens'] .flow-stage { padding-top: 4px; }
@@ -97,6 +97,10 @@
   [data-design='lens'] :is(.segmented,.ledger-switch) button { padding: 2px 7px; }
   [data-design='lens'] .request-route { gap: 3px; }
   [data-design='lens'] .request-route img { width: 12px; height: 12px; }
+}
+@media (max-width: 430px) {
+  [data-design='lens'] .metric-trigger { grid-template-columns: minmax(0,1fr); }
+  [data-design='lens'] .metric-trigger > svg { display: none; }
 }
 @media (max-width: 400px), (max-height: 560px) {
   [data-design='lens'] .request-route img:nth-of-type(2) { display: none; }

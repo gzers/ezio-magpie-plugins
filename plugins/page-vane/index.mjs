@@ -11,7 +11,25 @@ const page = fileURLToPath(new URL('./page/', import.meta.url));
 const assets = new Set(readdirSync(page, { recursive: true }).filter(path => /\.(?:js|css|svg)$/.test(path)));
 const origin = `http://127.0.0.1:${port}`;
 const snapshotPath = '/v1/magpie/route-events/snapshot';
-const contentPolicy = `default-src 'none'; script-src 'self' http://127.0.0.1:${port}; style-src 'self' http://127.0.0.1:${port} 'unsafe-inline'; img-src 'self' http://127.0.0.1:${port}; connect-src 'self' http://127.0.0.1:${port}; object-src 'none'; base-uri 'none'; form-action 'none'`;
+const recoveryScript = readFileSync(`${page}recover.js`, 'utf8');
+const recoveryHash = createHash('sha256').update(recoveryScript).digest('base64');
+const contentPolicy = `default-src 'none'; script-src 'self' http://127.0.0.1:${port} 'sha256-${recoveryHash}'; style-src 'self' http://127.0.0.1:${port} 'unsafe-inline'; img-src 'self' http://127.0.0.1:${port}; connect-src 'self' http://127.0.0.1:${port}; object-src 'none'; base-uri 'none'; form-action 'none'`;
+const themes = ['system', 'light', 'dark'];
+const windows = ['1', '6', '24', 'today', 'yesterday', '7d', '30d', 'all'];
+const iconChoices = new Set(['unidentified', 'prism', 'shared']);
+
+function displayOptions(options) {
+  options ??= {};
+  const icons = Object.entries(options.icons || {}).filter(([id, glyph]) =>
+    id.length <= 248 && /^(client|provider):[^\u0000-\u001f]+$/u.test(id) && iconChoices.has(glyph));
+  const defaults = manifest.magpie.options;
+  return {
+    theme: themes.includes(options.theme) ? options.theme : defaults.theme,
+    window: windows.includes(options.window) ? options.window : defaults.window,
+    motion: typeof options.motion === 'boolean' ? options.motion : defaults.motion,
+    icons: Object.fromEntries(icons),
+  };
+}
 
 function localGatewayPort() {
   const xdg = process.env.XDG_CONFIG_HOME || '';
@@ -64,10 +82,12 @@ function instanceFor(base) {
   return createHash('sha256').update(`${manifest.name}:${manifest.version}:${base.origin}`).digest('hex');
 }
 
-function start(base = gatewayURL()) {
+function start(base = gatewayURL(), options) {
   const nonce = crypto.randomUUID(), closedWindows = new Map();
   const instance = instanceFor(base);
-  const html = Bun.file(`${page}board.html`).text().then(body => body.replace('<!--VANE_API-->', `<meta name="vane-api" content="${nonce}">`));
+  const prefs = encodeURIComponent(JSON.stringify(displayOptions(options)));
+  const html = Bun.file(`${page}board.html`).text().then(body => body.replace('<!--VANE_API-->',
+    `<meta name="vane-api" content="${nonce}"><meta name="vane-options" content="${prefs}"><script>${recoveryScript}</script>`));
   const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
   const localFetch = (path, signal) => fetch(new URL(path, base), { redirect: 'error', signal });
   async function json(path, signal) {
@@ -157,11 +177,11 @@ function start(base = gatewayURL()) {
 
 export default {
   id: 'ezio-magpie-page-vane',
-  async server() {
+  async server(_input, options) {
     if (service || takeover) return {};
     const base = gatewayURL();
     try {
-      service = start(base);
+      service = start(base, options);
     } catch (error) {
       if (error.code !== 'EADDRINUSE') throw error;
       const response = await fetch(origin, { redirect: 'error', signal: AbortSignal.timeout(1500) });
@@ -171,7 +191,7 @@ export default {
       // was first, the longer-lived desktop host takes over when it exits.
       takeover = setInterval(() => {
         try {
-          service = start(base);
+          service = start(base, options);
           clearInterval(takeover);
           takeover = null;
         } catch (again) {

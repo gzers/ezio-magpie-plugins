@@ -1,0 +1,27 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.4 var(--magpie-font, system-ui, sans-serif); color: var(--magpie-fg, CanvasText); color-scheme: light dark; }
+form { padding: 2px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 9px; }
+button, select { font: inherit; color: inherit; }
+button, select, .theme span, .glyphs span { border: 1px solid var(--magpie-line, #8a96a45c); border-radius: 8px; background: var(--magpie-card, Canvas); }
+select, button { min-height: 32px; padding: 4px 10px; max-inline-size: 65%; }
+button, summary, .theme label, .glyphs label { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+.row, summary { border-bottom: 1px solid var(--magpie-line, #8a96a45c); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 49px; }
+summary { padding: 12px 0; }
+.theme { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+:is(.theme,.glyphs) label { position: relative; }
+:is(.theme,.glyphs) input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.theme span { display: block; padding: 7px 12px; }
+:is(.theme,.glyphs) input:checked + span { border-color: var(--magpie-accent, Highlight); background: var(--magpie-accent-soft, #76bfb328); }
+:is(.theme,.glyphs) input:focus-visible + span { outline: 2px solid var(--magpie-accent, Highlight); outline-offset: 2px; }
+.glyphs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(68px,100%),1fr)); gap: 6px; margin-top: 10px; }
+.glyphs span { display: grid; justify-items: center; gap: 5px; padding: 8px 2px; text-align: center; font-size: 11px; }
+.glyphs img, .glyphs b { display: block; width: 22px; height: 22px; object-fit: contain; font-size: 18px; line-height: 22px; }
+#provider-status, #status { color: var(--magpie-muted, GrayText); margin: 6px 0 0; }
+#status[data-error] { color: var(--magpie-red, #bb4853); }
+#status:empty { display: none; }
+footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+#apply { background: var(--magpie-accent-soft, #76bfb328); }

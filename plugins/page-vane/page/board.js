@@ -29,13 +29,18 @@ let archiveState = 'loading', connection = 'connecting', snapshotAt = null, term
 let hostVisible = true
 const pageVisible = () => hostVisible && !document.hidden
 const query = new URLSearchParams(location.search)
+const preferences = JSON.parse(decodeURIComponent(document.querySelector('meta[name="vane-options"]')?.content || '%7B%7D'))
+const themeNames = { system: '跟随系统', light: '浅色', dark: '深色' }
+const systemDark = matchMedia('(prefers-color-scheme: dark)')
+const resolveTheme = mode => mode === 'system' ? (systemDark.matches ? 'dark' : 'light') : mode
+const themeMode = Object.hasOwn(themeNames, query.get('theme')) ? query.get('theme') : preferences.theme || 'system'
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
 let reducedMotion = motionPreference.matches
 const portraitViewport = matchMedia('(orientation: portrait)')
 const portraitDock = () => Boolean(lensStudy && portraitViewport.matches)
 const state = {
   scene: 'live',
-  period: readPeriod(query.get('window'), query.get('from'), query.get('to')),
+  period: readPeriod(query.get('window') || preferences.window, query.get('from'), query.get('to')),
   inspect: 'overview',
   ledgerView: 'recent',
   detailView: 'route',
@@ -44,8 +49,9 @@ const state = {
   relatedOpen: false,
   selected: null,
   attempt: null,
-  theme: query.get('theme') === 'light' ? 'light' : 'dark',
-  motion: true,
+  themeMode,
+  theme: resolveTheme(themeMode),
+  motion: preferences.motion !== false,
   playback: null,
 }
 const $ = (id) => document.getElementById(id)
@@ -1036,12 +1042,12 @@ function renderDetail() {
   }
 }
 function applyTheme() {
-  document.documentElement.dataset.theme = state.theme
-  const dark = state.theme === 'dark',
-    label = `切换为${dark ? '浅' : '深'}色主题`
-  $('theme').innerHTML = icon(dark ? 'sun' : 'moon')
-  $('theme').setAttribute('aria-label', label)
-  $('theme').title = label
+  document.documentElement.dataset.theme = state.theme = resolveTheme(state.themeMode)
+  $('theme').innerHTML = icon({ system: 'system', light: 'sun', dark: 'moon' }[state.themeMode])
+  $('theme').setAttribute('aria-label', `本页主题（${themeNames[state.themeMode]}）`)
+  for (const button of $('theme-picker').querySelectorAll('[data-theme-choice]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.themeChoice === state.themeMode))
+  }
   if (lensStudy && hubMotion.point && !flowFrame) drawWires()
 }
 // Keep the outgoing panel out of layout and hit testing while its surface fades.
@@ -1276,13 +1282,23 @@ function startPlayback() {
   schedulePlayback()
   say(`开始按留存顺序回放。共 ${steps.length} 步。`)
 }
-function setBoardTheme(theme) {
-  if (!['dark', 'light'].includes(theme) || state.theme === theme) return
-  state.theme = theme
-  applyTheme()
-  window.dispatchEvent(new Event('vane-themechange'))
+const themePicker = $('theme-picker')
+function alignThemePicker() {
+  const button = $('theme').getBoundingClientRect()
+  themePicker.style.left = `${Math.max(8, button.right - themePicker.offsetWidth)}px`
+  themePicker.style.top = `${Math.max(8, Math.min(button.bottom + 8, innerHeight - themePicker.offsetHeight - 8))}px`
 }
-$('theme').addEventListener('click', () => setBoardTheme(state.theme === 'dark' ? 'light' : 'dark'))
+themePicker.addEventListener('toggle', () => { if (themePicker.matches(':popover-open')) alignThemePicker() })
+themePicker.addEventListener('click', event => {
+  const choice = event.target.closest('[data-theme-choice]')
+  if (!choice) return
+  state.themeMode = choice.dataset.themeChoice
+  applyTheme()
+  themePicker.hidePopover()
+  $('theme').focus({ preventScroll: true })
+})
+systemDark.addEventListener('change', () => { if (state.themeMode === 'system') applyTheme() })
+window.addEventListener('resize', () => { if (themePicker.matches(':popover-open')) alignThemePicker() })
 $('motion').addEventListener('click', () => {
   state.motion = !state.motion
   render()

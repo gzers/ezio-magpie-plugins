@@ -68,3 +68,11 @@ html, body, #review-layout { height: 100%; margin: 0; }
 .icon-topic-count, .icon-topic-note { margin: 0; font-size: 11px; color: var(--pr-muted); }
 .icon-topic .catalog-grid { gap: 6px; overflow: auto; align-content: start; }
 .icon-topic .catalog-grid .catalog-tile { min-height: 58px; background: var(--pr-surface); border: 1px solid var(--pr-border); border-radius: 8px; }
+
+.icon-topic .catalog-grid[data-group='configured'] {
+  grid-template-columns: repeat(auto-fill,minmax(min(108px,100%),1fr));
+}
+.icon-topic .catalog-grid[data-group='configured'] .catalog-tile span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

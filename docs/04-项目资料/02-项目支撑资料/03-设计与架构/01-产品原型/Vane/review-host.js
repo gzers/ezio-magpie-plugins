@@ -180,6 +180,7 @@ function mountIconTopic(slot) {
   function render() {
     const entries = findNodeIcons(group.value, search.value)
     count.textContent = `${iconGroups[group.value]} · ${entries.length} 项`
+    grid.dataset.group = group.value
     grid.replaceChildren(...entries.map(entry => {
       const tile = nodeIconTile(entry)
       tile.title = `${entry.name} · ${entry.id}${entry.aliases.length ? ` · ${entry.aliases.join(' / ')}` : ''}${entry.file ? '' : ' · 字标'}`
@@ -194,5 +195,6 @@ function mountIconTopic(slot) {
   dialog.addEventListener('close', () => open.focus({ preventScroll: true }))
   group.addEventListener('change', render)
   search.addEventListener('input', render)
-  if (query.get('review') === 'library') show()
+  if (query.get('review') === 'channels') group.value = 'configured'
+  if (['library', 'channels'].includes(query.get('review'))) show()
 }

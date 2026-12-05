@@ -1,5 +1,40 @@
 'use strict'
 
+// Configured-channel fixture uses public names and IDs from the reviewed Magpie setup.
+const configuredChannelRows = [
+  ["krill-1", "Krill", "krill.svg", "krill"],
+  ["krill-2", "Krill-2", "krill.svg"],
+  ["maofei", "MaoFei", "channels/maofei.svg"],
+  ["maofei-claude", "MaoFei-Claude", "channels/maofei.svg"],
+  ["maofei-cnm", "MaoFei-CNM", "channels/maofei.svg"],
+  ["gzgg-newapi", "GZGG-NewApi", "channels/gzgg.svg", "gzgg", "gzgg-new-api"],
+  ["codekey", "CodeKey", "channels/codekey.svg"],
+  ["a6api", "A6api", "prism.svg", "a6"],
+  ["a6api-gemini", "A6api-Gemini", "prism.svg"],
+  ["mdjk", "MDJK", "channels/mdjk.svg"],
+  ["yunshu", "YunShu", "channels/yunshu.svg"],
+  ["input-1", "Input-1", "channels/input.svg"],
+  ["input-2", "Input-2", "channels/input.svg"],
+  ["agentrouter-1", "AgentRouter-1", "channels/agentrouter.svg"],
+  ["agentrouter-2", "AgentRouter-2", "channels/agentrouter.svg"],
+  ["agentrouter-3", "AgentRouter-3", "channels/agentrouter.svg"],
+  ["ciii-1", "Ciii-1", "channels/ciii.svg"],
+  ["ciii-2", "Ciii-2", "channels/ciii.svg"],
+  ["justdowoker-1", "JustDoWoker-1", "channels/justdowoker.svg"],
+  ["justdowoker-2", "JustDoWoker-2", "channels/justdowoker.svg"],
+  ["pite", "Pite", "channels/pite.svg"],
+  ["seekai-1", "SeekAi-1", "channels/seekai.svg"],
+  ["seekai-2", "SeekAi-2", "channels/seekai.svg"],
+  ["seekai-3", "SeekAi-3", "channels/seekai.svg"],
+  ["tokeasy", "TokEasy", "channels/tokeasy.svg"],
+  ["vsllm", "Vsllm", "channels/vsllm.svg"],
+  ["codex", "Codex", "codex-cloud.svg"],
+  ["agy-cli", "Antigravity (local agy CLI)", "library/antigravity-color.svg"],
+  ["ai-studio", "Google AI Studio", "library/gemini-color.svg"],
+  ["gemini-web", "Gemini Web", "library/gemini-color.svg"],
+]
+const configuredChannelIds = new Set(configuredChannelRows.map(([id]) => id))
+
 // Snapshot of Magpie 0.1.5631 client identities and channel presets.
 const nodeIconRows = {
   agent: [
@@ -121,8 +156,8 @@ const nodeIconRows = {
     ["zoo-code", "Zoo Code", null],
   ],
   provider: [
+    ...configuredChannelRows,
     ["302ai", "302.AI", "library/ai302-color.svg"],
-    ["a6", "A6", "prism.svg"],
     ["aiand", "ai&", null],
     ["aigocode", "AIGoCode", null],
     ["aihubmix", "AiHubMix", "library/aihubmix-color.svg"],
@@ -146,7 +181,6 @@ const nodeIconRows = {
     ["google-vertex", "Google Vertex AI", "library/vertexai-color.svg"],
     ["gpustack", "GPUStack", null],
     ["groq", "Groq", "library/groq.svg"],
-    ["gzgg", "GZGG-NewApi", null, "gzgg-newapi", "gzgg-new-api"],
     ["huaweicloud", "Huawei Cloud MaaS", "library/huaweicloud-color.svg"],
     ["vercel-jev", "Jev · Vercel AI Gateway", "library/vercel.svg"],
     ["kilo", "Kilo Gateway", null],
@@ -154,7 +188,6 @@ const nodeIconRows = {
     ["moonshot-cn", "Kimi (China)", "library/kimi.svg"],
     ["kimi-code", "Kimi Code", "library/kimi.svg"],
     ["kimi-code-cn", "Kimi Code (China)", "library/kimi.svg"],
-    ["krill", "Krill-1", "krill.svg", "krill-1"],
     ["lmstudio", "LM Studio", "library/lmstudio.svg"],
     ["longcat", "LongCat", "library/longcat.svg"],
     ["minimax", "MiniMax", "library/minimax-color.svg"],
@@ -205,7 +238,7 @@ const genericNodeIcons = [
   ['local', '本地服务', 'channel-local.svg'], ['shared', '共用入口', 'shared.svg'],
   ['unknown', '来源未识别', 'unidentified.svg'], ['cube', '立方体', 'prism.svg'],
 ]
-const iconGroups = { agent: 'Agent', provider: '供应渠道', generic: '通用图标' }
+const iconGroups = { agent: 'Agent', provider: '供应渠道', configured: '当前配置渠道', generic: '通用图标' }
 const iconEntries = Object.entries({ ...nodeIconRows, generic: genericNodeIcons }).flatMap(([group, rows]) =>
   rows.map(([id, name, file, ...aliases]) => ({ key: `${group}:${id}`, id, name, file, aliases, group })))
 const iconsByKey = new Map(iconEntries.map(entry => [entry.key, entry]))
@@ -222,7 +255,7 @@ function iconFile(entry) {
   if (entry.file) return entry.file
   // Distinct letter marks for known names without an imported brand asset.
   const name = entry.name.match(/[\p{Letter}\p{Number}]+/gu) || ['?']
-  const monogram = (entry.id === 'gzgg' ? 'GZ' : name.length > 1 ? name[0][0] + name[1][0] : name[0].slice(0, 2)).toUpperCase()
+  const monogram = (name.length > 1 ? name[0][0] + name[1][0] : name[0].slice(0, 2)).toUpperCase()
   const hues = entry.group === 'agent' ? ['#5666bc', '#5966a2', '#7559ac'] : ['#286f78', '#3c6d64', '#496988']
   const hue = hues[[...entry.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % hues.length]
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="${hue}"/><text x="12" y="12.5" fill="white" font-size="9" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="central">${monogram}</text></svg>`
@@ -241,7 +274,8 @@ function defaultNodeIcon(group, id, name = id) {
 
 function findNodeIcons(group, query) {
   const term = query.trim().toLowerCase()
-  return iconEntries.filter(entry => (group === 'all' || entry.group === group) &&
+  return iconEntries.filter(entry => (group === 'all' || entry.group === group ||
+    (group === 'configured' && entry.group === 'provider' && configuredChannelIds.has(entry.id))) &&
     [entry.name, entry.id, ...entry.aliases].some(name => name.toLowerCase().includes(term)))
 }
 

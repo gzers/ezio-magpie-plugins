@@ -111,3 +111,6 @@ body:has(#vane-options[open]) > .shell { filter: blur(12px); }
 #vane-options .catalog-grid button:hover { background: var(--tool-selected,var(--panel2)); }
 .vane-icon-url label { display: grid; gap: 5px; margin-bottom: 5px; }
 .vane-url-status { margin-top: 5px; }
+
+.vane-channel-filter { margin: 2px 0 8px; }
+.vane-channel-empty { color: var(--muted); font-size: 12px; }

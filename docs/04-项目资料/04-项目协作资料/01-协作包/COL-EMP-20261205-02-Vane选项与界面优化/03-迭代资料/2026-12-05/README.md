@@ -33,13 +33,17 @@ Magpie 侧栏从「Vane概览」打开看板。原型默认打开看板，点右
 ## 节点图标库与默认指派
 
 - **设置页。** 点齿轮进入「节点图标」。展开一个已有节点后，可以恢复自动、搜索并选择本地图标，或者输入 HTTPS 图片地址。所有节点都可从三组图标中选择。调整后同步更新拓扑、最近请求和详情，应用保存，取消还原。设置页按实际节点展开，方便直接找到要改的节点。[节点图标设置](../../../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?options=icons&scene=concurrent)
-- **评审专题。** 从常驻右栏打开完整图标库。Magpie `0.1.5631` 源码快照和原型示例提供 116 个 Agent、72 个内置渠道预设、4 个 Vane 示例渠道、6 个通用图标。品牌素材随原型分发，其余已知名称用字标。清单覆盖本次从静态声明及已核实的间接构造取得的条目，动态 Profile、第三方插件和自建渠道仍由运行时识别。[图标专题](../../../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?review=library&scene=concurrent) · [Agent 定义](https://github.com/yetone/magpie/blob/v0.1.5631/internal/agent/agents.go) · [渠道预设](https://github.com/yetone/magpie/blob/v0.1.5631/internal/provider/presets.go)
+- **评审专题。** 从常驻右栏打开完整图标库。Magpie `0.1.5631` 源码快照和原型示例提供 116 个 Agent、72 个内置渠道预设、30 个当前配置渠道、1 个 NewAPI 样例、6 个通用图标。品牌素材随原型分发，其余已知名称用字标。清单覆盖本次从静态声明及已核实的间接构造取得的条目，动态 Profile、第三方插件和自建渠道仍由运行时识别。[图标专题](../../../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?review=library&scene=concurrent) · [Agent 定义](https://github.com/yetone/magpie/blob/v0.1.5631/internal/agent/agents.go) · [渠道预设](https://github.com/yetone/magpie/blob/v0.1.5631/internal/provider/presets.go)
+- **当前渠道覆盖。** 对照本机保存的 27 个渠道和 3 个插件渠道整理离线样例。`krill-1` 界面显示「Krill」，`krill-2` 显示「Krill-2」，共享 Krill 图形。`maofei`、`maofei-claude`、`maofei-cnm` 共享 MaoFei 图形。A6api、GZGG-NewApi 等均有默认图形，NewAPI 保留自己的图标。缺少可复用品牌素材的渠道使用 Vane 绘制的识别图形。同系列仍各自保存覆盖，Agent 与供应渠道同 ID 时也独立保存。[当前配置渠道图标](../../../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?review=channels&scene=concurrent)
+- **插件接入。** Magpie `providers:list` 返回渠道 ID 和名称。实际插件可按宿主返回的渠道列表生成设置行并匹配 Vane 本地图库。新渠道按类型回退到通用图标。配置列表和图标映射不依赖渠道可用性或有无请求记录。[Magpie 页面读取实现](https://github.com/yetone/magpie/blob/v0.1.5631/internal/gui/pluginpage.go#L640-L654)
 - **指派顺序。** 用户已选图标或已加载图片优先。自动按同角色下的稳定 ID、别名、归一化名称查找已知成员。有素材展示品牌图形，否则展示名称字标。未匹配的 Agent 和渠道分别显示通用 Agent 和通用渠道图形。共用入口和来源未识别各有专用图形。本地服务图标可从通用库中手动选用。
 - **图片地址。** 原型验证 HTTPS 输入、预览、应用、取消与失败回退。`https://example.com/vane/node-icon.png` 和 `https://example.com/vane/missing.png` 分别触发本地成功和失败样例。其他有效地址可在当前原型会话中保存并显示默认图标。正式接入需验证图像加载及失败回退、稳定 ID 持久化，以及 Magpie 侧栏与独立网页能否读到同一配置。
 
 ## 已验证
 
-- 节点图标库通过 Chromium 156 和 WebKit 27.2 检查。遍历并解码三组全部 198 个条目的图片，验证名称和别名搜索、单色图标对比度、有效与无效 URL、预览、直接应用、取消、重开和 390 × 844 竖屏操作。网络记录中只有本地原型资源。
+- Chromium 156 与 WebKit 27.2 逐一核对当前配置的 30 个渠道 ID 和本地图形加载。在并发拓扑确认 Krill、MaoFei 的名称与默认图形，在设置页验证同系列覆盖独立、同 ID 的 Agent 与渠道各自保存，以及浅色 390 × 844 竖屏筛选和应用。
+
+- 节点图标库通过 Chromium 156 和 WebKit 27.2 检查。遍历并解码三组全部 225 个条目的图片，验证名称和别名搜索、单色图标对比度、有效与无效 URL、预览、直接应用、取消、重开和 390 × 844 竖屏操作。网络记录中只有本地原型资源。
 
 - Chromium 156 与 WebKit 27.2 通过 1440 × 900 横屏评审和 540 × 960、390 × 844 竖屏走查。验证右栏可见、主页无整体滚动、图标选择立即预览、应用、取消、恢复默认及 Escape 关闭。切换图标会保留当前快捷时间范围，取消时间设置后恢复到打开面板前的范围。
 - 菜单声明已更新为「Vane概览」。使用真实 Magpie 隔离宿主核验中文登记名称，Chromium 和 WebKit 均验证了请求从流式回传到归档。已发行的 `0.1.0-alpha.1` 安装包仍显示「概览」。

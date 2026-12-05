@@ -4,16 +4,14 @@ mountVaneSettings()
 
 function mountVaneSettings() {
   const agents = ['codex', 'claude', 'opencode', 'shared', 'unknown']
-  const providers = ['krill', 'newapi', 'a6', 'gzgg']
-  const targets = [...agents, ...providers]
+  const providers = [...configuredChannelIds, 'newapi']
   const sampleUrl = 'https://example.com/vane/node-icon.png'
   const missingUrl = 'https://example.com/vane/missing.png'
-  const automatic = Object.fromEntries(targets.map(id => {
-    const entry = agents.includes(id) && ['shared', 'unknown'].includes(id)
-      ? iconsByKey.get(`generic:${id}`)
-      : defaultNodeIcon(agents.includes(id) ? 'agent' : 'provider', id, nodes[id].name)
-    return [id, entry]
-  }))
+  const automatic = Object.fromEntries([
+    ...agents.map(id => [`agent:${id}`, ['shared', 'unknown'].includes(id)
+      ? iconsByKey.get(`generic:${id}`) : defaultNodeIcon('agent', id)]),
+    ...providers.map(id => [`provider:${id}`, defaultNodeIcon('provider', id)]),
+  ])
   let draftIcons = {}
   const defaults = { period: '24', theme: 'system', motion: true, showIdle: false, limit: '4', icons: {} }
   const viewKeys = ['themeMode', 'motion', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
@@ -31,10 +29,10 @@ function mountVaneSettings() {
   const dialog = document.createElement('dialog')
   dialog.id = 'vane-options'
   dialog.setAttribute('aria-labelledby', 'vane-options-title')
-  const iconRow = id => `
-    <details class="vane-icon-row" name="vane-icon-picker" data-icon="${id}">
+  const iconRow = (role, id) => `
+    <details class="vane-icon-row" name="vane-icon-picker" data-icon="${id}" data-icon-key="${role}:${id}">
       <summary class="vane-setting-row">
-        <span class="vane-icon-label"><img alt=""><strong>${nodes[id].name}</strong></span>
+        <span class="vane-icon-label"><img alt=""><strong>${automatic[`${role}:${id}`].name}</strong></span>
         <span class="vane-icon-mode"></span>
       </summary>
       <div class="vane-icon-editor">
@@ -82,14 +80,27 @@ function mountVaneSettings() {
         </section>
       </div>
       <div class="vane-settings-columns vane-settings-width" id="vane-icons" role="tabpanel" aria-labelledby="vane-tab-icons" hidden>
-        <section class="vane-settings-section"><h3>Agent</h3>${agents.map(iconRow).join('')}</section>
-        <section class="vane-settings-section"><h3>供应渠道</h3>${providers.map(iconRow).join('')}</section>
+        <section class="vane-settings-section"><h3>Agent</h3>${agents.map(id => iconRow('agent', id)).join('')}</section>
+        <section class="vane-settings-section">
+          <h3>供应渠道</h3>
+          <div class="catalog-controls vane-channel-filter"><input type="search" aria-label="搜索渠道" placeholder="搜索渠道"></div>
+          <div class="vane-channel-rows">${providers.map(id => iconRow('provider', id)).join('')}</div>
+          <p class="vane-channel-empty" role="status" hidden>没有匹配的渠道</p>
+        </section>
       </div>
     </div>
     <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="dismiss">取消</button><button type="button" class="vane-apply" data-action="save">应用</button></div></footer>`
   document.body.append(dialog)
   const field = name => dialog.querySelector(`[name="${name}"]`)
   const iconRows = [...dialog.querySelectorAll('[data-icon]')]
+  const channelSearch = dialog.querySelector('.vane-channel-filter input')
+  const channelRows = dialog.querySelectorAll('.vane-channel-rows [data-icon]')
+  function filterChannels() {
+    const matches = new Set(findNodeIcons('provider', channelSearch.value).map(entry => entry.id))
+    for (const row of channelRows) row.hidden = !matches.has(row.dataset.icon)
+    dialog.querySelector('.vane-channel-empty').hidden = providers.some(id => matches.has(id))
+  }
+  channelSearch.addEventListener('input', filterChannels)
   const read = () => ({ period: field('period').value, theme: field('theme').value, motion: field('motion').checked,
     showIdle: field('showIdle').checked, limit: field('limit').value, icons: structuredClone(draftIcons) })
   function populate(settings) {
@@ -97,13 +108,13 @@ function mountVaneSettings() {
     for (const key of ['motion', 'showIdle']) field(key).checked = settings[key]
     draftIcons = structuredClone(settings.icons)
     for (const row of iconRows) {
-      const choice = draftIcons[row.dataset.icon]
+      const choice = draftIcons[row.dataset.iconKey]
       const url = row.querySelector('input[type="url"]')
       url.value = choice?.mode === 'url' ? choice.value : ''
       url.removeAttribute('aria-invalid')
       row.querySelector('.vane-url-status').textContent = choice?.mode === 'url' ? urlMessage(choice.value) : ''
-      row.querySelector('.vane-icon-library select').value = automatic[row.dataset.icon].group === 'generic'
-        ? 'generic' : automatic[row.dataset.icon].group
+      row.querySelector('.vane-icon-library select').value = automatic[row.dataset.iconKey].group === 'generic'
+        ? 'generic' : automatic[row.dataset.iconKey].group
       setIconMode(row, choice?.mode || 'auto')
     }
     applyIcons(draftIcons)
@@ -126,7 +137,7 @@ function mountVaneSettings() {
     const list = library.querySelector('.catalog-grid')
     const group = library.querySelector('select').value, search = library.querySelector('input').value
     const entries = findNodeIcons(group, search)
-    const defaultEntry = automatic[row.dataset.icon]
+    const defaultEntry = automatic[row.dataset.iconKey]
     if (!search.trim() && entries.includes(defaultEntry)) {
       entries.splice(entries.indexOf(defaultEntry), 1)
       entries.unshift(defaultEntry)
@@ -136,7 +147,7 @@ function mountVaneSettings() {
       button.type = 'button'
       button.dataset.chooseIcon = entry.key
       button.title = entry.name
-      button.setAttribute('aria-pressed', String(draftIcons[row.dataset.icon]?.value === entry.key))
+      button.setAttribute('aria-pressed', String(draftIcons[row.dataset.iconKey]?.value === entry.key))
       button.append(nodeIconTile(entry))
       return button
     }))
@@ -163,13 +174,13 @@ function mountVaneSettings() {
   }
   function previewNodeUrl(row) {
     const url = readNodeUrl(row)
-    if (url) setNodeIcon(row.dataset.icon, { mode: 'url', value: url })
+    if (url) setNodeIcon(row.dataset.iconKey, { mode: 'url', value: url })
   }
   function readIconChoices() {
     const icons = structuredClone(draftIcons)
     for (const row of iconRows) {
       if (row.dataset.mode !== 'url') continue
-      const field = row.querySelector('input[type="url"]'), id = row.dataset.icon
+      const field = row.querySelector('input[type="url"]'), id = row.dataset.iconKey
       if (!field.value.trim()) {
         if (icons[id]?.mode === 'url') delete icons[id]
         continue
@@ -187,7 +198,8 @@ function mountVaneSettings() {
   }
   function updateLayout(settings) {
     const sample = dialog.querySelector('.vane-layout-sample')
-    const channels = ['Krill-1', 'NewAPI', 'A6', 'GZGG-NewApi', '本地模型', ...(settings.showIdle ? ['备用渠道'] : [])]
+    const channels = ['krill-1', 'maofei', 'a6api', 'gzgg-newapi', 'newapi', ...(settings.showIdle ? ['krill-2'] : [])]
+      .map(id => automatic[`provider:${id}`].name)
     const max = Number(settings.limit)
     sample.replaceChildren(...channels.slice(0, max).map(name => Object.assign(document.createElement('span'), { textContent: name })))
     if (channels.length > max) {
@@ -199,17 +211,19 @@ function mountVaneSettings() {
   }
   function applyIcons(icons) {
     for (const row of iconRows) {
-      const id = row.dataset.icon, choice = icons[id], fallback = automatic[id]
+      const { icon: id, iconKey: key } = row.dataset
+      const choice = icons[key], fallback = automatic[key]
       const entry = choice?.mode === 'library' ? iconsByKey.get(choice.value) : fallback
       const file = choice?.mode === 'url' && choice.value === sampleUrl ? 'custom-preview.svg' : iconFile(entry || fallback)
       const image = row.querySelector('summary img')
       image.src = glyphSrc(file)
       row.querySelector('.vane-icon-mode').textContent = choice?.mode === 'url' ? '图片地址' : choice && entry ? entry.name : '自动'
-      nodes[id].file = file
+      const node = key.startsWith('provider:') ? providerNodes[id] : nodes[id]
+      if (node) node.file = file
     }
   }
   for (const row of iconRows) {
-    const entry = automatic[row.dataset.icon]
+    const entry = automatic[row.dataset.iconKey]
     const tile = nodeIconTile(entry)
     const hint = document.createElement('small')
     hint.textContent = entry.file ? '默认匹配' : '默认字标'
@@ -259,6 +273,8 @@ function mountVaneSettings() {
   }
   trigger.addEventListener('click', () => {
     before = view()
+    channelSearch.value = ''
+    filterChannels()
     populate(saved)
     selectTab(activeTab)
     updateLayout(saved)
@@ -282,12 +298,12 @@ function mountVaneSettings() {
     const source = event.target.closest('[data-source]')?.dataset.source
     if (row && source) {
       setIconMode(row, source)
-      if (source === 'auto') setNodeIcon(row.dataset.icon, null)
+      if (source === 'auto') setNodeIcon(row.dataset.iconKey, null)
       return
     }
     const glyph = event.target.closest('[data-choose-icon]')
     if (row && glyph) {
-      setNodeIcon(row.dataset.icon, { mode: 'library', value: glyph.dataset.chooseIcon })
+      setNodeIcon(row.dataset.iconKey, { mode: 'library', value: glyph.dataset.chooseIcon })
       for (const button of row.querySelectorAll('[data-choose-icon]')) button.setAttribute('aria-pressed', String(button === glyph))
       return
     }

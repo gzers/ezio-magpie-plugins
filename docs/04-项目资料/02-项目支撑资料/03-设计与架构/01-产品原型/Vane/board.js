@@ -1,6 +1,11 @@
 'use strict'
 
 // All records are illustrative fixtures. The page has no network, storage or host API calls.
+const providerNodes = Object.fromEntries(Object.entries({ 'krill-1': 'teal', maofei: 'purple', 'gzgg-newapi': 'blue', newapi: 'blue', a6api: 'gold' })
+  .map(([id, color]) => {
+    const { name, file } = defaultNodeIcon('provider', id)
+    return [id, { name, file, color }]
+  }))
 const nodes = {
   gateway: { name: 'Magpie', color: 'teal' },
   codex: { name: 'Codex', color: 'purple', file: 'codex-cloud.svg' },
@@ -8,10 +13,7 @@ const nodes = {
   opencode: { name: 'OpenCode', color: 'blue', file: 'opencode.svg' },
   shared: { name: '共用入口', color: 'purple', file: 'shared.svg' },
   unknown: { name: '来源未识别', color: 'neutral', file: 'unidentified.svg' },
-  krill: { name: 'Krill-1', color: 'teal', file: 'krill.svg' },
-  gzgg: { name: 'GZGG-NewApi', color: 'blue', file: 'unidentified.svg' },
-  newapi: { name: 'NewAPI', color: 'blue', file: 'newapi-color.svg' },
-  a6: { name: 'A6', color: 'gold', file: 'prism.svg' },
+  ...providerNodes,
 }
 const statusLabels = {
   ok: '已答复',
@@ -23,27 +25,27 @@ const statusLabels = {
   retry: '同渠道换席成功',
 }
 const dataSets = {
-  seats: [['codex', 'krill', 84, 1, 128400]],
+  seats: [['codex', 'krill-1', 84, 1, 128400]],
   normal: [
-    ['codex', 'krill', 1036, 9, 858000],
+    ['codex', 'krill-1', 1036, 9, 858000],
     ['codex', 'newapi', 231, 3, 216000],
-    ['claude', 'krill', 367, 2, 426000],
-    ['claude', 'a6', 411, 3, 384000],
+    ['claude', 'krill-1', 367, 2, 426000],
+    ['claude', 'a6api', 411, 3, 384000],
     ['opencode', 'newapi', 192, 2, 164000],
-    ['opencode', 'a6', 47, 1, 38000],
+    ['opencode', 'a6api', 47, 1, 38000],
   ],
   shared: [
-    ['shared', 'krill', 916, 4, 810000],
+    ['shared', 'krill-1', 916, 4, 810000],
     ['shared', 'newapi', 266, 2, 319000],
-    ['claude', 'a6', 300, 3, 251000],
-    ['unknown', 'a6', 23, 1, null],
+    ['claude', 'a6api', 300, 3, 251000],
+    ['unknown', 'a6api', 23, 1, null],
   ],
 }
 const traces = {
   seats: {
     time: '17:41:38',
     client: 'codex',
-    target: 'krill',
+    target: 'krill-1',
     status: 'retry',
     model: 'Krill-1/gpt-6.2-astra',
     served: 'gpt-6.2-astra',
@@ -53,7 +55,7 @@ const traces = {
     usage: [{ input: 420, output: 180, read: 3200, write: 80 }],
     tries: [
       {
-        target: 'krill',
+        target: 'krill-1',
         seat: 'Key 甲',
         upstream: 'gpt-6.2-astra',
         httpStatus: 429,
@@ -64,7 +66,7 @@ const traces = {
         net: [12, 42, 426],
       },
       {
-        target: 'krill',
+        target: 'krill-1',
         seat: 'Key 乙',
         upstream: 'gpt-6.2-astra',
         result: 'HTTP 200，同渠道换席后完成答复',
@@ -78,7 +80,7 @@ const traces = {
   single: {
     time: '17:41:48',
     client: 'codex',
-    target: 'krill',
+    target: 'krill-1',
     status: 'ok',
     model: 'Krill-1/gpt-6.2-astra',
     served: 'gpt-6.2-astra',
@@ -88,7 +90,7 @@ const traces = {
     usage: [{ input: 100, output: 680, read: 96000, write: 20 }],
     tries: [
       {
-        target: 'krill',
+        target: 'krill-1',
         upstream: 'gpt-6.2-astra',
         result: 'HTTP 200，已完成答复',
         state: 'ok',
@@ -99,14 +101,14 @@ const traces = {
     ],
   },
   dispatch: {
-    time: '17:41:55', client: 'codex', target: 'newapi', phase: 'attempt', status: 'active',
-    model: '开发组/gpt-6.1-sol', order: '本次仅 1 个候选渠道', duration: null, ttft: null,
-    tries: [{ target: 'newapi', upstream: 'gpt-6.1-sol', result: '已发往 NewAPI，等待首内容', state: 'active' }],
+    time: '17:41:55', client: 'codex', target: 'maofei', phase: 'attempt', status: 'active',
+    model: 'MaoFei/gpt-6.1-sol', order: '本次仅 1 个候选渠道', duration: null, ttft: null,
+    tries: [{ target: 'maofei', upstream: 'gpt-6.1-sol', result: '已发往 MaoFei，等待首内容', state: 'active' }],
   },
   reply: {
-    time: '17:41:51', client: 'claude', target: 'krill', phase: 'responding', status: 'active',
+    time: '17:41:51', client: 'claude', target: 'krill-1', phase: 'responding', status: 'active',
     model: 'Krill-1/sonnet', order: '本次仅 1 个候选渠道', duration: null, ttft: .82,
-    tries: [{ target: 'krill', upstream: 'sonnet', result: '正在接收上游输出', state: 'active',
+    tries: [{ target: 'krill-1', upstream: 'sonnet', result: '正在接收上游输出', state: 'active',
       outputSamples: [{ contentAt: 0, estTok: 15 }, { contentAt: 3000, estTok: 261 }, { contentAt: 6000, estTok: 468 }] }],
   },
   stream: {
@@ -135,7 +137,7 @@ const traces = {
   fallback: {
     time: '17:40:12',
     client: 'codex',
-    target: 'krill',
+    target: 'krill-1',
     status: 'fallback',
     model: '开发组/gpt-6.2-astra',
     served: 'gpt-6.2-astra',
@@ -155,7 +157,7 @@ const traces = {
         net: [15, 126, 1279],
       },
       {
-        target: 'krill',
+        target: 'krill-1',
         upstream: 'gpt-6.2-astra',
         result: 'HTTP 200，已完成答复',
         state: 'ok',
@@ -168,7 +170,7 @@ const traces = {
   failure: {
     time: '17:39:26',
     client: 'claude',
-    target: 'a6',
+    target: 'a6api',
     status: 'failure',
     model: 'A6/sonnet',
     served: null,
@@ -177,7 +179,7 @@ const traces = {
     ttft: null,
     tries: [
       {
-        target: 'a6',
+        target: 'a6api',
         upstream: 'sonnet',
         result: 'HTTP 503，错误返回客户端',
         state: 'bad',
@@ -188,7 +190,7 @@ const traces = {
     ],
   },
   reported: {
-    date: '2026-12-03', time: '12:36:50', client: 'codex', target: 'gzgg', status: 'ok',
+    date: '2026-12-03', time: '12:36:50', client: 'codex', target: 'gzgg-newapi', status: 'ok',
     model: 'gzgg-newapi/GZGG-NewApi/gxlq-local-deepseek-flash', served: 'deepseek-v4.1-flash-b',
     order: '本次仅 1 个候选 Key', duration: 1.6, ttft: 1.1,
     usage: [{ input: 504, output: 90, read: 423892, write: 0 }],
@@ -196,13 +198,13 @@ const traces = {
       ['工具结果', 258992, 'teal'], ['会话内容', 92504, 'blue'], ['技能', 40300, 'purple'],
       ['系统提示词', 18400, 'gold'], ['记忆', 8700, 'coral'], ['工具', 4200, 'blue'], ['文件', 1300, 'teal'],
     ] },
-    tries: [{ target: 'gzgg', upstream: 'gxlq-local-deepseek-flash', state: 'ok',
+    tries: [{ target: 'gzgg-newapi', upstream: 'gxlq-local-deepseek-flash', state: 'ok',
       result: '已答复 · 厂商回报 deepseek-v4.1-flash-b，可能更换模型', ms: 1600, first: 1100, net: null }],
   },
   partial: {
     time: '17:41:18',
     client: 'shared',
-    target: 'krill',
+    target: 'krill-1',
     status: 'partial',
     model: '开发组/gpt-6.2-astra',
     served: null,
@@ -214,7 +216,7 @@ const traces = {
   unknown: {
     time: '17:39:52',
     client: 'unknown',
-    target: 'a6',
+    target: 'a6api',
     status: 'partial',
     model: null,
     served: null,

@@ -102,7 +102,6 @@
   --cast-light: .61;
   --cast-soft: .61;
 }
-.map-field .chart-columns { color: color-mix(in srgb, var(--muted) 75%, var(--text)); }
 .map-field .plot .node-sub { color: color-mix(in srgb, var(--muted) 49%, var(--text)); }
 .map-field .hub-sub { color: color-mix(in srgb, var(--text) 81%, var(--muted)); }
 #chart:not([data-inspect='overview']) .stage-optics { --field-strength: .78; }

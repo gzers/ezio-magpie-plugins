@@ -15,15 +15,8 @@
   --live-pulse: #14846c;
   --pulse-core: #176c61;
 }
-.chart-columns,
 .plot {
   grid-template-columns: minmax(0, 28%) minmax(0, 1fr) minmax(0, 28%);
-}
-.chart-columns > :first-child {
-  text-align: end;
-}
-.chart-columns > :last-child {
-  text-align: start;
 }
 .nodes {
   gap: clamp(15px, 2.2vw, 29px);
@@ -475,7 +468,6 @@
   }
 }
 @container (max-width: 660px) {
-  .chart-columns,
   .plot {
     padding-inline: 14px;
     grid-template-columns: minmax(0, 25%) minmax(0, 1fr) minmax(0, 25%);
@@ -534,34 +526,18 @@
     justify-self: center;
   }
   .plot .nodes,
-  .plot #wires,
-  .chart-columns {
+  .plot #wires {
     display: none;
   }
   .mobile-map {
     display: block;
     padding: 0 12px 12px;
   }
-  .mobile-columns,
   .mob-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 17px minmax(0, .96fr) minmax(48px, auto);
     gap: 6px;
     align-items: center;
-  }
-  .mobile-columns {
-    margin-bottom: 3px;
-    color: var(--muted);
-    font-size: 10px;
-  }
-  .mobile-columns > :nth-child(2) {
-    grid-column: 3;
-  }
-  .mobile-columns > :last-child {
-    grid-column: 4;
-    text-align: end;
-  }
-  .mob-row {
     min-height: 43px;
     border: 0;
     background: none;
@@ -653,7 +629,6 @@
   .mobile-map {
     padding-inline: 6px;
   }
-  .mobile-columns,
   .mob-row {
     grid-template-columns: minmax(0, 1.12fr) 12px minmax(0, 1fr) minmax(45px, auto);
     gap: 3px;

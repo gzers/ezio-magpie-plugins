@@ -14,8 +14,7 @@
 .flow-readings { display: inline-flex; align-items: baseline; gap: 4px 11px; }
 .flow-rate { color: var(--soft); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .scene-layout { min-height: 0; align-items: stretch; }
-.map-field { display: grid; grid-template-rows: auto minmax(0,1fr); min-height: 0; isolation: isolate; }
-.chart-columns { position: relative; width: 100%; padding-top: clamp(5px, 1.3vh, 22px); }
+.map-field { display: grid; grid-template-rows: minmax(0,1fr); min-height: 0; isolation: isolate; }
 #plot:not([hidden]) {
   --stage-rim: clamp(2.65px, .34cqw, 4.6px);
   display: grid;
@@ -74,7 +73,6 @@
 .detail-body .route-pane { margin-bottom: 8px; }
 .timing-pane .model-pair { margin-bottom: 9px; }
 .history-panel .mobile-map:not([hidden]) { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 clamp(12px, 2.5vw, 42px); padding: 4px 0 0; }
-.mobile-columns { display: none; }
 .mob-row { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) 13px minmax(0,1fr) auto; align-items: center; gap: 5px; min-height: clamp(30px, 4vh, 44px); }
 .mob-row .mob-node { display: inline-flex; gap: 4px; align-items: center; justify-self: start; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--text); font-size: 11px; white-space: nowrap; }
 .mob-node .node-symbol { width: 23px; height: 23px; }
@@ -97,7 +95,7 @@
   .plot .node-card .node-symbol { width: var(--stage-glyph); height: var(--stage-glyph); }
 }
 @container (max-width: 660px) {
-  .chart-columns, #plot:not([hidden]) { padding-inline: 3px; grid-template-columns: minmax(0,24%) minmax(0,1fr) minmax(0,24%); }
+  #plot:not([hidden]) { padding-inline: 3px; grid-template-columns: minmax(0,24%) minmax(0,1fr) minmax(0,24%); }
   .plot .node-card, .plot .providers .node-card {
     --stage-glyph: clamp(50px, 14.6cqw, 66px);
     grid-template-columns: minmax(0,1fr);
@@ -111,7 +109,6 @@
     text-align: center;
   }
   .plot .node-card .node-symbol { width: var(--stage-glyph); height: auto; aspect-ratio: 1; margin-bottom: 2px; }
-  .chart-columns > :first-child, .chart-columns > :last-child { text-align: center; }
   .plot .hub-visual { --hub-diameter: clamp(77px, 22.2cqw, 100px); }
 }
 @media (min-width: 850px) and (min-aspect-ratio: 1/1) {
@@ -150,14 +147,14 @@
   .history-panel .mobile-map:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (min-width: 671px) and (max-aspect-ratio: 1/1) {
-  .chart-columns, #plot:not([hidden]) { grid-template-columns: minmax(0,24%) minmax(0,1fr) minmax(0,24%); }
+  #plot:not([hidden]) { grid-template-columns: minmax(0,24%) minmax(0,1fr) minmax(0,24%); }
   .plot .node-title { font-size: clamp(15px, 1.8vw, 24px); }
   .plot .node-sub { font-size: clamp(11px, 1.2vw, 14px); }
   .plot .node-value { font-size: clamp(13px, 1.6vw, 20px); }
-  .plot .hub-sub, .chart-columns, .legend, .focus-line { font-size: clamp(11px, 1.3vw, 15px); }
+  .plot .hub-sub, .legend, .focus-line { font-size: clamp(11px, 1.3vw, 15px); }
 }
 @media (min-width: 950px) and (min-height: 1200px) and (max-aspect-ratio: 1/1) {
-  .chart-columns, #plot:not([hidden]) { grid-template-columns: minmax(0,26%) minmax(0,1fr) minmax(0,26%); }
+  #plot:not([hidden]) { grid-template-columns: minmax(0,26%) minmax(0,1fr) minmax(0,26%); }
   .plot .node-card { --stage-glyph: clamp(78px, 8.65cqw, 102px); }
   .plot .hub-visual { --hub-diameter: clamp(119px, 13.4cqw, 152px); }
   .plot .node-card .node-title { width: max-content; }
@@ -204,7 +201,6 @@
   .flow-readings { gap: 2px 6px; }
   .flow-rate { font-size: 10px; }
   .graph-actions { gap: 4px 8px; }
-  .chart-columns { display: grid; padding-top: 4px; font-size: 10px; }
   .chart-foot { gap: 2px 8px; }
   .focus-line { display: none; }
   .legend { gap: 3px 7px; font-size: 9px; }
@@ -262,7 +258,7 @@
   .plot .node-card .node-value { color: var(--soft); font-size: 10px; line-height: 1.15; text-align: inherit; }
   .plot .node-card .node-value small { display: inline; margin: 0; font-size: 8px; }
   .plot .node-card .node-sub { display: none; }
-  #plot:not([hidden]), .chart-columns { grid-template-columns: minmax(0, 33%) minmax(0, 1fr) minmax(0, 33%); padding-inline: 2px; }
+  #plot:not([hidden]) { grid-template-columns: minmax(0, 33%) minmax(0, 1fr) minmax(0, 33%); padding-inline: 2px; }
   .plot .nodes { height: 95%; }
   .plot .gateway { row-gap: 3px; }
   .plot .hub-visual { --hub-diameter: 56px; }

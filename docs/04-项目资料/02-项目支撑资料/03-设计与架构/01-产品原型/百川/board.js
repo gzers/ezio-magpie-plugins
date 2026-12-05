@@ -593,7 +593,6 @@ function renderMap(rows) {
     providers = [...new Set(connections.map(x => x.provider).filter(Boolean))]
   const have = connections.length > 0
   $('chart-empty').hidden = have
-  $('chart-columns').hidden = !have
   $('plot').hidden = !have
   $('mobile-map').hidden = !have
   renderNodeBank($('clients'), clients, 'client', rows, peers, current, record, live)
@@ -604,7 +603,7 @@ function renderMap(rows) {
     const focus = state.inspect === 'node' && state.focus === id
     return `<button type="button" class="mob-node${focus ? ' is-focus' : ''}" style="--node-color:var(--${nodes[id].color})" data-node="${id}" aria-pressed="${focus}">${nodeSymbol(id)}<span>${nameOf(id)}</span></button>`
   }
-  $('mobile-map').innerHTML = `<div class="mobile-columns"><span>客户端入口</span><span>供应渠道</span><span>已计量 Token</span></div>` + pairs
+  $('mobile-map').innerHTML = pairs
       .map((p) => {
         const traffic = displayed.filter(flow => flow.client === p.client && flow.provider === p.provider)
         const active = !current && traffic.length > 0

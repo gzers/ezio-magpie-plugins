@@ -10,12 +10,12 @@
     />
     <title>百川 · 请求流向</title>
     <link rel="icon" href="magpie.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="board.css?v=32cfdeca" />
-    <link rel="stylesheet" href="nodes.css?v=461dde8c" />
+    <link rel="stylesheet" href="board.css?v=77838cf3" />
+    <link rel="stylesheet" href="nodes.css?v=61c0777e" />
     <link rel="stylesheet" href="flight.css?v=b874f85b" />
     <link rel="stylesheet" href="currents.css?v=c1b32779" />
-    <link rel="stylesheet" href="atmosphere.css?v=56c9b759" />
-    <link rel="stylesheet" href="stage.css?v=005abc10" />
+    <link rel="stylesheet" href="atmosphere.css?v=f6a6367e" />
+    <link rel="stylesheet" href="stage.css?v=15841da2" />
     <link rel="stylesheet" href="readouts.css?v=18dfbf9c" />
     <link rel="stylesheet" href="lens.css?v=d7e5bf58" />
     <link rel="stylesheet" href="lens-interface.css?v=7ede4ff7" />
@@ -23,7 +23,7 @@
     <script src="lens.js?v=36705347" defer></script>
     <script src="signals.js?v=c03884dc" defer></script>
     <script src="periods.js?v=965ce51e" defer></script>
-    <script src="board.js?v=531133be" defer></script>
+    <script src="board.js?v=f41eaeed" defer></script>
   </head>
   <body>
     <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -177,9 +177,6 @@
         </header>
         <div class="scene-layout">
           <div class="map-field">
-            <div class="chart-columns" id="chart-columns">
-              <span>客户端入口</span><span aria-hidden="true"></span><span>供应渠道</span>
-            </div>
             <div class="plot" id="plot">
               <div class="stage-optics" aria-hidden="true">
                 <div class="optic-grain"></div>
@@ -189,7 +186,7 @@
                 <div id="node-lights"></div>
               </div>
               <svg id="wires" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
-              <div id="clients" class="nodes clients"></div>
+              <div id="clients" class="nodes clients" role="group" aria-label="客户端入口"></div>
               <button
                 type="button"
                 aria-label="聚焦 Magpie 网关，查看窗口计量覆盖"
@@ -311,7 +308,7 @@
                   <div class="hub-sub" id="hub-sub"></div>
                 </div>
               </button>
-              <div id="providers" class="nodes providers"></div>
+              <div id="providers" class="nodes providers" role="group" aria-label="供应渠道"></div>
             </div>
             <div class="chart-empty" id="chart-empty" hidden>
               <svg aria-hidden="true"><use href="#i-map" /></svg>
@@ -353,7 +350,7 @@
             </div>
           </header>
           <div id="requests"></div>
-          <div class="mobile-map" id="mobile-map" hidden></div>
+          <div class="mobile-map" id="mobile-map" role="group" aria-label="各路径已计量的 Token" hidden></div>
           <p id="trace-note" class="trace-note"></p>
         </section>
       </section>

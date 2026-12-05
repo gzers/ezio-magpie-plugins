@@ -1,9 +1,8 @@
 'use strict'
 
-if (new URLSearchParams(location.search).has('options')) mountVaneSettings()
+mountVaneSettings()
 
 function mountVaneSettings() {
-  document.documentElement.dataset.vaneSettings = ''
   const agents = ['codex', 'claude', 'opencode']
   const providers = ['krill', 'newapi', 'a6', 'gzgg']
   const targets = [...agents, ...providers]
@@ -169,5 +168,5 @@ function mountVaneSettings() {
   })
   const selected = new URLSearchParams(location.search).get('options')
   if (selected === 'icons') iconRows[0].open = true
-  if (['display', 'icons'].includes(selected)) { selectTab(selected); trigger.click() }
+  selectTab(selected === 'icons' ? 'icons' : 'display')
 }

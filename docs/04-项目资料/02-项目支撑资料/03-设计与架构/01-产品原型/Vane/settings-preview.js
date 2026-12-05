@@ -4,7 +4,9 @@ if (new URLSearchParams(location.search).has('options')) mountVaneSettings()
 
 function mountVaneSettings() {
   document.documentElement.dataset.vaneSettings = ''
-  const targets = ['codex', 'claude', 'opencode', 'krill', 'newapi', 'a6', 'gzgg']
+  const agents = ['codex', 'claude', 'opencode']
+  const providers = ['krill', 'newapi', 'a6', 'gzgg']
+  const targets = [...agents, ...providers]
   const optionsIcons = [['', '自动'], ['unidentified.svg', '通用链路'], ['prism.svg', '立方体'], ['shared.svg', '共享入口']]
   const original = Object.fromEntries(targets.map(id => [id, nodes[id].file]))
   const defaults = { period: '24', theme: 'system', motion: true, showIdle: false, limit: '4', icons: {} }
@@ -23,36 +25,46 @@ function mountVaneSettings() {
   const dialog = document.createElement('dialog')
   dialog.id = 'vane-options'
   dialog.setAttribute('aria-labelledby', 'vane-options-title')
+  const iconRow = id => `
+    <details class="vane-icon-row" name="vane-icon-picker" data-icon="${id}">
+      <summary class="vane-setting-row">
+        <span class="vane-icon-label"><img src="icons/${original[id]}" alt=""><strong>${nodes[id].name}</strong></span>
+        <span class="vane-icon-mode"></span>
+      </summary>
+      <fieldset class="vane-icon-choices" aria-label="${nodes[id].name} 图标">
+        ${optionsIcons.map(([file, label]) => `
+          <label><input type="radio" name="icon-${id}" value="${file}"><span><img src="icons/${file || original[id]}" alt="">${label}</span></label>`).join('')}
+      </fieldset>
+    </details>`
   dialog.innerHTML = `
-    <header class="vane-options-head"><h2 id="vane-options-title">显示设置</h2><button type="button" data-action="dismiss" aria-label="关闭设置">✕</button></header>
-    <div class="vane-options-tabs" role="tablist" aria-label="设置分类">
-      <button type="button" id="vane-tab-display" role="tab" data-tab="display" aria-controls="vane-display">显示</button>
-      <button type="button" id="vane-tab-icons" role="tab" data-tab="icons" aria-controls="vane-icons">节点图标</button>
-    </div>
+    <header class="vane-options-head vane-settings-width">
+      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板">${icon('back')}</button><h2 id="vane-options-title">显示设置</h2></div>
+      <div class="vane-options-tabs" role="tablist" aria-label="设置分类">
+        <button type="button" id="vane-tab-display" role="tab" data-tab="display" aria-controls="vane-display">显示</button>
+        <button type="button" id="vane-tab-icons" role="tab" data-tab="icons" aria-controls="vane-icons">节点图标</button>
+      </div>
+    </header>
     <div class="vane-options-content">
-      <div id="vane-display" role="tabpanel" aria-labelledby="vane-tab-display">
-        <label class="vane-setting-row"><span><strong>默认时间范围</strong><small>打开看板时使用</small></span><select name="period"><option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24">近 24 小时</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option><option value="all">全部</option></select></label>
-        <label class="vane-setting-row"><strong>主题</strong><select name="theme"><option value="system">跟随系统</option><option value="dark">深色</option><option value="light">浅色</option></select></label>
-        <label class="vane-setting-row"><span><strong>播放动效</strong><small>仍遵循系统的减少动态设置</small></span><input name="motion" type="checkbox" role="switch"></label>
-        <label class="vane-setting-row"><span><strong>显示空闲渠道</strong><small>加入已配置、当前无流量的渠道</small></span><input name="showIdle" type="checkbox" role="switch"></label>
-        <label class="vane-setting-row"><span><strong>每侧直显节点</strong><small>超出的节点归入「其他」</small></span><select name="limit"><option value="3">3 个</option><option value="4">4 个</option><option value="6">6 个</option></select></label>
-        <div class="vane-layout-sample" aria-label="渠道排列预览"></div>
+      <div class="vane-settings-columns vane-settings-width" id="vane-display" role="tabpanel" aria-labelledby="vane-tab-display">
+        <section class="vane-settings-section">
+          <h3>看板</h3>
+          <label class="vane-setting-row"><span><strong>默认时间范围</strong><small>打开看板时使用</small></span><select name="period"><option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24">近 24 小时</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option><option value="all">全部</option></select></label>
+          <label class="vane-setting-row"><strong>主题</strong><select name="theme"><option value="system">跟随系统</option><option value="dark">深色</option><option value="light">浅色</option></select></label>
+          <label class="vane-setting-row"><span><strong>播放动效</strong><small>仍遵循系统的减少动态设置</small></span><input name="motion" type="checkbox" role="switch"></label>
+        </section>
+        <section class="vane-settings-section">
+          <h3>拓扑布局</h3>
+          <label class="vane-setting-row"><span><strong>显示空闲渠道</strong><small>加入已配置、当前无流量的渠道</small></span><input name="showIdle" type="checkbox" role="switch"></label>
+          <label class="vane-setting-row"><span><strong>每侧直显节点</strong><small>超出的节点归入「其他」</small></span><select name="limit"><option value="3">3 个</option><option value="4">4 个</option><option value="6">6 个</option></select></label>
+          <div class="vane-layout-sample" aria-label="渠道排列预览"></div>
+        </section>
       </div>
-      <div id="vane-icons" role="tabpanel" aria-labelledby="vane-tab-icons" hidden>
-        ${targets.map(id => `
-          <details class="vane-icon-row" name="vane-icon-picker" data-icon="${id}">
-            <summary class="vane-setting-row">
-              <span class="vane-icon-label"><img src="icons/${original[id]}" alt=""><strong>${nodes[id].name}</strong></span>
-              <span class="vane-icon-mode"></span>
-            </summary>
-            <fieldset class="vane-icon-choices" aria-label="${nodes[id].name} 图标">
-              ${optionsIcons.map(([file, label]) => `
-                <label><input type="radio" name="icon-${id}" value="${file}"><span><img src="icons/${file || original[id]}" alt="">${label}</span></label>`).join('')}
-            </fieldset>
-          </details>`).join('')}
+      <div class="vane-settings-columns vane-settings-width" id="vane-icons" role="tabpanel" aria-labelledby="vane-tab-icons" hidden>
+        <section class="vane-settings-section"><h3>Agent</h3>${agents.map(iconRow).join('')}</section>
+        <section class="vane-settings-section"><h3>供应渠道</h3>${providers.map(iconRow).join('')}</section>
       </div>
     </div>
-    <footer class="vane-options-actions"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="dismiss">取消</button><button type="button" class="vane-apply" data-action="save">应用</button></div></footer>`
+    <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="dismiss">取消</button><button type="button" class="vane-apply" data-action="save">应用</button></div></footer>`
   document.body.append(dialog)
   const field = name => dialog.querySelector(`[name="${name}"]`)
   const iconRows = [...dialog.querySelectorAll('[data-icon]')]
@@ -100,6 +112,7 @@ function mountVaneSettings() {
     updateLayout(settings)
   }
   function selectTab(id) {
+    if (activeTab !== id) dialog.querySelector('.vane-options-content').scrollTop = 0
     activeTab = id
     for (const tab of dialog.querySelectorAll('[data-tab]')) {
       const selected = id === tab.dataset.tab
@@ -124,6 +137,8 @@ function mountVaneSettings() {
     selectTab(activeTab)
     updateLayout(saved)
     dialog.showModal()
+    dialog.querySelector('.vane-options-content').scrollTop = 0
+    dialog.querySelector('[role="tab"][aria-selected="true"]').focus({ preventScroll: true })
   })
   dialog.addEventListener('change', () => preview(read()))
   dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss() })
@@ -137,11 +152,6 @@ function mountVaneSettings() {
     dialog.querySelector(`[data-tab="${next}"]`).focus()
   })
   dialog.addEventListener('click', event => {
-    if (event.target === dialog) {
-      const bounds = dialog.getBoundingClientRect()
-      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dismiss()
-      return
-    }
     const tab = event.target.closest('[data-tab]')
     if (tab) selectTab(tab.dataset.tab)
     switch (event.target.closest('[data-action]')?.dataset.action) {

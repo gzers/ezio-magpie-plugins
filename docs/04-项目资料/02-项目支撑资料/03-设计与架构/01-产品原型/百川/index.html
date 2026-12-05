@@ -16,14 +16,14 @@
     <link rel="stylesheet" href="currents.css" />
     <link rel="stylesheet" href="atmosphere.css" />
     <link rel="stylesheet" href="stage.css" />
-    <link rel="stylesheet" href="readouts.css" />
+    <link rel="stylesheet" href="readouts.css?v=1fa108ae" />
     <link rel="stylesheet" href="lens.css" />
     <link rel="stylesheet" href="lens-interface.css" />
     <script src="plumage.js" defer></script>
     <script src="lens.js" defer></script>
-    <script src="signals.js" defer></script>
-    <script src="periods.js" defer></script>
-    <script src="board.js" defer></script>
+    <script src="signals.js?v=878caccf" defer></script>
+    <script src="periods.js?v=965ce51e" defer></script>
+    <script src="board.js?v=5579027a" defer></script>
   </head>
   <body>
     <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -172,7 +172,11 @@
         <div id="metric-detail" popover="auto" role="region" aria-label="指标详情"></div>
         <div class="window-group">
           <div class="segmented" role="group" aria-label="统计窗口">
-            <button id="period-toggle" type="button" popovertarget="period-picker" aria-expanded="false" aria-controls="period-picker"><svg aria-hidden="true"><use href="#i-clock"/></svg><span>近 24 小时</span><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>
+            <button id="period-toggle" type="button" popovertarget="period-picker" aria-expanded="false" aria-controls="period-picker">
+              <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock" /></svg>
+              <span>近 24 小时</span>
+              <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron" /></svg>
+            </button>
             <button data-window="all" type="button">全部</button>
           </div>
           <div id="period-picker" popover="auto" role="group" aria-label="选择统计窗口">

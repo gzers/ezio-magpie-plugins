@@ -1202,7 +1202,6 @@ function renderTraces() {
     state.selected = ids[0] || null
     state.attempt = null
   }
-  $('trace-count').textContent = `${ids.length} 条${state.focus ? '相关' : ''}记录`
   $('requests').innerHTML = ids.length
     ? ids
         .map((id) => {
@@ -1238,12 +1237,13 @@ function renderLedgerView() {
   const paths = state.ledgerView === 'paths' && !$('plot').hidden
   $('requests').hidden = paths
   $('mobile-map').hidden = !paths
-  $('requests-title').textContent = paths ? '路径明细' : '最近请求'
-  const dock = $('requests-title').closest('section')
+  const dock = $('history')
+  const title = paths ? '路径明细' : '最近请求'
+  const related = portraitDock() && state.inspect === 'node' && state.relatedOpen
+  dock.setAttribute('aria-label', related ? `${nameOf(state.focus)} · ${title}` : title)
   dock.dataset.view = paths ? 'paths' : 'recent'
-  dock.querySelector('.ledger-switch').hidden = $('plot').hidden
+  dock.querySelector('.panel-head').hidden = $('plot').hidden
   if (paths) {
-    $('trace-count').textContent = `${$('mobile-map').querySelectorAll('.mob-row').length} 条路径`
     $('trace-note').textContent = `${state.period.label} · 各路径已计量的非缓存输入与输出`
   }
   $('trace-note').hidden = !$('trace-note').textContent
@@ -1392,12 +1392,17 @@ function renderInspector(departing) {
     const showHistory = overview || related
     $('chart').dataset.dock = showHistory ? 'history' : 'detail'
     $('chart').dataset.dockMotion = state.motion && !reducedMotion.matches ? 'on' : 'off'
-    $('requests-title').closest('section').inert = portrait && !showHistory
-    $('back-distribution').hidden = !related
+    $('history').inert = portrait && !showHistory
+    const backToNode = $('back-distribution')
+    backToNode.hidden = !related
     $('node-records').hidden = !portrait || !node
     if (portrait && node) {
       $('node-records').innerHTML = `${icon('list')}相关请求 ${filteredIds().length}`
-      if (related) $('requests-title').textContent = nameOf(state.focus)
+      if (related) {
+        const nodeName = nameOf(state.focus)
+        backToNode.querySelector('span').textContent = nodeName
+        backToNode.setAttribute('aria-label', `返回节点分布 · ${nodeName}`)
+      }
     }
     animateInspector(showHistory ? '' : `${state.inspect}-${record ? state.selected : state.focus}`, departing)
     $('inspector').inert = showHistory
@@ -1638,7 +1643,7 @@ function showRelated(open) {
   state.relatedOpen = open
   if (open) state.ledgerView = 'recent'
   render()
-  $(open ? 'requests-title' : 'node-records').focus({ preventScroll: true })
+  $(open ? 'back-distribution' : 'node-records').focus({ preventScroll: true })
 }
 function backFromDetail() {
   if (portraitDock() && state.inspect === 'node' && state.relatedOpen) showRelated(false)

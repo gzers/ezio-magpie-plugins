@@ -9,7 +9,6 @@
   height: 100dvh;
   padding: 0 clamp(18px, 4.2vw, 78px) clamp(7px, 1.2vh, 22px);
 }
-.masthead { min-height: clamp(48px, 6vh, 78px); }
 .overview { padding: clamp(4px, .65vh, 10px) 0 clamp(9px, 1.15vh, 20px); }
 .flow-stage { display: grid; min-height: 0; grid-template-rows: auto minmax(0,1fr) auto auto; padding-top: clamp(9px, 1.6vh, 30px); }
 .flow-readings { display: inline-flex; align-items: baseline; gap: 4px 11px; }
@@ -54,7 +53,6 @@
 .inspector-inner { padding-block: 8px; }
 .history-panel { min-width: 0; padding-top: clamp(7px, 1.1vh, 18px); }
 .history-panel .panel-head { min-height: 23px; }
-.history-panel h2 { font-size: 15px; }
 #requests { margin-top: 4px; }
 .request { min-height: clamp(25px, 3.2vh, 42px); padding-block: 2px; }
 .trace-note { margin-top: 3px; }
@@ -68,6 +66,9 @@
   padding: 2px 0;
   font-size: 11px;
 }
+.ledger-switch { margin-inline-start: auto; }
+.ledger-switch button { display: inline-grid; place-items: center; min-width: 30px; min-height: 24px; }
+.ledger-icon { display: block; width: 16px; height: 16px; }
 .ledger-switch [aria-pressed='true'], .detail-switch [aria-pressed='true'] { color: var(--text); box-shadow: inset 0 -1px var(--purple); }
 .detail-switch, .timing-switch { display: none; }
 .detail-body .route-pane { margin-bottom: 8px; }
@@ -189,7 +190,6 @@
 }
 @media (max-width: 670px) {
   .shell { padding-inline: clamp(9px, 3.2vw, 19px); }
-  .masthead { min-height: clamp(38px, 5.3vh, 54px); }
   .overview { flex-wrap: wrap; gap: 4px; padding-block: 3px 5px; }
   .metrics { grid-template-columns: repeat(4,minmax(0,1fr)); flex-basis: 100%; gap: 4px; }
   .metric-name { font-size: 10px; }
@@ -210,8 +210,6 @@
   .legend { gap: 3px 7px; font-size: 9px; }
   .legend span { gap: 3px; }
   .history-panel { padding-top: 5px; }
-  .history-panel h2 { font-size: 13px; }
-  .history-panel .panel-title { gap: 5px; }
   .ledger-switch { gap: 8px; }
   .ledger-switch button { font-size: 10px; }
   .history-panel .mobile-map:not([hidden]) { grid-template-columns: minmax(0,1fr); gap: 0; }
@@ -226,7 +224,6 @@
   .history-panel .list-empty { min-height: 50px; }
 }
 @media (max-height: 670px) {
-  .masthead { min-height: 38px; }
   .overview { padding-block: 3px; }
   .flow-stage { padding-top: 5px; }
   .history-panel, .chart-foot { padding-block: 3px; }
@@ -276,7 +273,6 @@
 /* A short landscape screen has room beside the map. Reuse that space for the active detail or ledger. */
 @media (min-width: 600px) and (max-height: 560px) {
   .shell { padding: 0 14px 4px; }
-  .masthead { min-height: 33px; }
   .overview { flex-wrap: nowrap; align-items: center; gap: 8px; padding: 3px 0; }
   .metrics { flex: 1 1 auto; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
   .metric-name { font-size: 10.5px; }
@@ -312,8 +308,6 @@
   .flow-stage[data-inspect='node'] .history-panel { grid-row: 3; }
   .flow-stage[data-inspect='node'] .chart-foot { grid-row: 4; }
   .history-panel .panel-head { gap: 4px; }
-  .history-panel .panel-title { gap: 5px; }
-  .history-panel h2 { font-size: 13px; }
   .ledger-switch { gap: 7px; }
   .ledger-switch button { font-size: 10px; }
   .history-panel .mobile-map:not([hidden]) { grid-template-columns: 1fr; gap: 0; }
@@ -354,10 +348,8 @@
 }
 @media (max-width: 370px) and (max-height: 670px) {
   .flow-stage > .panel-head { display: grid; grid-template-columns: 1fr; gap: 0; }
-  .flow-stage > .panel-head .panel-title { gap: 9px; }
   .flow-stage > .panel-head .graph-actions { justify-content: space-between; min-height: 17px; }
   .flow-stage > .panel-head .graph-actions .text-button { padding-block: 0; }
-  .flow-stage > .panel-head h2, .flow-stage > .panel-head .back-button { white-space: nowrap; }
 }
 @media (max-width: 370px) and (max-height: 600px) {
   .flow-stage[data-inspect='node'] .inspector-head > div { display: flex; align-items: baseline; gap: 6px; }

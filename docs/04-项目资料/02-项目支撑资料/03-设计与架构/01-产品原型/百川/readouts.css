@@ -1,12 +1,11 @@
 /* A single quiet toolbar leaves the brightest part of the page to the routing stage. */
-.shell { grid-template-rows: auto auto minmax(0,1fr); }
-.masthead { min-height: 44px; }
-.brand { gap: 7px; }
-.brandmark svg { width: 26px; height: 26px; }
-.brand h1 { font-weight: 590; font-size: 21px; letter-spacing: .035em; }
-.brand-sub { font-size: 10.5px; margin: 2px 0 0 5px; }
-.controls { gap: 8px; }
-.overview { min-width: 0; padding: 2px 0 9px; gap: 12px; border-bottom-color: color-mix(in srgb, var(--muted) 15%, transparent); }
+.shell { grid-template-rows: auto minmax(0,1fr); }
+.brandmark svg { display: block; width: 26px; height: 26px; }
+.overview {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center;
+  gap: clamp(8px,1.5vw,24px); min-width: 0; padding: 5px 0;
+  border-bottom-color: color-mix(in srgb, var(--muted) 15%, transparent);
+}
 .metrics { min-width: 0; display: flex; flex-flow: row nowrap; gap: clamp(7px,1.6vw,29px); align-items: center; }
 .metric-trigger {
   appearance: none; border: 0; background: transparent; padding: 4px 0;
@@ -35,25 +34,19 @@
 .live-state.is-failure { color: var(--status-bad); }
 .live-state.is-waiting { color: var(--status-warn); }
 @media (min-width: 1160px) {
-  .shell { grid-template: auto minmax(0,1fr) / auto minmax(0,1fr) auto; }
-  .masthead { display: contents; }
-  .masthead .brand, .masthead .controls, .overview { grid-row: 1; align-self: center; }
-  .masthead .brand { grid-column: 1; }
-  .masthead .controls { grid-column: 3; }
-  .brand-sub { display: none; }
-  .overview { grid-column: 2; justify-self: stretch; align-items: center; padding: 0; min-height: clamp(49px,5.5vh,67px); margin-inline: clamp(25px,4.3vw,74px) 18px; border: 0; }
+  .overview { min-height: clamp(49px,5.5vh,67px); border: 0; }
   .overview .window-group { display: flex; flex-direction: row-reverse; align-items: center; gap: 9px; }
-  .flow-stage { grid-column: 1 / -1; grid-row: 2; border-top: 1px solid var(--soft-stroke); }
+  .flow-stage { border-top: 1px solid var(--soft-stroke); }
 }
 @media (min-width: 671px) and (max-width: 1159px) {
-  .overview { flex-flow: row nowrap; align-items: center; }
   .metrics { gap: clamp(10px,2vw,23px); }
   .overview .window-group { display: grid; width: auto; flex: none; gap: 2px; }
   .overview .metric-value { font-size: 13px; }
 }
-@media (max-width: 670px) {
-  .masthead { min-height: 35px; }
-  .overview { display: grid; grid-template-columns: 1fr; padding: 0 0 5px; gap: 3px; }
+@media (max-width: 599px), (max-width: 670px) and (min-height: 561px) {
+  .overview { grid-template-columns: auto minmax(0,1fr) auto; gap: 4px 8px; }
+  .overview .metrics { grid-area: 1 / 1 / 2 / -1; }
+  .overview .brandmark, .overview .controls, .overview .window-group { grid-row: 2; }
   .metrics { width: 100%; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; }
   .metric-trigger { display: grid; grid-template: auto auto / 11px auto; gap: 2px 4px; padding: 0 0 2px; }
   .metric-trigger > svg { width: 10px; height: 10px; }
@@ -62,8 +55,11 @@
   .overview .segmented button { padding: 1px 6px; font-size: 10px; }
   .overview .window-group { margin: 0; }
 }
+@media (max-width: 400px) {
+  .overview .window-group { flex-wrap: wrap; gap: 2px 6px; }
+}
 @media (min-width: 600px) and (max-height: 560px) {
-  .overview { display: flex; padding: 1px 0 4px; }
+  .overview { padding: 3px 0; }
   .metrics { flex: 1; gap: 4px; }
   .metric-trigger { display: inline-flex; gap: 3px; }
   .metric-trigger > svg { display: none; }

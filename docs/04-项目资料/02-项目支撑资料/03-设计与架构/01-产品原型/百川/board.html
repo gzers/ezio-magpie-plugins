@@ -10,20 +10,20 @@
     />
     <title>百川 · 请求流向</title>
     <link rel="icon" href="magpie.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="board.css?v=b29db6df" />
+    <link rel="stylesheet" href="board.css?v=32cfdeca" />
     <link rel="stylesheet" href="nodes.css?v=461dde8c" />
     <link rel="stylesheet" href="flight.css?v=b874f85b" />
     <link rel="stylesheet" href="currents.css?v=c1b32779" />
     <link rel="stylesheet" href="atmosphere.css?v=56c9b759" />
-    <link rel="stylesheet" href="stage.css?v=65edab85" />
-    <link rel="stylesheet" href="readouts.css?v=f415961b" />
+    <link rel="stylesheet" href="stage.css?v=005abc10" />
+    <link rel="stylesheet" href="readouts.css?v=18dfbf9c" />
     <link rel="stylesheet" href="lens.css?v=d7e5bf58" />
-    <link rel="stylesheet" href="lens-interface.css?v=c9ded77b" />
+    <link rel="stylesheet" href="lens-interface.css?v=7ede4ff7" />
     <script src="plumage.js?v=76b4658c" defer></script>
     <script src="lens.js?v=36705347" defer></script>
     <script src="signals.js?v=c03884dc" defer></script>
     <script src="periods.js?v=965ce51e" defer></script>
-    <script src="board.js?v=e1cfba72" defer></script>
+    <script src="board.js?v=531133be" defer></script>
   </head>
   <body>
     <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -135,28 +135,9 @@
       <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     </svg>
     <main class="shell">
-      <header class="masthead">
-        <div class="brand">
-          <span class="brandmark"
-            ><svg aria-hidden="true"><use href="#i-mark" /></svg
-          ></span>
-          <h1>百川</h1>
-          <span class="brand-sub">Magpie 请求流向</span>
-        </div>
-        <div class="controls">
-          <button
-            id="theme"
-            class="icon-button"
-            type="button"
-            aria-label="切换为浅色主题"
-            title="切换为浅色主题"
-          >
-            <svg aria-hidden="true"><use href="#i-sun" /></svg>
-          </button>
-        </div>
-      </header>
-      <noscript>启用 JavaScript 后可查看请求流向与请求详情。</noscript>
+      <noscript>启用 JavaScript 后可查看请求详情。</noscript>
       <section class="overview" aria-label="历史窗口摘要">
+        <h1 class="brandmark" aria-label="百川"><svg aria-hidden="true"><use href="#i-mark" /></svg></h1>
         <div id="metrics" class="metrics"></div>
         <div id="metric-detail" popover="auto" role="region" aria-label="指标详情"></div>
         <div class="window-group">
@@ -174,13 +155,21 @@
           </div>
           <span class="window-caption" id="window-range"></span>
         </div>
+        <div class="controls">
+          <button
+            id="theme"
+            class="icon-button"
+            type="button"
+            aria-label="切换为浅色主题"
+            title="切换为浅色主题"
+          >
+            <svg aria-hidden="true"><use href="#i-sun" /></svg>
+          </button>
+        </div>
       </section>
-      <section class="flow-stage" aria-labelledby="flow-title" id="chart" data-inspect="overview">
+      <section class="flow-stage" aria-label="请求流向" id="chart" data-inspect="overview">
         <header class="panel-head">
-          <div class="panel-title">
-            <h2 id="flow-title">请求流向</h2>
-            <button id="reset-focus" class="back-button" type="button" hidden></button>
-          </div>
+          <button id="reset-focus" class="back-button" type="button" hidden></button>
           <div class="graph-actions">
             <div class="flow-readings"><span id="live-state" class="live-state"></span><span id="flow-rate" class="flow-rate" hidden></span></div>
             <button id="motion" type="button" class="text-button">暂停动效</button>
@@ -355,16 +344,12 @@
           </div>
           <span class="focus-line" id="focus-caption"></span>
         </div>
-        <section class="history-panel" aria-labelledby="requests-title">
+        <section class="history-panel" id="history" aria-label="最近请求">
           <header class="panel-head">
-            <div class="panel-title">
-              <button type="button" id="back-distribution" class="dock-link" title="返回节点分布" aria-label="返回节点分布" hidden><svg aria-hidden="true"><use href="#i-back"/></svg></button>
-              <h2 id="requests-title" tabindex="-1">最近请求</h2>
-              <span class="panel-meta" id="trace-count"></span>
-            </div>
+            <button type="button" id="back-distribution" class="dock-link" title="返回节点分布" aria-label="返回节点分布" hidden><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
             <div class="ledger-switch" aria-label="查看记录或路径" role="group">
-              <button type="button" data-ledger="recent" title="近期记录" aria-label="近期记录" aria-pressed="true"><svg class="ledger-icon" aria-hidden="true"><use href="#i-list"/></svg><span>近期记录</span></button>
-              <button type="button" data-ledger="paths" title="路径明细" aria-label="路径明细" aria-pressed="false"><svg class="ledger-icon" aria-hidden="true"><use href="#i-branch"/></svg><span>路径明细</span></button>
+              <button type="button" data-ledger="recent" title="近期记录" aria-label="近期记录" aria-pressed="true"><svg class="ledger-icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+              <button type="button" data-ledger="paths" title="路径明细" aria-label="路径明细" aria-pressed="false"><svg class="ledger-icon" aria-hidden="true"><use href="#i-branch"/></svg></button>
             </div>
           </header>
           <div id="requests"></div>

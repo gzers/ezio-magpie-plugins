@@ -210,6 +210,8 @@ const traceIds = {
 const query = new URLSearchParams(location.search)
 const scene = Object.hasOwn(traceIds, query.get('scene')) ? query.get('scene') : 'normal'
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+const portraitViewport = matchMedia('(orientation: portrait)')
+const portraitDock = () => Boolean(lensStudy && portraitViewport.matches)
 const state = {
   scene,
   phaseStep: Math.max(0, phaseExamples.findIndex(s => s.id === query.get('step'))),
@@ -219,6 +221,7 @@ const state = {
   detailView: 'route',
   focus: null,
   focusPair: null,
+  relatedOpen: false,
   selected: traceIds[scene].includes(query.get('request'))
     ? query.get('request')
     : traceIds[scene][0] || null,
@@ -1152,6 +1155,7 @@ function renderDetail() {
     $('trace-detail').innerHTML = emptyCard('等待可查看的请求', '选中一条留存记录后，查看模型、尝试和耗时。')
     return
   }
+  const compact = portraitDock()
   const status = traceStatus(item),
     current = playbackStep()
   $('detail-meta').innerHTML =
@@ -1159,7 +1163,7 @@ function renderDetail() {
   const model = `<div class="model-pair"><div><small>客户端请求模型</small><code>${item.model || '未记录'}</code></div>${icon('arrow')}<div><small>响应确认的模型</small><code>${item.served || (status === 'active' ? '转发中，尚未确认' : '未记录')}</code></div></div>`
   const completed = ['ok', 'fallback', 'failure', 'retry'].includes(status) && item.tries.length > 0
   const replayControls = current
-    ? `<div class="replay-ctl"><span class="replay-state">回放 ${state.playback.index + 1}/${state.playback.steps.length} · ${current.label}</span><button type="button" class="text-button" data-replay="next">${state.playback.index + 1 === state.playback.steps.length ? '结束' : '下一步'}</button><button type="button" class="text-button" data-replay="stop">停止</button></div>`
+    ? `<div class="replay-ctl"><span class="replay-state" title="${current.label}">回放 ${state.playback.index + 1}/${state.playback.steps.length}${compact ? '' : ` · ${current.label}`}</span><button type="button" class="text-button" data-replay="next">${state.playback.index + 1 === state.playback.steps.length ? '结束' : '下一步'}</button><button type="button" class="text-button" data-replay="stop">停止</button></div>`
     : completed
       ? `<div class="replay-ctl"><button type="button" class="text-button" data-replay="start" title="按留存事件顺序压缩回放">回放这条路径</button></div>`
       : ''
@@ -1212,11 +1216,18 @@ function renderDetail() {
     const cache = prompt ? `${((measured.read / prompt) * 100).toFixed(2)}%` : '未知'
     usage = `<span title="非缓存输入 ${number(measured.input)} + 输出 ${number(measured.output)} + 缓存读 ${number(measured.read)} + 缓存写 ${number(measured.write)}。汇总已报告的用量。">已报告 Token（含缓存） <b>${number(all)}</b></span><span title="缓存读 ÷（非缓存输入 + 缓存读 + 缓存写），仅计有分项的记录。">缓存命中 <b>${cache}</b></span>`
   }
-  const toolbar = `<div class="detail-switch" role="group" aria-label="请求详情"><button type="button" data-detail-view="route" aria-pressed="${state.detailView === 'route'}">路由过程</button><button type="button" data-detail-view="timing" aria-pressed="${state.detailView === 'timing'}">模型与耗时</button></div>`
+  const view = !compact && state.detailView === 'model' ? 'timing' : state.detailView
+  const tabs = compact ? [['route', '路由过程'], ['model', '模型与用量'], ['timing', '分段耗时']]
+    : [['route', '路由过程'], ['timing', '模型与耗时']]
+  const toolbar = `<div class="detail-switch" role="group" aria-label="请求详情">${tabs.map(([id, label]) => `<button type="button" data-detail-view="${id}" aria-pressed="${view === id}">${label}</button>`).join('')}</div>`
   const measures = `<div class="route-metrics"><span title="从客户端请求开始至最终结束。">请求总时长 <b>${total}</b></span><span title="从客户端请求起至首次内容，包括推理或工具输出。">请求起至首内容 <b>${ttft}</b></span>${usage}</div>`
   const times = `<section class="timing"><div class="timing-head"><h3>${timingLabel}</h3><span>${attemptNote}</span></div>${timing}</section>`
   const chooseAttempt = item.tries.length > 1 ? `<div class="timing-switch">${item.tries.map((t, i) => `<button class="try-time" type="button" data-timing-attempt="${i}" aria-pressed="${attemptIndex === i}" ${current ? 'disabled' : ''}>尝试 ${i + 1} · ${nameOf(t.target)}${t.seat ? ` · ${t.seat}` : ''}</button>`).join('')}</div>` : ''
-  $('trace-detail').innerHTML = `${toolbar}<div class="detail-body" data-view="${state.detailView}"><div class="route-pane"><div class="replay-head"><span class="order">${item.order}</span>${replayControls}</div><ol class="steps">${steps}</ol></div><div class="timing-pane">${model}${measures}${chooseAttempt}${times}</div></div>`
+  const lastView = $('trace-detail').querySelector('.detail-body')?.dataset.view
+  $('trace-detail').innerHTML = `${toolbar}<div class="detail-body" data-view="${view}"><div class="route-pane"><div class="replay-head"><span class="order">${item.order}</span>${replayControls}</div><ol class="steps">${steps}</ol></div><div class="timing-pane">${model}${measures}${chooseAttempt}${times}</div></div>`
+  if (compact && lastView && lastView !== view && state.motion && !reducedMotion.matches) {
+    $('trace-detail').querySelector('.detail-body').animate([{ opacity: .35 }, { opacity: 1 }], { duration: 160 })
+  }
 }
 function applyTheme() {
   document.documentElement.dataset.theme = state.theme
@@ -1230,13 +1241,21 @@ function applyTheme() {
 // Keep the outgoing panel out of layout and hit testing while its surface fades.
 let inspectedKey = '', detailAnimation
 function animateInspector(key, departing) {
+  const previous = inspectedKey
   const panel = $('inspector'), surface = panel.firstElementChild
   const moving = state.motion && !document.hidden && !reducedMotion.matches
   if (key === inspectedKey && moving) return
   inspectedKey = key
   detailAnimation?.cancel()
   panel.removeAttribute('data-leaving')
-  if (!moving || (!key && !departing)) return
+  if (!moving) return
+  if (portraitDock()) {
+    // CSS crossfades the two persistent reading surfaces. Only a change within
+    // an already visible detail needs its own content transition.
+    if (previous && key) detailAnimation = surface.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 170 })
+    return
+  }
+  if (!key && !departing) return
   if (departing) {
     for (const [prop, value] of Object.entries({ left: departing.left, top: departing.top, width: departing.width, height: departing.height })) {
       panel.style.setProperty(`--exit-${prop}`, `${value}px`)
@@ -1257,8 +1276,20 @@ function renderInspector(departing) {
   $('chart').dataset.inspect = state.inspect
   $('chart').dataset.empty = String(!traceIds[state.scene].length)
   if (lensStudy) {
-    animateInspector(overview ? '' : `${state.inspect}-${record ? state.selected : state.focus}`, departing)
-    $('inspector').inert = overview
+    const portrait = portraitDock(), node = state.inspect === 'node'
+    const related = portrait && node && state.relatedOpen
+    const showHistory = overview || related
+    $('chart').dataset.dock = showHistory ? 'history' : 'detail'
+    $('chart').dataset.dockMotion = state.motion && !reducedMotion.matches ? 'on' : 'off'
+    $('requests-title').closest('section').inert = portrait && !showHistory
+    $('back-distribution').hidden = !related
+    $('node-records').hidden = !portrait || !node
+    if (portrait && node) {
+      $('node-records').innerHTML = `${icon('list')}相关请求 ${filteredIds().length}`
+      if (related) $('requests-title').textContent = nameOf(state.focus)
+    }
+    animateInspector(showHistory ? '' : `${state.inspect}-${record ? state.selected : state.focus}`, departing)
+    $('inspector').inert = showHistory
     $('close-detail').hidden = false
   }
   $('inspector').hidden = overview
@@ -1271,8 +1302,9 @@ function renderInspector(departing) {
   $('trace-detail').hidden = !record
   $('focus-breakdown').hidden = state.inspect !== 'node'
   const parent = record && state.focus ? nameOf(state.focus) : '全图'
-  $('reset-focus').innerHTML = `${icon('back')}<span>返回${parent}</span>`
-  $('reset-focus').title = `返回${parent}`
+  const backLabel = portraitDock() && state.relatedOpen && state.focus ? `返回${record ? '相关请求' : '节点分布'}` : `返回${parent}`
+  $('reset-focus').innerHTML = `${icon('back')}<span>${backLabel}</span>`
+  $('reset-focus').title = backLabel
   if (record && item) {
     $('detail-kind').textContent = '单次请求 · 路由解释'
     if (lensStudy) {
@@ -1330,8 +1362,9 @@ function visibleButton(attr, value, pair) {
   const attribute = attr.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
   const selector = `[data-${attribute}="${value}"]`
   const inPreviousRow = pair && document.querySelector(`[data-pair="${pair}"] ${selector}`)
-  if (inPreviousRow?.offsetWidth) return inPreviousRow
-  return [...document.querySelectorAll(selector)].find((button) => button.offsetWidth)
+  const available = (button) => button?.offsetWidth && !button.closest('[inert]')
+  if (available(inPreviousRow)) return inPreviousRow
+  return [...document.querySelectorAll(selector)].find(available)
 }
 function restoreFocus(prior) {
   if (!prior || document.activeElement !== document.body) return
@@ -1340,7 +1373,7 @@ function restoreFocus(prior) {
   ;(el || fallback)?.focus({ preventScroll: true })
 }
 function render() {
-  const departing = lensStudy && state.inspect === 'overview' && !$('inspector').hidden
+  const departing = lensStudy && !portraitDock() && state.inspect === 'overview' && !$('inspector').hidden
     ? $('inspector').firstElementChild.getBoundingClientRect() : null
   const before = captureFocus(),
     rows = ledger()
@@ -1357,12 +1390,13 @@ function render() {
 function changeFocus(id, pair, focusDetail) {
   stopPlayback(false)
   state.focus = state.focus === id && state.inspect === 'node' ? null : id
+  state.relatedOpen = false
   state.focusPair = state.focus ? pair : null
   state.inspect = state.focus ? 'node' : 'overview'
   state.attempt = null
   render()
   if (state.focus && focusDetail) $('detail-title').focus({ preventScroll: true })
-  say(state.focus ? `聚焦${nameOf(state.focus)}，已显示窗口分布与相关请求。` : '已回到全部路径。')
+  say(state.focus ? `聚焦${nameOf(state.focus)}，已显示窗口分布。` : '已回到全部路径。')
 }
 function returnLevel(toOverview = false) {
   const record = state.inspect === 'record', previous = record ? state.selected : state.focus
@@ -1371,6 +1405,7 @@ function returnLevel(toOverview = false) {
   const fromPair = returnToNodeButton ? state.focusPair : null
   stopPlayback(false)
   if (!record || toOverview) {
+    state.relatedOpen = false
     if (fromPair) state.ledgerView = 'paths'
     state.focus = null
     state.focusPair = null
@@ -1378,13 +1413,15 @@ function returnLevel(toOverview = false) {
   state.inspect = state.focus ? 'node' : 'overview'
   state.attempt = null
   render()
-  const target = returnToNodeButton ? visibleButton('node', parentNode, fromPair) : visibleButton('record', previous)
+  const target = returnToNodeButton ? visibleButton('node', parentNode, fromPair)
+    : visibleButton('record', previous) || (state.focus && $('detail-title'))
   if (target) {
     target.focus({ preventScroll: true })
     const rect = target.getBoundingClientRect()
-    if (rect.bottom <= 0 || rect.top >= innerHeight) target.scrollIntoView({ block: 'nearest' })
+    if (!portraitDock() && (rect.bottom <= 0 || rect.top >= innerHeight)) target.scrollIntoView({ block: 'nearest' })
   }
-  say(state.focus ? `已返回${nameOf(state.focus)}的分布。` : '已回到全部路径。')
+  const destination = portraitDock() && state.relatedOpen ? '相关请求' : '分布'
+  say(state.focus ? `已返回${nameOf(state.focus)}的${destination}。` : '已回到全部路径。')
 }
 let playbackTimer = 0
 function stopPlayback(renderAfter = true) {
@@ -1431,6 +1468,7 @@ function startPlayback() {
 $('scenario').addEventListener('change', (e) => {
   stopPlayback(false)
   state.scene = e.target.value
+  state.relatedOpen = false
   state.phaseStep = 0
   state.inspect = 'overview'
   state.ledgerView = 'recent'
@@ -1450,7 +1488,19 @@ $('motion').addEventListener('click', () => {
   render()
   schedulePlayback()
 })
-$('reset-focus').addEventListener('click', () => returnLevel())
+function showRelated(open) {
+  state.relatedOpen = open
+  if (open) state.ledgerView = 'recent'
+  render()
+  $(open ? 'requests-title' : 'node-records').focus({ preventScroll: true })
+}
+function backFromDetail() {
+  if (portraitDock() && state.inspect === 'node' && state.relatedOpen) showRelated(false)
+  else returnLevel()
+}
+$('node-records').addEventListener('click', () => showRelated(true))
+$('back-distribution').addEventListener('click', () => showRelated(false))
+$('reset-focus').addEventListener('click', backFromDetail)
 $('close-detail').addEventListener('click', () => returnLevel(true))
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button')
@@ -1476,8 +1526,10 @@ document.addEventListener('click', (event) => {
     return
   }
   if (button.hasAttribute('data-attempt') || button.hasAttribute('data-timing-attempt')) {
+    if (portraitDock()) state.detailView = 'timing'
     state.attempt = Number(button.dataset.attempt ?? button.dataset.timingAttempt)
     render()
+    if (portraitDock() && button.hasAttribute('data-attempt')) visibleButton('timingAttempt', String(state.attempt))?.focus({ preventScroll: true })
     return
   }
   if (button.dataset.record) {
@@ -1525,7 +1577,7 @@ document.addEventListener('keydown', (event) => {
     stopPlayback()
     return
   }
-  if (state.inspect !== 'overview') returnLevel()
+  if (state.inspect !== 'overview') backFromDetail()
 })
 reducedMotion.addEventListener('change', () => {
   render()
@@ -1537,6 +1589,7 @@ document.addEventListener('visibilitychange', () => {
   schedulePlayback()
 })
 const layoutObserver = new ResizeObserver(() => requestAnimationFrame(drawWires))
+if (lensStudy) portraitViewport.addEventListener('change', render)
 layoutObserver.observe($('plot'))
 if (lensStudy) layoutObserver.observe(document.body)
 preparePhasePicker()

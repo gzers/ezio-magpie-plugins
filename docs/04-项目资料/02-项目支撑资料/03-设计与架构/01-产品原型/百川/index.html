@@ -343,6 +343,7 @@
                   <h3 id="detail-title" tabindex="-1"></h3>
                 </div>
                 <span class="panel-meta" id="detail-meta"></span>
+                <button type="button" id="node-records" class="dock-link" aria-controls="requests" hidden></button>
                 <button type="button" id="close-detail" class="inspect-close" title="关闭详情，返回全图" aria-label="关闭详情，返回全图" hidden><svg aria-hidden="true"><use href="#i-close"/></svg></button>
               </header>
               <div class="focus-breakdown" id="focus-breakdown" hidden></div>
@@ -362,7 +363,8 @@
         <section class="history-panel" aria-labelledby="requests-title">
           <header class="panel-head">
             <div class="panel-title">
-              <h2 id="requests-title">最近请求</h2>
+              <button type="button" id="back-distribution" class="dock-link" title="返回节点分布" aria-label="返回节点分布" hidden><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+              <h2 id="requests-title" tabindex="-1">最近请求</h2>
               <span class="panel-meta" id="trace-count"></span>
             </div>
             <div class="ledger-switch" aria-label="查看记录或路径" role="group">

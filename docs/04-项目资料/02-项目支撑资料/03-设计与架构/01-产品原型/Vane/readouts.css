@@ -3,10 +3,16 @@
 .brandmark svg { display: block; width: 26px; height: 26px; }
 .overview {
   display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center;
-  gap: clamp(8px,1.5vw,24px); min-width: 0; padding: 5px 0;
+  grid-template-areas: 'brand metrics window controls' '. . dates .';
+  align-content: center; column-gap: clamp(8px,1.5vw,24px); row-gap: 2px;
+  min-width: 0; padding: 5px 0;
   border-bottom-color: color-mix(in srgb, var(--muted) 15%, transparent);
 }
-.overview > .brandmark, .overview > .window-group, .overview > .controls { min-width: 0; }
+.overview .brandmark { grid-area: brand; }
+.overview .metrics { grid-area: metrics; }
+.overview .window-group { grid-area: window; justify-self: end; display: block; width: auto; margin: 0; }
+.overview .controls { grid-area: controls; justify-self: end; }
+.overview .window-caption { grid-area: dates; justify-self: end; font-size: 9px; line-height: 1.25; white-space: nowrap; }
 .metrics { min-width: 0; display: flex; flex-flow: row nowrap; gap: clamp(7px,1.6vw,29px); align-items: center; }
 .metric-trigger {
   appearance: none; border: 0; background: transparent; padding: 4px 0;
@@ -22,7 +28,6 @@
 .overview .segmented { padding: 2px; border-radius: 5px; background: color-mix(in srgb,var(--muted) 6%,transparent); }
 .overview .segmented button { font-size: 10.5px; padding: 3px 7px; border-radius: 3px; }
 .overview .segmented button[aria-pressed='true'] { background: color-mix(in srgb,var(--muted) 14%,transparent); box-shadow: none; }
-.overview .window-caption { font-size: 9px; }
 #metric-detail {
   position: fixed; inset: auto; margin: 0; box-sizing: border-box; padding: 12px 14px;
   border: 1px solid var(--soft-stroke); border-radius: 9px;
@@ -37,30 +42,25 @@
 .live-state.is-waiting { color: var(--status-warn); }
 @media (min-width: 1240px) {
   .overview { min-height: clamp(49px,5.5vh,67px); border: 0; }
-  .overview .window-group { display: flex; flex-direction: row-reverse; align-items: center; gap: 9px; }
   .flow-stage { border-top: 1px solid var(--soft-stroke); }
 }
 @media (min-width: 901px) and (max-width: 1239px) {
   .metrics { gap: clamp(10px,2vw,23px); }
-  .overview .window-group { display: grid; width: auto; flex: none; gap: 2px; }
   .overview .metric-value { font-size: 13px; }
 }
 @media (max-width: 900px) {
-  .overview { grid-template-columns: auto minmax(0,1fr) auto; grid-template-areas: 'metrics metrics metrics' 'brand window controls'; gap: 4px 8px; }
-  .overview .metrics { grid-area: metrics; }
-  .overview .brandmark { grid-area: brand; }
-  .overview .controls { grid-area: controls; justify-self: end; }
-  .overview .window-group { grid-area: window; justify-self: start; }
+  .overview {
+    grid-template-columns: auto minmax(0,1fr) auto;
+    grid-template-areas: 'metrics metrics metrics' 'brand window controls' '. dates .';
+    column-gap: 8px;
+  }
+  .overview :is(.window-group,.window-caption) { justify-self: start; }
   .metrics { width: 100%; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; }
   .metric-trigger { display: grid; grid-template: auto auto / 11px auto; gap: 2px 4px; padding: 0 0 2px; }
   .metric-trigger > svg { width: 10px; height: 10px; }
   .metric-trigger .metric-name { font-size: 9.5px; }
   .metric-trigger .metric-value { grid-column: 1 / -1; margin: 0; font-size: 13px; }
   .overview .segmented button { padding: 1px 6px; font-size: 10px; }
-  .overview .window-group { margin: 0; }
-}
-@media (max-width: 400px) {
-  .overview .window-group { flex-wrap: wrap; gap: 2px 6px; }
 }
 @media (min-width: 901px) and (max-height: 560px) {
   .overview { padding: 3px 0; }
@@ -69,15 +69,12 @@
   .metric-trigger > svg { display: none; }
   .metric-trigger .metric-name { font-size: 9.5px; }
   .metric-trigger .metric-value { font-size: 12px; }
-  .overview .window-group { display: grid; width: auto; gap: 0; }
 }
 @media (max-width: 900px) and (max-height: 560px) {
   .overview { padding-block: 3px; }
-  .overview .window-group { display: flex; align-items: center; gap: 6px; }
   .metric-trigger { display: flex; flex-wrap: wrap; }
 }
 @media (max-width: 370px) {
-  .overview .window-group { display: grid; justify-items: start; }
   .overview .window-caption { font-size: 8px; }
   .metric-trigger .metric-name { white-space: normal; }
 }

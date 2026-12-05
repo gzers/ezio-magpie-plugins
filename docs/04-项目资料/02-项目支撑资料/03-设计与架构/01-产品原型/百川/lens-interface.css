@@ -155,6 +155,8 @@
 /* Portrait keeps the graph and its touch targets anchored while the two
    reading surfaces trade places in the last grid row. */
 @media (orientation: portrait) {
+  /* Projected light may cross the map and the ledger, up to the screen edge. */
+  [data-design='lens'] .shell { overflow: clip; }
   [data-design='lens'] #chart {
     --reading-height: clamp(211px, 23dvh, 270px);
     grid-template: auto minmax(0,1fr) auto var(--reading-height) / minmax(0,1fr);

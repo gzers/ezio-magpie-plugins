@@ -1,5 +1,5 @@
 // Material study. The backdrop and the lenses sample the same painted light field.
-const lensStudy = new URLSearchParams(location.search).get('design') === 'lens' ? createLensStudy() : null
+const lensStudy = new URLSearchParams(location.search).get('design') === 'classic' ? null : createLensStudy()
 
 function createLensStudy() {
   document.documentElement.dataset.design = 'lens'

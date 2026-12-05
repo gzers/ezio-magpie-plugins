@@ -104,21 +104,3 @@ function setFlightRate(rate) {
   flightBlend.rate = rate
   updateFlight()
 }
-
-function preparePhasePicker() {
-  const select = $('phase-step')
-  for (const name of new Set(phaseExamples.map(s => s.group))) {
-    const group = document.createElement('optgroup')
-    group.label = name
-    for (const step of phaseExamples.filter(s => s.group === name)) group.append(new Option(step.label, step.id))
-    select.append(group)
-  }
-  const choose = (index) => {
-    stopPlayback(false)
-    state.phaseStep = index
-    render()
-    say(`${phaseExamples[index].group}，${phaseExamples[index].label}`)
-  }
-  select.addEventListener('change', () => choose(select.selectedIndex))
-  $('phase-next').addEventListener('click', () => choose((state.phaseStep + 1) % phaseExamples.length))
-}

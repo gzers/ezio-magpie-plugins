@@ -85,6 +85,13 @@
       "media_type": "image/webp"
     },
     {
+      "path": "01-附件/02-派生件/百川-右侧常驻评审.jpg",
+      "role": "derived",
+      "sha256": "58ab8f67c1515f27a4109d6e606c9a92d0fa96059c7977b29affa9372b9f0b02",
+      "size_bytes": 234435,
+      "media_type": "image/jpeg"
+    },
+    {
       "path": "01-附件/02-派生件/百川-同台改道.png",
       "role": "derived",
       "sha256": "77b1c47397acbf32a945aee950863ca653aa309aea71c40d8253f1aca0114bbe",
@@ -367,15 +374,15 @@
     {
       "path": "03-迭代资料/2026-12-05/10-原型面板与速率演示.md",
       "role": "discussion",
-      "sha256": "c420213fc4f425628fc712d8aa358891cead2e29932e396c7273cbb0da2c218e",
-      "size_bytes": 2157,
+      "sha256": "1f3a34acc102d29e6c7a27e152686f01e6f683b9cb5d2b0d115835a71705c555",
+      "size_bytes": 2932,
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "7bb81be7bdacf2d216a6ba94fa6c475a8ad0850cd95461fc7376950fa4967ed6",
-      "size_bytes": 36957,
+      "sha256": "4e6a415fca6d898b53c6e339ce94b8bddf2b10a2aacbf236040d76fce37455df",
+      "size_bytes": 37088,
       "media_type": "text/markdown"
     }
   ]

@@ -1,0 +1,26 @@
+{
+  "format": "prototype-review-template-v1",
+  "version": "1.2.0",
+  "resources": [
+    "review.js",
+    "review.css"
+  ],
+  "entry_api": "window.PrototypeReview.mount",
+  "ownership": {
+    "public_resources": "template",
+    "business_routes_tokens_fixtures": "project",
+    "bridge_configuration": "project-adapter"
+  },
+  "upgrade": "Compare original template, new template and project changes; retain project adapter and customization.",
+  "dependencies": "No external libraries or global installation paths. Keep resources beside the project prototype.",
+  "optional_apis": [
+    "window.PrototypeReview.createEnvironment",
+    "handle.setPage",
+    "handle.getSlots",
+    "handle.getViewport",
+    "handle.getAnnotations",
+    "handle.setAnnotations"
+  ],
+  "compatibility": "Legacy mount without layout keeps inline/fixed behavior. Full Web layout defaults to fill; shared environments own explicit viewport preferences.",
+  "annotations": "Host canvas overlay. anchor/card: {space:canvas|product,x,y}; target optional for legacy element anchors. onAnnotationsChange(items,{page,reason}) delegates saving to the project."
+}

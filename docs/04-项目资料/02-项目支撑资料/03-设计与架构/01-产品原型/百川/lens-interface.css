@@ -244,3 +244,7 @@
   content: attr(data-concurrent); display: inline-block; vertical-align: .15em; margin-inline-start: 5px;
   color: var(--accent); font: 500 9px/1.3 var(--sans); white-space: nowrap;
 }
+
+/* Review environment options for the board's reading controls. */
+[data-design='lens'][data-pr-density='compact'] .request { min-height: 24px; padding-block: 1px; }
+[data-design='lens'][data-pr-style='soft'] :is(.metric-trigger,.request,.detail-switch button) { border-radius: var(--pr-radius); }

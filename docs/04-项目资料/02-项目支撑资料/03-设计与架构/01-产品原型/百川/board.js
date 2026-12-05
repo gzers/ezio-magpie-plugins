@@ -389,7 +389,7 @@ function renderMetrics(rows) {
       `${number(ok)} 已答复 · ${number(total.fail)} 最终错误`,
       'purple',
       (x) => x.count,
-      '以去重后的客户端终态请求计数。此示例没有取消请求。',
+      '按已去重、已有终态的客户端请求计数。',
     ],
     [
       'Token（不含缓存）',
@@ -699,11 +699,11 @@ function showFlowRate(route) {
     return
   }
   if (label.hidden) label.hidden = false
-  const rate = route.rate, fixed = reviewRates.has(reviewRateKey(route))
-  const value = rate == null ? '输出速率待测' : `${fixed ? '模拟' : '输出约'} ${Math.round(rate)} tok/s`
+  const rate = route.rate
+  const value = rate == null ? '输出速率待测' : `输出约 ${Math.round(rate)} tok/s`
   if (label.textContent !== value) {
     label.textContent = value
-    label.title = fixed ? '原型面板为这条回传指定的演示速率。' : rate == null ? '等待可比较的输出估算，流光和背景光团以中性节奏运行。' : '按本次尝试最近两次估算的输出量差和内容时间差计算。输出越快，沿线的流光和喜鹊周围的光团也走得越快。'
+    label.title = rate == null ? '等待可比较的输出估算，流光和背景光团以中性节奏运行。' : '当前回传链路每秒输出的 Token 数。'
   }
 }
 function routeClockRuns() {
@@ -1009,7 +1009,6 @@ function paintCurrent(now) {
   const rates = replying.map(route => route.rate).filter(Number.isFinite)
   const rate = rates.length ? Math.max(...rates) : null
   showFlowRate(replying.length === 1 ? replying[0] : null)
-  if (reviewPanel.matches(':popover-open')) showReviewRate(replying)
   setFlightRate(rate)
   if (hubMotion.point) {
     paintOrbit(dt, replying.length > 0, rate)
@@ -1455,8 +1454,6 @@ function renderMotion() {
   $('chart').dataset.result = signal.result || ''
   $('chart').dataset.channel = signal.provider || ''
   $('chart').dataset.entry = signal.client || ''
-  const example = selectedExample()
-  updateReviewPanel(example)
   updateFlight(signal)
   const button = $('motion')
   button.disabled = reducedMotion.matches || quietScene
@@ -1492,7 +1489,6 @@ function render() {
   const before = captureFocus(),
     rows = ledger()
   if ($('metric-detail').matches(':popover-open')) $('metric-detail').hidePopover()
-  $('scenario').value = state.scene
   if (state.inspect === 'record' && !filteredIds().includes(state.selected)) state.inspect = state.focus ? 'node' : 'overview'
   renderMetrics(rows)
   renderTraces()
@@ -1501,6 +1497,7 @@ function render() {
   renderInspector(departing)
   renderMotion()
   restoreFocus(before)
+  window.dispatchEvent(new Event('baichuan-viewchange'))
 }
 function changeFocus(id, pair, focusDetail) {
   stopPlayback(false)
@@ -1579,79 +1576,59 @@ function startPlayback() {
   schedulePlayback()
   say(`开始按留存顺序回放。共 ${steps.length} 步。`)
 }
-const reviewPanel = $('prototype-panel'), speedRoute = $('speed-route')
-
-function updateRateButtons() {
-  const value = String(reviewRates.get(speedRoute.value) ?? 'auto')
-  for (const button of $('speed-controls').querySelectorAll('[data-rate]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.rate === value))
-  }
-}
-function showReviewRate(flows) {
-  const route = flows.find(flow => reviewRateKey(flow) === speedRoute.value)
-  if (!route) return
-  const fixed = reviewRates.has(speedRoute.value)
-  const value = route.rate == null ? '采样不足 · 中性节奏' : `${fixed ? '指定' : '样例采样'} · ${Math.round(route.rate)} tok/s`
-  if ($('speed-reading').textContent !== value) $('speed-reading').textContent = value
-}
-function updateReviewPanel(example) {
-  $('repeat-sample').hidden = state.scene !== 'concurrent' || !state.period.live || Boolean(state.playback)
-  $('phase-controls').hidden = !example || Boolean(state.playback)
-  if (example) $('phase-step').value = example.id
-  const replies = state.playback ? [] : liveFlows().filter(flow => flow.phase === 'responding' && flowInFocus(flow))
-  $('speed-controls').hidden = replies.length === 0
-  const previous = speedRoute.value
-  speedRoute.replaceChildren(...replies.map(flow => new Option(`${nameOf(flow.provider)} → ${nameOf(flow.client)}`, reviewRateKey(flow))))
-  if (replies.some(flow => reviewRateKey(flow) === previous)) speedRoute.value = previous
-  updateRateButtons()
-}
-reviewPanel.addEventListener('beforetoggle', event => {
-  const open = event.newState === 'open'
-  $('prototype-toggle').setAttribute('aria-expanded', String(open))
-  if (open) showReviewRate(paintedFlows)
-})
-reviewPanel.addEventListener('toggle', event => {
-  if (event.newState === 'closed' && (document.activeElement === document.body || reviewPanel.contains(document.activeElement))) {
-    $('prototype-toggle').focus({ preventScroll: true })
-  }
-})
-speedRoute.addEventListener('change', () => {
-  updateRateButtons()
-  showReviewRate(paintedFlows)
-})
-$('speed-controls').addEventListener('click', event => {
-  const button = event.target.closest('button[data-rate]')
-  if (!button || !speedRoute.value) return
-  if (button.dataset.rate === 'auto') reviewRates.delete(speedRoute.value)
-  else reviewRates.set(speedRoute.value, Number(button.dataset.rate))
-  updateRateButtons()
-  // Repaint a paused or reduced-motion view as well, without advancing its clocks.
-  if (!flowFrame) paintCurrent(performance.now())
-})
-$('scenario').addEventListener('change', (e) => {
+// Same-origin review tools drive the existing fixture and rendering paths.
+function resetScene(scene) {
+  if (!Object.hasOwn(traceIds, scene)) return
   stopPlayback(false)
   reviewRates.clear()
-  state.scene = e.target.value
-  state.relatedOpen = false
-  state.phaseStep = 0
-  state.inspect = 'overview'
-  state.ledgerView = 'recent'
-  state.focus = null
-  state.focusPair = null
-  state.attempt = null
-  state.selected = traceIds[state.scene][0] || null
-  render()
-  say(`已切换至${e.target.selectedOptions[0].textContent}样例。`)
-})
-$('theme').addEventListener('click', () => {
-  state.theme = state.theme === 'dark' ? 'light' : 'dark'
-  applyTheme()
-})
-$('repeat-sample').addEventListener('click', () => {
   flowClocks.clear()
-  drawWires()
-  say('已回到三条模拟请求同时在途的时刻。')
+  Object.assign(state, { scene, phaseStep: 0, relatedOpen: false, inspect: 'overview',
+    ledgerView: 'recent', detailView: 'route', focus: null, focusPair: null, attempt: null,
+    selected: traceIds[scene][0] || null })
+  render()
+}
+function visibleReplies() {
+  return state.playback ? [] : liveFlows().filter(flow => flow.phase === 'responding' && flowInFocus(flow))
+}
+function setBoardTheme(theme) {
+  if (!['dark', 'light'].includes(theme) || state.theme === theme) return
+  state.theme = theme
+  applyTheme()
+  window.dispatchEvent(new Event('baichuan-themechange'))
+}
+window.baichuanPreview = Object.freeze({
+  phases: phaseExamples.map(({ id, label, group }) => ({ id, label, group })),
+  snapshot() {
+    return { scene: state.scene, theme: state.theme, phase: !state.playback && selectedExample()?.id,
+      period: state.period.key, from: state.period.from, to: state.period.to,
+      request: state.inspect === 'record' ? state.selected : null,
+      concurrent: state.scene === 'concurrent' && state.period.live && !state.playback,
+      replies: visibleReplies().map(flow => ({ key: reviewRateKey(flow), name: `${nameOf(flow.provider)} → ${nameOf(flow.client)}` })) }
+  },
+  resetScene, setBoardTheme,
+  setPhase(id) {
+    const index = phaseExamples.findIndex(step => step.id === id)
+    if (index < 0 || state.playback || !selectedExample()) return
+    state.phaseStep = index
+    render()
+  },
+  restartConcurrent() {
+    if (state.scene !== 'concurrent' || !state.period.live || state.playback) return
+    flowClocks.clear()
+    drawWires()
+  },
+  rate(key) {
+    const route = paintedFlows.find(flow => !flow.replay && flow.returning && reviewRateKey(flow) === key)
+    return { override: reviewRates.get(key), output: route?.rate }
+  },
+  setRate(key, value) {
+    if (!visibleReplies().some(flow => reviewRateKey(flow) === key)) return
+    if (value === 'auto') reviewRates.delete(key)
+    else if ([26, 52, 104].includes(value)) reviewRates.set(key, value)
+    if (!flowFrame) paintCurrent(performance.now())
+  },
 })
+$('theme').addEventListener('click', () => setBoardTheme(state.theme === 'dark' ? 'light' : 'dark'))
 $('motion').addEventListener('click', () => {
   state.motion = !state.motion
   render()
@@ -1739,12 +1716,6 @@ if (lensStudy) {
 }
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return
-  if (reviewPanel.matches(':popover-open')) {
-    event.preventDefault()
-    reviewPanel.hidePopover()
-    $('prototype-toggle').focus({ preventScroll: true })
-    return
-  }
   if (document.querySelector(':popover-open')) return
   if (state.playback) {
     stopPlayback()
@@ -1765,9 +1736,7 @@ const layoutObserver = new ResizeObserver(() => requestAnimationFrame(drawWires)
 if (lensStudy) portraitViewport.addEventListener('change', render)
 layoutObserver.observe($('plot'))
 if (lensStudy) layoutObserver.observe(document.body)
-preparePhasePicker()
 prepareReadouts()
 preparePeriodPicker()
 applyTheme()
 render()
-if (query.get('panel') === 'prototype') reviewPanel.showPopover({ source: $('prototype-toggle') })

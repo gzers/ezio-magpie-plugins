@@ -78,6 +78,13 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/02-派生件/百川-喜鹊羽色与改道接光.webm",
+      "role": "derived",
+      "sha256": "2a16acd8040116b2d7e654348b001f6f4833e4ba187227658c1ef31367d5074d",
+      "size_bytes": 1042627,
+      "media_type": "video/webm"
+    },
+    {
       "path": "01-附件/02-派生件/百川-喜鹊飞行与实时流向.webp",
       "role": "derived",
       "sha256": "bb6974d35c22100ff56c88eb115c27687776e09f1aa9e443da2fed20c23cf9d2",
@@ -246,10 +253,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-05/03-喜鹊羽色与改道接光.md",
+      "role": "discussion",
+      "sha256": "141c459678bdbc7be6abb843f1c1c9618660ee54b286243216e232bb5fb076d7",
+      "size_bytes": 2765,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "d0a146f9abd1fdd0785c285295aa1b23cd6e4a4f10e07fe1a232a56e87c77728",
-      "size_bytes": 30379,
+      "sha256": "956f901a8f9fae203d67a2bc5b24fd0dbc006c1fe97a53a4b638c4ce4b5edfa2",
+      "size_bytes": 32116,
       "media_type": "text/markdown"
     }
   ]

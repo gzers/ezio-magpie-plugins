@@ -196,5 +196,4 @@ function mountIconTopic(slot) {
   group.addEventListener('change', render)
   search.addEventListener('input', render)
   if (query.get('review') === 'channels') group.value = 'configured'
-  if (['library', 'channels'].includes(query.get('review'))) show()
 }

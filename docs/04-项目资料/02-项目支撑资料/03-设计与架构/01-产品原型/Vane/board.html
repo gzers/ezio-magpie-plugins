@@ -11,15 +11,15 @@
     <link rel="stylesheet" href="settings-preview.css">
     <title>Vane · 请求流向</title>
     <link rel="icon" href="magpie.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="board.css?v=20261205" />
+    <link rel="stylesheet" href="board.css?v=20261205-range" />
     <link rel="stylesheet" href="nodes.css?v=61c0777e" />
     <link rel="stylesheet" href="flight.css?v=b874f85b" />
     <link rel="stylesheet" href="currents.css?v=c1b32779" />
     <link rel="stylesheet" href="atmosphere.css?v=f6a6367e" />
-    <link rel="stylesheet" href="stage.css?v=15841da2" />
-    <link rel="stylesheet" href="readouts.css?v=20261205-align" />
+    <link rel="stylesheet" href="stage.css?v=20261205-range" />
+    <link rel="stylesheet" href="readouts.css?v=20261205-range" />
     <link rel="stylesheet" href="lens.css?v=d7e5bf58" />
-    <link rel="stylesheet" href="lens-interface.css?v=20261205-align" />
+    <link rel="stylesheet" href="lens-interface.css?v=20261205-range" />
     <script src="plumage.js?v=76b4658c" defer></script>
     <script src="lens.js?v=20261205" defer></script>
     <script src="signals.js?v=c03884dc" defer></script>
@@ -153,11 +153,11 @@
             <button data-window="all" type="button">全部</button>
           </div>
           <div id="period-picker" popover="auto" role="group" aria-label="选择统计窗口">
+            <p id="window-range"></p>
             <div class="period-presets"></div>
             <form id="period-form"><fieldset><legend>自定日期</legend><label>开始<input name="from" type="date" required></label><label>结束<input name="to" type="date" required></label></fieldset><button type="submit">应用日期</button></form>
           </div>
         </div>
-        <span class="window-caption" id="window-range"></span>
         <div class="controls">
           <button
             id="theme"

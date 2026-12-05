@@ -71,11 +71,39 @@
       "media_type": "image/webp"
     },
     {
+      "path": "01-附件/02-派生件/百川-旋转光团-cb831ad.zip",
+      "role": "derived",
+      "sha256": "1bae17ddfe227dcf57f16e71d5fb498aa478bd1761c03fe7f797ff3b54a0da1f",
+      "size_bytes": 62056,
+      "media_type": "application/zip"
+    },
+    {
       "path": "01-附件/02-派生件/百川-横屏总图.png",
       "role": "derived",
       "sha256": "bf1ca1757a17f8ca7353f2759a4b059a9e9cbc738884625e12090b1d8f62fd4f",
       "size_bytes": 834199,
       "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-液态玻璃横屏.png",
+      "role": "derived",
+      "sha256": "ac818b660c9adfd0cde99eaa30a3280b9a806b801fa1dd914fb32fcb842d99c1",
+      "size_bytes": 711067,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-液态玻璃竖屏.png",
+      "role": "derived",
+      "sha256": "8a612f1bec44984e865283579c86d421f8da661b8460b994b336cd33da11c4aa",
+      "size_bytes": 417640,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-液态玻璃透光.webm",
+      "role": "derived",
+      "sha256": "272ab0d10bccb0cb62e2d3d7069a5a71cd64e5be6f3dac44e73be16989b613f9",
+      "size_bytes": 1538152,
+      "media_type": "video/webm"
     },
     {
       "path": "01-附件/02-派生件/百川-游线与输出节奏.webm",
@@ -183,10 +211,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-05/01-水镜材质提案.md",
+      "role": "discussion",
+      "sha256": "7a94cf19f3a54bd77dcae025158ec7f3f35e7cd800c6e0f0f42df656f3d9b507",
+      "size_bytes": 4197,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "fa88faee71a76d0a8c914be036c9aae5ec6d2eddae51ec7df6f7e4eb63af9774",
-      "size_bytes": 26341,
+      "sha256": "d4bbe7f2a99278ad8e2e4cbc9cf98ea92659ac3c7d744e3c8e101a329b06a677",
+      "size_bytes": 28910,
       "media_type": "text/markdown"
     }
   ]

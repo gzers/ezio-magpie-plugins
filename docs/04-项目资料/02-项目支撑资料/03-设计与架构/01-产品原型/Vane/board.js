@@ -4,7 +4,7 @@
 const providerNodes = Object.fromEntries(Object.entries({ 'krill-1': 'teal', maofei: 'purple', 'gzgg-newapi': 'blue', newapi: 'blue', a6api: 'gold' })
   .map(([id, color]) => {
     const { name, file } = defaultNodeIcon('provider', id)
-    return [id, { name, file, color }]
+    return [id, { name: channelsById.get(id)?.name || name, file, color }]
   }))
 const nodes = {
   gateway: { name: 'Magpie', color: 'teal' },

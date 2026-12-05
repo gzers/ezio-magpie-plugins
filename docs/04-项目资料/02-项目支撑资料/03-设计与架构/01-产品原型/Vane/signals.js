@@ -5,7 +5,7 @@ const phaseExamples = [
   { id: 'arrival', group: '跨渠道应答', client: 'codex', phase: 'started', label: '收到请求' },
   { id: 'dispatch', group: '跨渠道应答', client: 'codex', provider: 'newapi', attempt: 1, phase: 'attempt', label: '发往 NewAPI' },
   { id: 'attempt-end', group: '跨渠道应答', client: 'codex', provider: 'newapi', attempt: 1, phase: 'attempt_done', limited: true, label: '首次尝试结束 · 429' },
-  { id: 'reroute', group: '跨渠道应答', client: 'codex', provider: 'krill-1', attempt: 2, previousProvider: 'newapi', phase: 'attempt', label: '改道至 Krill' },
+  { id: 'reroute', group: '跨渠道应答', client: 'codex', provider: 'krill-1', attempt: 2, previousProvider: 'newapi', phase: 'attempt', label: '改道至 Krill-1' },
   { id: 'output', group: '跨渠道应答', client: 'codex', provider: 'krill-1', attempt: 2, phase: 'responding', label: '收到首内容' },
   { id: 'success', group: '跨渠道应答', client: 'codex', provider: 'krill-1', attempt: 2, phase: 'done', result: 'success', label: '请求已答复' },
   { id: 'failure', group: '其他请求的结果', client: 'claude', provider: 'a6api', attempt: 1, phase: 'done', result: 'failure', label: '最终错误 · 503' },

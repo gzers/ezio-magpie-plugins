@@ -10,8 +10,8 @@
     <link rel="stylesheet" href="icon-catalog.css?v=library-2">
     <link rel="stylesheet" href="prototype-panel.css?v=configured-channels">
     <script src="prototype-review/review.js?v=075fd0c7" defer></script>
-    <script src="icon-catalog.js?v=configured-channels" defer></script>
-    <script src="review-host.js?v=configured-channels" defer></script>
+    <script src="icon-catalog.js?v=supplier-identity" defer></script>
+    <script src="review-host.js?v=supplier-identity" defer></script>
   </head>
   <body>
     <div id="review-layout">
@@ -23,12 +23,12 @@
       <dialog class="icon-topic" aria-labelledby="icon-topic-title">
         <header><h2 id="icon-topic-title">节点图标库</h2><button type="button" aria-label="关闭图标库">×</button></header>
         <div class="catalog-controls">
-          <select aria-label="图标库分类"><option value="agent">Agent</option><option value="configured">当前配置渠道</option><option value="provider">供应渠道</option><option value="generic">通用图标</option></select>
+          <select aria-label="图标库分类"><option value="agent">Agent</option><option value="configured">当前配置渠道</option><option value="provider">供应商图标</option><option value="generic">通用图标</option></select>
           <input type="search" placeholder="搜索名称或 ID" aria-label="搜索整个图标库">
         </div>
         <p class="icon-topic-count" aria-live="polite"></p>
         <div class="catalog-grid"></div>
-        <p class="icon-topic-note">当前配置渠道沿用同系列图形，配置按各自 ID 保存。默认按节点 ID 和别名匹配。已知名称缺少品牌素材时显示字标，未匹配时按节点类型使用通用图标。<br>在节点设置中试填 <code>https://example.com/vane/node-icon.png</code> 或 <code>https://example.com/vane/missing.png</code>，查看图片预览与失败回退。</p>
+        <p class="icon-topic-note">每个供应商提供一枚默认图标。当前配置渠道保留原名和 ID，例如 Krill-1、Krill-2 都使用 Krill 图标。已知名称缺少品牌素材时显示字标，未匹配时按节点类型使用通用图标。<br>在节点设置中试填 <code>https://example.com/vane/node-icon.png</code> 或 <code>https://example.com/vane/missing.png</code>，查看图片预览与失败回退。</p>
       </dialog>
     </template>
     <template id="brand-preview">

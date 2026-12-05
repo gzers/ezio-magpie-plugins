@@ -4,7 +4,7 @@ mountVaneSettings()
 
 function mountVaneSettings() {
   const agents = ['codex', 'claude', 'opencode', 'shared', 'unknown']
-  const providers = [...configuredChannelIds, 'newapi']
+  const providers = [...channelsById.keys(), 'newapi']
   const sampleUrl = 'https://example.com/vane/node-icon.png'
   const missingUrl = 'https://example.com/vane/missing.png'
   const automatic = Object.fromEntries([
@@ -29,10 +29,11 @@ function mountVaneSettings() {
   const dialog = document.createElement('dialog')
   dialog.id = 'vane-options'
   dialog.setAttribute('aria-labelledby', 'vane-options-title')
+  const channelName = id => channelsById.get(id)?.name || automatic[`provider:${id}`].name
   const iconRow = (role, id) => `
     <details class="vane-icon-row" name="vane-icon-picker" data-icon="${id}" data-icon-key="${role}:${id}">
       <summary class="vane-setting-row">
-        <span class="vane-icon-label"><img alt=""><strong>${automatic[`${role}:${id}`].name}</strong></span>
+        <span class="vane-icon-label"><img alt=""><strong>${role === 'provider' ? channelName(id) : automatic[`agent:${id}`].name}</strong></span>
         <span class="vane-icon-mode"></span>
       </summary>
       <div class="vane-icon-editor">
@@ -44,7 +45,7 @@ function mountVaneSettings() {
         <div class="vane-icon-auto"></div>
         <div class="vane-icon-library" hidden>
           <div class="catalog-controls">
-            <select aria-label="图标库分类"><option value="agent">Agent</option><option value="provider">供应渠道</option><option value="generic">通用图标</option></select>
+            <select aria-label="图标库分类"><option value="agent">Agent</option><option value="provider">供应商图标</option><option value="generic">通用图标</option></select>
             <input type="search" aria-label="搜索图标" placeholder="搜索图标">
           </div>
           <div class="catalog-grid"></div>
@@ -96,7 +97,8 @@ function mountVaneSettings() {
   const channelSearch = dialog.querySelector('.vane-channel-filter input')
   const channelRows = dialog.querySelectorAll('.vane-channel-rows [data-icon]')
   function filterChannels() {
-    const matches = new Set(findNodeIcons('provider', channelSearch.value).map(entry => entry.id))
+    const matches = new Set(findNodeIcons('configured', channelSearch.value).map(entry => entry.id))
+    if (findNodeIcons('provider', channelSearch.value).some(entry => entry.id === 'newapi')) matches.add('newapi')
     for (const row of channelRows) row.hidden = !matches.has(row.dataset.icon)
     dialog.querySelector('.vane-channel-empty').hidden = providers.some(id => matches.has(id))
   }
@@ -199,7 +201,7 @@ function mountVaneSettings() {
   function updateLayout(settings) {
     const sample = dialog.querySelector('.vane-layout-sample')
     const channels = ['krill-1', 'maofei', 'a6api', 'gzgg-newapi', 'newapi', ...(settings.showIdle ? ['krill-2'] : [])]
-      .map(id => automatic[`provider:${id}`].name)
+      .map(channelName)
     const max = Number(settings.limit)
     sample.replaceChildren(...channels.slice(0, max).map(name => Object.assign(document.createElement('span'), { textContent: name })))
     if (channels.length > max) {

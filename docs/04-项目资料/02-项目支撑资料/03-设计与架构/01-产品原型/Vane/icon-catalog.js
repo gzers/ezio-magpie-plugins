@@ -1,39 +1,29 @@
 'use strict'
 
-// Configured-channel fixture uses public names and IDs from the reviewed Magpie setup.
-const configuredChannelRows = [
-  ["krill-1", "Krill", "krill.svg", "krill"],
-  ["krill-2", "Krill-2", "krill.svg"],
-  ["maofei", "MaoFei", "channels/maofei.svg"],
-  ["maofei-claude", "MaoFei-Claude", "channels/maofei.svg"],
-  ["maofei-cnm", "MaoFei-CNM", "channels/maofei.svg"],
-  ["gzgg-newapi", "GZGG-NewApi", "channels/gzgg.svg", "gzgg", "gzgg-new-api"],
-  ["codekey", "CodeKey", "channels/codekey.svg"],
-  ["a6api", "A6api", "prism.svg", "a6"],
-  ["a6api-gemini", "A6api-Gemini", "prism.svg"],
-  ["mdjk", "MDJK", "channels/mdjk.svg"],
-  ["yunshu", "YunShu", "channels/yunshu.svg"],
-  ["input-1", "Input-1", "channels/input.svg"],
-  ["input-2", "Input-2", "channels/input.svg"],
-  ["agentrouter-1", "AgentRouter-1", "channels/agentrouter.svg"],
-  ["agentrouter-2", "AgentRouter-2", "channels/agentrouter.svg"],
-  ["agentrouter-3", "AgentRouter-3", "channels/agentrouter.svg"],
-  ["ciii-1", "Ciii-1", "channels/ciii.svg"],
-  ["ciii-2", "Ciii-2", "channels/ciii.svg"],
-  ["justdowoker-1", "JustDoWoker-1", "channels/justdowoker.svg"],
-  ["justdowoker-2", "JustDoWoker-2", "channels/justdowoker.svg"],
-  ["pite", "Pite", "channels/pite.svg"],
-  ["seekai-1", "SeekAi-1", "channels/seekai.svg"],
-  ["seekai-2", "SeekAi-2", "channels/seekai.svg"],
-  ["seekai-3", "SeekAi-3", "channels/seekai.svg"],
-  ["tokeasy", "TokEasy", "channels/tokeasy.svg"],
-  ["vsllm", "Vsllm", "channels/vsllm.svg"],
-  ["codex", "Codex", "codex-cloud.svg"],
-  ["agy-cli", "Antigravity (local agy CLI)", "library/antigravity-color.svg"],
-  ["ai-studio", "Google AI Studio", "library/gemini-color.svg"],
-  ["gemini-web", "Gemini Web", "library/gemini-color.svg"],
+// A supplier owns its icon. The configured channels keep their host names and IDs.
+const configuredSuppliers = [
+  ['krill', 'Krill', 'krill.svg', [['krill-1', 'Krill-1'], ['krill-2', 'Krill-2']]],
+  ['maofei', 'MaoFei', 'channels/maofei.svg', [['maofei', 'MaoFei'], ['maofei-claude', 'MaoFei-Claude'], ['maofei-cnm', 'MaoFei-CNM']]],
+  ['gzgg-newapi', 'GZGG-NewApi', 'channels/gzgg.svg', [['gzgg-newapi', 'GZGG-NewApi']], 'gzgg', 'gzgg-new-api'],
+  ['codekey', 'CodeKey', 'channels/codekey.svg', [['codekey', 'CodeKey']]],
+  ['a6api', 'A6api', 'prism.svg', [['a6api', 'A6api'], ['a6api-gemini', 'A6api-Gemini']], 'a6'],
+  ['mdjk', 'MDJK', 'channels/mdjk.svg', [['mdjk', 'MDJK']]],
+  ['yunshu', 'YunShu', 'channels/yunshu.svg', [['yunshu', 'YunShu']]],
+  ['input', 'Input', 'channels/input.svg', [['input-1', 'Input-1'], ['input-2', 'Input-2']]],
+  ['agentrouter', 'AgentRouter', 'channels/agentrouter.svg', [['agentrouter-1', 'AgentRouter-1'], ['agentrouter-2', 'AgentRouter-2'], ['agentrouter-3', 'AgentRouter-3']]],
+  ['ciii', 'Ciii', 'channels/ciii.svg', [['ciii-1', 'Ciii-1'], ['ciii-2', 'Ciii-2']]],
+  ['justdowoker', 'JustDoWoker', 'channels/justdowoker.svg', [['justdowoker-1', 'JustDoWoker-1'], ['justdowoker-2', 'JustDoWoker-2']]],
+  ['pite', 'Pite', 'channels/pite.svg', [['pite', 'Pite']]],
+  ['seekai', 'SeekAi', 'channels/seekai.svg', [['seekai-1', 'SeekAi-1'], ['seekai-2', 'SeekAi-2'], ['seekai-3', 'SeekAi-3']]],
+  ['tokeasy', 'TokEasy', 'channels/tokeasy.svg', [['tokeasy', 'TokEasy']]],
+  ['vsllm', 'Vsllm', 'channels/vsllm.svg', [['vsllm', 'Vsllm']]],
+  ['codex', 'Codex', 'codex-cloud.svg', [['codex', 'Codex']]],
+  ['agy-cli', 'Antigravity', 'library/antigravity-color.svg', [['agy-cli', 'Antigravity (local agy CLI)']]],
+  ['google', 'Google Gemini', 'library/gemini-color.svg', [['ai-studio', 'Google AI Studio'], ['gemini-web', 'Gemini Web']]],
 ]
-const configuredChannelIds = new Set(configuredChannelRows.map(([id]) => id))
+const configuredChannels = configuredSuppliers.flatMap(([supplier, supplierName, file, channels, ...aliases]) =>
+  channels.map(([id, name]) => ({ id, name, file, supplier, supplierName, aliases, group: 'provider' })))
+const channelsById = new Map(configuredChannels.map(channel => [channel.id, channel]))
 
 // Snapshot of Magpie 0.1.5631 client identities and channel presets.
 const nodeIconRows = {
@@ -156,7 +146,8 @@ const nodeIconRows = {
     ["zoo-code", "Zoo Code", null],
   ],
   provider: [
-    ...configuredChannelRows,
+    ...configuredSuppliers.map(([id, name, file, channels, ...aliases]) =>
+      [id, name, file, ...new Set([...aliases, ...channels.flat()].filter(value => value !== id && value !== name))]),
     ["302ai", "302.AI", "library/ai302-color.svg"],
     ["aiand", "ai&", null],
     ["aigocode", "AIGoCode", null],
@@ -177,7 +168,6 @@ const nodeIconRows = {
     ["fireworks", "Fireworks", "library/fireworks-color.svg"],
     ["fireworks-nexus", "Fireworks Nexus", "library/fireworks-color.svg"],
     ["gmicloud", "GMI Cloud", "library/gmicloud.svg"],
-    ["google", "Google Gemini", "library/gemini-color.svg"],
     ["google-vertex", "Google Vertex AI", "library/vertexai-color.svg"],
     ["gpustack", "GPUStack", null],
     ["groq", "Groq", "library/groq.svg"],
@@ -238,7 +228,7 @@ const genericNodeIcons = [
   ['local', '本地服务', 'channel-local.svg'], ['shared', '共用入口', 'shared.svg'],
   ['unknown', '来源未识别', 'unidentified.svg'], ['cube', '立方体', 'prism.svg'],
 ]
-const iconGroups = { agent: 'Agent', provider: '供应渠道', configured: '当前配置渠道', generic: '通用图标' }
+const iconGroups = { agent: 'Agent', provider: '供应商图标', configured: '当前配置渠道', generic: '通用图标' }
 const iconEntries = Object.entries({ ...nodeIconRows, generic: genericNodeIcons }).flatMap(([group, rows]) =>
   rows.map(([id, name, file, ...aliases]) => ({ key: `${group}:${id}`, id, name, file, aliases, group })))
 const iconsByKey = new Map(iconEntries.map(entry => [entry.key, entry]))
@@ -268,15 +258,16 @@ function glyphSrc(file) {
 
 function defaultNodeIcon(group, id, name = id) {
   const fallback = group === 'agent' ? 'generic:terminal' : 'generic:gateway'
-  return iconsByKey.get(`${group}:${id}`) || iconIdentities.get(`${group}:${normalizeIconName(id)}`) ||
+  const supplier = group === 'provider' ? channelsById.get(id)?.supplier : undefined
+  return iconsByKey.get(`${group}:${supplier || id}`) || iconIdentities.get(`${group}:${normalizeIconName(id)}`) ||
     iconIdentities.get(`${group}:${normalizeIconName(name)}`) || iconsByKey.get(fallback)
 }
 
 function findNodeIcons(group, query) {
   const term = query.trim().toLowerCase()
-  return iconEntries.filter(entry => (group === 'all' || entry.group === group ||
-    (group === 'configured' && entry.group === 'provider' && configuredChannelIds.has(entry.id))) &&
-    [entry.name, entry.id, ...entry.aliases].some(name => name.toLowerCase().includes(term)))
+  const entries = group === 'configured' ? configuredChannels : iconEntries
+  return entries.filter(entry => (group === 'all' || group === 'configured' || entry.group === group) &&
+    [entry.name, entry.id, entry.supplierName || '', ...entry.aliases].some(name => name.toLowerCase().includes(term)))
 }
 
 function nodeIconTile(entry) {

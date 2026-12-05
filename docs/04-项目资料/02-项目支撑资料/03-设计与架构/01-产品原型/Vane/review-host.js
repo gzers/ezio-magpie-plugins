@@ -183,7 +183,7 @@ function mountIconTopic(slot) {
     grid.dataset.group = group.value
     grid.replaceChildren(...entries.map(entry => {
       const tile = nodeIconTile(entry)
-      tile.title = `${entry.name} · ${entry.id}${entry.aliases.length ? ` · ${entry.aliases.join(' / ')}` : ''}${entry.file ? '' : ' · 字标'}`
+      tile.title = `${entry.name} · ${entry.id}${entry.supplierName ? ` · ${entry.supplierName}` : ''}${entry.aliases.length ? ` · ${entry.aliases.join(' / ')}` : ''}${entry.file ? '' : ' · 字标'}`
       return tile
     }))
     if (!entries.length) grid.textContent = '没有匹配图标'

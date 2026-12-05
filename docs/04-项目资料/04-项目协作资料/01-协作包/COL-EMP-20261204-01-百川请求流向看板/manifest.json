@@ -323,10 +323,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-05/07-插件数据与原生路由页对照.md",
+      "role": "discussion",
+      "sha256": "7d0dd0f75eb0d59f9a8ef3607d6739cb15d95e9d638850f7842de5db2a85a71a",
+      "size_bytes": 17542,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "fbccfa3a45b58739f186cc225933dd41a683677ffd5a7b8bd88b7b04858aaf7e",
-      "size_bytes": 36387,
+      "sha256": "5a8394eaaa3e2ec62d342b73ee7a08ed0f267a58c0633616ddf897e7610c5058",
+      "size_bytes": 36525,
       "media_type": "text/markdown"
     }
   ]

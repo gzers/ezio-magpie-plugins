@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <!--VANE_API-->
+    <title>Vane · 请求流向</title>
+    <link rel="icon" href="magpie.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="board.css?v=77838cf3" />
+    <link rel="stylesheet" href="nodes.css?v=61c0777e" />
+    <link rel="stylesheet" href="flight.css?v=b874f85b" />
+    <link rel="stylesheet" href="currents.css?v=c1b32779" />
+    <link rel="stylesheet" href="atmosphere.css?v=f6a6367e" />
+    <link rel="stylesheet" href="stage.css?v=15841da2" />
+    <link rel="stylesheet" href="readouts.css?v=18dfbf9c" />
+    <link rel="stylesheet" href="lens.css?v=d7e5bf58" />
+    <link rel="stylesheet" href="lens-interface.css?v=7ede4ff7" />
+    <script src="plumage.js?v=76b4658c" defer></script>
+    <script src="lens.js?v=36705347" defer></script>
+    <script src="signals.js?v=c03884dc" defer></script>
+    <script src="periods.js?v=965ce51e" defer></script>
+    <script src="board.js" defer></script>
+    <script src="live.js" defer></script>
+  </head>
+  <body>
+    <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-mark" viewBox="0 0 32 32">
+        <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <path d="M4 21c7 0 7-12 14-12h9M4 16c5 0 6-12 13-12h5M4 26c11 0 10-12 18-12h5" />
+        </g>
+      </symbol>
+      <symbol id="i-map" viewBox="0 0 24 24">
+        <g
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 5c6 0 4 7 11 7h2M5 19c6 0 4-7 11-7M5 12h8" />
+          <circle cx="4" cy="5" r="1.4" />
+          <circle cx="4" cy="12" r="1.4" />
+          <circle cx="4" cy="19" r="1.4" />
+          <circle cx="20" cy="12" r="1.6" />
+        </g>
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3.8" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M4.8 4.8l1.4 1.4m11.6 11.6 1.4 1.4M4.8 19.2l1.4-1.4M17.8 6.2l1.4-1.4"
+          />
+        </g>
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          d="M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z"
+        />
+      </symbol>
+      <symbol id="i-list" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <path d="M8 6h12M8 12h12M8 18h9M3 6h.1M3 12h.1M3 18h.1" />
+        </g>
+      </symbol>
+      <symbol id="i-branch" viewBox="0 0 24 24">
+        <g
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="6" cy="5" r="2" />
+          <circle cx="6" cy="19" r="2" />
+          <circle cx="18" cy="7" r="2" />
+          <path d="M6 7v10m0-3h4c5 0 8-2 8-5" />
+        </g>
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m8 10 4 4 4-4"
+        />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m9 6 6 6-6 6"
+        />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          d="m7 7 10 10m0-10L7 17"
+        />
+      </symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          d="M2 12h4l3-7 5 14 3-7h5"
+        />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 7v5l3 2" />
+        </g>
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13m7-13v13" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 10 7-10 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5m-18 4 9 5 9-5"/></g></symbol>
+      <symbol id="i-success" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-5-7.4"/><path d="m8.5 11.5 3 3 8-9"/></g></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </svg>
+    <main class="shell">
+      <noscript>启用 JavaScript 后可查看请求详情。</noscript>
+      <section class="overview" aria-label="历史窗口摘要">
+        <h1 class="brandmark" aria-label="Vane"><svg aria-hidden="true"><use href="#i-mark" /></svg></h1>
+        <div id="metrics" class="metrics"></div>
+        <div id="metric-detail" popover="auto" role="region" aria-label="指标详情"></div>
+        <div class="window-group">
+          <div class="segmented" role="group" aria-label="统计窗口">
+            <button id="period-toggle" type="button" popovertarget="period-picker" aria-expanded="false" aria-controls="period-picker">
+              <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock" /></svg>
+              <span>近 24 小时</span>
+              <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron" /></svg>
+            </button>
+            <button data-window="all" type="button">全部</button>
+          </div>
+          <div id="period-picker" popover="auto" role="group" aria-label="选择统计窗口">
+            <div class="period-presets"></div>
+            <form id="period-form"><fieldset><legend>自定日期</legend><label>开始<input name="from" type="date" required></label><label>结束<input name="to" type="date" required></label></fieldset><button type="submit">应用日期</button></form>
+          </div>
+          <span class="window-caption" id="window-range"></span>
+        </div>
+        <div class="controls">
+          <button
+            id="theme"
+            class="icon-button"
+            type="button"
+            aria-label="切换为浅色主题"
+            title="切换为浅色主题"
+          >
+            <svg aria-hidden="true"><use href="#i-sun" /></svg>
+          </button>
+        </div>
+      </section>
+      <section class="flow-stage" aria-label="请求流向" id="chart" data-inspect="overview">
+        <header class="panel-head">
+          <button id="reset-focus" class="back-button" type="button" hidden></button>
+          <div class="graph-actions">
+            <div class="flow-readings"><span id="live-state" class="live-state"></span><span id="flow-rate" class="flow-rate" hidden></span></div>
+            <button id="motion" type="button" class="text-button">暂停动效</button>
+          </div>
+        </header>
+        <div class="scene-layout">
+          <div class="map-field">
+            <div class="plot" id="plot">
+              <div class="stage-optics" aria-hidden="true">
+                <div class="optic-grain"></div>
+                <div id="orbital-field">
+                  <i class="orbit-cloud cloud-tide"></i><i class="orbit-cloud cloud-dusk"></i><i class="orbit-cloud cloud-dawn"></i>
+                </div>
+                <div id="node-lights"></div>
+              </div>
+              <svg id="wires" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+              <div id="clients" class="nodes clients" role="group" aria-label="客户端入口"></div>
+              <button
+                type="button"
+                aria-label="聚焦 Magpie 网关，查看窗口计量覆盖"
+                class="gateway"
+                id="gateway"
+                data-node="gateway"
+                aria-pressed="false"
+              >
+                <div class="hub-visual" aria-hidden="true">
+                  <span class="flight-aura"></span>
+                  <span class="orbit"></span>
+                  <div class="hub">
+                    <svg class="flight-bird" viewBox="0 0 160 128" focusable="false">
+                      <defs>
+                        <linearGradient id="plumage-ink" x1=".18" y1="1" x2=".78" y2="0">
+                          <stop stop-color="#193c47"/><stop offset=".33" stop-color="#172c39"/><stop offset=".69" stop-color="#192936"/><stop offset="1" stop-color="#424d5f"/>
+                        </linearGradient>
+                        <linearGradient id="plumage-hand" x1="0" y1="0" x2=".83" y2="1">
+                          <stop stop-color="#657391"/><stop offset=".22" stop-color="#77879f"/><stop offset=".49" stop-color="#4e7485"/><stop offset=".76" stop-color="#2d5764"/><stop offset="1" stop-color="#203749"/>
+                        </linearGradient>
+                        <linearGradient id="plumage-back" x1=".15" y1="1" x2=".90" y2="0">
+                          <stop stop-color="#1c3543"/><stop offset=".43" stop-color="#426475"/><stop offset=".82" stop-color="#84959d"/><stop offset="1" stop-color="#b1adb5"/>
+                        </linearGradient>
+                        <linearGradient id="plumage-tail" x1=".13" y1="1" x2=".83" y2="0">
+                          <stop stop-color="#28495a"/><stop offset=".25" stop-color="#517a81"/><stop offset=".48" stop-color="#416f75"/><stop offset=".75" stop-color="#485974"/><stop offset="1" stop-color="#1a313e"/>
+                        </linearGradient>
+                        <linearGradient id="plumage-white" x1=".15" y1="0" x2=".82" y2="1">
+                          <stop stop-color="#fcfaf0"/><stop offset=".42" stop-color="#f0f2e8"/><stop offset=".67" stop-color="#d2dfdc"/><stop offset="1" stop-color="#93acb7"/>
+                        </linearGradient>
+                        <linearGradient id="quill-sheen" x1="0" x2="1" y1=".1" y2=".85">
+                          <stop stop-color="#77e0d3" stop-opacity="0"/><stop offset=".35" stop-color="#93ebe1" stop-opacity=".3"/><stop class="plume-glint" offset=".58" stop-color="#c3f3e6"/><stop offset=".77" stop-color="#b5afd9" stop-opacity=".60"/><stop offset="1" stop-color="#aca5de" stop-opacity="0"/>
+                        </linearGradient>
+                        <linearGradient id="quill-wake" x1="0" x2="1" y1="1" y2=".15">
+                          <stop stop-color="#6886a8" stop-opacity="0"/><stop offset=".4" stop-color="#78a3aa" stop-opacity=".2"/><stop offset=".74" stop-color="#a0c8bd" stop-opacity=".77"/><stop offset="1" stop-color="#7a91a0" stop-opacity=".4"/>
+                        </linearGradient>
+                        <linearGradient id="lens-primary" x1=".82" y1=".28" x2=".20" y2=".78">
+                          <stop stop-color="#162c4d"/><stop offset=".37" stop-color="#234967"/><stop class="quill-face" offset=".59" stop-color="#328b92"/><stop offset=".74" stop-color="#214f68"/><stop offset="1" stop-color="#102137"/>
+                        </linearGradient>
+                        <linearGradient id="lens-long-tail" x1="0" y1="1" x2=".9" y2="0">
+                          <stop stop-color="#71649e"/><stop offset=".32" stop-color="#4b4c80"/><stop offset=".68" stop-color="#32677a"/><stop offset="1" stop-color="#132a40"/>
+                        </linearGradient>
+                        <linearGradient id="lens-tail-flash" gradientUnits="userSpaceOnUse" x1="-28" x2="20" y1="0" y2="0">
+                          <stop stop-color="#b7b2f3" stop-opacity="0"/><stop offset=".50" stop-color="#a3a8e2" stop-opacity=".49"/><stop offset=".73" stop-color="#d8fff4"/><stop offset="1" stop-color="#96d9d1" stop-opacity="0"/>
+                        </linearGradient>
+                        <linearGradient id="lens-wing-flash" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-15" y2="15">
+                          <stop stop-color="#39bdb5" stop-opacity="0"/><stop offset=".48" stop-color="#8ce9de"/><stop offset=".65" stop-color="#f6fff3"/><stop offset="1" stop-color="#48d2cf" stop-opacity="0"/>
+                        </linearGradient>
+                        <filter id="feather-pearl" x="-35%" y="-45%" width="170%" height="190%"><feGaussianBlur stdDeviation="2.3 1.45"/></filter>
+                        <filter id="feather-echo" x="-16%" y="-19%" width="132%" height="138%"><feGaussianBlur stdDeviation="1.05 .7"/></filter>
+                        <path id="magpie-hand" d="M76.5 61.1C69 63 58.5 58.7 49.8 50.8c-9.9-8.7-21.3-23.4-28.4-38.2-1.7-3.7-1-4.3 1.6-2.5 7.9 6.3 15.7 14.9 24.5 24.6-5.5-8-10.8-16.8-13.5-25.4-.7-2.3.1-3.1 2.1-1.6 8.1 6.1 16.8 15.5 24 24.6-3.8-8-6.6-15.6-7.9-22.1-.4-2.1.1-2.9 1.9-1.3 8.7 7.3 15.6 17.3 19.7 26.1 2.8 5.7 6.3 19.8 2.7 26.1Z"/>
+                        <path id="magpie-rear" d="M82 71c2.5-16.4 7.3-28.2 16.7-40.4C106.3 21.2 116.8 14 126 9.8c.8-.4 1.3.1 1 1.1-2.9 7.2-8.8 15.2-15.2 22.7 6.5-5.2 13.1-9.6 18.7-11.8 1.2-.5 1.5.1 1 1.3-3.4 8-11.6 17.4-19.3 24.8 5.9-3.4 11-6 16.3-7.2-4.3 9.6-13.3 19-23.2 25.4C96.8 71.3 88.2 73.3 82 71Z"/>
+                        <path id="magpie-tail" d="M79.4 76.8C60.5 80.6 38.1 92.1 12 102L1.3 106.4c-2 .9-2.1 2 .2 2.1 14 .4 28.9-3.5 46.1-9.9-13.5 6.3-24.5 12-32.5 17.2-1.2.8-.8 1.4.8 1.3 17.9-2.7 41.4-12.4 60.7-24.8l9.3-9.9Z"/>
+                        <path id="magpie-shoulder" d="M90 73c-2.9-11.7-8.8-22.8-16.3-29-4.8-4-13.3-7.8-21.1-10.2 4.7 11.3 11.3 19.9 17.5 28 3.5 4.6 9.4 12.9 14.2 15.2 2 .9 5.2-.6 5.7-4Z"/>
+                        <clipPath id="hand-clip"><use href="#magpie-hand"/></clipPath>
+                        <clipPath id="rear-clip"><use href="#magpie-rear"/></clipPath>
+                        <clipPath id="tail-clip"><use href="#magpie-tail"/></clipPath>
+                        <clipPath id="shoulder-clip"><use href="#magpie-shoulder"/></clipPath>
+                      </defs>
+                      <g class="bird-bank">
+                        <g class="bird-lift" stroke-linecap="round" stroke-linejoin="round">
+                          <g class="bird-far-wing">
+                            <use href="#magpie-rear" fill="url(#plumage-back)" stroke="#78919c" stroke-width=".56"/>
+                            <path fill="#c0c9c5" d="M86.2 64.9c4.9-14.1 13.8-29.6 24.9-37.2-3.7 7.3-8.2 14.4-14.2 20.5 5.9-4.4 11.9-9.2 16.4-11.5-6.3 8.6-12.5 14.6-19.3 21.3Z"/>
+                            <path fill="none" stroke="#91a7a9" stroke-width=".66" d="M90 64q11-27 29-46m-26 47q16-19 30-33m-24 29q12-8 20-12"/>
+                            <g clip-path="url(#rear-clip)"><path class="feather-reflex rear-reflex" fill="url(#quill-sheen)" d="M84 67c5-18 17-38 30-53-7 19-18 34-23 51Z"/></g>
+                          </g>
+                          <g class="bird-tail">
+                            <g class="tail-wake" fill="url(#quill-wake)"><path d="M59 89C38.3 96.2 18.5 104.5-2 108.6c-8.5 1.8-15.7 2.3-23.7 4.7 12.3.1 23.6-1.6 32.1-3.1 16.6-3.1 38.7-12 52.6-21.2Z"/><path d="M52 96.8c-13 6.8-28.3 15.7-43 20.4-5.9 1.8-12.9 4.2-20.2 6.4 10.6-1.7 18.1-4.1 25.5-6.4 12.8-4 25.8-11.4 37.7-20.4Z"/></g>
+                            <use href="#magpie-tail" fill="url(#plumage-tail)" stroke="#769198" stroke-width=".58"/>
+                            <path fill="none" stroke="#8cb4b2" stroke-width=".85" d="M5.8 106.7c19.9-3.3 41.3-13.1 63.4-22.5m-47.5 29.7c15.6-5.4 31.3-13.3 47.9-23.4"/>
+                            <path fill="none" stroke="#283f55" stroke-width=".72" d="M17.6 105.3c17.6-3.8 36.3-12.4 51.4-18.3"/>
+                            <g clip-path="url(#tail-clip)"><path class="feather-reflex tail-reflex" fill="url(#quill-sheen)" d="M-9 113c21-4 45-14 74-31-8 9-17 15-28 20-15 7-32 12-46 11Zm27 5c15-6 30-13 47-24-4 6-12 11-20 15-10 5-18 8-27 9Z"/></g>
+                            <g class="lens-plumage">
+                              <path fill="url(#lens-long-tail)" d="M78 84C62 91 33 108 10 118c15-2 43-13 63-25l9-8Z"/>
+                              <path class="tail-catch" fill="url(#lens-tail-flash)" d="M0 107c19-5 43-16 71-25-16 9-42 20-64 25Zm15 9c17-8 39-19 58-27-12 8-39 20-54 26Z"/>
+                            </g>
+                          </g>
+                          <path class="bird-torso" fill="url(#plumage-ink)" stroke="#84999e" stroke-width=".64" d="M55.8 83.9c9.1-5.2 18-10.5 29-15 6.5-2.7 10.5-5.7 13.2-9.5 4.3-6.5 6.5-11.7 13-14.7 6.4-3 12.8-1.3 17.2 2.7 2.3 2 3.4 4.8 5.3 6.7l4.7 3.9-3.2 4.5c-1.3 2.2-2.1 5.2-3.6 7.8-3.5 6.1-9.3 11.7-17 16-16.5 8.8-36.1 9.7-58.6-2.4Z"/>
+                          <path fill="url(#plumage-white)" d="M59.2 84.4c10.7-2.5 15-6.2 23.7-8.1 7.8-1.7 14.2-.6 18.7.5 3.8.9 7.2.7 12-1.8-4.8 7.4-11.5 12.6-19.5 15.5l-3.8 1.5-2.1-.4-3.7 1.1c-7.2-.1-16.6-2.3-25.3-8.3Z"/>
+                          <path fill="#7f979c" opacity=".66" d="M87.2 92.1c9.7-2.2 16.6-6.4 22.2-12.6-3.4 5.8-8.3 10.5-16.9 13Z"/>
+                          <path fill="#486e79" d="M63.8 80.6c9.7-5.1 17.6-10.2 26.5-12.4-6 3.6-9.9 7.7-16 10l-11.8 4.1Z"/>
+                          <g class="bird-near-wing">
+                            <g class="bird-wingtip">
+                              <g class="wing-wake" fill="url(#quill-wake)"><path d="M61.1 51.4c-13-9-23.7-19.1-32.1-30.1-6.4-8-13.2-14-19.8-18.1 6 9.6 12.6 18.5 21.7 27.4 10.7 11 20 17.7 30.2 20.8Z"/></g>
+                              <use href="#magpie-hand" fill="url(#plumage-hand)" stroke="#93a5aa" stroke-width=".65"/>
+                              <path fill="#d3dfdb" d="M42.2 34.9c8.6 7.7 17.4 13.5 26.8 17.4 3.6 1.5 6.5 4 7.4 7.7-12-3.7-24.8-13.1-34.2-25.1Z"/>
+                              <path fill="none" stroke="#a0b1b4" stroke-width=".78" d="M26.5 15.9c6.8 10.9 16.8 21.7 31.3 32.4M38 12.7c7.6 12.2 16.6 23.5 28 32.7m-11-32.3c6.6 11.5 11.3 19.3 18.4 27.7"/>
+                              <path fill="none" stroke="#335567" stroke-width=".8" d="M28.6 19.7c8.7 13.2 17.8 23 26.7 29.8m-12-31.6c6.4 10.3 15.1 21.5 23.3 28.3"/>
+                              <g clip-path="url(#hand-clip)"><path class="feather-reflex hand-reflex" fill="url(#quill-sheen)" d="M21.4-4.4c12 20.7 23.3 32.7 43.9 46.3 9.6 6.4 13.9 11.7 19.8 23.1C73.8 54.4 66.7 50.8 58 45.9 38.7 35.2 24.6 22.9 15.3 2Z"/></g>
+                              <g class="lens-plumage" fill="url(#lens-primary)" stroke="#789ba7" stroke-width=".6">
+                                <path d="M78 58C69 55 42 35 30 18 24 10 20 2 18-3c9 5 25 20 35 32 14 16 24 22 25 29Z"/>
+                                <path d="M78 59C64 54 42 32 34 12c-1.7-4.3-3-9.1-3.5-13.4C44 8 54 20 63 34c9 12 16 18 15 25Z"/>
+                                <path d="M80 59C69 54 57 38 52 26c-4-9-7-18-7.5-25C55 8 68 23 75 37c4 8 7 17 5 22Z"/>
+                                <path fill="none" stroke="#a4e1db" stroke-opacity=".5" stroke-width="1.1" d="M21 2q17 28 42 44M34 4q12 25 33 43M48 6q10 20 23 36"/>
+                                <path fill="#327781" stroke="none" d="M76 57C62 53 49 41 42 28c6 7 13 13 20 17-6-6-11-13-15-21 8 9 14 15 21 20-5-6-8-12-10-18 9 11 17 20 18 31Z"/>
+                                <path class="primary-catch" fill="url(#lens-wing-flash)" stroke="none" d="M32 0c9 14 20 28 35 44l9 9c-15-5-35-28-44-53Z"/>
+                              </g>
+                            </g>
+                            <use href="#magpie-shoulder" fill="url(#plumage-ink)" stroke="#7d9aa3" stroke-width=".62"/>
+                            <path fill="url(#plumage-white)" d="M87.8 69.3c-5.5-11.3-10.5-17.8-16.8-22.8-4-3.3-10.4-6.9-15.1-8.9 5.4 8.4 11.2 16.4 19 23.6l11.6 11.1Z"/>
+                            <path fill="#75959a" d="M87.4 74.1c-6.1-4.6-13.2-11.7-17.5-18.3 5.9 4 11.1 8.1 15.5 13.4Z"/>
+                            <g clip-path="url(#shoulder-clip)"><path class="feather-reflex shoulder-reflex" fill="url(#quill-sheen)" d="M53 35q26 8 41 29l6 10q-18-18-48-29Z"/></g>
+                            <path class="lens-plumage shoulder-catch" fill="none" stroke-width="2.7" d="M56 37q19 9 30 31"/>
+                          </g>
+                          <path fill="#647b85" opacity=".45" d="M107 50.4c4.6-5.1 10.4-7 16.7-4.1-5.9-1.3-10.6.5-15.6 4.7Z"/>
+                          <path fill="#374d5b" d="M118.5 72.5c3-2 5.5-4.5 7.1-7.1-.9 3.9-3 7-6.2 9.2l-2.8 1.2Z"/>
+                          <path fill="#2b3b48" d="M129 52.5c4.7 1 12.5 4.3 21.2 8.1-3.9 1.1-11.7 1-19.5.4-1.3-1.4-2.1-4.2-1.7-8.5Z"/>
+                          <path fill="none" stroke="#87999b" stroke-width=".63" d="M129 52.5c6.3 1.7 14 5 21.2 8.1m-1.2.2c-7.1 1.1-12.6.6-17.7.2"/>
+                          <path fill="none" stroke="#667e87" stroke-width=".62" d="m132.8 57.3 13.1 2.7"/>
+                          <ellipse cx="123.7" cy="52.7" rx="2.05" ry="1.85" fill="#10202c" stroke="#a9bab4" stroke-width=".53"/>
+                          <circle cx="124.3" cy="52.1" r=".68" fill="#fcf7e8"/>
+                        </g>
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+                <div class="hub-caption">
+                  <div class="hub-label">Magpie</div>
+                  <div class="hub-sub" id="hub-sub"></div>
+                </div>
+              </button>
+              <div id="providers" class="nodes providers" role="group" aria-label="供应渠道"></div>
+            </div>
+            <div class="chart-empty" id="chart-empty" hidden>
+              <svg aria-hidden="true"><use href="#i-map" /></svg>
+              <h3>这个窗口还没有已归档的请求</h3>
+              <p>有完成记录时，客户端与渠道会出现在这里。</p>
+            </div>
+          </div>
+          <aside id="inspector" class="inspector" aria-labelledby="detail-title" hidden>
+            <div class="inspector-inner">
+              <header class="inspector-head">
+                <div>
+                  <p id="detail-kind" class="detail-kind"></p>
+                  <h3 id="detail-title" tabindex="-1"></h3>
+                </div>
+                <span class="panel-meta" id="detail-meta"></span>
+                <button type="button" id="node-records" class="dock-link" aria-controls="requests" hidden></button>
+                <button type="button" id="close-detail" class="inspect-close" title="关闭详情，返回全图" aria-label="关闭详情，返回全图" hidden><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+              </header>
+              <div class="focus-breakdown" id="focus-breakdown" hidden></div>
+              <div id="trace-detail"></div>
+            </div>
+          </aside>
+        </div>
+        <div class="chart-foot">
+          <div class="legend">
+            <span><i class="line-key"></i>线宽 · 已计量 Token</span
+            ><span title="金色箭头发往渠道，青色光束经 Magpie 回到客户端。每条应答可有多束流光。"><i class="pulse-key" aria-hidden="true"></i>发出 →　← 回传</span
+            ><span><i class="dashed-key"></i>虚线 · 计量缺失</span
+            ><span id="record-key" hidden><i class="record-key"></i>所选请求</span>
+          </div>
+          <span class="focus-line" id="focus-caption"></span>
+        </div>
+        <section class="history-panel" id="history" aria-label="最近请求">
+          <header class="panel-head">
+            <button type="button" id="back-distribution" class="dock-link" title="返回节点分布" aria-label="返回节点分布" hidden><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
+            <div class="ledger-switch" aria-label="查看记录或路径" role="group">
+              <button type="button" data-ledger="recent" title="近期记录" aria-label="近期记录" aria-pressed="true"><svg class="ledger-icon" aria-hidden="true"><use href="#i-list"/></svg></button>
+              <button type="button" data-ledger="paths" title="路径明细" aria-label="路径明细" aria-pressed="false"><svg class="ledger-icon" aria-hidden="true"><use href="#i-branch"/></svg></button>
+            </div>
+          </header>
+          <div id="requests"></div>
+          <div class="mobile-map" id="mobile-map" role="group" aria-label="各路径已计量的 Token" hidden></div>
+          <p id="trace-note" class="trace-note"></p>
+        </section>
+      </section>
+      <div class="sr-only" aria-live="polite" aria-atomic="true" id="announce"></div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,64 @@
+// Local deterministic protocol fixture for render load and playback checks.
+const http = require('node:http');
+
+async function gateway() {
+  const streams = new Set();
+  const metrics = { ledgers: [], streams: 0, closed: 0 };
+  const book = [
+    { route_id: 100, agent: 'codex', provider: 'brook', status: 429, handed_on: true, in: 3 },
+    { route_id: 100, agent: 'codex', provider: 'lake', status: 200, in: 20, out: 12, ttft_ms: 900 },
+    { route_id: 101, agent: 'claude', provider: 'lake', status: 200, in: 50, cache_read: 40, out: 5, ttft_ms: 1100 },
+    { route_id: 102, agent: 'opencode', provider: 'brook', status: 503 },
+    { route_id: 103, agent: 'codex', provider: 'brook', status: 499, canceled: true },
+    { route_id: 104, agent: 'unknown-agent', provider: 'river', status: 200, in: 22, out: 6, ttft_ms: 1700 },
+  ].map((r, i) => ({ t: new Date(Date.now() - (i + 1) * 60000).toISOString(), ms: 3100, model: 'fixture/model', ...r }));
+  let routes = [], seq = 0, online = true, active = [];
+  const trace = {
+    id: 100, time: book[1].t, agent: 'codex', model: 'fixture/model', served: 'actual', swapped: true, provider: 'brook', done: true, status: 200, ms: 3100, ttft: 900,
+    tries: [{ id: 'secret1', model: 'fixture/model', status: 429, ms: 300, done: true, error: 'raw upstream body' },
+      { id: 'secret2', model: 'fixture/model', wire: 'outgoing', served: 'actual', status: 200, ms: 2800, ttft: 600, done: true, net: { own: 20, send: 40, wait: 500 } }],
+    order: [{ id: 'secret1', model: 'fixture/model', provider: 'brook', kind: 'key' }, { id: 'secret2', model: 'fixture/model', provider: 'lake', kind: 'key' }],
+    prompt: { tokens: 134, window: 256, counted: true, parts: [{ kind: 'chat', tokens: 55 }, { kind: 'results', tokens: 79, items: [{ label: 'raw file path' }] }] },
+  };
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://localhost');
+    function send(data, status = 200) { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); }
+    if (!online) return send({}, 503);
+    if (u.pathname.endsWith('/route-events/snapshot')) return send({ cursor: `fixture:${seq}`, routes: active });
+    if (u.pathname.endsWith('/route-events')) {
+      if (u.searchParams.get('after') !== `fixture:${seq}`) return send({}, 409);
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' }); res.flushHeaders();
+      const heartbeat = setInterval(() => res.write('event: heartbeat\ndata: {}\n\n'), 1500);
+      streams.add(res); metrics.streams++;
+      res.on('close', () => { clearInterval(heartbeat); streams.delete(res); metrics.closed++; });
+      return;
+    }
+    if (u.pathname.endsWith('/trace')) return send({ pid: 1, routes: [trace, ...routes] });
+    if (u.pathname.endsWith('/requests')) {
+      const offset = +u.searchParams.get('offset'), limit = +u.searchParams.get('limit'), period = u.searchParams.get('period');
+      metrics.ledgers.push({ period, limit });
+      const rows = period.includes('..') ? [] : book;
+      const reply = () => send({ total: rows.length, calls: rows.length ? 5 : 0, errors: rows.length ? 1 : 0,
+        canceled: rows.length ? 1 : 0, input: rows.length ? 95 : 0, output: rows.length ? 23 : 0, rows: rows.slice(offset, offset + limit) });
+      return setTimeout(reply, period === 'all' && limit > 1 ? 700 : 0);
+    }
+    return send({}, 404);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return {
+    address: `127.0.0.1:${server.address().port}`, metrics, streamCount: () => streams.size,
+    setOnline(value) { online = value; if (!online) streams.forEach(s => s.end()); },
+    load(channelNames) {
+      active = channelNames.map((provider, i) => ({ id: (200 + i).toString(36), time: new Date().toISOString(), agent: ['codex', 'claude', 'opencode'][i % 3],
+        provider, phase: i ? 'responding' : 'attempt', model: 'fixture/model', attempt: 1 }));
+      routes = active.map(r => ({ id: parseInt(r.id, 36), time: r.time, agent: r.agent, provider: r.provider, tries: [{ model: r.model }] }));
+    },
+    event(index, phase) {
+      const route = { ...active[index], phase, status: phase === 'attempt_done' ? 429 : phase === 'done' ? 200 : undefined };
+      seq++;
+      for (const stream of streams) stream.write(`event: route\ndata: ${JSON.stringify({ route })}\n\n`);
+    },
+    stop() { streams.forEach(s => s.end()); server.closeAllConnections(); server.close(); },
+  };
+}
+module.exports = gateway;

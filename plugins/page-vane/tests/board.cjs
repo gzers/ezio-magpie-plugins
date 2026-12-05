@@ -1,0 +1,84 @@
+const assert = require('node:assert/strict');
+const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const serve = require('./serve-fixture.cjs');
+const expectText = (page, selector, text) => page.waitForFunction(([sel, expected]) => document.querySelector(sel)?.textContent.trim() === expected, [selector, text]);
+const pickWindow = async (page, w) => {
+  const picker = page.locator('#period-picker');
+  if (!await picker.isVisible()) await page.locator('#period-toggle').click();
+  await picker.locator(`[data-window="${w}"]`).click();
+};
+
+async function check(engine) {
+  const fixture = await serve();
+  const browser = await engine.launch();
+  const browserErrors = [];
+  try {
+    assert.equal((await fetch(new URL('api/summary?window=today', fixture.url))).status, 403);
+    const page = await browser.newPage({ viewport: { width: 540, height: 960 }, reducedMotion: 'no-preference' });
+    page.on('pageerror', e => browserErrors.push(e.message));
+    await page.goto(fixture.url);
+    await expectText(page, '#live-state', '3 条并发 · 1 发出 / 2 回传');
+    await expectText(page, '[data-reading="3"] .metric-value', '1.10s');
+    assert.deepEqual(await page.locator('.metric-value').allTextContents(), ['5', '118', '75.0%', '1.10s']);
+    await page.waitForFunction(() => document.querySelectorAll('.current-marker').length === 3);
+    assert.deepEqual((await page.locator('.current-marker').evaluateAll(nodes => nodes.map(n => n.dataset.direction))).sort(), ['return', 'return', 'send']);
+    assert.equal(await page.locator('#plot .node-card').count(), 7);
+    await page.locator('[data-record="2s"]').click();
+    await page.locator('[data-replay="start"]').waitFor();
+    assert.match(await page.locator('#trace-detail').textContent(), /HTTP 429.*HTTP 200/s);
+    assert.doesNotMatch(await page.locator('#trace-detail').textContent(), /secret1|raw upstream body|raw file path/);
+    await page.locator('[data-detail-view="context"]').click();
+    assert.match(await page.locator('.context-pane').textContent(), /52%.*134 \/ 256.*总量已计数/s);
+    await page.locator('[data-detail-view="route"]').click();
+    await page.locator('[data-replay="start"]').click();
+    await page.locator('.replay-state').waitFor();
+    await page.locator('[data-replay="next"]').click();
+    await page.locator('[data-replay="stop"]').click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#chart').getAttribute('data-inspect'), 'overview');
+    await page.locator('.window-group > .segmented > [data-window="all"]').click();
+    await expectText(page, '[data-reading="3"] .metric-value', '计算中');
+    await pickWindow(page, 'yesterday');
+    await expectText(page, '[data-reading="0"] .metric-value', '0');
+    // The delayed full-history result cannot displace yesterday's empty state.
+    await page.waitForTimeout(800);
+    await expectText(page, '[data-reading="0"] .metric-value', '0');
+    await expectText(page, '#live-state', '历史时段');
+    await pickWindow(page, '24');
+    await expectText(page, '#live-state', '3 条并发 · 1 发出 / 2 回传');
+    fixture.fake.event(0, 'responding');
+    await expectText(page, '#live-state', '3 条并发 · 0 发出 / 3 回传');
+    fixture.fake.event(2, 'dropped');
+    await expectText(page, '#live-state', '2 条并发 · 0 发出 / 2 回传');
+    fixture.fake.setOnline(false);
+    await expectText(page, '#live-state', '实时断开 · 保留快照');
+    fixture.fake.load(['river']);
+    fixture.fake.setOnline(true);
+    await expectText(page, '#live-state', '1 条转发中');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expectText(page, '#motion', '减少动态');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expectText(page, '#motion', '暂停动效');
+    await page.locator('#motion').click();
+    assert.equal(await page.locator('#chart').getAttribute('data-motion'), 'off');
+    const scroll = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
+    assert.ok(scroll[0] <= scroll[1], `portrait scrolls: ${scroll}`);
+    for (const [width, height] of [[1366, 768], [390, 844], [540, 960]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(() => document.querySelector('.node-card')?.getBoundingClientRect().width > 0);
+      const floor = () => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight);
+      assert.ok(await floor(), `overview scrolls at ${width} × ${height}`);
+      await page.locator('[data-record="2s"]').click();
+      assert.ok(await floor(), `request detail scrolls at ${width} × ${height}`);
+      await page.keyboard.press('Escape');
+    }
+    await page.locator('#theme').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await page.close();
+    for (let i = 0; i < 30 && fixture.fake.streamCount(); i++) await new Promise(r => setTimeout(r, 30));
+    assert.equal(fixture.fake.streamCount(), 0);
+    assert.deepEqual(browserErrors, []);
+    console.log(`${engine.name()} ${browser.version()} · overview, geometry, history race, routing, context, replay, events, recovery, stream cleanup: passed`);
+  } finally { await browser.close(); fixture.stop(); }
+}
+(async () => { for (const engine of [chromium, webkit]) await check(engine); })().catch(error => { console.error(error); process.exitCode = 1; });

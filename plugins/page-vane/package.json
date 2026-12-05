@@ -1,15 +1,16 @@
 {
   "name": "ezio-magpie-page-vane",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
+  "type": "module",
+  "main": "./index.mjs",
   "description": "Vane · 请求流向看板",
   "magpie": {
     "page": {
+      "file": "page/index.html",
       "title": "Vane",
-      "titles": {
-        "zh": "概览",
-        "zh-TW": "概覽"
-      }
+      "titles": { "zh": "概览", "zh-TW": "概覽" },
+      "service": { "port": 43691 }
     }
   }
 }

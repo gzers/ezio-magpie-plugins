@@ -1,5 +1,35 @@
 # Vane
 
-在 Magpie 中文侧栏点击「概览」，查看每个客户端的请求去了哪里。英文侧栏显示 Vane。
+Vane 展示客户端请求经 Magpie 发往哪个渠道、应答如何回传，以及归档用量、路由尝试和上下文摘要。Magpie 简体中文侧栏显示「概览」，繁体中文显示「概覽」，英文显示「Vane」。
 
-此目录预留给 Magpie 侧栏的页面插件。当前只建立包骨架。第一版功能与验收点见治理分支的 `DMD-EMP-20261205-01`。安装方式随首个可运行版本补充。
+## 内测安装
+
+已验证 macOS 上的 Magpie `0.1.5631`。从私有仓库的 [Vane Release](https://github.com/gzers/ezio-magpie-plugins/releases) 下载 `vane-1.0.0.zip`，解压到准备长期保留的位置。在终端把下面的路径替换成解压后的 `vane-1.0.0` 目录。
+
+```sh
+/Applications/magpie.app/Contents/MacOS/magpie plugin add /你的路径/vane-1.0.0
+```
+
+打开 Magpie 的「插件」页刷新安装列表，再点侧栏「概览」。如果桌面仍保留更新前加载的页面，可以在 Magpie 窗口按 `⌘R` 后再打开「概览」。
+
+插件服务运行后，同一台电脑可以直接打开 [独立网页](http://127.0.0.1:43691/)。单独运行时可在解压目录执行 `bun index.mjs`。服务只绑定本机 `127.0.0.1:43691`，同一端口只需要一个实例。开发配置可用 `MAGPIE_ADDR` 指向本机其他网关端口。
+
+卸载时传入安装时的目录路径。
+
+```sh
+/Applications/magpie.app/Contents/MacOS/magpie plugin rm /你的路径/vane-1.0.0
+```
+
+Vane 读取本机网关可见的用量账本、活动事件和近期轨迹。近期轨迹超出留存后，归档记录仍可显示终态和计量；有尝试过程的终态才提供本地回放。插件不会提供重新发送上游请求的操作。
+
+## 复测
+
+源码仓库的 `tests/` 包含双引擎页面回归、Magpie Web 宿主测试和竖屏长测。设置 `VANE_BUN` 指向 Bun 可执行文件，`PLAYWRIGHT_MODULE` 指向已安装 Chromium、WebKit 的 `playwright-core` 模块。
+
+```sh
+node tests/board.cjs
+python3 tests/hosted.py
+VANE_WINDOW_POSITION=-795,0 node tests/portrait.cjs
+```
+
+`VANE_WINDOW_POSITION` 按被测竖屏在系统中的坐标调整。`VANE_PACKAGE` 可让 `hosted.py` 验证解压后的候选制品。该脚本在隔离配置中把服务移到随机端口，避免干扰现有桌面插件。

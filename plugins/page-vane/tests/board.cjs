@@ -8,6 +8,34 @@ const pickWindow = async (page, w) => {
   await picker.locator(`[data-window="${w}"]`).click();
 };
 
+async function embeddedVisibility(browser, fixture) {
+  fixture.fake.load(['brook', 'lake', 'river']);
+  const page = await browser.newPage();
+  try {
+    const host = fixture.url + 'host';
+    await page.route(host, route => route.fulfill({ contentType: 'text/html',
+      body: `<iframe sandbox="allow-scripts" src="${fixture.url}"></iframe>` }));
+    await page.goto(host);
+    const frame = page.frameLocator('iframe');
+    await frame.locator('#live-state').getByText(/3 条并发/).waitFor();
+    const expectStreams = async count => {
+      for (let attempt = 0; attempt < 60 && fixture.fake.streamCount() !== count; attempt++) await page.waitForTimeout(50);
+      assert.equal(fixture.fake.streamCount(), count);
+    };
+    const notify = visible => page.evaluate(value => {
+      document.querySelector('iframe').contentWindow.postMessage({ magpie: 1, event: 'visibility', data: { visible: value } }, '*');
+    }, visible);
+    await expectStreams(1);
+    await notify(false);
+    await expectStreams(0);
+    assert.equal(await frame.locator('#chart').getAttribute('data-motion'), 'off');
+    fixture.fake.load(['river']);
+    await notify(true);
+    await frame.locator('#live-state').getByText('1 条转发中').waitFor();
+    await expectStreams(1);
+  } finally { await page.close(); }
+}
+
 async function check(engine) {
   const fixture = await serve();
   const browser = await engine.launch();
@@ -78,6 +106,7 @@ async function check(engine) {
     for (let i = 0; i < 30 && fixture.fake.streamCount(); i++) await new Promise(r => setTimeout(r, 30));
     assert.equal(fixture.fake.streamCount(), 0);
     assert.deepEqual(browserErrors, []);
+    await embeddedVisibility(browser, fixture);
     console.log(`${engine.name()} ${browser.version()} · overview, geometry, history race, routing, context, replay, events, recovery, stream cleanup: passed`);
   } finally { await browser.close(); fixture.stop(); }
 }

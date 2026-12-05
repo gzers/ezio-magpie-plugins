@@ -38,7 +38,7 @@ async function measure(page) {
       requestAnimationFrame(tick);
     });
     deltas.sort((a, b) => a - b);
-    return { p95: +deltas[Math.ceil(deltas.length * .95) - 1].toFixed(2), over25: deltas.filter(ms => ms > 25).length, callbacks: deltas.length };
+    return { motion: document.querySelector('#chart').dataset.motion, p95: +deltas[Math.ceil(deltas.length * .95) - 1].toFixed(2), over25: deltas.filter(ms => ms > 25).length, callbacks: deltas.length };
   });
 }
 
@@ -50,11 +50,20 @@ async function main() {
   try {
     browserServer = await chromium.launchServer({ headless: false, args: [`--window-position=${target}`, '--window-size=730,1280'] });
     browser = await chromium.connect(browserServer.wsEndpoint());
-    const page = await browser.newPage({ viewport: null });
+    const context = await browser.newContext({ viewport: null });
+    const page = await context.newPage();
     // Use a near-9:16 CSS viewport while retaining the actual portrait output.
     const devtools = await page.context().newCDPSession(page);
     await devtools.send('Emulation.setDeviceMetricsOverride', { width: 648, height: 1152, deviceScaleFactor: 1, mobile: false });
-    await page.goto(fixture.url);
+    const host = fixture.url + 'portrait-host';
+    await page.route(host, route => route.fulfill({ contentType: 'text/html',
+      body: `<style>body{margin:0}iframe{display:block;width:100vw;height:100vh;border:0}</style><iframe sandbox="allow-scripts" src="${fixture.url}"></iframe>` }));
+    await page.goto(host);
+    const inner = page.frameLocator('iframe');
+    const frame = () => page.frames().find(f => f.url() === fixture.url);
+    const visibility = visible => page.evaluate(value => {
+      document.querySelector('iframe').contentWindow.postMessage({ magpie: 1, event: 'visibility', data: { visible: value } }, '*');
+    }, visible);
     console.log(JSON.stringify({ screen: await page.evaluate(() => ({ x: screenX, y: screenY, width: innerWidth, height: innerHeight, display: [screen.width, screen.height] })), browser: browser.version() }));
     const cases = [
       ['one-return', ['brook', 'lake']],
@@ -65,23 +74,26 @@ async function main() {
     for (const [name, names] of cases) {
       fixture.fake.load(names);
       await page.reload();
-      if (name === 'paused') await page.locator('#motion').click();
+      await inner.locator('#chart[data-motion=on]').waitFor();
+      if (name === 'paused') await inner.locator('#motion').click();
       const start = Date.now();
       do {
-        console.log(JSON.stringify({ name, elapsed: Math.round((Date.now() - start) / 1000), ...await measure(page), ...readings(browserServer.process().pid) }));
+        const timing = await measure(frame());
+        assert.equal(timing.motion, name === 'paused' ? 'off' : 'on');
+        console.log(JSON.stringify({ name, elapsed: Math.round((Date.now() - start) / 1000), ...timing, ...readings(browserServer.process().pid) }));
         if (Date.now() - start < seconds * 1000) await page.waitForTimeout(Math.min(28000, Math.max(0, seconds * 1000 - (Date.now() - start))));
       } while (Date.now() - start < seconds * 1000);
     }
-    const other = await page.context().newPage();
-    await other.goto('about:blank');
-    await other.bringToFront();
-    await page.waitForFunction(() => document.hidden);
+    await visibility(false);
     const start = Date.now();
     while (fixture.fake.streamCount() > 0 && Date.now() - start < 5000) await new Promise(resolve => setTimeout(resolve, 25));
     assert.equal(fixture.fake.streamCount(), 0);
     fixture.fake.load(['river', 'river']);
-    await page.bringToFront();
-    await page.waitForFunction(() => !document.hidden && document.querySelector('#live-state').textContent.includes('2 条并发'));
+    await visibility(true);
+    await inner.locator('#live-state').getByText(/2 条并发/).waitFor();
+    const resumed = Date.now();
+    while (fixture.fake.streamCount() !== 1 && Date.now() - resumed < 5000) await new Promise(resolve => setTimeout(resolve, 25));
+    assert.equal(fixture.fake.streamCount(), 1);
     console.log(JSON.stringify({ hideAndRestore: true, streams: fixture.fake.streamCount() }));
   } finally {
     await browser?.close();

@@ -94,7 +94,7 @@ function createLensStudy() {
     tile.width = tile.height = 256
     const ctx = tile.getContext('2d')
     const pigments = light ? ['119,108,176', '77,151,151', '179,131,106'] : ['91,87,166', '55,133,135', '152,104,133']
-    const pools = [[.09, .12, .61, .15], [.92, .38, .7, .16], [.40, .96, .53, .11]]
+    const pools = [[.09, .12, .61, .06], [.92, .38, .7, .065], [.40, .96, .53, .035]]
     pools.forEach(([x, y, radius, opacity], i) => {
       const glow = ctx.createRadialGradient(x * 256, y * 256, 0, x * 256, y * 256, radius * 256)
       glow.addColorStop(0, `rgba(${pigments[i]},${opacity})`)

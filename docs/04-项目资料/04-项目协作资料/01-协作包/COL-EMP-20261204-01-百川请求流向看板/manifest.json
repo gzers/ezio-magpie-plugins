@@ -99,6 +99,13 @@
       "media_type": "image/webp"
     },
     {
+      "path": "01-附件/02-派生件/百川-并发流向与信息层.webp",
+      "role": "derived",
+      "sha256": "3b9b088831feb803e57cf61edc18862b2280b3a0beadf72692a67709fdb67183",
+      "size_bytes": 62946,
+      "media_type": "image/webp"
+    },
+    {
       "path": "01-附件/02-派生件/百川-整屏水镜横屏.png",
       "role": "derived",
       "sha256": "b93c51a2513d928a8a4197e53b6ed4077ec6b2a311aeef7a8e9da94c895bfc21",
@@ -346,8 +353,8 @@
     {
       "path": "03-迭代资料/2026-12-05/09-双向流光与并发链路.md",
       "role": "discussion",
-      "sha256": "fcb15a1b150e00c221351dd67e3d990f3cfdfe0e06d98ebf575f17a0648ee95f",
-      "size_bytes": 3847,
+      "sha256": "5225d1260b57cebe02c65adcd04f09c94e096515573607f0875501abf031af69",
+      "size_bytes": 4107,
       "media_type": "text/markdown"
     },
     {

@@ -66,6 +66,10 @@ async function check(engine) {
     assert.equal(await page.locator('#chart').getAttribute('data-inspect'), 'overview');
     await page.locator('.window-group > .segmented > [data-window="all"]').click();
     await expectText(page, '[data-reading="3"] .metric-value', '计算中');
+    const range = page.locator('#period-picker #window-range');
+    assert.equal(await range.isVisible(), false);
+    await page.locator('#period-toggle').click();
+    assert.equal(await range.isVisible(), true);
     await pickWindow(page, 'yesterday');
     await expectText(page, '[data-reading="0"] .metric-value', '0');
     // The delayed full-history result cannot displace yesterday's empty state.
@@ -102,6 +106,7 @@ async function check(engine) {
     }
     for (const [width, height] of [[320, 640], [390, 844], [670, 480], [800, 520], [900, 640], [901, 640], [1060, 720], [1240, 720]]) {
       await page.setViewportSize({ width, height });
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
       const overlaps = await page.evaluate(() => {
         const bounds = selector => document.querySelector(selector).getBoundingClientRect();
         const { right, left } = bounds('.overview');
@@ -114,11 +119,10 @@ async function check(engine) {
       const toolbar = await page.evaluate(() => {
         const period = document.querySelector('.window-group .segmented').getBoundingClientRect();
         const controls = document.querySelector('.overview .controls').getBoundingClientRect();
-        const dates = document.querySelector('#window-range').getBoundingClientRect();
         return { centerDelta: period.y + period.height / 2 - controls.y - controls.height / 2,
-          heightDelta: period.height - controls.height, dateGap: dates.top - period.bottom };
+          heightDelta: period.height - controls.height };
       });
-      assert.ok(Math.abs(toolbar.centerDelta) <= .5 && Math.abs(toolbar.heightDelta) <= .5 && toolbar.dateGap >= 0,
+      assert.ok(Math.abs(toolbar.centerDelta) <= .5 && Math.abs(toolbar.heightDelta) <= .5,
         `overview toolbar is misaligned at ${width} × ${height}: ${JSON.stringify(toolbar)}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `overview scrolls at ${width} × ${height}`);
     }

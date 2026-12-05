@@ -79,7 +79,7 @@ button:focus-visible, select:focus-visible, [tabindex='-1']:focus-visible {
 }
 [hidden] { display: none !important; }
 h1, h2, h3, p { margin: 0; }
-.mono, .time, .window-caption { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.mono, .time, #window-range { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .icons, .sr-only {
   position: absolute;
   width: 1px;
@@ -162,7 +162,6 @@ h1 { font-size: 27px; letter-spacing: .05em; font-weight: 680; line-height: 1; }
 .metric-note { display: block; font-size: 10.5px; }
 .spark { position: absolute; right: 7%; top: 25px; width: 25%; max-width: 62px; height: 15px; opacity: .66; }
 .window-group { display: grid; justify-items: end; gap: 7px; }
-.window-caption { color: var(--muted); font-size: 10px; }
 .segmented { display: inline-flex; padding: 3px; background: var(--panel2); border-radius: 8px; }
 .segmented button { padding: 4px 11px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 12px; }
 .segmented button[aria-pressed='true'] { background: var(--elevated); color: var(--text); box-shadow: 0 1px 3px #0001; }

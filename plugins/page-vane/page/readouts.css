@@ -3,7 +3,7 @@
 .brandmark svg { display: block; width: 26px; height: 26px; }
 .overview {
   display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center;
-  grid-template-areas: 'brand metrics window controls' '. . dates .';
+  grid-template-areas: 'brand metrics window controls';
   align-content: center; column-gap: clamp(8px,1.5vw,24px); row-gap: 2px;
   min-width: 0; padding: 5px 0;
   border-bottom-color: color-mix(in srgb, var(--muted) 15%, transparent);
@@ -12,7 +12,6 @@
 .overview .metrics { grid-area: metrics; }
 .overview .window-group { grid-area: window; justify-self: end; display: block; width: auto; margin: 0; }
 .overview .controls { grid-area: controls; justify-self: end; }
-.overview .window-caption { grid-area: dates; justify-self: end; font-size: 9px; line-height: 1.25; white-space: nowrap; }
 .metrics { min-width: 0; display: flex; flex-flow: row nowrap; gap: clamp(7px,1.6vw,29px); align-items: center; }
 .metric-trigger {
   appearance: none; border: 0; background: transparent; padding: 4px 0;
@@ -51,10 +50,10 @@
 @media (max-width: 900px) {
   .overview {
     grid-template-columns: auto minmax(0,1fr) auto;
-    grid-template-areas: 'metrics metrics metrics' 'brand window controls' '. dates .';
+    grid-template-areas: 'metrics metrics metrics' 'brand window controls';
     column-gap: 8px;
   }
-  .overview :is(.window-group,.window-caption) { justify-self: start; }
+  .overview .window-group { justify-self: start; }
   .metrics { width: 100%; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; }
   .metric-trigger { display: grid; grid-template: auto auto / 11px auto; gap: 2px 4px; padding: 0 0 2px; }
   .metric-trigger > svg { width: 10px; height: 10px; }
@@ -75,7 +74,6 @@
   .metric-trigger { display: flex; flex-wrap: wrap; }
 }
 @media (max-width: 370px) {
-  .overview .window-caption { font-size: 8px; }
   .metric-trigger .metric-name { white-space: normal; }
 }
 
@@ -98,6 +96,7 @@
   box-sizing: border-box; padding: 12px; color: var(--text); background: var(--panel);
   border: 1px solid var(--soft-stroke); border-radius: 13px; box-shadow: 0 7px 24px #0003; font: 12px/1.4 var(--sans);
 }
+#window-range { padding: 0 4px 6px; color: var(--muted); font-size: 10px; }
 #period-picker .period-presets { display: grid; grid-template-columns: repeat(3,1fr); gap: 3px; }
 #period-picker button { background: transparent; color: var(--soft); border: 0; border-radius: 6px; padding: 7px 4px; font: inherit; }
 #period-picker button:is(:hover,[aria-pressed='true']) { background: var(--panel2); color: var(--accent); }

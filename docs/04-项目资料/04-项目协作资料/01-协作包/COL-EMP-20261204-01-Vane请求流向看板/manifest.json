@@ -1,0 +1,389 @@
+{
+  "files": [
+    {
+      "path": "01-附件/01-原件/01-light.png",
+      "role": "original",
+      "sha256": "063dda29c39b391a179f32157831671479cf56b6194a35431a5ed5b259377eae",
+      "size_bytes": 1090351,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/01-原件/03-dark-focus-adapter.png",
+      "role": "original",
+      "sha256": "67591877557ddd4ed36e7c65db1325a975ed451aae361f41db4f1bd10bbad9dc",
+      "size_bytes": 1034392,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/01-原件/codex-clipboard-5eb53dbe-91c7-4748-bd54-7db778595c29.png",
+      "role": "original",
+      "sha256": "c29ba73a29daffa3e75f87d1cf7f0f9bb0892ecf5b3b6f7258daf9a21990adfb",
+      "size_bytes": 277562,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/01-原件/codex-clipboard-c7efaa96-fd56-428a-b99a-1d663329ba9d.png",
+      "role": "original",
+      "sha256": "ba6cc201c4f39e6f341d38979a3a65695d208cb5da1815c463838921ecc94f87",
+      "size_bytes": 455644,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-三路并发与双向流光.webm",
+      "role": "derived",
+      "sha256": "5608e7dacfc8be6d36812d4e1b860120b572b55e698b5de91301dcba0b3b75f6",
+      "size_bytes": 2611748,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-光团与路由流光.webm",
+      "role": "derived",
+      "sha256": "e85db16b22b3e35e35c45c903251a6171ca20c0ea370d1e4a1232fbe84426c03",
+      "size_bytes": 3687821,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-光团横屏.png",
+      "role": "derived",
+      "sha256": "b02cddfc17d4caa3e747f58b5802cd4e83a3806f699b1cfda53f0f0d44f56e69",
+      "size_bytes": 749680,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-光团竖屏.png",
+      "role": "derived",
+      "sha256": "0599d2b7c242b0855d4558d66a22443ba136b62f6871f0730e57aec19c0baaf6",
+      "size_bytes": 715647,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-光效层次横屏.png",
+      "role": "derived",
+      "sha256": "10bfefd35f31ddc182b6e31d3ab1b8c52724640c5a3aee96c30747c231d926e6",
+      "size_bytes": 625510,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-光效层次竖屏.png",
+      "role": "derived",
+      "sha256": "fca8aff3fdc680f7424a6b8425eabc6e3f6ce16f10ead728e70fb8d0ab78e14f",
+      "size_bytes": 373774,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-全图.png",
+      "role": "derived",
+      "sha256": "e6510d929518f62a049286c45758366792c79807e3c3c20af7563f151d4e2508",
+      "size_bytes": 441581,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-原型面板与并发调速.webp",
+      "role": "derived",
+      "sha256": "b3ffb0ecabd21b2d34bc2c5c13ce7184f825957e1f8a62d032121661c25f4aa6",
+      "size_bytes": 65122,
+      "media_type": "image/webp"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-右侧常驻评审.jpg",
+      "role": "derived",
+      "sha256": "58ab8f67c1515f27a4109d6e606c9a92d0fa96059c7977b29affa9372b9f0b02",
+      "size_bytes": 234435,
+      "media_type": "image/jpeg"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-同台改道.png",
+      "role": "derived",
+      "sha256": "77b1c47397acbf32a945aee950863ca653aa309aea71c40d8253f1aca0114bbe",
+      "size_bytes": 463585,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-喜鹊羽色与改道接光.webm",
+      "role": "derived",
+      "sha256": "2a16acd8040116b2d7e654348b001f6f4833e4ba187227658c1ef31367d5074d",
+      "size_bytes": 1042627,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-喜鹊飞行与实时流向.webp",
+      "role": "derived",
+      "sha256": "bb6974d35c22100ff56c88eb115c27687776e09f1aa9e443da2fed20c23cf9d2",
+      "size_bytes": 888938,
+      "media_type": "image/webp"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-并发流向与信息层.webp",
+      "role": "derived",
+      "sha256": "3b9b088831feb803e57cf61edc18862b2280b3a0beadf72692a67709fdb67183",
+      "size_bytes": 62946,
+      "media_type": "image/webp"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-整屏水镜横屏.png",
+      "role": "derived",
+      "sha256": "b93c51a2513d928a8a4197e53b6ed4077ec6b2a311aeef7a8e9da94c895bfc21",
+      "size_bytes": 734297,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-整屏水镜浅色.png",
+      "role": "derived",
+      "sha256": "4533271c8a683e92062899db16e5e8440e86e8aab5cddc0dce7f79dd858b5573",
+      "size_bytes": 752194,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-整屏水镜竖屏.png",
+      "role": "derived",
+      "sha256": "d48ab26aca3048709911f13b299ad71162aeaf0e12c93ff97ef3ef56b763ed76",
+      "size_bytes": 449550,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-旋转光团-cb831ad.zip",
+      "role": "derived",
+      "sha256": "1bae17ddfe227dcf57f16e71d5fb498aa478bd1761c03fe7f797ff3b54a0da1f",
+      "size_bytes": 62056,
+      "media_type": "application/zip"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-横屏总图.png",
+      "role": "derived",
+      "sha256": "bf1ca1757a17f8ca7353f2759a4b059a9e9cbc738884625e12090b1d8f62fd4f",
+      "size_bytes": 834199,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-液态玻璃横屏.png",
+      "role": "derived",
+      "sha256": "ac818b660c9adfd0cde99eaa30a3280b9a806b801fa1dd914fb32fcb842d99c1",
+      "size_bytes": 711067,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-液态玻璃竖屏.png",
+      "role": "derived",
+      "sha256": "8a612f1bec44984e865283579c86d421f8da661b8460b994b336cd33da11c4aa",
+      "size_bytes": 417640,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-液态玻璃透光.webm",
+      "role": "derived",
+      "sha256": "272ab0d10bccb0cb62e2d3d7069a5a71cd64e5be6f3dac44e73be16989b613f9",
+      "size_bytes": 1538152,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-游线与输出节奏.webm",
+      "role": "derived",
+      "sha256": "d238eefbae4738bc47eda96afad39120d732c42684421c0692e00226d8997499",
+      "size_bytes": 3501939,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-游线横屏.png",
+      "role": "derived",
+      "sha256": "b3ddbb4ecb463046b32a6016f3dc5517321490cdad9c33f781a4b5ce2136ce7d",
+      "size_bytes": 639062,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-游线竖屏.png",
+      "role": "derived",
+      "sha256": "b546b0c71bcf6bac34afff732d40d1910136d9ede04db45b2966f52026fbaa34",
+      "size_bytes": 792748,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-点选与点空白返回.webm",
+      "role": "derived",
+      "sha256": "42452f22cabd9b5356896067e547128bb9e1f3e0a49491e8f122dcc6c856dd00",
+      "size_bytes": 1069391,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-竖屏一屏展开与收起.webm",
+      "role": "derived",
+      "sha256": "3e967ac0d4cb617b8e07d25a7dc411f0e9a6c2585a659ef03244f946a2b9bb9c",
+      "size_bytes": 1349630,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-竖屏总图.png",
+      "role": "derived",
+      "sha256": "eb1b1a77be60df0fd6dfce855f5bbd60157d36dd120d81d5dd740d36eaf18ca2",
+      "size_bytes": 929666,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-竖屏请求详情点选.png",
+      "role": "derived",
+      "sha256": "5b7a659f9bd07e60b5cec17aa544ffdd485efafe7011bd9d2ad8e103aaa10b77",
+      "size_bytes": 441199,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-联动横屏.png",
+      "role": "derived",
+      "sha256": "9c0f9851a72cd7bfa23d23ca87a6e507aa1e2cabe695e3ff16b7a8a8ec7e8e43",
+      "size_bytes": 711243,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-联动竖屏.png",
+      "role": "derived",
+      "sha256": "84258d4aae869f9838adef87b494471612b0ef49d7bf2072115a8b4f28c275f4",
+      "size_bytes": 842574,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-节点随动与状态过渡.webm",
+      "role": "derived",
+      "sha256": "25e62a3222afb3c8b0b2563c4041547d1d2057ef1d67df543ff8d083ad721758",
+      "size_bytes": 4937439,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-跨渠道改道.png",
+      "role": "derived",
+      "sha256": "94c5b38ac9b48f6a04be2128b2ba4e500f264aed98e32df9803b717b638340a4",
+      "size_bytes": 233383,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-透射与光点实录.webm",
+      "role": "derived",
+      "sha256": "46125da8fdf96b7922b5383c142f6515984593b5a99291670791176a90d5010c",
+      "size_bytes": 2913521,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/Vane-镜缘连续受光.webm",
+      "role": "derived",
+      "sha256": "a037392da41fa3719fa88023ef2b2638235742dee4ee78cab19df8302c11ed30",
+      "size_bytes": 2161875,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/01-功能与视觉效果讨论.md",
+      "role": "discussion",
+      "sha256": "d2be6a807187e90ad2adfbc4da0c5ea348abde8fae28427232f95348091a5ef8",
+      "size_bytes": 4022,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/02-Magpie路由数据核对.md",
+      "role": "discussion",
+      "sha256": "894c51a7772069c66d872aab00008c5460310a15715ba164571e4d597d270f3f",
+      "size_bytes": 13960,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/03-原型参考与设计取舍.md",
+      "role": "discussion",
+      "sha256": "74fe4f6ee2b7a2893c65ce0219c38fea9cb92cee0072c15ee91c7977ba36788d",
+      "size_bytes": 19306,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/04-功能清单.md",
+      "role": "discussion",
+      "sha256": "98353ec73b79b91269abed98a3056c553f05177a40af73415671ad3ac09b3649",
+      "size_bytes": 9527,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/05-Magpie状态与动效.md",
+      "role": "discussion",
+      "sha256": "778713be9c0e99aaa2a4127b390a55350211b91b17dcfcd4c8e9054534ca78c8",
+      "size_bytes": 18869,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-04/README.md",
+      "role": "navigation",
+      "sha256": "b5df697d09a82cc8099d2563f1df0cb20b645d506676042a0fe904b7b587e65e",
+      "size_bytes": 12154,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/01-水镜材质提案.md",
+      "role": "discussion",
+      "sha256": "982bfc1f497f93564b3ef5f4ae4c80407b062461ada27edf1f265e6b93a697c7",
+      "size_bytes": 4180,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/02-光效层次与反光连续性.md",
+      "role": "discussion",
+      "sha256": "2e609f6872c3a04a90f6ab3e6b27c0b60c865bca5f8e81b458f3a42e88b151ca",
+      "size_bytes": 2902,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/03-喜鹊羽色与改道接光.md",
+      "role": "discussion",
+      "sha256": "30c067605b3858e06977381bf35f74382f03d8e1bca2a91dd5141dfe5f7a9f27",
+      "size_bytes": 2758,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/04-整屏水镜与信息区.md",
+      "role": "discussion",
+      "sha256": "7593db7fa33dcdc05371143d6fb6eb88d00d0aee735573f6544b2c0015d03bdd",
+      "size_bytes": 2619,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/05-详情点选与返回.md",
+      "role": "discussion",
+      "sha256": "7676e1ffcf75cbe28872b851f4ff2d92d957b46757fe22594ec3269abc754dcf",
+      "size_bytes": 3259,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/06-竖屏详情原位切换.md",
+      "role": "discussion",
+      "sha256": "d9c7eb9384c75fa66f9d1ea112f064b829df14d0af85fe09bbf45bbc75239451",
+      "size_bytes": 2186,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/07-插件数据与原生路由页对照.md",
+      "role": "discussion",
+      "sha256": "86cfb7ad2c8d3d8067db214c133e1e181f530146fc5141afe65b5428709f5515",
+      "size_bytes": 17534,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/08-时间筛选与路由功能复核.md",
+      "role": "discussion",
+      "sha256": "b90b1b860bf6f79a30da619c833461dea1df289eb7153c8e2a5f24ed79fd9361",
+      "size_bytes": 10631,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/09-双向流光与并发链路.md",
+      "role": "discussion",
+      "sha256": "1c95821c1892907c89593acade18e6a764db3efbbf035a771c2f5bb3e34b697c",
+      "size_bytes": 4117,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/10-原型面板与速率演示.md",
+      "role": "discussion",
+      "sha256": "75b3b6252e3b58dc5a79451157a580736309baf88f1a0f0e5dd8ef9b25704321",
+      "size_bytes": 3209,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "README.md",
+      "role": "navigation",
+      "sha256": "555bc52dbdc9d7c91f378eb6eb72b1be4a69ec695d391fa37ef9cc79a560cc8e",
+      "size_bytes": 37408,
+      "media_type": "text/markdown"
+    }
+  ]
+}

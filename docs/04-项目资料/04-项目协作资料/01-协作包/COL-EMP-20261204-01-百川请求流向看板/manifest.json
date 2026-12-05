@@ -169,10 +169,24 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/02-派生件/百川-点选与点空白返回.webm",
+      "role": "derived",
+      "sha256": "42452f22cabd9b5356896067e547128bb9e1f3e0a49491e8f122dcc6c856dd00",
+      "size_bytes": 1069391,
+      "media_type": "video/webm"
+    },
+    {
       "path": "01-附件/02-派生件/百川-竖屏总图.png",
       "role": "derived",
       "sha256": "eb1b1a77be60df0fd6dfce855f5bbd60157d36dd120d81d5dd740d36eaf18ca2",
       "size_bytes": 929666,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-竖屏请求详情点选.png",
+      "role": "derived",
+      "sha256": "5b7a659f9bd07e60b5cec17aa544ffdd485efafe7011bd9d2ad8e103aaa10b77",
+      "size_bytes": 441199,
       "media_type": "image/png"
     },
     {
@@ -288,10 +302,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-05/05-详情点选与返回.md",
+      "role": "discussion",
+      "sha256": "852e355a855987d73475ffb5b2fdba52c925a6ec5540983cf3683fff836b592b",
+      "size_bytes": 3263,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "90cc5615a80e4b19036a8ae50b900fbb25654182b40402521e082bccfe7457ce",
-      "size_bytes": 33924,
+      "sha256": "944f789e36e935e72f40836726d7f81d3c350226cef6ca638d38ae473b217e9b",
+      "size_bytes": 35231,
       "media_type": "text/markdown"
     }
   ]

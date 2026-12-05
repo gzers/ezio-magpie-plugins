@@ -92,6 +92,27 @@
       "media_type": "image/webp"
     },
     {
+      "path": "01-附件/02-派生件/百川-整屏水镜横屏.png",
+      "role": "derived",
+      "sha256": "b93c51a2513d928a8a4197e53b6ed4077ec6b2a311aeef7a8e9da94c895bfc21",
+      "size_bytes": 734297,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-整屏水镜浅色.png",
+      "role": "derived",
+      "sha256": "4533271c8a683e92062899db16e5e8440e86e8aab5cddc0dce7f79dd858b5573",
+      "size_bytes": 752194,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-整屏水镜竖屏.png",
+      "role": "derived",
+      "sha256": "d48ab26aca3048709911f13b299ad71162aeaf0e12c93ff97ef3ef56b763ed76",
+      "size_bytes": 449550,
+      "media_type": "image/png"
+    },
+    {
       "path": "01-附件/02-派生件/百川-旋转光团-cb831ad.zip",
       "role": "derived",
       "sha256": "1bae17ddfe227dcf57f16e71d5fb498aa478bd1761c03fe7f797ff3b54a0da1f",
@@ -260,10 +281,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-05/04-整屏水镜与信息区.md",
+      "role": "discussion",
+      "sha256": "e8e815671b74068ec1c0aa1089c63a8fa9ec649bda5426d193555bd3c5617211",
+      "size_bytes": 2619,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "956f901a8f9fae203d67a2bc5b24fd0dbc006c1fe97a53a4b638c4ce4b5edfa2",
-      "size_bytes": 32116,
+      "sha256": "90cc5615a80e4b19036a8ae50b900fbb25654182b40402521e082bccfe7457ce",
+      "size_bytes": 33924,
       "media_type": "text/markdown"
     }
   ]

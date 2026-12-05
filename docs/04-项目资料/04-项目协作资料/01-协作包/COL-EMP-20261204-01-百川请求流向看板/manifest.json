@@ -50,6 +50,20 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/02-派生件/百川-光效层次横屏.png",
+      "role": "derived",
+      "sha256": "10bfefd35f31ddc182b6e31d3ab1b8c52724640c5a3aee96c30747c231d926e6",
+      "size_bytes": 625510,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/百川-光效层次竖屏.png",
+      "role": "derived",
+      "sha256": "fca8aff3fdc680f7424a6b8425eabc6e3f6ce16f10ead728e70fb8d0ab78e14f",
+      "size_bytes": 373774,
+      "media_type": "image/png"
+    },
+    {
       "path": "01-附件/02-派生件/百川-全图.png",
       "role": "derived",
       "sha256": "e6510d929518f62a049286c45758366792c79807e3c3c20af7563f151d4e2508",
@@ -169,6 +183,13 @@
       "media_type": "video/webm"
     },
     {
+      "path": "01-附件/02-派生件/百川-镜缘连续受光.webm",
+      "role": "derived",
+      "sha256": "a037392da41fa3719fa88023ef2b2638235742dee4ee78cab19df8302c11ed30",
+      "size_bytes": 2161875,
+      "media_type": "video/webm"
+    },
+    {
       "path": "03-迭代资料/2026-12-04/01-功能与视觉效果讨论.md",
       "role": "discussion",
       "sha256": "c3ff26b4a18cacc68f29e315ddd9f6f9a8d058dc3c566ac8de2896acfca563bb",
@@ -218,10 +239,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-05/02-光效层次与反光连续性.md",
+      "role": "discussion",
+      "sha256": "fad61a639f52e3618d643b1e2ad117730e2e599cc9507b98ff2bba6e2f98a1b1",
+      "size_bytes": 2912,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "d4bbe7f2a99278ad8e2e4cbc9cf98ea92659ac3c7d744e3c8e101a329b06a677",
-      "size_bytes": 28910,
+      "sha256": "d0a146f9abd1fdd0785c285295aa1b23cd6e4a4f10e07fe1a232a56e87c77728",
+      "size_bytes": 30379,
       "media_type": "text/markdown"
     }
   ]

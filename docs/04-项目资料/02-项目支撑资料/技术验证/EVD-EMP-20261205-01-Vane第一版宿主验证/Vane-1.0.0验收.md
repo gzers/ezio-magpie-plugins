@@ -1,15 +1,17 @@
 # Vane 1.0.0 验收记录
 
-2026 年 12 月 5 日。源码基线 `c57863278c56d89b1035ed634106b3b8b0b0ab88`，Magpie `0.1.5631`，Apple M5 Pro，macOS 27.2.1。冻结原型仍以需求中的 `3fe8a09` 为设计基线。产品目录基于经确认的水镜看板，数据源为本机 Magpie 账本、活动事件和近期轨迹。[第一版验收清单](../../../../01-需求管理/DMD-EMP-20261205-01-Vane第一版功能清单.md)
+2026 年 12 月 5 日。源码基线 `bde73eb3b1737b9f6fe2785bbc2cc57bf400dbe3`，Magpie `0.1.5631`，Apple M5 Pro，macOS 27.2.1。冻结原型仍以需求中的 `3fe8a09` 为设计基线。产品目录基于经确认的水镜看板，数据源为本机 Magpie 账本、活动事件和近期轨迹。[第一版验收清单](../../../../01-需求管理/DMD-EMP-20261205-01-Vane第一版功能清单.md)
 
 ## 安装与恢复
 
 | 场景 | 验收结果 |
 | --- | --- |
-| macOS 桌面 | 用本机 Magpie CLI 从目录安装。中文侧栏出现「概览」，进入后见到本机真实整窗汇总、P50 和回传状态。从「概览」切到「路由」再返回，归档读数与最新在途状态恢复。桌面页面桥为空时通过本机服务地址加载。 |
+| macOS 桌面 | 用本机 Magpie CLI 从目录安装。中文侧栏出现「概览」，进入后见到本机真实整窗汇总、P50 和回传状态。从「概览」切到「路由」再返回，归档读数与最新在途状态恢复。最终 Release 附件从 GitHub 回下载校验后，已安装到本机并再次核对「概览」与 P50。桌面页面桥为空时通过本机服务地址加载。 |
 | Magpie Web | 解压候选 ZIP 后经真实 `magpie plugin add` 安装到隔离配置，核对插件登记及 `zh: 概览`。Chromium 156 和 WebKit 27.2 都通过宿主沙箱及页面服务代理读到本地流式请求，并看到在途回传进入归档。隔离测试用独立端口。 |
 | 独立网页 | Chromium 和 WebKit 均通过本机服务直接显示真实归档数据和在途状态。可从运行中的本机服务打开独立页面。 |
-| 切窗与故障 | 双引擎均复验「全部」汇总先出，明细仍在读取时切换昨天，旧结果未覆盖新窗口。模拟断开时保留最近快照，恢复后采用当前快照。关闭页后，上游事件订阅归零。 |
+| 切窗与故障 | 双引擎均复验「全部」汇总先出，明细仍在读取时切换昨天，旧结果未覆盖新窗口。模拟断开时保留最近快照，恢复后采用当前快照。关闭页后，上游事件订阅归零。用真实沙箱 iframe 发送 Magpie 可见性通知，两种引擎均验证订阅由 1 到 0 再到 1，隐藏时停绘，回来取得新的在途状态。 |
+
+同版本且同本机网关的两个宿主共同启动时，第二个复用现有服务。主动停止先启动的宿主后，第二个接管端口，原来打开的页面恢复实时订阅和选定窗口。通过独立进程模拟安装 CLI 与桌面进程的竞争。[接管复测](https://github.com/gzers/ezio-magpie-plugins/blob/bde73eb3b1737b9f6fe2785bbc2cc57bf400dbe3/plugins/page-vane/tests/takeover.cjs)
 
 ## 功能验收
 
@@ -21,7 +23,7 @@
 | B05、B06 | 产品页展示两次尝试的 HTTP 429 与 200、发往上游及回报模型、分段耗时和上下文分类，隐去真实席位标识。隔离真实网关复跑同渠道换 Key，两次匿名尝试可由 trace 与使用账本交叉核对。 |
 | B07 | 双引擎均复验进入留存回放、前进一步、停止并返回观测。 |
 
-复测入口包括[双引擎产品页](https://github.com/gzers/ezio-magpie-plugins/blob/c57863278c56d89b1035ed634106b3b8b0b0ab88/plugins/page-vane/tests/board.cjs)、[隔离宿主安装](https://github.com/gzers/ezio-magpie-plugins/blob/c57863278c56d89b1035ed634106b3b8b0b0ab88/plugins/page-vane/tests/hosted.py)、[真实路由](check_routes.py)、[换席](check_seats.py)和[轨迹淘汰](check_dropped.py)。
+复测入口包括[双引擎产品页](https://github.com/gzers/ezio-magpie-plugins/blob/bde73eb3b1737b9f6fe2785bbc2cc57bf400dbe3/plugins/page-vane/tests/board.cjs)、[隔离宿主安装](https://github.com/gzers/ezio-magpie-plugins/blob/bde73eb3b1737b9f6fe2785bbc2cc57bf400dbe3/plugins/page-vane/tests/hosted.py)、[真实路由](check_routes.py)、[换席](check_seats.py)和[轨迹淘汰](check_dropped.py)。
 
 ## 光场分辨率对照
 
@@ -32,4 +34,19 @@
 | Chromium 156 | 16.7 / 16.7 ms | 16.8 / 16.7 ms | 900 px 为 4.4–4.5 ms，720 px 为 2.8 ms |
 | WebKit 27.2 | 28 / 28 ms | 27 / 26 ms | 两档均为 1 ms，受浏览器计时粒度影响 |
 
-绘制函数耗时衡量 JavaScript 提交绘制的时间。两档保持相同布局，首发维持 900 px。720 px 作为后续降载候选。这组无头测量使用同一台正在运行其他任务的工作站，单独的每档 GPU 功率未测得。[对照脚本](https://github.com/gzers/ezio-magpie-plugins/blob/c57863278c56d89b1035ed634106b3b8b0b0ab88/plugins/page-vane/tests/light-field.cjs)
+绘制函数耗时衡量 JavaScript 提交绘制的时间。两档保持相同布局，首发维持 900 px。720 px 作为后续降载候选。这组无头测量使用同一台正在运行其他任务的工作站，单独的每档 GPU 功率未测得。[对照脚本](https://github.com/gzers/ezio-magpie-plugins/blob/bde73eb3b1737b9f6fe2785bbc2cc57bf400dbe3/plugins/page-vane/tests/light-field.cjs)
+
+## 30 分钟竖屏观测
+
+真实竖屏 800 × 1280 逻辑像素、120 Hz、顺时针旋转 90°，Chromium 156 有头窗口落在该屏。内页模拟 648 × 1152 的 9∶16 视口，DPR 1。插电运行，显示器沿用现有亮度。这轮使用相同渲染实现的早期安装候选，以合成网关维持稳定负载。四阶段各 450 秒，每约 30 秒采样 2 秒，统计中的 P95 为各样本 P95 的中位数。真实桌面窗口的安装、往返和切页恢复在前文独立验证。
+
+| 场景 | 帧回调间隔 P95 | 浏览器进程合计 CPU 中位数 | 预热后 RSS 起止 | 整机 GPU 忙碌度中位数 | 浏览器相对能耗评分 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 一路发出、一路回传 | 9.1 ms | 126.4% | 2168 → 2416 MiB | 47% | — |
+| 六路，五路回传共用渠道 | 9.0 ms | 177.7% | 2456 → 2459 MiB | 48% | 82.9 |
+| 六路，回传分在不同渠道 | 9.1 ms | 185.5% | 2463 → 2469 MiB | 53% | 89.9 |
+| 六路，手动暂停后前 120 秒 | 9.1 ms | 9.9% | 1260 → 1262 MiB | 48% | 2.2 |
+
+CPU 的 100% 约等于占用一个逻辑核。RSS 是浏览器进程树的驻留内存之和，共享页可能重复计入。GPU 为工作站整体数据。相对能耗评分来自 macOS `top` 的 `POWER` 字段，受其他应用负载影响且无瓦时单位；当前环境的 `powermetrics` 需要管理员权限。暂停阶段 150 秒起出现活动级 CPU 和内存读数，长测脚本当时未记录动效开关，表中仅纳入状态可信的前 120 秒。最终源码的短时复跑中，Chromium 连续 150 秒读到暂停且页面无重载。以 3 秒为窗抽查被采样镜片，Chromium 与 WebKit 的重绘分别由 185、141 次降到 4 次，暂停时仍随数据或布局更新重画静态画面。长测末尾的第二标签切换因探针报错未计入。修正后在实屏上的宿主沙箱探针复验隐藏时订阅归零，恢复后恰有一个订阅并显示新的在途快照。[竖屏复测脚本](https://github.com/gzers/ezio-magpie-plugins/blob/bc026be79d8871e66d88664fef50c072a3490958/plugins/page-vane/tests/portrait.cjs)
+
+相同并发量下，共用渠道的开销低于分散渠道，所以首发保留每条连接的投光和方向。实机原生 Magpie 窗口的 30 分钟持续负载与绝对耗电可继续作为内测观测，以上读数适用于实际竖屏上的独立网页版。目标范围内的桌面接入、产品功能与恢复结果见上文。

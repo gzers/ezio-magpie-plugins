@@ -833,6 +833,7 @@ function paintTrain(route, first, distance, length, rate) {
     const x = head.x, y = head.y
     cluster.group.setAttribute('transform', `translate(${x - originX} ${y - originY})`)
     const portFade = Math.min(1, Math.max(0, Math.min(at, length - at) / 6))
+    if (lensStudy) cluster.light = { x, y, strength: weight * portFade }
     const opacity = (weight * portFade).toFixed(3)
     cluster.group.setAttribute('opacity', opacity)
     cluster.pool.setAttribute('transform', `translate(${x} ${y})`)
@@ -897,6 +898,9 @@ function paintCurrent(now) {
       } else if (length) paintTrain(currentRoute, first, at, length, rate)
     }
   }
+  if (lensStudy && hubMotion.point) {
+    lensStudy.paint(orbitClock.angle, hubMotion.point, wireEdges, currentRoute, state.theme)
+  }
   if ((floating && wireEdges.length) || (running && currentRoute)) currentClock.frame = requestAnimationFrame(paintCurrent)
 }
 function frontCurrents(plot, size) {
@@ -948,6 +952,7 @@ function drawWires() {
   hubMotion.centerY = hub.y - hubMotion.y
   hubMotion.range = Math.min(1.18, Math.max(.71, bird.width / 98))
   hubMotion.light = lightForNode('gateway', bird.width, false, !replay && responding)
+  lensStudy?.layout(plot, bounds, bird, cards, rects)
   const rows = ledger(), links = relatedPairs(paired(rows))
   const values = cards.map((card) => totalRows(rows.filter((row) => row[card.dataset.role] === card.dataset.node)))
   const max = Math.max(1, ...values.map((value) => value.tokens))

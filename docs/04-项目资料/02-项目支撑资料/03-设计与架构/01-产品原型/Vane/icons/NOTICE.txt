@@ -30,12 +30,20 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Krill、A6、共用入口和来源未识别采用本原型绘制的示例图形。Krill 红虾沿用 Vane 自绘轮廓，并依据用户提供的品牌颜色及官网页签图标核对配色。
-https://www.krill-code.com/favicon.ico
+立方体、共用入口和来源未识别采用本原型绘制的通用图形。
 
 library/*.svg 来自 MIT 许可的 @lobehub/icons-static-svg 1.107.0，保留相同源码。品牌素材用于标识对应产品。
 https://www.npmjs.com/package/@lobehub/icons-static-svg/v/1.107.0
 
 通用 Agent、通用渠道、本地服务、URL 示例及名牌占位由 Vane 原型绘制。名牌占位不代表品牌标识。
 
-channels/*.svg 为 Vane 为已配置渠道绘制的识别图形。同系列渠道可复用一枚图形，图形不代表官方品牌标志。
+channels/*-brand.svg 是 Vane 根据公开站点的页签或应用图标绘制的小尺寸图形，以下地址用于核对视觉来源。原图未打包。
+krill-brand.svg — https://www.krill-code.com/favicon.ico
+maofei-brand.svg — https://999555999.com/assets/icons/maofei-ai-192.png
+codekey-brand.svg — https://api.codekey.ai/logo.png
+a6api-brand.svg — https://a6api.ai/assets/icons/a6-logo-icon-transparent.svg
+input-brand.svg — https://shop.input.im/favicon.png
+ciii-brand.svg — https://codex.ciii.club/home-favicon.png
+tokeasy-brand.svg — https://tokeasy.ai/favicon.ico
+
+AgentRouter、SeekAi、YunShu 的公开页签使用 New API 图标，原型沿用已引用的 newapi-color.svg。MDJK 的登录页页签使用 OpenAI 标识，原型沿用 library/openai.svg。其余 channels/*.svg 为官网图标尚未核实的 Vane 自绘图形。

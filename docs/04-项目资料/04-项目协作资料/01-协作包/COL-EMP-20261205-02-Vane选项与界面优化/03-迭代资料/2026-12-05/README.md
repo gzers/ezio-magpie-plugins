@@ -35,12 +35,30 @@ Magpie 侧栏从「Vane概览」打开看板。原型默认打开看板，点右
 - **设置页。** 点齿轮进入「节点图标」。展开一个已有节点后，可以恢复自动、搜索并选择本地图标，或者输入 HTTPS 图片地址。所有节点都可从三组图标中选择。调整后同步更新拓扑、最近请求和详情，应用保存，取消还原。设置页按实际节点展开，方便直接找到要改的节点。[节点图标设置](../../../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?options=icons&scene=concurrent)
 - **评审专题。** 从常驻右栏打开完整图标库。专题提供 116 个 Agent 图标条目、90 个供应商图标条目和 6 个通用图标。供应商图标来自 Magpie `0.1.5631` 的 72 个内置渠道预设、当前配置的供应商和 NewAPI 样例，共用条目只计一次。另有 30 条当前配置渠道供核对名称和默认图标。品牌素材随原型分发，其余已知名称用字标。清单覆盖本次从静态声明及已核实的间接构造取得的条目，动态 Profile、第三方插件和自建渠道仍由运行时识别。[图标专题](../../../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?review=library&scene=concurrent) · [Agent 定义](https://github.com/yetone/magpie/blob/v0.1.5631/internal/agent/agents.go) · [渠道预设](https://github.com/yetone/magpie/blob/v0.1.5631/internal/provider/presets.go)
 - **当前渠道覆盖。** 对照本机保存的 27 个渠道和 3 个插件渠道整理离线样例。看板、最近请求和设置保留「Krill-1」「Krill-2」原名。供应商图库只列一枚「Krill」，两个渠道默认都引用它。`maofei`、`maofei-claude`、`maofei-cnm` 都引用同一枚「MaoFei」。其他已知编号渠道按明确的供应商映射共用图标。A6api、GZGG-NewApi 等均有默认图形，NewAPI 保留自己的图标。缺少可复用品牌素材的渠道使用 Vane 绘制的识别图形。同系列仍各自保存覆盖，Agent 与供应渠道同 ID 时也独立保存。[当前配置渠道图标](../../../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?review=channels&scene=concurrent)
-- **素材来源。** 图标库主要复用 Lobe Icons 等已注明来源的素材，渠道补图是 Vane 自绘。覆盖校验针对渠道是否有图可显示，逐家官网品牌核验仍待完成。Krill 已按用户指出的红虾配色修正，并查看官网页签图标核对色系，原型沿用自绘虾形。两个 Krill 渠道共用该图，Chromium 和 WebKit 均验证了深浅主题显示。[Krill 官网页签图标](https://www.krill-code.com/favicon.ico)
 - **插件接入。** Magpie `providers:list` 返回渠道 ID 和名称。实际插件可按宿主返回的渠道列表生成设置行并匹配 Vane 本地图库。新渠道按类型回退到通用图标。渠道显示名称取自宿主，覆盖项按渠道 ID 保存，默认图标按供应商映射选取。配置列表和图标映射不依赖渠道可用性或有无请求记录。[Magpie 页面读取实现](https://github.com/yetone/magpie/blob/v0.1.5631/internal/gui/pluginpage.go#L640-L654)
 - **指派顺序。** 用户已选图标或已加载图片优先。自动按同角色下的稳定 ID、别名、归一化名称查找已知成员，已知渠道通过显式映射取得供应商图标。有素材展示品牌图形，否则展示名称字标。未匹配的 Agent 和渠道分别显示通用 Agent 和通用渠道图形。共用入口和来源未识别各有专用图形。本地服务图标可从通用库中手动选用。
 - **图片地址。** 原型验证 HTTPS 输入、预览、应用、取消与失败回退。`https://example.com/vane/node-icon.png` 和 `https://example.com/vane/missing.png` 分别触发本地成功和失败样例。其他有效地址可在当前原型会话中保存并显示默认图标。正式接入需验证图像加载及失败回退、稳定 ID 持久化，以及 Magpie 侧栏与独立网页能否读到同一配置。
 
+## 中转站图标来源
+
+2026-12-06 按 15 组已配置中转站核对公开页面，保留看板、请求和设置中的渠道原名。`*-brand.svg` 由 Vane 参照下列站点素材重新绘制，统一在小尺寸节点显示。原型随包使用本地 SVG。[渠道图标评审](../../../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?review=channels&scene=concurrent&v=supplier-references)
+
+| 供应商 | 观察结果与原型采用 | 公开参考 |
+| --- | --- | --- |
+| Krill | 采用官网页签图标的高饱和橙红至玫红、几何分瓣虾形与大眼。 | [官网页签](https://www.krill-code.com/favicon.ico) |
+| MaoFei | 将原自绘的紫色抽象图形改为站点应用图标里的三花猫。 | [猫肥 AI 图标](https://999555999.com/assets/icons/maofei-ai-192.png) |
+| CodeKey | 采用站点图标里的终端窗口和钥匙造型。 | [CodeKey 门户图标](https://api.codekey.ai/logo.png) |
+| A6API | 将原立方体改为蓝绿圆环和 A6 字样。 | [A6API 网站图标](https://a6api.ai/assets/icons/a6-logo-icon-transparent.svg) |
+| Input | 采用公开商城页签的红色终端云，Input-1 与 Input-2 沿用原型当前分组。Input-1 域名未获取到独立图标。 | [AI INPUT 商城页签](https://shop.input.im/favicon.png) |
+| Ciii | 采用官网主页页签的橙紫云线条。 | [Ciii Codex 页签](https://codex.ciii.club/home-favicon.png) |
+| TokEasy | 参考站点页签中的青绿、蓝和黄交环。 | [TokEasy 页签](https://tokeasy.ai/favicon.ico) |
+| AgentRouter、SeekAi、YunShu | 公开页签显示 New API 图标。使用原型已有的同款图示，渠道通过名称区分。 | [AgentRouter](https://agentrouter.org/logo.png) · [SeekAi](https://seekai.cc/logo.png) · [YunShu](https://newapi.plover.store/favicon.ico) · [New API](https://docs.newapi.pro/assets/icon-192.png) |
+| MDJK | 登录页页签显示 OpenAI 图示，沿用库内的 OpenAI 图标。 | [MDJK 登录页图标](https://mdkj.lol/site-perf-assets/20261111-r1/favicon-32.png) |
+| GZGG-NewApi、JustDoWoker、Pite、Vsllm | 公开页面连接失败、超时或未取得可辨认的小图标。本轮继续使用 Vane 自绘标识，官网原图待核实。 | [GZGG-NewApi](https://new-api.guozhigg.top/) · [JustDoWoker](https://api.justwoker.icu/) · [Pite](https://www.piteai.com/) · [Vsllm](https://vsllm.com/) |
+
 ## 已验证
+
+- 中转站图标更新后，Chromium 156 和 WebKit 27.2 重新验证 30 条配置的图标加载、并发图上的 Krill-1 和 MaoFei、深色专题、浅色竖屏设置、同供应商渠道的独立覆盖。两种引擎均仅从本地原型加载图片。
 
 - Chromium 156 与 WebKit 27.2 逐一核对当前配置的 30 个渠道 ID 和本地图形加载。在并发拓扑确认 Krill-1、MaoFei 的原名与默认图形，在图库验证 Krill-1 和 Krill-2 只匹配一枚 Krill 图标，在设置页验证同系列覆盖独立、同 ID 的 Agent 与渠道各自保存，以及浅色 390 × 844 竖屏筛选和应用。
 

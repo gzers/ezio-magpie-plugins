@@ -176,6 +176,13 @@
       "media_type": "video/webm"
     },
     {
+      "path": "01-附件/02-派生件/百川-竖屏一屏展开与收起.webm",
+      "role": "derived",
+      "sha256": "3e967ac0d4cb617b8e07d25a7dc411f0e9a6c2585a659ef03244f946a2b9bb9c",
+      "size_bytes": 1349630,
+      "media_type": "video/webm"
+    },
+    {
       "path": "01-附件/02-派生件/百川-竖屏总图.png",
       "role": "derived",
       "sha256": "eb1b1a77be60df0fd6dfce855f5bbd60157d36dd120d81d5dd740d36eaf18ca2",
@@ -309,10 +316,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-05/06-竖屏详情原位切换.md",
+      "role": "discussion",
+      "sha256": "43c40c84fbf6f015b2c86e75f82b89c024a9328c1cd00a38ae8facfeab497d8d",
+      "size_bytes": 2192,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "944f789e36e935e72f40836726d7f81d3c350226cef6ca638d38ae473b217e9b",
-      "size_bytes": 35231,
+      "sha256": "fbccfa3a45b58739f186cc225933dd41a683677ffd5a7b8bd88b7b04858aaf7e",
+      "size_bytes": 36387,
       "media_type": "text/markdown"
     }
   ]

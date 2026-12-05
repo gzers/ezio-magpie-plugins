@@ -343,6 +343,7 @@
                   <h3 id="detail-title" tabindex="-1"></h3>
                 </div>
                 <span class="panel-meta" id="detail-meta"></span>
+                <button type="button" id="close-detail" class="inspect-close" title="关闭详情，返回全图" aria-label="关闭详情，返回全图" hidden><svg aria-hidden="true"><use href="#i-close"/></svg></button>
               </header>
               <div class="focus-breakdown" id="focus-breakdown" hidden></div>
               <div id="trace-detail"></div>
@@ -365,8 +366,8 @@
               <span class="panel-meta" id="trace-count"></span>
             </div>
             <div class="ledger-switch" aria-label="查看记录或路径" role="group">
-              <button type="button" data-ledger="recent" aria-pressed="true">近期记录</button>
-              <button type="button" data-ledger="paths" aria-pressed="false">路径明细</button>
+              <button type="button" data-ledger="recent" title="近期记录" aria-label="近期记录" aria-pressed="true"><svg class="ledger-icon" aria-hidden="true"><use href="#i-list"/></svg><span>近期记录</span></button>
+              <button type="button" data-ledger="paths" title="路径明细" aria-label="路径明细" aria-pressed="false"><svg class="ledger-icon" aria-hidden="true"><use href="#i-branch"/></svg><span>路径明细</span></button>
             </div>
           </header>
           <div id="requests"></div>

@@ -1179,7 +1179,8 @@ function renderDetail() {
             item.tries.length > 1
               ? `<button type="button" class="try-time" data-attempt="${i}" aria-label="查看尝试 ${i + 1} 的耗时" aria-pressed="${i === attemptIndex}" ${current ? 'disabled' : ''}>尝试 ${i + 1}</button>`
               : `<small>尝试 ${i + 1}</small>`
-          return `<li class="step ${tone}${activeHere ? ' playing' : ''}"><i aria-hidden="true"></i><span><strong>${nameOf(attempt.target)}${attempt.seat ? ` · ${attempt.seat}` : ''}</strong> · 发往 <span class="mono">${attempt.upstream}</span><br>${text}</span>${timeButton}</li>`
+          const stepMark = lensStudy ? `<img src="icons/${nodes[attempt.target].file}" alt="">` : ''
+          return `<li class="step ${tone}${activeHere ? ' playing' : ''}"><i aria-hidden="true">${stepMark}</i><span><strong>${nameOf(attempt.target)}${attempt.seat ? ` · ${attempt.seat}` : ''}</strong> · 发往 <span class="mono">${attempt.upstream}</span><br>${text}</span>${timeButton}</li>`
         })
         .join('')
     : '<li class="step"><i aria-hidden="true"></i><span><strong>尝试过程未留存</strong><br>可见归属渠道，无法还原切换原因或发往上游的模型。</span></li>'
@@ -1226,26 +1227,57 @@ function applyTheme() {
   $('theme').title = label
   if (lensStudy && hubMotion.point && !currentClock.frame) drawWires()
 }
-function renderInspector() {
+// Keep the outgoing panel out of layout and hit testing while its surface fades.
+let inspectedKey = '', detailAnimation
+function animateInspector(key, departing) {
+  const panel = $('inspector'), surface = panel.firstElementChild
+  const moving = state.motion && !document.hidden && !reducedMotion.matches
+  if (key === inspectedKey && moving) return
+  inspectedKey = key
+  detailAnimation?.cancel()
+  panel.removeAttribute('data-leaving')
+  if (!moving || (!key && !departing)) return
+  if (departing) {
+    for (const [prop, value] of Object.entries({ left: departing.left, top: departing.top, width: departing.width, height: departing.height })) {
+      panel.style.setProperty(`--exit-${prop}`, `${value}px`)
+    }
+    panel.dataset.leaving = ''
+  }
+  const below = matchMedia('(max-aspect-ratio: 1/1), (max-width: 849px)').matches && !matchMedia('(min-width: 600px) and (max-height: 560px)').matches
+  const offset = below ? 'translateY(9px)' : 'translateX(12px)'
+  const frames = [{ transform: offset, opacity: 0 }, { transform: 'none', opacity: 1 }]
+  detailAnimation = surface.animate(departing ? frames.reverse() : frames, { duration: departing ? 135 : 210, easing: 'cubic-bezier(.22,.72,.22,1)' })
+  detailAnimation.onfinish = () => panel.removeAttribute('data-leaving')
+}
+
+function renderInspector(departing) {
   const overview = state.inspect === 'overview',
     record = state.inspect === 'record',
     item = traces[state.selected]
   $('chart').dataset.inspect = state.inspect
   $('chart').dataset.empty = String(!traceIds[state.scene].length)
+  if (lensStudy) {
+    animateInspector(overview ? '' : `${state.inspect}-${record ? state.selected : state.focus}`, departing)
+    $('inspector').inert = overview
+    $('close-detail').hidden = false
+  }
   $('inspector').hidden = overview
-  $('trace-detail').hidden = !record
-  $('focus-breakdown').hidden = state.inspect !== 'node'
   $('reset-focus').hidden = overview
   $('record-key').hidden = !record || !item
   if (overview) {
     if (state.scene === 'empty') $('focus-caption').textContent = ''
     return
   }
+  $('trace-detail').hidden = !record
+  $('focus-breakdown').hidden = state.inspect !== 'node'
   const parent = record && state.focus ? nameOf(state.focus) : '全图'
-  $('reset-focus').innerHTML = `${icon('back')}返回${parent}`
+  $('reset-focus').innerHTML = `${icon('back')}<span>返回${parent}</span>`
+  $('reset-focus').title = `返回${parent}`
   if (record && item) {
     $('detail-kind').textContent = '单次请求 · 路由解释'
-    $('detail-title').textContent = `${nameOf(item.client)} → ${nameOf(item.target)}`
+    if (lensStudy) {
+      $('detail-title').innerHTML = `<img alt="" src="icons/${nodes[item.client].file}">${nameOf(item.client)} <span class="detail-arrow">→</span> <img alt="" src="icons/${nodes[item.target].file}">${nameOf(item.target)}`
+    } else $('detail-title').textContent = `${nameOf(item.client)} → ${nameOf(item.target)}`
     const attempt = playbackStep()?.attempt ?? state.attempt ?? item.tries.length - 1
     $('focus-caption').textContent = item.tries[attempt]
       ? `尝试 ${attempt + 1} / ${item.tries.length} · ${nameOf(item.tries[attempt].target)}`
@@ -1255,6 +1287,12 @@ function renderInspector() {
     const coverage = state.focus === 'gateway' ? '计量覆盖' : '流量分布'
     $('detail-kind').textContent = `${coverage} · 最近 ${state.hours} 小时`
     $('detail-title').textContent = nameOf(state.focus)
+    if (lensStudy) {
+      const mark = document.createElement('img')
+      mark.alt = ''
+      mark.src = state.focus === 'gateway' ? 'magpie.svg' : `icons/${nodes[state.focus].file}`
+      $('detail-title').prepend(mark)
+    }
     $('detail-meta').textContent = ''
   }
 }
@@ -1279,6 +1317,7 @@ function renderMotion() {
   const label = reducedMotion.matches ? '减少动态' : button.disabled ? '动效已停' : state.motion ? '暂停动效' : '开启动效'
   button.innerHTML = `${icon(moving && !button.disabled ? 'pause' : 'play')}<span>${label}</span>`
   button.setAttribute('aria-pressed', String(moving && !button.disabled))
+  button.title = label
 }
 function captureFocus() {
   const el = document.activeElement
@@ -1301,6 +1340,8 @@ function restoreFocus(prior) {
   ;(el || fallback)?.focus({ preventScroll: true })
 }
 function render() {
+  const departing = lensStudy && state.inspect === 'overview' && !$('inspector').hidden
+    ? $('inspector').firstElementChild.getBoundingClientRect() : null
   const before = captureFocus(),
     rows = ledger()
   if ($('metric-detail').matches(':popover-open')) $('metric-detail').hidePopover()
@@ -1309,24 +1350,27 @@ function render() {
   renderTraces()
   renderMap(rows)
   renderLedgerView()
-  renderInspector()
+  renderInspector(departing)
   renderMotion()
   restoreFocus(before)
 }
-function changeFocus(id, pair) {
+function changeFocus(id, pair, focusDetail) {
   stopPlayback(false)
   state.focus = state.focus === id && state.inspect === 'node' ? null : id
   state.focusPair = state.focus ? pair : null
   state.inspect = state.focus ? 'node' : 'overview'
   state.attempt = null
   render()
+  if (state.focus && focusDetail) $('detail-title').focus({ preventScroll: true })
   say(state.focus ? `聚焦${nameOf(state.focus)}，已显示窗口分布与相关请求。` : '已回到全部路径。')
 }
-function returnLevel() {
+function returnLevel(toOverview = false) {
   const record = state.inspect === 'record', previous = record ? state.selected : state.focus
-  const fromPair = record ? null : state.focusPair
+  const parentNode = state.focus
+  const returnToNodeButton = !record || (toOverview && parentNode)
+  const fromPair = returnToNodeButton ? state.focusPair : null
   stopPlayback(false)
-  if (!record) {
+  if (!record || toOverview) {
     if (fromPair) state.ledgerView = 'paths'
     state.focus = null
     state.focusPair = null
@@ -1334,8 +1378,7 @@ function returnLevel() {
   state.inspect = state.focus ? 'node' : 'overview'
   state.attempt = null
   render()
-  const attr = record ? 'record' : 'node'
-  const target = visibleButton(attr, previous, fromPair)
+  const target = returnToNodeButton ? visibleButton('node', parentNode, fromPair) : visibleButton('record', previous)
   if (target) {
     target.focus({ preventScroll: true })
     const rect = target.getBoundingClientRect()
@@ -1407,7 +1450,8 @@ $('motion').addEventListener('click', () => {
   render()
   schedulePlayback()
 })
-$('reset-focus').addEventListener('click', returnLevel)
+$('reset-focus').addEventListener('click', () => returnLevel())
+$('close-detail').addEventListener('click', () => returnLevel(true))
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button')
   if (!button) return
@@ -1428,7 +1472,7 @@ document.addEventListener('click', (event) => {
     return
   }
   if (button.dataset.node) {
-    changeFocus(button.dataset.node, button.closest('[data-pair]')?.dataset.pair)
+    changeFocus(button.dataset.node, button.closest('[data-pair]')?.dataset.pair, lensStudy && event.detail === 0)
     return
   }
   if (button.hasAttribute('data-attempt') || button.hasAttribute('data-timing-attempt')) {
@@ -1437,6 +1481,10 @@ document.addEventListener('click', (event) => {
     return
   }
   if (button.dataset.record) {
+    if (lensStudy && state.inspect === 'record' && state.selected === button.dataset.record) {
+      returnLevel(true)
+      return
+    }
     stopPlayback(false)
     state.attempt = null
     state.selected = button.dataset.record
@@ -1451,6 +1499,25 @@ document.addEventListener('click', (event) => {
   if (button.dataset.replay === 'next') nextPlayback()
   if (button.dataset.replay === 'stop') stopPlayback()
 })
+// A tap on the surrounding canvas dismisses; a drag, text selection, or a
+// control interaction belongs to its original target. A popover gets first dismissal.
+if (lensStudy) {
+  const outside = (target) => !target.closest('button,select,input,label,a,[popover],.inspector-inner')
+  let press = null
+  document.addEventListener('pointerdown', (event) => {
+    press = event.isPrimary && event.button === 0 && state.inspect !== 'overview' && outside(event.target) && !$('metric-detail').matches(':popover-open')
+      ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null
+  }, true)
+  document.addEventListener('pointermove', (event) => {
+    if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 9) press = null
+  }, { passive: true })
+  document.addEventListener('pointercancel', () => { press = null })
+  document.addEventListener('click', (event) => {
+    const tapped = press && event.button === 0 && Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 9
+    press = null
+    if (tapped && state.inspect !== 'overview' && outside(event.target) && !window.getSelection()?.toString()) returnLevel(true)
+  })
+}
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return
   if ($('metric-detail').matches(':popover-open')) return

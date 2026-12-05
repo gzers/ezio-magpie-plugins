@@ -96,3 +96,58 @@
   [data-design='lens'] .trace-note { margin-top: 2px; }
   [data-design='lens'] .controls .scene-label { padding-inline: 4px 0; }
 }
+
+/* Keep canvas space between targets available for a one-tap return. */
+.ledger-icon { display: none; }
+[data-design='lens'] .plot .node-card { width: fit-content; max-width: 100%; }
+[data-design='lens'] .plot .clients .node-card { justify-self: end; }
+[data-design='lens'] .plot .providers .node-card { justify-self: start; }
+@container (max-width: 660px) {
+  [data-design='lens'] .plot :is(.clients,.providers) .node-card { justify-self: center; }
+}
+[data-design='lens'] .inspector[hidden][data-leaving] {
+  display: block !important; position: fixed; z-index: 5; pointer-events: none;
+  top: var(--exit-top); left: var(--exit-left); width: var(--exit-width); height: var(--exit-height);
+}
+[data-design='lens'] #inspector .inspector-head { gap: 8px; }
+[data-design='lens'] #detail-meta { margin-inline-start: auto; }
+[data-design='lens'] #reset-focus, [data-design='lens'] #motion { vertical-align: middle; }
+[data-design='lens'] #detail-title { display: flex; align-items: center; gap: 6px; }
+[data-design='lens'] #detail-title img { width: 1.1em; height: 1.1em; object-fit: contain; }
+[data-design='lens'] .detail-arrow { color: var(--muted); font-size: .76em; }
+[data-design='lens'][data-theme='dark'] #inspector img[src$='/opencode.svg'] { filter: invert(1); }
+[data-design='lens'] .inspect-close,
+[data-design='lens'] #chart :is(#reset-focus,#motion),
+[data-design='lens'] .history-panel .ledger-switch button {
+  display: inline-grid; place-items: center; flex: none;
+  width: 32px; height: 30px; padding: 0; border: 0; border-radius: 50%; color: var(--soft);
+}
+[data-design='lens'] .inspect-close { background: var(--tool-glass); box-shadow: var(--tool-gleam); }
+[data-design='lens'] .inspect-close:hover { background: var(--tool-selected); color: var(--text); }
+[data-design='lens'] :is(.inspect-close,#reset-focus,#motion,.ledger-switch button) > svg { display: block; width: 16px; height: 16px; }
+[data-design='lens'] .history-panel .ledger-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; height: 26px; padding-inline: 8px; border-radius: 16px; }
+[data-design='lens'] .history-panel .ledger-switch button[aria-pressed='false'] { width: 32px; padding: 0; }
+[data-design='lens'] :is(#reset-focus,#motion,.ledger-switch button[aria-pressed='false']) > span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+[data-design='lens'] #chart[data-inspect='overview'] .focus-line { display: none; }
+[data-design='lens'] #chart .step:has(i img) { grid-template-columns: 18px minmax(0,1fr) auto; }
+[data-design='lens'] .step:has(i img)::before { left: 8px; top: 18px; }
+[data-design='lens'] .step i:has(img) { display: grid; place-items: center; width: 17px; height: 17px; background: var(--tool-tint); }
+[data-design='lens'] .step i img { width: 13px; height: 13px; }
+[data-design='lens'] #chart[data-motion='on'] :is(.node-card,.mob-row) { transition: opacity 175ms ease-out; }
+[data-design='lens'] #chart[data-motion='on'] .node-figure { transition: scale 140ms ease-out; }
+@media (pointer: coarse) and (min-height: 561px) {
+  [data-design='lens'] .inspect-close, [data-design='lens'] #chart :is(#reset-focus,#motion),
+  [data-design='lens'] .history-panel .ledger-switch button { min-width: 44px; min-height: 44px; }
+}
+
+[data-design='lens'] .step i:has(img) { position: relative; }
+[data-design='lens'] .step i:has(img)::after {
+  content: ''; position: absolute; right: -1px; bottom: -1px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--step-status, var(--muted)); box-shadow: 0 0 0 1px var(--page);
+}
+[data-design='lens'] .step.ok { --step-status: var(--status-good); }
+[data-design='lens'] .step.warn { --step-status: var(--status-warn); }
+[data-design='lens'] .step.bad { --step-status: var(--status-bad); }
+[data-design='lens'] .step.active { --step-status: var(--blue); }

@@ -87,3 +87,33 @@
   .metric-trigger .metric-value { font-size: 12px; }
   .overview .window-group { display: grid; width: auto; gap: 0; }
 }
+
+#period-toggle { display: inline-flex; align-items: center; gap: 4px; }
+#period-toggle svg { width: 11px; height: 11px; }
+#period-picker {
+  position: fixed; inset: auto; margin: 0; width: min(282px,calc(100vw - 16px)); max-height: calc(100dvh - 16px);
+  box-sizing: border-box; padding: 12px; color: var(--text); background: var(--panel);
+  border: 1px solid var(--soft-stroke); border-radius: 13px; box-shadow: 0 7px 24px #0003; font: 12px/1.4 var(--sans);
+}
+#period-picker .period-presets { display: grid; grid-template-columns: repeat(3,1fr); gap: 3px; }
+#period-picker button { background: transparent; color: var(--soft); border: 0; border-radius: 6px; padding: 7px 4px; font: inherit; }
+#period-picker button:is(:hover,[aria-pressed='true']) { background: var(--panel2); color: var(--accent); }
+#period-form { margin-top: 10px; border-top: 1px solid var(--soft-stroke); padding-top: 10px; }
+#period-form fieldset { display: flex; gap: 8px; margin: 0; padding: 0; min-width: 0; border: 0; }
+#period-form legend { padding: 0; margin-bottom: 4px; }
+#period-form label { display: grid; flex: 1; min-width: 0; gap: 3px; color: var(--muted); font-size: 10.5px; }
+#period-form input { box-sizing: border-box; width: 100%; min-width: 0; height: 30px; padding: 2px; background: var(--panel2); border: 1px solid var(--soft-stroke); border-radius: 5px; color: var(--text); font: inherit; }
+#period-form button { display: block; margin: 6px 0 0 auto; color: var(--accent); }
+.detail-switch.has-context { display: flex; }
+.context-pane, .detail-body[data-view='context'] :is(.route-pane,.timing-pane),
+.has-context + [data-view='route'] .timing-pane, .has-context + [data-view='timing'] .route-pane { display: none; }
+.detail-body[data-view='context'] .context-pane { display: block; }
+.context-title { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.context-title strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.context-title span, .context-legend { color: var(--muted); font-size: 11px; }
+.context-strip { display: flex; gap: 1px; height: 10px; border-radius: 4px; overflow: hidden; margin: 6px 0 8px; }
+.context-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.context-legend span { white-space: nowrap; }
+.context-legend span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 3px; background: var(--part); }
+.context-legend b { color: var(--soft); font-variant-numeric: tabular-nums; font-weight: 500; }
+.context-item { display: block; margin-top: 5px; color: var(--muted); font-size: 10.5px; }

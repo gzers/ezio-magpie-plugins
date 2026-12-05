@@ -262,8 +262,8 @@
     {
       "path": "03-迭代资料/2026-12-04/04-功能清单.md",
       "role": "discussion",
-      "sha256": "628a68d1746b877942b91df7b4b6d520515d831e477694eac69508aa39f3f5e9",
-      "size_bytes": 9365,
+      "sha256": "504fa5de467888f5521d279bd2790bffb07946d08a6eb6a5254727629406ff97",
+      "size_bytes": 9544,
       "media_type": "text/markdown"
     },
     {
@@ -330,10 +330,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-05/08-时间筛选与路由功能复核.md",
+      "role": "discussion",
+      "sha256": "b85b3f65e54c1d8d37241dc7b09062d4b577225ed8b4055f0d8d7fb982b073bd",
+      "size_bytes": 10364,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "5a8394eaaa3e2ec62d342b73ee7a08ed0f267a58c0633616ddf897e7610c5058",
-      "size_bytes": 36525,
+      "sha256": "fcb819d97e8ad7da744dfc7031cad9cfbe9c98123ab75656cab4834ff2ac1a36",
+      "size_bytes": 36683,
       "media_type": "text/markdown"
     }
   ]

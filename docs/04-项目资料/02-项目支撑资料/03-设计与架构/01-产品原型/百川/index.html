@@ -22,6 +22,7 @@
     <script src="plumage.js" defer></script>
     <script src="lens.js" defer></script>
     <script src="signals.js" defer></script>
+    <script src="periods.js" defer></script>
     <script src="board.js" defer></script>
   </head>
   <body>
@@ -171,7 +172,12 @@
         <div id="metric-detail" popover="auto" role="region" aria-label="指标详情"></div>
         <div class="window-group">
           <div class="segmented" role="group" aria-label="统计窗口">
-            <button data-window="6" type="button">6 小时</button><button data-window="24" type="button">24 小时</button>
+            <button id="period-toggle" type="button" popovertarget="period-picker" aria-expanded="false" aria-controls="period-picker"><svg aria-hidden="true"><use href="#i-clock"/></svg><span>近 24 小时</span><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>
+            <button data-window="all" type="button">全部</button>
+          </div>
+          <div id="period-picker" popover="auto" role="group" aria-label="选择统计窗口">
+            <div class="period-presets"></div>
+            <form id="period-form"><fieldset><legend>自定日期</legend><label>开始<input name="from" type="date" required></label><label>结束<input name="to" type="date" required></label></fieldset><button type="submit">应用日期</button></form>
           </div>
           <span class="window-caption" id="window-range"></span>
         </div>

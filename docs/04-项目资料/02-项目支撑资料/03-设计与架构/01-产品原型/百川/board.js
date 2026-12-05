@@ -9,6 +9,7 @@ const nodes = {
   shared: { name: '共用入口', color: 'purple', file: 'shared.svg' },
   unknown: { name: '来源未识别', color: 'neutral', file: 'unidentified.svg' },
   krill: { name: 'Krill-1', color: 'teal', file: 'krill.svg' },
+  gzgg: { name: 'GZGG-NewApi', color: 'blue', file: 'unidentified.svg' },
   newapi: { name: 'NewAPI', color: 'blue', file: 'newapi-color.svg' },
   a6: { name: 'A6', color: 'gold', file: 'prism.svg' },
 }
@@ -174,6 +175,18 @@ const traces = {
       },
     ],
   },
+  reported: {
+    date: '2026-12-03', time: '12:36:50', client: 'codex', target: 'gzgg', status: 'ok',
+    model: 'gzgg-newapi/GZGG-NewApi/gxlq-local-deepseek-flash', served: 'deepseek-v4.1-flash-b',
+    order: '本次仅 1 个候选 Key', duration: 1.6, ttft: 1.1,
+    usage: [{ input: 504, output: 90, read: 423892, write: 0 }],
+    prompt: { window: 512000, tokens: 424396, counted: true, largest: 'exec_command ×98 · 约 240K', parts: [
+      ['工具结果', 258992, 'teal'], ['会话内容', 92504, 'blue'], ['技能', 40300, 'purple'],
+      ['系统提示词', 18400, 'gold'], ['记忆', 8700, 'coral'], ['工具', 4200, 'blue'], ['文件', 1300, 'teal'],
+    ] },
+    tries: [{ target: 'gzgg', upstream: 'gxlq-local-deepseek-flash', state: 'ok',
+      result: '已答复 · 厂商回报 deepseek-v4.1-flash-b，可能更换模型', ms: 1600, first: 1100, net: null }],
+  },
   partial: {
     time: '17:41:18',
     client: 'shared',
@@ -201,10 +214,10 @@ const traces = {
 }
 const traceIds = {
   seats: ['seats'],
-  normal: ['single', 'stream', 'fallback', 'failure'],
+  normal: ['single', 'stream', 'fallback', 'failure', 'reported'],
   phases: ['single', 'fallback', 'failure'],
   shared: ['partial', 'unknown'],
-  offline: ['single', 'stream', 'fallback', 'failure'],
+  offline: ['single', 'stream', 'fallback', 'failure', 'reported'],
   empty: [],
 }
 const query = new URLSearchParams(location.search)
@@ -215,7 +228,7 @@ const portraitDock = () => Boolean(lensStudy && portraitViewport.matches)
 const state = {
   scene,
   phaseStep: Math.max(0, phaseExamples.findIndex(s => s.id === query.get('step'))),
-  hours: query.get('window') === '6' ? 6 : 24,
+  period: readPeriod(query.get('window'), query.get('from'), query.get('to')),
   inspect: traceIds[scene].includes(query.get('request')) ? 'record' : 'overview',
   ledgerView: 'recent',
   detailView: 'route',
@@ -253,7 +266,7 @@ function distribute(total, weights) {
   for (let i = 0; i < leftover; i++) whole[ranked[i].index]++
   return whole
 }
-// Pre-aggregated paths are split into the same 48 half-hour buckets for both windows.
+// The last 24 hours keep their original distribution. Each mock bucket has a fixed timestamp.
 function buildLedger(paths) {
   const activity = [10, 11, 15, 13, 12, 10, 9, 7, 5, 4, 3, 2, 2, 3, 4, 7, 11, 14, 19, 22, 18, 16, 20, 21]
   return paths.flatMap(([client, provider, requests, failures, tokens], index) => {
@@ -277,19 +290,35 @@ function buildLedger(paths) {
       for (let j = 0; j < count - fails[i]; j++)
         if ((j + i + index) % 4 !== 0 && bucketTokens !== null)
           latency.push(310 + ((j * 137 + i * 97 + index * 43) % 1470))
-      return { client, provider, bucket: i, count, fail: fails[i], tokens: bucketTokens, latency }
+      const at = fixtureNow - (47.5 - i) * 1800000
+      return { client, provider, at, count, fail: fails[i], tokens: bucketTokens, latency }
     })
   })
 }
-const ledgers = Object.fromEntries(
-  Object.entries(dataSets).map(([scene, paths]) => [scene, buildLedger(paths)]),
-)
+// Sparse older archive samples cover yesterday, both longer presets and a day older than 30 days.
+function archiveRows(paths) {
+  return [1, 4, 13, 35].flatMap((daysAgo, index) => paths.map(([client, provider, requests, failures, tokens]) => {
+    const factor = (index + 2) / 18, count = Math.max(1, Math.round(requests * factor))
+    return { client, provider, at: fixtureToday - daysAgo * dayMs + 10 * 3600000,
+      count, fail: Math.floor(failures * factor), tokens: tokens === null ? null : Math.round(tokens * factor),
+      latency: tokens === null ? [] : [780 + index * 180] }
+  }))
+}
+function traceTime(item) {
+  return Date.parse(`${item.date || fixtureDay}T${item.time}+08:00`)
+}
+const ledgers = Object.fromEntries(Object.entries(dataSets).map(([scene, paths]) => {
+  const rows = [...archiveRows(paths), ...buildLedger(paths)]
+  if (scene === 'normal') {
+    const item = traces.reported, usage = item.usage[0]
+    rows.push({ client: item.client, provider: item.target, at: traceTime(item), count: 1,
+      fail: 0, tokens: usage.input + usage.output, latency: [item.ttft * 1000] })
+  }
+  return [scene, rows]
+}))
 function ledger() {
-  return state.scene === 'empty'
-    ? []
-    : (ledgers[state.scene] || ledgers.normal).filter(
-        (x) => x.bucket >= 48 - state.hours * 2,
-      )
+  const rows = state.scene === 'empty' ? [] : ledgers[state.scene] || ledgers.normal
+  return rows.filter(row => inPeriod(row.at))
 }
 function totalRows(rows) {
   const totals = { count: 0, fail: 0, tokens: 0, known: 0, missing: 0, times: [] }
@@ -329,16 +358,16 @@ function renderMetrics(rows) {
   const n = total.count,
     ok = n - total.fail,
     hits = p50 === null ? '—' : (p50 / 1000).toFixed(2)
-  const start = state.hours === 6 ? '12.04 11:42' : '12.03 17:42'
-  $('window-range').textContent = `${start} — 12.04 17:42`
-  document
-    .querySelectorAll('[data-window]')
-    .forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.window) === state.hours)))
-  const series = Array.from({ length: 12 }, (_, i) => {
-    const from = 48 - state.hours * 2 + (i * state.hours) / 6,
-      end = from + state.hours / 6
-    return totalRows(rows.filter((x) => x.bucket >= from && x.bucket < end))
-  })
+  const period = state.period
+  const start = period.key === 'all' ? (rows.length ? Math.min(...rows.map(row => row.at)) : fixtureNow) : period.start
+  const stop = period.end - 1
+  const range = `${shanghaiStamp(start)} — ${shanghaiStamp(stop)}`
+  $('window-range').textContent = period.key === 'all' && !rows.length ? '暂无留存记录' : range
+  $('period-toggle').querySelector('span').textContent = period.key === 'all' ? '时间范围' : period.label
+  $('period-toggle').setAttribute('aria-label', `选择时间范围，当前${period.label}`)
+  document.querySelectorAll('[data-window]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.window === period.key)))
+  const step = Math.max(1, period.end - start) / 12
+  const series = Array.from({ length: 12 }, (_, i) => totalRows(rows.filter(row => Math.min(11, Math.floor((row.at - start) / step)) === i)))
   const cards = [
     [
       '归档请求',
@@ -452,6 +481,7 @@ function relatedPairs(pairs) {
     : pairs
 }
 function livePath() {
+  if (!state.period.live) return null
   const sample = selectedExample()
   if (sample) {
     if (!['attempt', 'responding', 'attempt_done'].includes(sample.phase)) return null
@@ -560,6 +590,9 @@ function renderMap(rows) {
   if (current) {
     status.textContent = `回放 ${state.playback.index + 1}/${state.playback.steps.length} · ${nameOf(current.provider)}${current.seat ? ` · ${current.seat}` : ''}`
     status.classList.add('is-replay')
+  } else if (!state.period.live) {
+    status.textContent = '历史时段'
+    status.classList.add('is-idle')
   } else if (selectedExample()) {
     const example = selectedExample()
     status.textContent = example.label
@@ -1086,6 +1119,7 @@ function drawWires() {
 function filteredIds() {
   return traceIds[state.scene].filter((id) => {
     const item = traces[id]
+    if (!inPeriod(traceTime(item))) return false
     return (
       !state.focus ||
       state.focus === 'gateway' ||
@@ -1122,7 +1156,7 @@ function renderTraces() {
           const routeLabel = lensStudy
             ? `<img src="icons/${nodes[item.client].file}" alt="">${nameOf(item.client)} <b aria-label="到">→</b> <img src="icons/${nodes[item.target].file}" alt="">${nameOf(item.target)}`
             : `<i style="--node-color:var(--${nodes[item.client].color})" aria-hidden="true"></i>${nameOf(item.client)} <b aria-label="到">→</b> ${nameOf(item.target)}`
-          return `<button type="button" class="request" data-record="${id}" aria-pressed="${state.inspect === 'record' && state.selected === id}" aria-controls="inspector"><time class="time">${item.time}</time><span class="request-route">${routeLabel}</span><span class="request-model">${item.model || '模型未记录'}</span><span class="request-duration">${duration}</span><span class="status ${status}">${statusLabels[status]}</span>${icon('arrow')}</button>`
+          return `<button type="button" class="request" data-record="${id}" aria-pressed="${state.inspect === 'record' && state.selected === id}" aria-controls="inspector"><time class="time" title="${item.date || fixtureDay} ${item.time}">${item.date ? item.date.slice(5).replace('-', '.') + ' ' + item.time.slice(0, 5) : item.time}</time><span class="request-route">${routeLabel}</span><span class="request-model">${item.model || '模型未记录'}</span><span class="request-duration">${duration}</span><span class="status ${status}">${statusLabels[status]}</span>${icon('arrow')}</button>`
         })
         .join('')
     : emptyCard(
@@ -1130,9 +1164,9 @@ function renderTraces() {
         state.focus ? '当前节点没有对应的近期跟踪。' : '有近期跟踪时，可以在这里查看路由尝试。',
       )
   $('trace-note').textContent =
-    state.scene === 'offline'
+    state.scene === 'offline' && state.period.live
       ? '实时连接已断开。这里保留 17:42:10 的最近快照。'
-      : '近期跟踪单独取样，样例条数与上方账本统计分别计算。'
+      : '请求轨迹单独取样，样例条数与上方账本统计分别计算。'
 }
 function renderLedgerView() {
   const paths = state.ledgerView === 'paths' && !$('plot').hidden
@@ -1144,9 +1178,17 @@ function renderLedgerView() {
   dock.querySelector('.ledger-switch').hidden = $('plot').hidden
   if (paths) {
     $('trace-count').textContent = `${$('mobile-map').querySelectorAll('.mob-row').length} 条路径`
-    $('trace-note').textContent = `最近 ${state.hours} 小时 · 各路径已计量的非缓存输入与输出`
+    $('trace-note').textContent = `${state.period.label} · 各路径已计量的非缓存输入与输出`
   }
   dock.querySelectorAll('[data-ledger]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ledger === dock.dataset.view)))
+}
+function contextPane(prompt) {
+  if (!prompt) return ''
+  const share = Math.round(prompt.tokens / prompt.window * 100)
+  const parts = [...prompt.parts, ['剩余空间', Math.max(0, prompt.window - prompt.tokens), 'neutral']]
+  const segments = parts.map(([label, count, color]) => `<i style="flex:${count};background:var(--${color})" title="${label} ${number(count)}"></i>`).join('')
+  const legend = parts.map(([label, count, color]) => `<span style="--part:var(--${color})">${label} <b>${(count / 1000).toFixed(1)}K</b></span>`).join('')
+  return `<section class="context-pane"><div class="context-title"><strong>${share}%</strong><span>${Math.round(prompt.tokens / 1000)}K / ${prompt.window / 1000}K · 总量${prompt.counted ? '已计数' : '估算'}</span></div><div class="context-strip" aria-hidden="true">${segments}</div><div class="context-legend" aria-label="分类估算与剩余空间">${legend}</div><small class="context-item">分类为估算 · 最大项 ${prompt.largest}</small></section>`
 }
 function renderDetail() {
   const item = traces[state.selected]
@@ -1160,7 +1202,7 @@ function renderDetail() {
     current = playbackStep()
   $('detail-meta').innerHTML =
     `<span class="status ${status}">${statusLabels[status]}</span> · <span class="mono">${item.time}</span>`
-  const model = `<div class="model-pair"><div><small>客户端请求模型</small><code>${item.model || '未记录'}</code></div>${icon('arrow')}<div><small>响应确认的模型</small><code>${item.served || (status === 'active' ? '转发中，尚未确认' : '未记录')}</code></div></div>`
+  const model = `<div class="model-pair"><div><small>客户端请求模型</small><code>${item.model || '未记录'}</code></div>${icon('arrow')}<div><small>厂商回报模型</small><code>${item.served || (status === 'active' ? '转发中，尚未确认' : '未记录')}</code></div></div>`
   const completed = ['ok', 'fallback', 'failure', 'retry'].includes(status) && item.tries.length > 0
   const replayControls = current
     ? `<div class="replay-ctl"><span class="replay-state" title="${current.label}">回放 ${state.playback.index + 1}/${state.playback.steps.length}${compact ? '' : ` · ${current.label}`}</span><button type="button" class="text-button" data-replay="next">${state.playback.index + 1 === state.playback.steps.length ? '结束' : '下一步'}</button><button type="button" class="text-button" data-replay="stop">停止</button></div>`
@@ -1219,12 +1261,13 @@ function renderDetail() {
   const view = !compact && state.detailView === 'model' ? 'timing' : state.detailView
   const tabs = compact ? [['route', '路由过程'], ['model', '模型与用量'], ['timing', '分段耗时']]
     : [['route', '路由过程'], ['timing', '模型与耗时']]
-  const toolbar = `<div class="detail-switch" role="group" aria-label="请求详情">${tabs.map(([id, label]) => `<button type="button" data-detail-view="${id}" aria-pressed="${view === id}">${label}</button>`).join('')}</div>`
+  if (item.prompt) tabs.push(['context', '上下文'])
+  const toolbar = `<div class="detail-switch${item.prompt ? ' has-context' : ''}" role="group" aria-label="请求详情">${tabs.map(([id, label]) => `<button type="button" data-detail-view="${id}" aria-pressed="${view === id}">${label}</button>`).join('')}</div>`
   const measures = `<div class="route-metrics"><span title="从客户端请求开始至最终结束。">请求总时长 <b>${total}</b></span><span title="从客户端请求起至首次内容，包括推理或工具输出。">请求起至首内容 <b>${ttft}</b></span>${usage}</div>`
   const times = `<section class="timing"><div class="timing-head"><h3>${timingLabel}</h3><span>${attemptNote}</span></div>${timing}</section>`
   const chooseAttempt = item.tries.length > 1 ? `<div class="timing-switch">${item.tries.map((t, i) => `<button class="try-time" type="button" data-timing-attempt="${i}" aria-pressed="${attemptIndex === i}" ${current ? 'disabled' : ''}>尝试 ${i + 1} · ${nameOf(t.target)}${t.seat ? ` · ${t.seat}` : ''}</button>`).join('')}</div>` : ''
   const lastView = $('trace-detail').querySelector('.detail-body')?.dataset.view
-  $('trace-detail').innerHTML = `${toolbar}<div class="detail-body" data-view="${view}"><div class="route-pane"><div class="replay-head"><span class="order">${item.order}</span>${replayControls}</div><ol class="steps">${steps}</ol></div><div class="timing-pane">${model}${measures}${chooseAttempt}${times}</div></div>`
+  $('trace-detail').innerHTML = `${toolbar}<div class="detail-body" data-view="${view}"><div class="route-pane"><div class="replay-head"><span class="order">${item.order}</span>${replayControls}</div><ol class="steps">${steps}</ol></div><div class="timing-pane">${model}${measures}${chooseAttempt}${times}</div>${contextPane(item.prompt)}</div>`
   if (compact && lastView && lastView !== view && state.motion && !reducedMotion.matches) {
     $('trace-detail').querySelector('.detail-body').animate([{ opacity: .35 }, { opacity: 1 }], { duration: 160 })
   }
@@ -1274,7 +1317,7 @@ function renderInspector(departing) {
     record = state.inspect === 'record',
     item = traces[state.selected]
   $('chart').dataset.inspect = state.inspect
-  $('chart').dataset.empty = String(!traceIds[state.scene].length)
+  $('chart').dataset.empty = String($('plot').hidden)
   if (lensStudy) {
     const portrait = portraitDock(), node = state.inspect === 'node'
     const related = portrait && node && state.relatedOpen
@@ -1317,7 +1360,7 @@ function renderInspector(departing) {
     renderDetail()
   } else if (state.focus) {
     const coverage = state.focus === 'gateway' ? '计量覆盖' : '流量分布'
-    $('detail-kind').textContent = `${coverage} · 最近 ${state.hours} 小时`
+    $('detail-kind').textContent = `${coverage} · ${state.period.label}`
     $('detail-title').textContent = nameOf(state.focus)
     if (lensStudy) {
       const mark = document.createElement('img')
@@ -1379,6 +1422,7 @@ function render() {
     rows = ledger()
   if ($('metric-detail').matches(':popover-open')) $('metric-detail').hidePopover()
   $('scenario').value = state.scene
+  if (state.inspect === 'record' && !filteredIds().includes(state.selected)) state.inspect = state.focus ? 'node' : 'overview'
   renderMetrics(rows)
   renderTraces()
   renderMap(rows)
@@ -1516,9 +1560,7 @@ document.addEventListener('click', (event) => {
     return
   }
   if (button.dataset.window) {
-    stopPlayback(false)
-    state.hours = Number(button.dataset.window)
-    render()
+    applyPeriod(readPeriod(button.dataset.window))
     return
   }
   if (button.dataset.node) {
@@ -1557,7 +1599,7 @@ if (lensStudy) {
   const outside = (target) => !target.closest('button,select,input,label,a,[popover],.inspector-inner')
   let press = null
   document.addEventListener('pointerdown', (event) => {
-    press = event.isPrimary && event.button === 0 && state.inspect !== 'overview' && outside(event.target) && !$('metric-detail').matches(':popover-open')
+    press = event.isPrimary && event.button === 0 && state.inspect !== 'overview' && outside(event.target) && !document.querySelector(':popover-open')
       ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null
   }, true)
   document.addEventListener('pointermove', (event) => {
@@ -1572,7 +1614,7 @@ if (lensStudy) {
 }
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return
-  if ($('metric-detail').matches(':popover-open')) return
+  if (document.querySelector(':popover-open')) return
   if (state.playback) {
     stopPlayback()
     return
@@ -1594,5 +1636,6 @@ layoutObserver.observe($('plot'))
 if (lensStudy) layoutObserver.observe(document.body)
 preparePhasePicker()
 prepareReadouts()
+preparePeriodPicker()
 applyTheme()
 render()

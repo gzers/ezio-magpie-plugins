@@ -14,7 +14,7 @@ const phaseExamples = [
 ]
 
 function selectedExample() {
-  return state.scene === 'phases' ? phaseExamples[state.phaseStep] : null
+  return state.period.live && state.scene === 'phases' ? phaseExamples[state.phaseStep] : null
 }
 
 function routeSignal() {
@@ -32,6 +32,7 @@ function routeSignal() {
       client: record.client, provider: attempt.target,
     }
   }
+  if (!state.period.live) return { phase: 'idle' }
   const example = selectedExample()
   if (example) return { ...example, turn: Boolean(example.previousProvider && example.previousProvider !== example.provider) }
   if (state.scene === 'normal') return { phase: 'responding', client: traces.stream.client, provider: traces.stream.target }

@@ -8,6 +8,7 @@ kind: COL
 以私有预发行 `0.1.0-alpha.1` 为起点。用户确定简体中文菜单为 **Vane概览**。图形化设置、三档主题和小窗布局已进入源码验证，图标与节点优化的后续范围在功能清单内继续走查。繁体中文菜单按相同形式使用 **Vane概覽**，英文为 **Vane**。
 
 - [带常驻右栏的设置评审](../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?options=display&scene=concurrent)
+- [竖屏 9∶16 原型评审](../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?viewport=portrait&scene=concurrent)
 - [浅色看板与原型评审](../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?scene=concurrent&theme=light)
 - [带常驻右栏的图标配置评审](../../../02-项目支撑资料/03-设计与架构/01-产品原型/Vane/index.html?options=icons&scene=normal)
 - [本轮功能与验收清单](03-迭代资料/2026-12-05/README.md)

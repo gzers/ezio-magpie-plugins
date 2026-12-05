@@ -13,18 +13,22 @@ function mountReview() {
   const frame = document.getElementById('board')
   const workspace = document.getElementById('workspace')
   const host = document.getElementById('review-tools')
-  const narrow = matchMedia('(max-width: 760px)')
+  const presets = { landscape: { width: 1100, height: 760 }, portrait: { width: 540, height: 960 } }
+  const requested = query.get('viewport')
+  const initialPreset = Object.hasOwn(presets, requested) ? requested : matchMedia('(max-width: 760px)').matches ? 'portrait' : 'landscape'
   const theme = ['light', 'system'].includes(query.get('theme')) ? query.get('theme') : 'dark'
   const baseAccent = '#96e1d1'
-  const environment = PrototypeReview.createEnvironment({ viewportMode: 'fill', theme, accent: baseAccent })
-  let fitPortrait = narrow.matches
+  const environment = PrototypeReview.createEnvironment({ viewportMode: 'fixed', ...presets[initialPreset], theme, accent: baseAccent })
+  let fit = true
   let review
 
+  function fitZoom({ width, height }) {
+    const scale = Math.min(workspace.clientWidth / width, workspace.clientHeight / height, 1)
+    return Math.max(.1, Math.floor(scale * 100) / 100)
+  }
   function fitCanvas() {
-    if (fitPortrait) {
-      const zoom = Math.min(workspace.clientWidth / 540, workspace.clientHeight / 960, 1)
-      environment.set({ viewportMode: 'fixed', width: 540, height: 960, zoom: Math.max(.1, zoom) })
-    }
+    const state = environment.getState()
+    if (fit && state.viewportMode === 'fixed') environment.set({ zoom: fitZoom(state) })
   }
   function ready(doc) {
     const view = doc.defaultView, board = view.vanePreview
@@ -119,7 +123,7 @@ function mountReview() {
     workspace, viewport: document.getElementById('viewport'), frame, host, completeWindow: true,
     product: 'Vane · 请求流向', version: query.has('options') ? '显示与图标设置' : '水镜 · 离线样例', previewUrl: boardUrl.href,
     environment, platforms: ['web'], toolTheme: 'dark',
-    expandedGroups: ['object', 'parameters'], groupOrder: ['object', 'parameters', 'canvas', 'navigation'],
+    expandedGroups: ['object', 'parameters', 'canvas'], groupOrder: ['object', 'parameters', 'canvas', 'navigation'],
     pages: [{ id: 'routing', title: query.has('options') ? '概览与显示设置' : '请求流向', kind: 'functional' }],
     sources: ['本页使用项目内的离线路由记录和输出采样。插件可读字段与原生路由页的对照见协作包。'],
     components: [{ name: '回传链路', description: '渠道在右，客户端在左。青色箭头指向收到应答的一侧。',
@@ -131,12 +135,35 @@ function mountReview() {
     },
   })
   review.setPage('routing')
-  review.getSlots().canvas.addEventListener('change', () => { fitPortrait = false }, true)
-  narrow.addEventListener('change', () => {
-    fitPortrait = narrow.matches
-    if (fitPortrait) fitCanvas()
-    else environment.set({ viewportMode: 'fill' })
-  })
+  const canvas = review.getSlots().canvas
+  const presetsGroup = document.createElement('div')
+  presetsGroup.className = 'viewport-presets'
+  presetsGroup.setAttribute('role', 'group')
+  presetsGroup.setAttribute('aria-label', '视口预设')
+  const buttons = new Map()
+  for (const [name, label] of [['landscape', '横屏'], ['portrait', '竖屏 9∶16']]) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = label
+    const dimensions = presets[name]
+    button.title = `${dimensions.width} × ${dimensions.height}`
+    button.addEventListener('click', () => {
+      fit = true
+      environment.set({ viewportMode: 'fixed', ...dimensions, zoom: fitZoom(dimensions) })
+    })
+    buttons.set(name, button)
+    presetsGroup.append(button)
+  }
+  canvas.prepend(presetsGroup)
+  canvas.addEventListener('change', () => { fit = false }, true)
+  function updatePresets(state) {
+    for (const [name, button] of buttons) {
+      const { width, height } = presets[name]
+      button.setAttribute('aria-pressed', String(state.viewportMode === 'fixed' && state.width === width && state.height === height))
+    }
+  }
+  environment.subscribe(updatePresets)
+  updatePresets(environment.getState())
   fitCanvas()
   new ResizeObserver(fitCanvas).observe(workspace)
 }

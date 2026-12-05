@@ -165,7 +165,7 @@ function renderMetrics(rows) {
         spark = `<svg class="spark" viewBox="0 0 88 29" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="area-${index}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--${color})" stop-opacity=".33"/><stop offset="1" stop-color="var(--${color})" stop-opacity="0"/></linearGradient></defs><polygon fill="url(#area-${index})" points="1,29 ${points} 87,29"/><polyline fill="none" stroke="var(--${color})" stroke-width="1.5" stroke-linejoin="round" points="${points}"/></svg>`
       }
       return `<div class="metric"><button type="button" class="metric-trigger" data-reading="${index}" popovertarget="metric-detail" aria-label="${label} ${value}${unit}，查看口径">
-        ${icon(marks[index])}<span class="metric-name">${captions[index]}</span><span class="metric-value">${value}${unit ? `<small class="unit">${unit}</small>` : ''}</span></button>
+        <span class="metric-label"><span class="metric-name">${captions[index]}</span>${icon(marks[index])}</span><span class="metric-value">${value}${unit ? `<small class="unit">${unit}</small>` : ''}</span></button>
         <template><header><b>${label}</b><span>${value}${unit}</span></header>${spark}<p class="metric-note">${note}</p><p>${title}</p></template></div>`
     })
     .join('')

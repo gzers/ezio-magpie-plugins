@@ -116,6 +116,16 @@ async function check(engine) {
           bounds('.window-group').right > bounds('.controls').left + 1;
       });
       assert.equal(overlaps, false, `overview toolbar overlaps at ${width} × ${height}`);
+      const aligned = await page.locator('.metric-trigger').evaluateAll(cells => {
+        const positions = cells.map(cell => {
+          const label = cell.querySelector('.metric-name').getBoundingClientRect();
+          const value = cell.querySelector('.metric-value').getBoundingClientRect();
+          return { labelTop: label.top, valueTop: value.top, offset: Math.abs(label.left - value.left) };
+        });
+        return positions.every(pos => pos.offset < .5 && Math.abs(pos.labelTop - positions[0].labelTop) < .5 &&
+          Math.abs(pos.valueTop - positions[0].valueTop) < .5);
+      });
+      assert.ok(aligned, `metric labels and values are misaligned at ${width} × ${height}`);
       const toolbar = await page.evaluate(() => {
         const period = document.querySelector('.window-group .segmented').getBoundingClientRect();
         const controls = document.querySelector('.overview .controls').getBoundingClientRect();

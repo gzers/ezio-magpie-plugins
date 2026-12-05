@@ -1,0 +1,15 @@
+{
+  "name": "ezio-magpie-page-vane",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Vane · 请求流向看板",
+  "magpie": {
+    "page": {
+      "title": "Vane",
+      "titles": {
+        "zh": "概览",
+        "zh-TW": "概覽"
+      }
+    }
+  }
+}

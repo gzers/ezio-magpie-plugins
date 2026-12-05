@@ -549,6 +549,9 @@ function card(button, id, role, rows, peers, current, record, live) {
     button.style.setProperty('--node-color', `var(--${n.color})`)
     button.innerHTML = `${nodeSymbol(id)}<span class="node-copy"><span class="node-title">${n.name}</span><span class="node-value"><span></span> <small></small></span><small class="node-sub"></small></span>`
   }
+  const image = button.querySelector('.node-figure img')
+  const glyph = `icons/${n.file}`
+  if (image.getAttribute('src') !== glyph) image.setAttribute('src', glyph)
   const traffic = current ? [] : live.filter(flow => (role === 'client' ? flow.client : flow.provider) === id)
   const title = button.querySelector('.node-title')
   if (traffic.length > 1) title.dataset.concurrent = `${traffic.length} 路`

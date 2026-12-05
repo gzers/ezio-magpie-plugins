@@ -1,0 +1,18 @@
+{
+  "files": [
+    {
+      "path": "03-迭代资料/2026-12-05/README.md",
+      "role": "discussion",
+      "sha256": "558b50a7a1e92ea07e92d563894c1f5721a2ca93c3690c6a07be332a57aca668",
+      "size_bytes": 3812,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "README.md",
+      "role": "navigation",
+      "sha256": "f2fc9de78470a44692c1d82332381faa6e8cdc7872fda651e1427d0eea79ad78",
+      "size_bytes": 912,
+      "media_type": "text/markdown"
+    }
+  ]
+}

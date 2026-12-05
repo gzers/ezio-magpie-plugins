@@ -676,6 +676,8 @@ function renderMap(rows) {
 const baseCurrentSpeed = 80
 const replayStepMs = 1450
 const flowClocks = new Map()
+const reviewRates = new Map()
+const reviewRateKey = flow => `${flow.id}-${flow.attempt}`
 let paintedFlows = [], flowFrame = 0
 
 function sampleOutputRate(samples, elapsed) {
@@ -690,18 +692,18 @@ function sampleOutputRate(samples, elapsed) {
   if (ms <= 0 || !Number.isFinite(before.estTok) || before.estTok <= 0 || !Number.isFinite(after.estTok) || after.estTok <= before.estTok) return null
   return (after.estTok - before.estTok) * 1000 / ms
 }
-function showFlowRate(live, rate) {
+function showFlowRate(route) {
   const label = $('flow-rate')
-  if (!label) return
-  if (!live) {
+  if (!route) {
     if (!label.hidden) label.hidden = true
     return
   }
   if (label.hidden) label.hidden = false
-  const value = rate == null ? '输出速率待测' : `输出约 ${Math.round(rate)} tok/s`
+  const rate = route.rate, fixed = reviewRates.has(reviewRateKey(route))
+  const value = rate == null ? '输出速率待测' : `${fixed ? '模拟' : '输出约'} ${Math.round(rate)} tok/s`
   if (label.textContent !== value) {
     label.textContent = value
-    label.title = rate == null ? '等待可比较的输出估算，流光和背景光团以中性节奏运行。' : '按本次尝试最近两次估算的输出量差和内容时间差计算。输出越快，沿线的流光和喜鹊周围的光团也走得越快。'
+    label.title = fixed ? '原型面板为这条回传指定的演示速率。' : rate == null ? '等待可比较的输出估算，流光和背景光团以中性节奏运行。' : '按本次尝试最近两次估算的输出量差和内容时间差计算。输出越快，沿线的流光和喜鹊周围的光团也走得越快。'
   }
 }
 function routeClockRuns() {
@@ -957,7 +959,7 @@ function paintTrain(route, first, distance, length, rate) {
 function advanceFlow(route, dt) {
   const { clock, entry, exit, returning, replay } = route
   clock.elapsed += dt
-  const rate = returning && !replay ? sampleOutputRate(route.samples, clock.elapsed) : null
+  const rate = returning && !replay ? reviewRates.get(reviewRateKey(route)) ?? sampleOutputRate(route.samples, clock.elapsed) : null
   const first = entry.length, length = first + (exit?.length || 0)
   route.length = length
   if (!length) return rate
@@ -1006,7 +1008,8 @@ function paintCurrent(now) {
   }
   const rates = replying.map(route => route.rate).filter(Number.isFinite)
   const rate = rates.length ? Math.max(...rates) : null
-  showFlowRate(replying.length === 1, replying[0]?.rate)
+  showFlowRate(replying.length === 1 ? replying[0] : null)
+  if (reviewPanel.matches(':popover-open')) showReviewRate(replying)
   setFlightRate(rate)
   if (hubMotion.point) {
     paintOrbit(dt, replying.length > 0, rate)
@@ -1200,7 +1203,7 @@ function renderTraces() {
     state.selected = ids[0] || null
     state.attempt = null
   }
-  $('trace-count').textContent = `${ids.length} 条${state.focus ? '相关' : ''}样例`
+  $('trace-count').textContent = `${ids.length} 条${state.focus ? '相关' : ''}记录`
   $('requests').innerHTML = ids.length
     ? ids
         .map((id) => {
@@ -1224,13 +1227,13 @@ function renderTraces() {
         })
         .join('')
     : emptyCard(
-        '没有保留的请求样例',
+        '没有保留的请求记录',
         state.focus ? '当前节点没有对应的近期跟踪。' : '有近期跟踪时，可以在这里查看路由尝试。',
       )
   $('trace-note').textContent =
     state.scene === 'offline' && state.period.live
       ? '实时连接已断开。这里保留 17:42:10 的最近快照。'
-      : '请求轨迹单独取样，样例条数与上方账本统计分别计算。'
+      : ''
 }
 function renderLedgerView() {
   const paths = state.ledgerView === 'paths' && !$('plot').hidden
@@ -1244,6 +1247,7 @@ function renderLedgerView() {
     $('trace-count').textContent = `${$('mobile-map').querySelectorAll('.mob-row').length} 条路径`
     $('trace-note').textContent = `${state.period.label} · 各路径已计量的非缓存输入与输出`
   }
+  $('trace-note').hidden = !$('trace-note').textContent
   dock.querySelectorAll('[data-ledger]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ledger === dock.dataset.view)))
 }
 function contextPane(prompt) {
@@ -1452,9 +1456,7 @@ function renderMotion() {
   $('chart').dataset.channel = signal.provider || ''
   $('chart').dataset.entry = signal.client || ''
   const example = selectedExample()
-  $('repeat-sample').hidden = state.scene !== 'concurrent' || !state.period.live || Boolean(state.playback)
-  $('phase-controls').hidden = !example || Boolean(state.playback)
-  if (example) $('phase-step').value = example.id
+  updateReviewPanel(example)
   updateFlight(signal)
   const button = $('motion')
   button.disabled = reducedMotion.matches || quietScene
@@ -1577,8 +1579,58 @@ function startPlayback() {
   schedulePlayback()
   say(`开始按留存顺序回放。共 ${steps.length} 步。`)
 }
+const reviewPanel = $('prototype-panel'), speedRoute = $('speed-route')
+
+function updateRateButtons() {
+  const value = String(reviewRates.get(speedRoute.value) ?? 'auto')
+  for (const button of $('speed-controls').querySelectorAll('[data-rate]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.rate === value))
+  }
+}
+function showReviewRate(flows) {
+  const route = flows.find(flow => reviewRateKey(flow) === speedRoute.value)
+  if (!route) return
+  const fixed = reviewRates.has(speedRoute.value)
+  const value = route.rate == null ? '采样不足 · 中性节奏' : `${fixed ? '指定' : '样例采样'} · ${Math.round(route.rate)} tok/s`
+  if ($('speed-reading').textContent !== value) $('speed-reading').textContent = value
+}
+function updateReviewPanel(example) {
+  $('repeat-sample').hidden = state.scene !== 'concurrent' || !state.period.live || Boolean(state.playback)
+  $('phase-controls').hidden = !example || Boolean(state.playback)
+  if (example) $('phase-step').value = example.id
+  const replies = state.playback ? [] : liveFlows().filter(flow => flow.phase === 'responding' && flowInFocus(flow))
+  $('speed-controls').hidden = replies.length === 0
+  const previous = speedRoute.value
+  speedRoute.replaceChildren(...replies.map(flow => new Option(`${nameOf(flow.provider)} → ${nameOf(flow.client)}`, reviewRateKey(flow))))
+  if (replies.some(flow => reviewRateKey(flow) === previous)) speedRoute.value = previous
+  updateRateButtons()
+}
+reviewPanel.addEventListener('beforetoggle', event => {
+  const open = event.newState === 'open'
+  $('prototype-toggle').setAttribute('aria-expanded', String(open))
+  if (open) showReviewRate(paintedFlows)
+})
+reviewPanel.addEventListener('toggle', event => {
+  if (event.newState === 'closed' && (document.activeElement === document.body || reviewPanel.contains(document.activeElement))) {
+    $('prototype-toggle').focus({ preventScroll: true })
+  }
+})
+speedRoute.addEventListener('change', () => {
+  updateRateButtons()
+  showReviewRate(paintedFlows)
+})
+$('speed-controls').addEventListener('click', event => {
+  const button = event.target.closest('button[data-rate]')
+  if (!button || !speedRoute.value) return
+  if (button.dataset.rate === 'auto') reviewRates.delete(speedRoute.value)
+  else reviewRates.set(speedRoute.value, Number(button.dataset.rate))
+  updateRateButtons()
+  // Repaint a paused or reduced-motion view as well, without advancing its clocks.
+  if (!flowFrame) paintCurrent(performance.now())
+})
 $('scenario').addEventListener('change', (e) => {
   stopPlayback(false)
+  reviewRates.clear()
   state.scene = e.target.value
   state.relatedOpen = false
   state.phaseStep = 0
@@ -1687,6 +1739,12 @@ if (lensStudy) {
 }
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return
+  if (reviewPanel.matches(':popover-open')) {
+    event.preventDefault()
+    reviewPanel.hidePopover()
+    $('prototype-toggle').focus({ preventScroll: true })
+    return
+  }
   if (document.querySelector(':popover-open')) return
   if (state.playback) {
     stopPlayback()
@@ -1712,3 +1770,4 @@ prepareReadouts()
 preparePeriodPicker()
 applyTheme()
 render()
+if (query.get('panel') === 'prototype') reviewPanel.showPopover({ source: $('prototype-toggle') })

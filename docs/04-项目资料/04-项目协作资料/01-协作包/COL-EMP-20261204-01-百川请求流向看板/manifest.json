@@ -78,6 +78,13 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/02-派生件/百川-原型面板与并发调速.webp",
+      "role": "derived",
+      "sha256": "b3ffb0ecabd21b2d34bc2c5c13ce7184f825957e1f8a62d032121661c25f4aa6",
+      "size_bytes": 65122,
+      "media_type": "image/webp"
+    },
+    {
       "path": "01-附件/02-派生件/百川-同台改道.png",
       "role": "derived",
       "sha256": "77b1c47397acbf32a945aee950863ca653aa309aea71c40d8253f1aca0114bbe",
@@ -353,15 +360,22 @@
     {
       "path": "03-迭代资料/2026-12-05/09-双向流光与并发链路.md",
       "role": "discussion",
-      "sha256": "5225d1260b57cebe02c65adcd04f09c94e096515573607f0875501abf031af69",
-      "size_bytes": 4107,
+      "sha256": "f1c61911146529087a0c13d687514bd958b265324a9a0fcefbd0513009146cab",
+      "size_bytes": 4125,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-05/10-原型面板与速率演示.md",
+      "role": "discussion",
+      "sha256": "c420213fc4f425628fc712d8aa358891cead2e29932e396c7273cbb0da2c218e",
+      "size_bytes": 2157,
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "62d0977c0e5eec45eb5a248f88c65c91a6a0701cab7b7431172fd5831a8c1466",
-      "size_bytes": 36823,
+      "sha256": "7bb81be7bdacf2d216a6ba94fa6c475a8ad0850cd95461fc7376950fa4967ed6",
+      "size_bytes": 36957,
       "media_type": "text/markdown"
     }
   ]

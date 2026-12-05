@@ -16,14 +16,15 @@
     <link rel="stylesheet" href="currents.css?v=c1b32779" />
     <link rel="stylesheet" href="atmosphere.css" />
     <link rel="stylesheet" href="stage.css" />
-    <link rel="stylesheet" href="readouts.css?v=1fa108ae" />
+    <link rel="stylesheet" href="readouts.css?v=f415961b" />
     <link rel="stylesheet" href="lens.css" />
-    <link rel="stylesheet" href="lens-interface.css?v=01351405" />
+    <link rel="stylesheet" href="prototype-panel.css?v=72af399a" />
+    <link rel="stylesheet" href="lens-interface.css?v=14c6683c" />
     <script src="plumage.js" defer></script>
     <script src="lens.js?v=f96fa81e" defer></script>
     <script src="signals.js?v=422f9a2b" defer></script>
     <script src="periods.js?v=965ce51e" defer></script>
-    <script src="board.js?v=12b17f88" defer></script>
+    <script src="board.js?v=9456abdc" defer></script>
   </head>
   <body>
     <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -122,6 +123,7 @@
           d="M2 12h4l3-7 5 14 3-7h5"
         />
       </symbol>
+      <symbol id="i-panel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14 5v14m3-10h1m-1 3h1"/></g></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24">
         <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
           <circle cx="12" cy="12" r="8.5" />
@@ -144,18 +146,7 @@
           <span class="brand-sub">Magpie 请求流向</span>
         </div>
         <div class="controls">
-          <label class="scene-label" for="scenario"><span class="sample-indicator"></span>模拟数据</label>
-          <div class="select-wrap">
-            <select id="scenario" aria-label="模拟数据场景">
-              <option value="normal">正常路由</option>
-              <option value="concurrent">多路并发</option>
-              <option value="phases">路由阶段</option>
-              <option value="seats">同渠道换席</option>
-              <option value="shared">共用入口</option>
-              <option value="offline">实时断开</option>
-              <option value="empty">空窗口</option></select
-            ><svg aria-hidden="true"><use href="#i-chevron" /></svg>
-          </div>
+          <button id="prototype-toggle" type="button" popovertarget="prototype-panel" aria-haspopup="dialog" aria-controls="prototype-panel" aria-expanded="false"><svg aria-hidden="true"><use href="#i-panel"/></svg>原型面板</button>
           <button
             id="theme"
             class="icon-button"
@@ -195,16 +186,11 @@
           </div>
           <div class="graph-actions">
             <div class="flow-readings"><span id="live-state" class="live-state"></span><span id="flow-rate" class="flow-rate" hidden></span></div>
-            <button id="repeat-sample" type="button" class="text-button" title="重看并发样例" aria-label="重看并发样例" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a7.5 7.5 0 1 1-.3 6M5 4v5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button id="motion" type="button" class="text-button">暂停动效</button>
           </div>
         </header>
         <div class="scene-layout">
           <div class="map-field">
-            <div class="phase-controls" id="phase-controls" role="group" aria-label="模拟路由事件" hidden>
-              <label class="select-wrap phase-select"><select id="phase-step" aria-label="查看路由阶段"></select><svg aria-hidden="true"><use href="#i-chevron"/></svg></label>
-              <button type="button" id="phase-next" class="text-button" title="下一个路由事件">下一步<svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
-            </div>
             <div class="chart-columns" id="chart-columns">
               <span>客户端入口</span><span aria-hidden="true"></span><span>供应渠道</span>
             </div>
@@ -391,5 +377,42 @@
       </section>
       <div class="sr-only" aria-live="polite" aria-atomic="true" id="announce"></div>
     </main>
+    <aside id="prototype-panel" popover="auto" role="dialog" aria-labelledby="prototype-title">
+      <header class="prototype-heading">
+        <h2 id="prototype-title">原型面板</h2>
+        <button type="button" class="icon-button" popovertarget="prototype-panel" popovertargetaction="hide" aria-label="关闭原型面板"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <p class="prototype-intro">用离线样例预览路由和动效。</p>
+      <div class="prototype-scenes">
+        <div class="prototype-field"><label for="scenario">模拟场景</label>
+          <select id="scenario" autofocus>
+            <option value="normal">正常路由</option>
+            <option value="concurrent">多路并发</option>
+            <option value="phases">路由阶段</option>
+            <option value="seats">同渠道换席</option>
+            <option value="shared">共用入口</option>
+            <option value="offline">实时断开</option>
+            <option value="empty">空窗口</option>
+          </select>
+        </div>
+        <div class="prototype-field" id="phase-controls" hidden><label for="phase-step">路由阶段</label>
+          <div class="prototype-inline"><select id="phase-step"></select><button id="phase-next" type="button">下一步</button></div>
+        </div>
+        <button id="repeat-sample" type="button" hidden>重看并发样例</button>
+      </div>
+      <fieldset class="prototype-speed" id="speed-controls" hidden>
+        <legend>回传速度 <small>tok/s</small></legend>
+        <label for="speed-route" class="sr-only">选择回传链路</label><select id="speed-route"></select>
+        <div class="speed-options" role="group" aria-label="模拟输出速率，每秒 Token 数">
+          <button type="button" data-rate="auto">自动</button><button type="button" data-rate="26">26</button><button type="button" data-rate="52">52</button><button type="button" data-rate="104">104</button>
+        </div>
+        <p id="speed-reading"></p>
+      </fieldset>
+      <details class="prototype-notes"><summary>动效与数据说明</summary>
+        <p>输出越快，青色光束走得越快、尾迹越长。路径有足够空间时，光束也会增多。并发时每条回传独立计速，背景光团跟随当前聚焦范围内最快的应答。</p>
+        <p>自动档根据同一次尝试的两次输出估算取差，缺少有效样本时采用中性节奏。金色箭头表示一次投递，线宽表示时间窗口内已计量的非缓存 Token。</p>
+        <p>最近请求独立取样，顶部指标按所选窗口统计归档记录。</p>
+      </details>
+    </aside>
   </body>
 </html>

@@ -2,22 +2,22 @@
 
 Vane 展示客户端请求经 Magpie 发往哪个渠道、应答如何回传，以及归档用量、路由尝试和上下文摘要。Magpie 简体中文侧栏显示「概览」，繁体中文显示「概覽」，英文显示「Vane」。
 
-## 内测安装
+## 0.1.0-alpha.1 私有内测安装
 
-已验证 macOS 上的 Magpie `0.1.5631`。从私有仓库的 [Vane Release](https://github.com/gzers/ezio-magpie-plugins/releases) 下载 `vane-1.0.0.zip`，解压到准备长期保留的位置。在终端把下面的路径替换成解压后的 `vane-1.0.0` 目录。
+已验证 macOS 上的 Magpie `0.1.5631`。从私有仓库的 [Vane Release](https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.1.0-alpha.1) 下载 `vane-0.1.0-alpha.1.zip`，解压到准备长期保留的位置。在终端把下面的路径替换成解压后的 `vane-0.1.0-alpha.1` 目录。
 
 ```sh
-/Applications/magpie.app/Contents/MacOS/magpie plugin add /你的路径/vane-1.0.0
+/Applications/magpie.app/Contents/MacOS/magpie plugin add /你的路径/vane-0.1.0-alpha.1
 ```
 
 打开 Magpie 的「插件」页刷新安装列表，再点侧栏「概览」。如果桌面仍保留更新前加载的页面，可以在 Magpie 窗口按 `⌘R` 后再打开「概览」。
 
 插件服务运行后，同一台电脑可以直接打开 [独立网页](http://127.0.0.1:43691/)。单独运行时可在解压目录执行 `bun index.mjs`。服务只绑定本机 `127.0.0.1:43691`，同一端口只需要一个实例。开发配置可用 `MAGPIE_ADDR` 指向本机其他网关端口。
 
-卸载时传入安装时的目录路径。
+如果装过早期误标为 `1.0.0` 的包，先在 Magpie 停用旧实例，再添加 Alpha 的目录。两个版本使用同一个本机端口。卸载时传入安装时的目录路径。
 
 ```sh
-/Applications/magpie.app/Contents/MacOS/magpie plugin rm /你的路径/vane-1.0.0
+/Applications/magpie.app/Contents/MacOS/magpie plugin rm /你的路径/vane-0.1.0-alpha.1
 ```
 
 Vane 读取本机网关可见的用量账本、活动事件和近期轨迹。近期轨迹超出留存后，归档记录仍可显示终态和计量；有尝试过程的终态才提供本地回放。插件不会提供重新发送上游请求的操作。

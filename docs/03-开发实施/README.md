@@ -5,4 +5,5 @@
 <!-- project-governance:managed-end -->
 
 - [Vane 第一版接入与交付](IMP-EMP-20261205-01-Vane第一版接入与交付.md)
-- [Vane 1.0.0 私有发行记录](REL-EMP-20261205-01-Vane-1.0.0.md)
+- [Vane 0.1.0-alpha.1 私有预发行](REL-EMP-20261205-02-Vane-0.1.0-alpha.1.md)
+- [Vane 早期内测包发行记录](REL-EMP-20261205-01-Vane-1.0.0.md)

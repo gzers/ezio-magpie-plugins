@@ -4,7 +4,7 @@
 const phaseExamples = [
   { id: 'arrival', group: '跨渠道应答', client: 'codex', phase: 'started', label: '收到请求' },
   { id: 'dispatch', group: '跨渠道应答', client: 'codex', provider: 'newapi', attempt: 1, phase: 'attempt', label: '发往 NewAPI' },
-  { id: 'attempt-end', group: '跨渠道应答', client: 'codex', provider: 'newapi', attempt: 1, phase: 'attempt_done', label: '首次尝试结束 · 429' },
+  { id: 'attempt-end', group: '跨渠道应答', client: 'codex', provider: 'newapi', attempt: 1, phase: 'attempt_done', limited: true, label: '首次尝试结束 · 429' },
   { id: 'reroute', group: '跨渠道应答', client: 'codex', provider: 'krill', attempt: 2, previousProvider: 'newapi', phase: 'attempt', label: '改道至 Krill-1' },
   { id: 'output', group: '跨渠道应答', client: 'codex', provider: 'krill', attempt: 2, phase: 'responding', label: '收到首内容' },
   { id: 'success', group: '跨渠道应答', client: 'codex', provider: 'krill', attempt: 2, phase: 'done', result: 'success', label: '请求已答复' },
@@ -25,6 +25,7 @@ function routeSignal() {
     const last = step.terminal && step.attempt === record.tries.length - 1
     return {
       phase: last ? 'done' : step.terminal ? 'attempt_done' : 'attempt',
+      limited: !last && step.terminal && attempt.httpStatus === 429,
       result: last ? (record.status === 'failure' ? 'failure' : 'success') : null,
       turn: Boolean(!step.terminal && previous && previous.target !== attempt.target),
       seatChange: Boolean(!step.terminal && previous && previous.target === attempt.target && previous.seat && attempt.seat && previous.seat !== attempt.seat),

@@ -7,6 +7,7 @@ function createLensStudy() {
   stage.className = 'glass-field'
   const field = stage.getContext('2d', { alpha: false })
   document.querySelector('.stage-optics').prepend(stage)
+  const plumage = createPlumage(document.querySelector('.flight-bird'))
   let surfaces = new Map()
   let width, height, fieldScale
   const pool = { x: 0, y: 0, level: 0 }
@@ -174,7 +175,12 @@ function createLensStudy() {
     for (const edge of edges) {
       paintLens(surfaces.get(edge.id), edge.port.x + edge.centerOffset, edge.port.y, lights, mix, edge.light.firstElementChild)
     }
-    paintLens(surfaces.get('gateway'), hub.point.x, hub.point.y, lights, mix, hub.light.firstElementChild)
+    const glass = surfaces.get('gateway')
+    if (route?.replay && !route.terminal && route.marker) {
+      lights.push({ x: route.headPoint.x, y: route.headPoint.y, strength: .8 })
+    }
+    const incident = plumage.paint(hub.point, glass.diameter / 2, lights, route?.replay, elapsedMs, staticPose, flightBlend.current[0])
+    paintLens(glass, hub.point.x, hub.point.y, incident, mix, hub.light.firstElementChild)
   }
-  return { layout, paint }
+  return { layout, paint, signal: plumage.signal }
 }

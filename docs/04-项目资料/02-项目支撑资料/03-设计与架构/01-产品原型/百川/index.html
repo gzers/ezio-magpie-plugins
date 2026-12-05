@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="stage.css" />
     <link rel="stylesheet" href="readouts.css" />
     <link rel="stylesheet" href="lens.css" />
+    <script src="plumage.js" defer></script>
     <script src="lens.js" defer></script>
     <script src="signals.js" defer></script>
     <script src="board.js" defer></script>
@@ -239,6 +240,18 @@
                         <linearGradient id="quill-wake" x1="0" x2="1" y1="1" y2=".15">
                           <stop stop-color="#6886a8" stop-opacity="0"/><stop offset=".4" stop-color="#78a3aa" stop-opacity=".2"/><stop offset=".74" stop-color="#a0c8bd" stop-opacity=".77"/><stop offset="1" stop-color="#7a91a0" stop-opacity=".4"/>
                         </linearGradient>
+                        <linearGradient id="lens-primary" x1=".82" y1=".28" x2=".20" y2=".78">
+                          <stop stop-color="#162c4d"/><stop offset=".37" stop-color="#234967"/><stop class="quill-face" offset=".59" stop-color="#328b92"/><stop offset=".74" stop-color="#214f68"/><stop offset="1" stop-color="#102137"/>
+                        </linearGradient>
+                        <linearGradient id="lens-long-tail" x1="0" y1="1" x2=".9" y2="0">
+                          <stop stop-color="#71649e"/><stop offset=".32" stop-color="#4b4c80"/><stop offset=".68" stop-color="#32677a"/><stop offset="1" stop-color="#132a40"/>
+                        </linearGradient>
+                        <linearGradient id="lens-tail-flash" gradientUnits="userSpaceOnUse" x1="-28" x2="20" y1="0" y2="0">
+                          <stop stop-color="#b7b2f3" stop-opacity="0"/><stop offset=".50" stop-color="#a3a8e2" stop-opacity=".49"/><stop offset=".73" stop-color="#d8fff4"/><stop offset="1" stop-color="#96d9d1" stop-opacity="0"/>
+                        </linearGradient>
+                        <linearGradient id="lens-wing-flash" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-15" y2="15">
+                          <stop stop-color="#39bdb5" stop-opacity="0"/><stop offset=".48" stop-color="#8ce9de"/><stop offset=".65" stop-color="#f6fff3"/><stop offset="1" stop-color="#48d2cf" stop-opacity="0"/>
+                        </linearGradient>
                         <filter id="feather-pearl" x="-35%" y="-45%" width="170%" height="190%"><feGaussianBlur stdDeviation="2.3 1.45"/></filter>
                         <filter id="feather-echo" x="-16%" y="-19%" width="132%" height="138%"><feGaussianBlur stdDeviation="1.05 .7"/></filter>
                         <path id="magpie-hand" d="M76.5 61.1C69 63 58.5 58.7 49.8 50.8c-9.9-8.7-21.3-23.4-28.4-38.2-1.7-3.7-1-4.3 1.6-2.5 7.9 6.3 15.7 14.9 24.5 24.6-5.5-8-10.8-16.8-13.5-25.4-.7-2.3.1-3.1 2.1-1.6 8.1 6.1 16.8 15.5 24 24.6-3.8-8-6.6-15.6-7.9-22.1-.4-2.1.1-2.9 1.9-1.3 8.7 7.3 15.6 17.3 19.7 26.1 2.8 5.7 6.3 19.8 2.7 26.1Z"/>
@@ -264,6 +277,10 @@
                             <path fill="none" stroke="#8cb4b2" stroke-width=".85" d="M5.8 106.7c19.9-3.3 41.3-13.1 63.4-22.5m-47.5 29.7c15.6-5.4 31.3-13.3 47.9-23.4"/>
                             <path fill="none" stroke="#283f55" stroke-width=".72" d="M17.6 105.3c17.6-3.8 36.3-12.4 51.4-18.3"/>
                             <g clip-path="url(#tail-clip)"><path class="feather-reflex tail-reflex" fill="url(#quill-sheen)" d="M-9 113c21-4 45-14 74-31-8 9-17 15-28 20-15 7-32 12-46 11Zm27 5c15-6 30-13 47-24-4 6-12 11-20 15-10 5-18 8-27 9Z"/></g>
+                            <g class="lens-plumage">
+                              <path fill="url(#lens-long-tail)" d="M78 84C62 91 33 108 10 118c15-2 43-13 63-25l9-8Z"/>
+                              <path class="tail-catch" fill="url(#lens-tail-flash)" d="M0 107c19-5 43-16 71-25-16 9-42 20-64 25Zm15 9c17-8 39-19 58-27-12 8-39 20-54 26Z"/>
+                            </g>
                           </g>
                           <path class="bird-torso" fill="url(#plumage-ink)" stroke="#84999e" stroke-width=".64" d="M55.8 83.9c9.1-5.2 18-10.5 29-15 6.5-2.7 10.5-5.7 13.2-9.5 4.3-6.5 6.5-11.7 13-14.7 6.4-3 12.8-1.3 17.2 2.7 2.3 2 3.4 4.8 5.3 6.7l4.7 3.9-3.2 4.5c-1.3 2.2-2.1 5.2-3.6 7.8-3.5 6.1-9.3 11.7-17 16-16.5 8.8-36.1 9.7-58.6-2.4Z"/>
                           <path fill="url(#plumage-white)" d="M59.2 84.4c10.7-2.5 15-6.2 23.7-8.1 7.8-1.7 14.2-.6 18.7.5 3.8.9 7.2.7 12-1.8-4.8 7.4-11.5 12.6-19.5 15.5l-3.8 1.5-2.1-.4-3.7 1.1c-7.2-.1-16.6-2.3-25.3-8.3Z"/>
@@ -277,11 +294,20 @@
                               <path fill="none" stroke="#a0b1b4" stroke-width=".78" d="M26.5 15.9c6.8 10.9 16.8 21.7 31.3 32.4M38 12.7c7.6 12.2 16.6 23.5 28 32.7m-11-32.3c6.6 11.5 11.3 19.3 18.4 27.7"/>
                               <path fill="none" stroke="#335567" stroke-width=".8" d="M28.6 19.7c8.7 13.2 17.8 23 26.7 29.8m-12-31.6c6.4 10.3 15.1 21.5 23.3 28.3"/>
                               <g clip-path="url(#hand-clip)"><path class="feather-reflex hand-reflex" fill="url(#quill-sheen)" d="M21.4-4.4c12 20.7 23.3 32.7 43.9 46.3 9.6 6.4 13.9 11.7 19.8 23.1C73.8 54.4 66.7 50.8 58 45.9 38.7 35.2 24.6 22.9 15.3 2Z"/></g>
+                              <g class="lens-plumage" fill="url(#lens-primary)" stroke="#789ba7" stroke-width=".6">
+                                <path d="M78 58C69 55 42 35 30 18 24 10 20 2 18-3c9 5 25 20 35 32 14 16 24 22 25 29Z"/>
+                                <path d="M78 59C64 54 42 32 34 12c-1.7-4.3-3-9.1-3.5-13.4C44 8 54 20 63 34c9 12 16 18 15 25Z"/>
+                                <path d="M80 59C69 54 57 38 52 26c-4-9-7-18-7.5-25C55 8 68 23 75 37c4 8 7 17 5 22Z"/>
+                                <path fill="none" stroke="#a4e1db" stroke-opacity=".5" stroke-width="1.1" d="M21 2q17 28 42 44M34 4q12 25 33 43M48 6q10 20 23 36"/>
+                                <path fill="#327781" stroke="none" d="M76 57C62 53 49 41 42 28c6 7 13 13 20 17-6-6-11-13-15-21 8 9 14 15 21 20-5-6-8-12-10-18 9 11 17 20 18 31Z"/>
+                                <path class="primary-catch" fill="url(#lens-wing-flash)" stroke="none" d="M32 0c9 14 20 28 35 44l9 9c-15-5-35-28-44-53Z"/>
+                              </g>
                             </g>
                             <use href="#magpie-shoulder" fill="url(#plumage-ink)" stroke="#7d9aa3" stroke-width=".62"/>
                             <path fill="url(#plumage-white)" d="M87.8 69.3c-5.5-11.3-10.5-17.8-16.8-22.8-4-3.3-10.4-6.9-15.1-8.9 5.4 8.4 11.2 16.4 19 23.6l11.6 11.1Z"/>
                             <path fill="#75959a" d="M87.4 74.1c-6.1-4.6-13.2-11.7-17.5-18.3 5.9 4 11.1 8.1 15.5 13.4Z"/>
                             <g clip-path="url(#shoulder-clip)"><path class="feather-reflex shoulder-reflex" fill="url(#quill-sheen)" d="M53 35q26 8 41 29l6 10q-18-18-48-29Z"/></g>
+                            <path class="lens-plumage shoulder-catch" fill="none" stroke-width="2.7" d="M56 37q19 9 30 31"/>
                           </g>
                           <path fill="#647b85" opacity=".45" d="M107 50.4c4.6-5.1 10.4-7 16.7-4.1-5.9-1.3-10.6.5-15.6 4.7Z"/>
                           <path fill="#374d5b" d="M118.5 72.5c3-2 5.5-4.5 7.1-7.1-.9 3.9-3 7-6.2 9.2l-2.8 1.2Z"/>

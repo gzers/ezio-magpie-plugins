@@ -55,6 +55,7 @@ const traces = {
         target: 'krill',
         seat: 'Key 甲',
         upstream: 'gpt-6.2-astra',
+        httpStatus: 429,
         result: 'HTTP 429，改用同渠道下一把 Key',
         state: 'warn',
         ms: 480,
@@ -133,6 +134,7 @@ const traces = {
       {
         target: 'newapi',
         upstream: 'gpt-6.2-astra',
+        httpStatus: 429,
         result: 'HTTP 429，限流后改道',
         state: 'warn',
         ms: 1420,
@@ -1258,6 +1260,7 @@ function renderMotion() {
   const moving = state.motion && !reducedMotion.matches && !document.hidden && !quietScene
   $('chart').dataset.flight = flight
   $('chart').dataset.motion = moving ? 'on' : 'off'
+  lensStudy?.signal(signal, state.playback ? `replay-${state.selected}-${state.playback.index}` : `${state.scene}-${signal.id || signal.phase}`)
   $('chart').dataset.signal = signal.phase
   $('chart').dataset.result = signal.result || ''
   $('chart').dataset.channel = signal.provider || ''

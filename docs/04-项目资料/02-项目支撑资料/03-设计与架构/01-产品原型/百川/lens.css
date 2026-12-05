@@ -84,3 +84,18 @@
   [data-design='lens'] #chart[data-motion='on'] .node-card .node-symbol::after { transition: opacity .22s ease; }
   [data-design='lens'] #chart[data-motion='on'] .node-card .node-symbol::before { transition: box-shadow .26s ease-out; }
 }
+
+/* The lens catches a single feather edge. Ink, belly and bill keep their silhouette. */
+.lens-plumage { display: none; }
+[data-design='lens'] .lens-plumage { display: inline; }
+[data-design='lens'] .flight-bird,
+[data-design='lens'] .flight-bird :is(.bird-lift,.bird-near-wing,.bird-far-wing,.bird-wingtip,.bird-tail) { animation: none; }
+[data-design='lens'] .flight-bird :is(.feather-reflex,.tail-wake,.wing-wake),
+[data-design='lens'] .bird-wingtip > :not(.lens-plumage) { display: none; }
+[data-design='lens'] .bird-far-wing { opacity: .77; }
+[data-design='lens'] .bird-far-wing > path { opacity: .45; }
+[data-design='lens'] #plumage-back stop:first-child { stop-color: #192f42; }
+[data-design='lens'] #plumage-back stop:nth-child(3) { stop-color: #3f6173; }
+[data-design='lens'] #plumage-back stop:last-child { stop-color: #698090; }
+[data-design='lens'] .bird-torso { stroke: #9babb3; stroke-width: .8px; }
+[data-design='lens'] .tail-catch, [data-design='lens'] .shoulder-catch { opacity: 0; }

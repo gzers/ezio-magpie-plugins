@@ -100,7 +100,7 @@ async function check(engine) {
       assert.ok(await floor(), `request detail scrolls at ${width} × ${height}`);
       await page.keyboard.press('Escape');
     }
-    for (const [width, height] of [[320, 640], [390, 844], [670, 480], [800, 520], [900, 640], [901, 640], [1240, 720]]) {
+    for (const [width, height] of [[320, 640], [390, 844], [670, 480], [800, 520], [900, 640], [901, 640], [1060, 720], [1240, 720]]) {
       await page.setViewportSize({ width, height });
       const overlaps = await page.evaluate(() => {
         const bounds = selector => document.querySelector(selector).getBoundingClientRect();
@@ -111,6 +111,15 @@ async function check(engine) {
           bounds('.window-group').right > bounds('.controls').left + 1;
       });
       assert.equal(overlaps, false, `overview toolbar overlaps at ${width} × ${height}`);
+      const toolbar = await page.evaluate(() => {
+        const period = document.querySelector('.window-group .segmented').getBoundingClientRect();
+        const controls = document.querySelector('.overview .controls').getBoundingClientRect();
+        const dates = document.querySelector('#window-range').getBoundingClientRect();
+        return { centerDelta: period.y + period.height / 2 - controls.y - controls.height / 2,
+          heightDelta: period.height - controls.height, dateGap: dates.top - period.bottom };
+      });
+      assert.ok(Math.abs(toolbar.centerDelta) <= .5 && Math.abs(toolbar.heightDelta) <= .5 && toolbar.dateGap >= 0,
+        `overview toolbar is misaligned at ${width} × ${height}: ${JSON.stringify(toolbar)}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `overview scrolls at ${width} × ${height}`);
     }
     const pickTheme = async mode => {

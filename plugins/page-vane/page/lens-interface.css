@@ -27,7 +27,6 @@
 [data-design='lens'] :is(.segmented,.ledger-switch) button:hover { color: var(--text); }
 [data-design='lens'] .window-group .segmented button { height: var(--toolbar-button-height); font-size: 11px; line-height: 1; white-space: nowrap; }
 [data-design='lens'] #period-toggle span { min-inline-size: 4.8em; text-align: center; }
-[data-design='lens'] .window-caption { white-space: nowrap; }
 /* A floating menu needs its own reading surface above the moving map. */
 [data-design='lens'] :is(#period-picker,#metric-detail,#theme-picker) {
   border: 1px solid var(--tool-rim); border-radius: 14px;
@@ -73,11 +72,10 @@
 }
 @media (min-width: 1240px) {
   [data-design='lens'] .overview { padding-block: 0; }
-  [data-design='lens'] .overview .window-group { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; }
   [data-design='lens'] .window-caption { font-size: 10px; }
 }
 @media (min-width: 1240px) and (min-height: 561px) {
-  [data-design='lens'] .overview { min-height: clamp(57px,6.8vh,76px); gap: clamp(15px,2vw,32px); }
+  [data-design='lens'] .overview { min-height: clamp(57px,6.8vh,76px); column-gap: clamp(15px,2vw,32px); }
   [data-design='lens'] .metrics { max-width: 650px; }
   [data-design='lens'] .flow-stage { padding-top: 4px; }
 }

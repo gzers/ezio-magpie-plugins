@@ -2,7 +2,7 @@
 
 // A supplier owns its icon. The configured channels keep their host names and IDs.
 const configuredSuppliers = [
-  ['krill', 'Krill', 'krill.svg', [['krill-1', 'Krill-1'], ['krill-2', 'Krill-2']]],
+  ['krill', 'Krill', 'krill-red.svg', [['krill-1', 'Krill-1'], ['krill-2', 'Krill-2']]],
   ['maofei', 'MaoFei', 'channels/maofei.svg', [['maofei', 'MaoFei'], ['maofei-claude', 'MaoFei-Claude'], ['maofei-cnm', 'MaoFei-CNM']]],
   ['gzgg-newapi', 'GZGG-NewApi', 'channels/gzgg.svg', [['gzgg-newapi', 'GZGG-NewApi']], 'gzgg', 'gzgg-new-api'],
   ['codekey', 'CodeKey', 'channels/codekey.svg', [['codekey', 'CodeKey']]],

@@ -1228,9 +1228,8 @@ function startPlayback() {
 {
   const button = $('fullscreen')
   const iconUse = button.querySelector('use')
-  const policy = document.permissionsPolicy || document.featurePolicy
-  const allowed = window.top === window || policy?.allowsFeature('fullscreen')
-  button.disabled = !allowed || !document.fullscreenEnabled
+  button.hidden = window.top !== window
+  if (!button.hidden) button.disabled = !document.fullscreenEnabled
   if (button.disabled) button.title = '当前窗口不支持全屏'
   document.addEventListener('fullscreenchange', () => {
     const active = Boolean(document.fullscreenElement)

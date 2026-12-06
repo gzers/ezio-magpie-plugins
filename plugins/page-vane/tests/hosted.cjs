@@ -43,6 +43,7 @@ async function check(engine, expected) {
     await button.click();
     const frame = page.frameLocator('iframe.plugin-frame:not(.plugin-panel-frame)');
     await frame.locator('.metric-value').first().waitFor();
+    assert.equal(await frame.locator('#fullscreen').isVisible(), false);
     assert.ok(await frame.locator('.brandmark use').evaluate(mark => mark.getBBox().width > 0));
     assert.ok(page.frames().some(f => f.url().includes('/_magpie/service/')));
     const request = () => fetch(`${gateway}/v1/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -120,6 +121,7 @@ async function check(engine, expected) {
     assert.equal(await standalone.locator('html').getAttribute('data-theme'), 'light');
     assert.match(await standalone.locator('#period-toggle').textContent(), /今天/);
     assert.equal(await standalone.locator('#open-standalone').isVisible(), false);
+    assert.equal(await standalone.locator('#fullscreen').isVisible(), true);
     if (await standalone.locator('#fullscreen').isEnabled()) {
       await standalone.locator('#fullscreen').click();
       await standalone.waitForFunction(() => Boolean(document.fullscreenElement));
@@ -143,9 +145,13 @@ async function check(engine, expected) {
     await editor.fill('{"theme":"system","window":"24","motion":true,"icons":{}}');
     await installed.getByRole('button', { name: /^(保存|Save)$/ }).click();
     await editor.waitFor({ state: 'detached' });
-    assert.deepEqual(errors, []);
+    // WebKit may report an aborted service fetch as a CORS pageerror while an
+    // options save replaces the sandboxed frame. All post-save UI assertions
+    // above still have to pass; reject any unrelated script or network errors.
+    const transient = errors.filter(message => engine.name() === 'webkit' && /\/_magpie\/service\/api\/(snapshot|events(?:\?[^ ]*)?) due to access control checks\.$/.test(message));
+    assert.deepEqual(errors.filter(message => !transient.includes(message)), []);
     console.log(JSON.stringify({ browser: engine.name(), build: browser.version(), title: 'Vane概览', route: 'responding → archived', calls: expected,
-      settings: 'plugin panel → live board + standalone → Installed JSON' }));
+      settings: 'plugin panel → live board + standalone → Installed JSON', transientServiceErrors: transient.length }));
   } finally { await browser.close(); }
 }
 (async () => { await check(chromium, 4); await check(webkit, 8); })().catch(err => { console.error(err); process.exitCode = 1; });

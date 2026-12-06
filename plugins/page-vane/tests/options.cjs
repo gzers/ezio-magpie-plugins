@@ -1,0 +1,71 @@
+const assert = require('node:assert/strict');
+const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const serve = require('./serve-fixture.cjs');
+const inOrder = options => ({ ...options, overrides: [...options.overrides].sort((a, b) => `${a.role}:${a.id}`.localeCompare(`${b.role}:${b.id}`)) });
+
+async function verify(engine) {
+  const fixture = await serve();
+  const browser = await engine.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 540, height: 960 }, reducedMotion: 'reduce' });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(fixture.url);
+    const settings = page.getByRole('button', { name: '设置', exact: true });
+    await page.locator('#clients .node-card').first().waitFor();
+    await settings.click();
+    const settingsDialog = page.getByRole('dialog', { name: '设置' });
+    const tab = name => settingsDialog.getByRole('tab', { name, exact: true }).click();
+    const button = name => settingsDialog.getByRole('button', { name, exact: true });
+    const fill = (payload) => settingsDialog.locator('input[type=file]').setInputFiles({
+      name: 'vane-settings.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)),
+    });
+    await tab('节点展示');
+    await settingsDialog.getByRole('slider', { name: '每侧直显数量' }).press('Home');
+    await settingsDialog.getByRole('button', { name: /^Agent/ }).click();
+    const picker = page.getByRole('dialog', { name: '选择Agent节点' });
+    await picker.locator('[data-node-choice="opencode"]').click();
+    assert.equal(await picker.locator('.vane-node-picker-quota').textContent(), '1/1');
+    assert(await picker.getByRole('checkbox', { name: 'Codex' }).isDisabled());
+    await picker.getByRole('button', { name: '完成' }).click();
+    await button('取消').click();
+    await settings.click();
+    assert.equal(await settingsDialog.getByRole('tab', { name: '常规' }).getAttribute('aria-selected'), 'true');
+    const first = await page.evaluate(() => vaneOptions.defaultOptions);
+    const options = { ...first, theme: 'light', window: 'all', motion: false, ambient: 'soft', motionScale: 1.5,
+      canvasMaterial: 'translucent', controlMaterial: 'solid', textColor: '#29354a', nodePadding: 8, showStandaloneShortcut: false,
+      nodeDisplay: { limit: 2, sort: 'tokens', showIdle: true, pins: { client: ['opencode', 'codex'], provider: ['krill-1', 'codekey'] } },
+      overrides: [{ role: 'client', id: 'opencode', color: '#8656aa' }, { role: 'provider', id: 'codekey', source: 'url', value: 'https://example.invalid/logo.svg?v=7' }],
+    };
+    await fill({ plugin: 'ezio-magpie-page-vane', options });
+    await settingsDialog.getByText('已读取配置，点「应用」保存。').waitFor();
+    await button('应用').click();
+    await settingsDialog.waitFor({ state: 'hidden' });
+    await page.reload();
+    await page.locator('html[data-theme=light]').waitFor({ state: 'attached' });
+    const reloaded = await page.evaluate(() => preferences);
+    assert.deepEqual(inOrder(reloaded), inOrder(options));
+    assert.deepEqual(await page.locator('#clients .node-card').evaluateAll(cards => cards.map(card => card.dataset.node)), ['opencode', 'codex']);
+    const pinnedImages = page.locator('#providers .node-card img');
+    await pinnedImages.filter({ visible: true }).nth(1).waitFor();
+    await page.waitForFunction(() => [...document.querySelectorAll('#providers .node-card img')].every(img => img.complete && img.naturalWidth > 0));
+    await settings.click();
+    await fill({ plugin: 'ezio-magpie-page-vane', options: { ...options, schemaVersion: 90 } });
+    await settingsDialog.getByText(/无法导入配置/).waitFor();
+    const downloadPromise = page.waitForEvent('download');
+    await button('导出').click();
+    const download = await downloadPromise;
+    const saved = JSON.parse(require('node:fs').readFileSync(await download.path(), 'utf8'));
+    assert.deepEqual(inOrder(saved.options), inOrder(options));
+    await button('取消').click();
+    await settings.click();
+    await fill({ theme: 'dark', window: '24', motion: true, icons: { 'provider:codekey': 'prism' } });
+    await settingsDialog.getByText('已读取配置，点「应用」保存。').waitFor();
+    await button('应用').click();
+    await settingsDialog.waitFor({ state: 'hidden' });
+    assert.deepEqual(await page.evaluate(() => preferences.overrides), [{ role: 'provider', id: 'codekey', source: 'library', value: 'generic:cube' }]);
+    assert.deepEqual(errors, []);
+    console.log(engine.name(), 'pinned order and quota, complete JSON round trip, legacy migration, invalid import, image fallback');
+  } finally { await browser.close(); fixture.stop(); }
+}
+(async () => { for (const engine of [chromium, webkit]) await verify(engine); })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -50,7 +50,7 @@ async function gateway() {
     setOnline(value) { online = value; if (!online) streams.forEach(s => s.end()); },
     load(channelNames) {
       active = channelNames.map((provider, i) => ({ id: (200 + i).toString(36), time: new Date().toISOString(), agent: ['codex', 'claude', 'opencode'][i % 3],
-        provider, phase: i ? 'responding' : 'attempt', model: 'fixture/model', attempt: 1 }));
+        provider, phase: provider ? (i ? 'responding' : 'attempt') : 'started', model: 'fixture/model', attempt: provider ? 1 : 0 }));
       routes = active.map(r => ({ id: parseInt(r.id, 36), time: r.time, agent: r.agent, provider: r.provider, tries: [{ model: r.model }] }));
     },
     event(index, phase) {

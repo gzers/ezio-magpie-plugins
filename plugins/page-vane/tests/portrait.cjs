@@ -90,7 +90,7 @@ async function main() {
     assert.equal(fixture.fake.streamCount(), 0);
     fixture.fake.load(['river', 'river']);
     await visibility(true);
-    await inner.locator('#live-state').getByText(/2 条并发/).waitFor();
+    await inner.getByRole('button', { name: /实时并发.*2 条并发/ }).waitFor();
     const resumed = Date.now();
     while (fixture.fake.streamCount() !== 1 && Date.now() - resumed < 5000) await new Promise(resolve => setTimeout(resolve, 25));
     assert.equal(fixture.fake.streamCount(), 1);

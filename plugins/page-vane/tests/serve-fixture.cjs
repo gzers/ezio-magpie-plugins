@@ -16,7 +16,7 @@ async function serve(names = ['brook', 'lake', 'river'], fieldSide = 900) {
     });
   });
   const source = path.join(__dirname, '..');
-  for (const name of ['index.mjs', 'projection.mjs', 'page']) fs.cpSync(path.join(source, name), path.join(sandbox, name), { recursive: true });
+  for (const name of ['index.mjs', 'projection.mjs', 'options', 'page']) fs.cpSync(path.join(source, name), path.join(sandbox, name), { recursive: true });
   if (fieldSide !== 900) {
     const lens = path.join(sandbox, 'page', 'lens.js');
     fs.writeFileSync(lens, fs.readFileSync(lens, 'utf8').replace('900 / Math.max(width, height)', `${fieldSide} / Math.max(width, height)`));
@@ -25,7 +25,7 @@ async function serve(names = ['brook', 'lake', 'river'], fieldSide = 900) {
   manifest.magpie.page.service.port = port;
   fs.writeFileSync(path.join(sandbox, 'package.json'), JSON.stringify(manifest));
   const bun = spawn(process.env.VANE_BUN || 'bun', [path.join(sandbox, 'index.mjs')], {
-    env: { ...process.env, MAGPIE_ADDR: fake.address }, stdio: ['ignore', 'ignore', 'inherit'],
+    env: { ...process.env, MAGPIE_ADDR: fake.address, VANE_CONFIG_FILE: path.join(sandbox, 'settings.json') }, stdio: ['ignore', 'ignore', 'inherit'],
   });
   const url = `http://127.0.0.1:${port}/`;
   function stop() { bun.kill(); fake.stop(); fs.rmSync(sandbox, { recursive: true, force: true }); }

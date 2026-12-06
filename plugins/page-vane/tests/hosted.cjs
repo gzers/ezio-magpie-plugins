@@ -3,6 +3,16 @@ const assert = require('node:assert/strict');
 const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const { origin, gateway, key, service } = JSON.parse(process.env.VANE_HOST_FIXTURE);
 
+async function expectHostOptions(page) {
+  await page.waitForFunction(async predicate => {
+    const pages = await fetch('/api/plugin-pages').then(response => response.json());
+    const entry = pages.find(item => item.title === 'Vane');
+    if (!entry) return false;
+    const options = await fetch('/api/plugin-pages/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spec: entry.spec }) }).then(response => response.json());
+    return options[predicate] === 'translucent';
+  }, 'controlMaterial');
+}
+
 async function check(engine, expected) {
   const browser = await engine.launch();
   const errors = [];
@@ -23,16 +33,29 @@ async function check(engine, expected) {
     await button.click();
     const frame = page.frameLocator('iframe.plugin-frame:not(.plugin-panel-frame)');
     await frame.locator('.metric-value').first().waitFor();
+    assert.ok(await frame.locator('.brandmark use').evaluate(mark => mark.getBBox().width > 0));
     assert.ok(page.frames().some(f => f.url().includes('/_magpie/service/')));
     const result = await fetch(`${gateway}/v1/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: 'fixture/m', messages: [{ role: 'user', content: 'exercise' }], stream: true, stream_options: { include_usage: true } }) });
     assert.equal(result.status, 200);
-    await frame.locator('#live-state').filter({ hasText: '回传中' }).waitFor({ timeout: 5000 });
+    await frame.getByRole('button', { name: /实时并发.*回传中/ }).waitFor({ timeout: 5000 });
     await result.text();
     const metric = frame.locator('[data-reading="0"] .metric-value');
     await metric.getByText(String(expected), { exact: true }).waitFor();
     await frame.locator('.request').first().click();
     await frame.locator('#trace-detail').getByText(/HTTP 200/).waitFor();
+    await frame.locator('#open-standalone').click();
+    await frame.getByRole('textbox', { name: '独立网页地址' }).waitFor();
+    assert.equal(await frame.getByRole('textbox', { name: '独立网页地址' }).inputValue(), new URL(service).href);
+    await frame.locator('#standalone-address').evaluate(popover => popover.hidePopover());
+    await frame.getByRole('button', { name: '设置', exact: true }).click();
+    const boardSettings = frame.getByRole('dialog', { name: '设置', exact: true });
+    await boardSettings.getByRole('group', { name: '控件材质', exact: true }).getByText('半透明', { exact: true }).click();
+    await boardSettings.getByRole('button', { name: '应用', exact: true }).click();
+    await frame.locator('html[data-control-material=translucent]').waitFor({ state: 'attached', timeout: 15000 });
+    await expectHostOptions(page);
+    // Magpie accepts at most one write per installed plugin each second.
+    await page.waitForTimeout(1050);
     await page.evaluate(() => show('settings'));
     await page.locator(':is([data-set="plugins"], .nav-sub .nav-s):visible').filter({ hasText: /^(插件|Plugins)$/ }).first().click();
     const settings = page.frameLocator('#setPage-plugins .plugin-panel iframe');
@@ -41,6 +64,7 @@ async function check(engine, expected) {
     await settings.getByRole('button', { name: /^默认时间范围/ }).click();
     await settings.getByRole('option', { name: '今天', exact: true }).click();
     await settings.getByRole('switch', { name: '播放动效' }).uncheck();
+    await settings.getByRole('switch', { name: '显示独立网页快捷入口' }).uncheck();
     await settings.getByText('节点图标', { exact: true }).click();
     const provider = settings.locator('#providers option').filter({ hasText: 'fixture' });
     await provider.waitFor({ state: 'attached' });
@@ -61,7 +85,7 @@ async function check(engine, expected) {
     });
     await frame.locator('#period-toggle').getByText('今天').waitFor();
     assert.equal(await frame.locator('#chart').getAttribute('data-motion'), 'off');
-    await frame.locator('#providers .node-figure img[src="icons/prism.svg"]').first().waitFor();
+    await frame.locator('#providers .node-figure img[src="shared/icons/prism.svg"]').first().waitFor();
     const standalone = await browser.newPage();
     // Magpie may hand the port over after the first healthy response.
     for (let attempt = 0; ; attempt++) {
@@ -84,7 +108,12 @@ async function check(engine, expected) {
     const installed = page.locator('.pm-row').filter({ hasText: /Vane|vane/ });
     await installed.getByRole('button', { name: /^(选项|Options)$/ }).click();
     const editor = installed.getByRole('textbox', { name: /^(选项|Options)$/ });
-    assert.equal(JSON.parse(await editor.inputValue()).window, 'today');
+    const installedOptions = JSON.parse(await editor.inputValue());
+    assert.equal(installedOptions.window, 'today');
+    assert.equal(installedOptions.showStandaloneShortcut, false);
+    assert.equal(installedOptions.schemaVersion, 1);
+    assert.equal(installedOptions.controlMaterial, 'translucent');
+    assert.deepEqual(installedOptions.overrides, [{role: 'provider', id: 'fixture', source: 'library', value: 'generic:cube'}]);
     await editor.fill('{"theme":"system","window":"24","motion":true,"icons":{}}');
     await installed.getByRole('button', { name: /^(保存|Save)$/ }).click();
     await editor.waitFor({ state: 'detached' });

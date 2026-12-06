@@ -17,7 +17,7 @@ async function embeddedVisibility(browser, fixture) {
       body: `<iframe sandbox="allow-scripts" src="${fixture.url}"></iframe>` }));
     await page.goto(host);
     const frame = page.frameLocator('iframe');
-    await frame.locator('#live-state').getByText(/3 条并发/).waitFor();
+    await frame.getByRole('button', { name: /实时并发.*3 条并发/ }).waitFor();
     const expectStreams = async count => {
       for (let attempt = 0; attempt < 60 && fixture.fake.streamCount() !== count; attempt++) await page.waitForTimeout(50);
       assert.equal(fixture.fake.streamCount(), count);
@@ -31,7 +31,7 @@ async function embeddedVisibility(browser, fixture) {
     assert.equal(await frame.locator('#chart').getAttribute('data-motion'), 'off');
     fixture.fake.load(['river']);
     await notify(true);
-    await frame.locator('#live-state').getByText('1 条转发中').waitFor();
+    await frame.getByRole('button', { name: /实时并发.*1 条转发中/ }).waitFor();
     await expectStreams(1);
   } finally { await page.close(); }
 }
@@ -52,17 +52,126 @@ async function idleLifecycle(browser, fixture) {
     fixture.fake.event(0, 'responding');
     const fresh = page.locator('#providers .node-card').filter({ hasText: 'lifecycle-fixture' });
     await fresh.waitFor();
-    await page.waitForFunction(() => document.querySelector('.current-marker'));
+    const leaving = await fresh.elementHandle();
+    await page.waitForFunction(() => Number(document.querySelector('.current-marker')?.style.opacity) > .5);
     fixture.fake.event(0, 'dropped');
     await page.waitForFunction(() => document.getElementById('chart').dataset.mood === 'idle' && !document.querySelector('.current-marker'));
     await page.waitForFunction(() => [...document.querySelectorAll('#providers .node-card')].some(card => card.inert && card.textContent.includes('lifecycle-fixture')));
-    const leaving = await fresh.elementHandle();
     fixture.fake.event(0, 'responding');
     await page.waitForFunction(card => card.isConnected && !card.inert, leaving);
     assert.equal(await fresh.count(), 1);
     fixture.fake.event(0, 'dropped');
     await fresh.waitFor({ state: 'detached' });
     assert.equal(await chart.getAttribute('data-motion'), 'on');
+  } finally { await page.close(); }
+}
+
+async function openingSequence(browser, fixture) {
+  for (const [width, height] of [[1100, 760], [540, 960]]) {
+    fixture.fake.load(['lake', 'lake', 'new-channel', null]);
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'no-preference' });
+    try {
+      await page.addInitScript(() => {
+        const samples = [];
+        window.openingSamples = samples;
+        let openingObserved = false;
+        function sample() {
+          const bird = document.querySelector('.hub-visual .hub');
+          const lens = document.querySelector('.hub-lens');
+          const ring = document.querySelector('.hub-arrival-ring');
+          openingObserved ||= Boolean(ring && !ring.hidden);
+          if (bird && lens && ring && openingObserved) {
+            const phase = bird.getAnimations()[0];
+            const transform = getComputedStyle(bird).transform;
+            const matrix = new DOMMatrixReadOnly(transform === 'none' ? undefined : transform);
+            const cards = [...document.querySelectorAll('#plot .node-card:not([inert])')];
+            const ports = Object.fromEntries(cards.map(card => [card.dataset.node, {
+              presence: Number(card.style.getPropertyValue('--port-presence') || 0),
+              connected: Boolean(document.getElementById(`branch-${card.dataset.node}`)?.getAttribute('d')),
+            }]));
+            const lights = [...document.querySelectorAll('.current-marker')].filter(marker => Number(marker.style.opacity) > 0)
+              .map(marker => ({ id: marker.dataset.request, direction: marker.dataset.direction }));
+            samples.push({ time: performance.now(), flight: phase?.currentTime, scale: Math.hypot(matrix.m11, matrix.m12),
+              turn: matrix.m33, x: matrix.m41, y: matrix.m42, lens: Number(getComputedStyle(lens).opacity),
+              ripple: Number(getComputedStyle(ring).opacity), ports, lights });
+          }
+          if (samples.length < 380) requestAnimationFrame(sample);
+        }
+        requestAnimationFrame(sample);
+      });
+      await page.goto(fixture.url);
+      await page.waitForFunction(() => [...document.querySelectorAll('.current-marker')].filter(marker => Number(marker.style.opacity) > .5).length === 4);
+      await page.waitForFunction(() => [...document.querySelectorAll('#plot .node-card')]
+        .every(card => Number(card.style.getPropertyValue('--port-presence')) === 1));
+      const observed = await page.evaluate(() => ({ samples: openingSamples,
+        nodes: Object.fromEntries([...document.querySelectorAll('#plot .node-card')].map(card => [card.dataset.node, nodes[card.dataset.node].stable])) }));
+      const { samples } = observed;
+      const flying = samples.filter(frame => frame.flight >= 0 && frame.flight < 1000);
+      assert.ok(flying.some(frame => frame.scale < .33) && flying.some(frame => frame.scale > .8), 'the bird approaches from a distance');
+      assert.ok(flying.some(frame => frame.x < 0) && flying.some(frame => frame.x > 0) && flying.some(frame => frame.y > 0), 'the bird spirals around the hub');
+      assert.ok(flying.some(frame => frame.turn < -.2), 'the bird turns over along the arc');
+      const bubble = samples.find(frame => frame.lens > .05 && frame.ripple > .05);
+      assert.ok(bubble && bubble.flight === undefined, 'glass and ripple follow the bird');
+      const reveal = Object.fromEntries(Object.keys(observed.nodes).map(id => [id, samples.find(frame => frame.ports[id]?.presence > .02)?.time]));
+      const arrivals = Object.values(reveal);
+      assert.ok(arrivals.every(time => time > bubble.time), `no port arrives ahead of the ripple: ${JSON.stringify({ bubble: bubble.time, reveal, nodes: observed.nodes })}`);
+      assert.ok(Math.max(...arrivals) - Math.min(...arrivals) > 170, 'arrivals have independently staggered starts');
+      const labels = Object.fromEntries(Object.entries(observed.nodes).map(([id, label]) => [label, id]));
+      const paths = { '5k': [labels.codex, labels.lake], '5l': [labels.claude, labels.lake], '5m': [labels.opencode, labels['new-channel']], '5n': [labels.codex] };
+      for (const { ports, lights } of samples) {
+        if (ports[labels['new-channel']]?.connected) {
+          assert.equal(ports[labels['new-channel']].presence, 1);
+          assert.equal(ports[labels.opencode].presence, 1);
+        }
+        for (const light of lights) {
+          assert.ok(paths[light.id]?.every(id => ports[id]?.connected && ports[id].presence === 1), `request ${light.id} leaves before its route is connected`);
+        }
+      }
+      assert.ok(samples.some(frame => frame.lights.some(light => light.id === '5n' && light.direction === 'send')), 'a request can reach the hub before provider selection');
+    } finally { await page.close(); }
+  }
+}
+
+async function denseTopology(browser, fixture) {
+  fixture.fake.load(['brook', 'lake', 'river', 'dense-one', 'dense-two', 'dense-three']);
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  try {
+    await page.goto(fixture.url);
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    const settings = page.getByRole('dialog', { name: '设置', exact: true });
+    await settings.locator('input[name=nodePadding][type=range]').press('End');
+    await settings.getByRole('tab', { name: '节点展示' }).click();
+    await settings.getByRole('slider', { name: '每侧直显数量' }).press('End');
+    await settings.getByRole('button', { name: '应用', exact: true }).click();
+    await page.waitForFunction(() => document.querySelectorAll('#providers .node-card').length === 6);
+    assert.equal(await page.evaluate(() => preferences.nodePadding), 12);
+    for (const [width, height] of [[1100, 760], [800, 520], [540, 960], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const result = await page.evaluate(() => {
+        const plot = document.querySelector('#plot').getBoundingClientRect();
+        const gateway = document.querySelector('#gateway .hub-visual').getBoundingClientRect();
+        const cards = [...document.querySelectorAll('#providers .node-card')];
+        const rings = cards.map(card => card.querySelector('.node-symbol').getBoundingClientRect());
+        const edgeDistance = cards.map((card, index) => {
+          const path = document.getElementById(`branch-${card.dataset.node}`);
+          const point = path.getPointAtLength(path.getTotalLength());
+          const tip = new DOMPoint(point.x, point.y).matrixTransform(path.getScreenCTM());
+          return Math.hypot(tip.x - rings[index].left, tip.y - (rings[index].top + rings[index].height / 2));
+        });
+        return { noScroll: document.documentElement.scrollHeight <= innerHeight, edgeDistance,
+          stacked: rings.some((ring, index) => index && ring.top <= rings[index - 1].bottom),
+          inside: rings.every(ring => ring.left > gateway.right && ring.top >= plot.top && ring.bottom <= plot.bottom) };
+      });
+      assert.equal(result.noScroll, true, `one screen at ${width} × ${height}`);
+      assert.equal(result.stacked, false, `ring spacing at ${width} × ${height}`);
+      assert.equal(result.inside, true, `provider position at ${width} × ${height}`);
+      assert.ok(result.edgeDistance.every(distance => distance < 2.3), `attached provider ports at ${width} × ${height}: ${result.edgeDistance}`);
+      await page.locator('#providers .node-card').last().click();
+      await page.locator('#chart[data-inspect=node]').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('#chart[data-inspect=overview]').waitFor();
+    }
   } finally { await page.close(); }
 }
 
@@ -77,7 +186,11 @@ async function check(engine) {
     await page.goto(fixture.url);
     await expectText(page, '#live-state', '3 条并发 · 1 发出 / 2 回传');
     await expectText(page, '[data-reading="3"] .metric-value', '1.10s');
-    assert.deepEqual(await page.locator('.metric-value').allTextContents(), ['5', '118', '75.0%', '1.10s']);
+    assert.deepEqual(await page.locator('.metric-value').allTextContents(), ['5', '118', '75.0%', '1.10s', '3']);
+    await page.locator('#live-metric').press('Enter');
+    await page.locator('#live-metric-detail').getByText('3 条并发 · 1 发出 / 2 回传').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#live-metric').evaluate(el => document.activeElement === el), true);
     await page.waitForFunction(() => document.querySelectorAll('.current-marker').length === 3);
     assert.deepEqual((await page.locator('.current-marker').evaluateAll(nodes => nodes.map(n => n.dataset.direction))).sort(), ['return', 'return', 'send']);
     assert.equal(await page.locator('#plot .node-card').count(), 7);
@@ -118,9 +231,9 @@ async function check(engine) {
     fixture.fake.setOnline(true);
     await expectText(page, '#live-state', '1 条转发中');
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expectText(page, '#motion', '减少动态');
+    await page.getByRole('button', { name: '减少动态' }).waitFor();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await expectText(page, '#motion', '暂停动效');
+    await page.getByRole('button', { name: '暂停动效' }).waitFor();
     await page.locator('#motion').click();
     assert.equal(await page.locator('#chart').getAttribute('data-motion'), 'off');
     const scroll = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
@@ -150,7 +263,7 @@ async function check(engine) {
         const positions = cells.map(cell => {
           const label = cell.querySelector('.metric-name').getBoundingClientRect();
           const value = cell.querySelector('.metric-value').getBoundingClientRect();
-          return { labelTop: label.top, valueTop: value.top, offset: Math.abs(label.left - value.left) };
+          return { labelTop: label.top, valueTop: value.top, offset: Math.abs((label.left + label.right) - (value.left + value.right)) / 2 };
         });
         return positions.every(pos => pos.offset < .5 && Math.abs(pos.labelTop - positions[0].labelTop) < .5 &&
           Math.abs(pos.valueTop - positions[0].valueTop) < .5);
@@ -192,7 +305,9 @@ async function check(engine) {
       assert.equal(new URL(retry.url()).searchParams.get('_vane_retry'), '1');
     } finally { await retry.close(); }
     await idleLifecycle(browser, fixture);
-    console.log(`${engine.name()} ${browser.version()} · idle and node lifecycle, overview, geometry, history race, routing, context, replay, events, recovery, stream cleanup: passed`);
+    await openingSequence(browser, fixture);
+    await denseTopology(browser, fixture);
+    console.log(`${engine.name()} ${browser.version()} · overview, node lifecycle and staggered opening, geometry, history race, routing, context, replay, events, recovery, stream cleanup: passed`);
   } finally { await browser.close(); fixture.stop(); }
 }
 (async () => { for (const engine of [chromium, webkit]) await check(engine); })().catch(error => { console.error(error); process.exitCode = 1; });

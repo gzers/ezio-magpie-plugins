@@ -299,7 +299,7 @@ async function check(engine) {
     assert.deepEqual(browserErrors, []);
     await embeddedVisibility(browser, fixture);
     const retry = await browser.newPage();
-    await retry.route('**/live.js', route => route.fulfill({ status: 502 }), { times: 1 });
+    await retry.route(url => url.pathname.endsWith('/live.js'), route => route.fulfill({ status: 502 }), { times: 1 });
     try {
       await retry.goto(fixture.url);
       await expectText(retry, '#live-state', '1 条转发中');

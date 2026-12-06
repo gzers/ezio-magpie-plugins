@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateOptions } from './options/index.mjs';
-import { createOptionsStore, magpieDirectory } from './options/store.mjs';
-import { activity, archive, summary, supportedWindow, trace } from './projection.mjs';
+import { createOptionsStore, magpieDirectory, profileDirectory } from './options/store.mjs';
+import { activity, archive, summary, supportedWindow, trace, providerCatalog } from './projection.mjs';
 import manifest from './package.json' with { type: 'json' };
 
 const port = manifest.magpie.page.service.port;
@@ -166,6 +167,14 @@ function start(base = gatewayURL(), options, input) {
     const reply = value => Response.json(value, { headers: cors });
     const { signal } = req;
     try {
+      if (key === 'api/providers') {
+        const [configuration, accounts] = await Promise.allSettled([
+          readFile(join(profileDirectory(input), 'providers.json'), 'utf8').then(value => JSON.parse(value.replace(/^\uFEFF/, '')))
+            .catch(error => { if (error.code === 'ENOENT') return { providers: [] }; throw error; }),
+          json('/v1/magpie/accounts', AbortSignal.any([signal, AbortSignal.timeout(3500)])),
+        ]);
+        return reply(providerCatalog(configuration.value, accounts.value));
+      }
       if (key === 'api/snapshot') {
         const s = await json(snapshotPath, signal);
         return reply({ cursor: s.cursor, routes: s.routes.map(activity) });

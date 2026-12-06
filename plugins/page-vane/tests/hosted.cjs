@@ -13,6 +13,41 @@ async function expectHostOptions(page) {
   }, 'controlMaterial');
 }
 
+async function holdDirectory(page) {
+  let releaseDirectory;
+  const delayed = new Promise(resolve => { releaseDirectory = resolve; });
+  const endpoint = '**/api/providers';
+  const delay = async route => { await delayed; await route.continue(); };
+  await page.route(endpoint, delay);
+  return { release: releaseDirectory, async stop() { releaseDirectory(); await page.unroute(endpoint, delay); } };
+}
+
+async function checkDirectory(surface, directory) {
+  try {
+    await surface.getByRole('button', { name: '设置', exact: true }).click();
+    const settings = surface.getByRole('dialog', { name: '设置', exact: true });
+    await settings.getByRole('tab', { name: '节点展示', exact: true }).click();
+    await settings.locator('[data-pin-picker="provider"] .vane-node-picker-trigger').click();
+    const picker = settings.getByRole('dialog', { name: '选择供应商节点' });
+    await picker.getByText('正在读取供应商目录…', { exact: true }).waitFor();
+    await picker.getByRole('searchbox').fill('quiet');
+    directory.release();
+    const quiet = picker.getByRole('checkbox', { name: 'quiet', exact: true });
+    await quiet.waitFor();
+    assert.equal(await quiet.isEnabled(), true);
+    assert.equal(await picker.getByRole('searchbox').inputValue(), 'quiet');
+    await picker.getByRole('button', { name: '完成' }).click();
+    await settings.getByRole('tab', { name: '节点图标', exact: true }).click();
+    await settings.getByRole('tab', { name: '供应商', exact: true }).click();
+    for (const [id, status] of [['quiet', '已启用'], ['stopped', '已停用'], ['keyless', '已启用']]) {
+      await settings.locator(`[data-icon-key="provider:${id}"]`).getByText(status, { exact: true }).waitFor();
+    }
+    await settings.getByRole('button', { name: '返回看板', exact: true }).click();
+  } finally {
+    await directory.stop();
+  }
+}
+
 async function check(engine, expected) {
   const browser = await engine.launch();
   const errors = [];
@@ -40,8 +75,10 @@ async function check(engine, expected) {
     assert.match(icon.url, /\/icons\/vane\.svg$/);
     // Magpie may paint a monochrome icon as a mask using the sidebar ink.
     await button.locator('.nav-pic :is(img, .mask)').waitFor();
-    await button.click();
     const frame = page.frameLocator('iframe.plugin-frame:not(.plugin-panel-frame)');
+    const embeddedDirectory = await holdDirectory(page);
+    await button.click();
+    await checkDirectory(frame, embeddedDirectory);
     await frame.locator('.metric-value').first().waitFor();
     assert.equal(await frame.locator('#fullscreen').isVisible(), false);
     assert.ok(await frame.locator('.brandmark use').evaluate(mark => mark.getBBox().width > 0));
@@ -108,6 +145,7 @@ async function check(engine, expected) {
     assert.equal(await frame.locator('#chart').getAttribute('data-motion'), 'off');
     await frame.locator('#providers .node-figure img[src="shared/icons/prism.svg"]').first().waitFor();
     const standalone = await browser.newPage();
+    const standaloneDirectory = await holdDirectory(standalone);
     // Magpie may hand the port over after the first healthy response.
     for (let attempt = 0; ; attempt++) {
       try {
@@ -119,6 +157,7 @@ async function check(engine, expected) {
         await new Promise(resolve => setTimeout(resolve, 120));
       }
     }
+    await checkDirectory(standalone, standaloneDirectory);
     assert.equal(await standalone.locator('html').getAttribute('data-theme'), 'light');
     assert.match(await standalone.locator('#period-toggle').textContent(), /今天/);
     assert.equal(await standalone.locator('#open-standalone').isVisible(), false);
@@ -183,7 +222,7 @@ async function check(engine, expected) {
     // WebKit may report an aborted service fetch as a CORS pageerror while an
     // options save replaces the sandboxed frame. All post-save UI assertions
     // above still have to pass; reject any unrelated script or network errors.
-    const transient = errors.filter(message => engine.name() === 'webkit' && /\/_magpie\/service\/api\/(snapshot|(?:events|summary|archive)(?:\?[^ ]*)?) due to access control checks\.$/.test(message));
+    const transient = errors.filter(message => engine.name() === 'webkit' && /\/_magpie\/service\/api\/(snapshot|(?:events|summary|archive|providers)(?:\?[^ ]*)?) due to access control checks\.$/.test(message));
     assert.deepEqual(errors.filter(message => !transient.includes(message)), []);
     console.log(JSON.stringify({ browser: engine.name(), build: browser.version(), title: 'Vane概览', route: 'responding → archived', calls: expected,
       settings: 'embedded Return → host panel → hosted browser Return → Installed JSON', transientServiceErrors: transient.length }));

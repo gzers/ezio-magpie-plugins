@@ -9,8 +9,12 @@ export const magpieDirectory = () => {
   return join(isAbsolute(xdg) ? xdg : join(homedir(), '.config'), 'magpie');
 };
 
+export function profileDirectory(input) {
+  return isAbsolute(input?.directory || '') ? input.directory : magpieDirectory();
+}
+
 export function createOptionsStore({ standalone, configuration, input, initial, packageDirectory, packageName }) {
-  const directory = isAbsolute(input?.directory || '') ? input.directory : magpieDirectory();
+  const directory = profileDirectory(input);
   const packagePath = realpathSync(packageDirectory);
   const registry = join(directory, 'plugins.json');
   const fallback = normalizeOptions(initial);

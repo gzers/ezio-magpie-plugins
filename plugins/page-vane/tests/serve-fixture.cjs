@@ -25,14 +25,16 @@ async function serve(names = ['brook', 'lake', 'river'], fieldSide = 900) {
   manifest.magpie.page.service.port = port;
   fs.writeFileSync(path.join(sandbox, 'package.json'), JSON.stringify(manifest));
   const bun = spawn(process.env.VANE_BUN || 'bun', [path.join(sandbox, 'index.mjs')], {
-    env: { ...process.env, MAGPIE_ADDR: fake.address, VANE_CONFIG_FILE: path.join(sandbox, 'settings.json') }, stdio: ['ignore', 'ignore', 'inherit'],
+    env: { ...process.env, XDG_CONFIG_HOME: sandbox, MAGPIE_ADDR: fake.address, VANE_CONFIG_FILE: path.join(sandbox, 'settings.json') }, stdio: ['ignore', 'ignore', 'inherit'],
   });
   const url = `http://127.0.0.1:${port}/`;
+  const providerFile = path.join(sandbox, 'magpie', 'providers.json');
+  fs.mkdirSync(path.dirname(providerFile));
   function stop() { bun.kill(); fake.stop(); fs.rmSync(sandbox, { recursive: true, force: true }); }
   try {
     for (let attempt = 0; attempt < 40; attempt++) {
       const ready = await fetch(url).then(r => r.ok).catch(() => false);
-      if (ready) return { url, fake, bun, stop, modulePath: path.join(sandbox, 'index.mjs') };
+      if (ready) return { url, fake, bun, stop, providerFile, modulePath: path.join(sandbox, 'index.mjs') };
       await new Promise(resolve => setTimeout(resolve, 50));
     }
     throw Error('Vane fixture startup timeout');

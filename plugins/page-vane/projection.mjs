@@ -9,6 +9,35 @@ const failed = r => !canceled(r) && (r.status >= 400 || Boolean(r.err || r.error
 export const usage = r => ({ input: count(r.in), output: count(r.out), read: count(r.cache_read), write: count(r.cache_write) });
 const measured = u => u.input + u.output + u.read + u.write;
 
+// Magpie persists its provider switch separately from account and key switches.
+// Project only the catalogue fields. The local profile can also contain credentials.
+export function providerCatalog(configuration, accounts) {
+  const configured = Array.isArray(configuration?.providers);
+  const seats = Array.isArray(accounts?.data) ? accounts.data : Array.isArray(accounts) ? accounts : null;
+  const saved = new Map(), rows = new Map();
+  const idOf = id => text(id).trim().toLowerCase();
+  for (const row of configured ? configuration.providers : []) {
+    const id = idOf(row?.id);
+    if (!id) continue;
+    const enabled = row.off == null || typeof row.off === 'boolean' ? row.off !== true : null;
+    const entry = { id, name: text(row.name).trim(), enabled };
+    saved.set(id, entry);
+    // Rows without an endpoint are saved preferences for subscription providers.
+    if (['chat', 'responses', 'anthropic', 'gemini', 'decide'].some(key => Boolean(text(row[key]).trim())) || row.preset === 'google-vertex') {
+      rows.set(id, { ...entry, name: entry.name || id });
+    }
+  }
+  for (const seat of seats || []) {
+    const id = idOf(seat?.provider);
+    if (!id || rows.has(id)) continue;
+    // A discovered provider's switch defaults to on when Magpie has no saved override.
+    const entry = saved.get(id);
+    rows.set(id, { id, name: text(seat.providerName).trim() || entry?.name || id,
+      enabled: entry ? entry.enabled : configured ? true : null });
+  }
+  return { complete: configured && seats !== null, providers: [...rows.values()] };
+}
+
 export function activity(r) {
   return {
     id: /^[a-z0-9]+$/.test(r.id) ? r.id : '', at: time(r.time), agent: text(r.agent), provider: text(r.provider),

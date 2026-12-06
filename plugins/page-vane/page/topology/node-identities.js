@@ -3,6 +3,7 @@
 const dynamicNodes = new Map()
 const providerDirectory = new Map()
 const observedAgents = new Set()
+let endpointRevision = 0
 const agentIcons = { codex: 'codex', claude: 'claude', 'claude-code': 'claude', opencode: 'opencode' }
 let iconOverrides = new Map()
 
@@ -29,12 +30,18 @@ function endpoint(role, value, label, observed = true) {
   const key = String(value || '').trim().toLowerCase()
   const knownAgent = role === 'client' && (!key ? 'unknown' : ['api', 'shared', '共用入口'].includes(key) ? 'shared' : agentIcons[key])
   const stable = typeof knownAgent === 'string' ? knownAgent : key
-  if (role === 'client' && observed) observedAgents.add(stable)
+  if (role === 'client' && observed && !observedAgents.has(stable)) {
+    observedAgents.add(stable)
+    endpointRevision++
+  }
   const reference = `${role}:${stable}`
   const id = dynamicNodes.get(reference) || (typeof knownAgent === 'string' ? knownAgent : `${role}${dynamicNodes.size}`)
   if (!dynamicNodes.has(reference)) dynamicNodes.set(reference, id)
   const name = safeText(label || nodes[id]?.name || (typeof knownAgent === 'string' ? nodes[knownAgent]?.name : value)) || '渠道未识别'
-  nodes[id] = { name, stable, role }
+  if (nodes[id]?.name !== name || nodes[id]?.stable !== stable) {
+    nodes[id] = { name, stable, role }
+    endpointRevision++
+  }
   return id
 }
 function nodeAsset(id) {

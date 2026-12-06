@@ -81,6 +81,10 @@ def run():
         env['VANE_MAGPIE_BIN'] = magpie
         cmd = ['/usr/bin/sandbox-exec', '-p', policy, magpie]
         for args in [['provider', 'add', 'fixture', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture', 'models=m'],
+                     ['provider', 'add', 'quiet', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture-quiet', 'models=m'],
+                     ['provider', 'add', 'stopped', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture-stopped', 'models=m'],
+                     ['provider', 'add', 'keyless', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'models=m'],
+                     ['provider', 'off', 'stopped'],
                      ['plugin', 'add', str(package)]]:
             installed = subprocess.run(cmd + args, cwd=tmp, env=env, timeout=18, text=True, capture_output=True)
             if installed.returncode:

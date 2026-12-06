@@ -157,3 +157,5 @@
 
 .vane-settings-footer { min-width: 0; }
 .vane-settings-footer .vane-settings-status { margin-block: 4px 8px; color: var(--soft); }
+
+.vane-directory-status { margin: 0 0 8px; color: var(--soft); font-size: 11px; }

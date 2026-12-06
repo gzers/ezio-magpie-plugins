@@ -1,10 +1,20 @@
 {
-  "name": "ezio-magpie-page-vane",
-  "version": "0.2.2",
-  "private": true,
+  "name": "magpie-vane",
+  "version": "0.2.4",
   "type": "module",
   "main": "./index.mjs",
   "description": "Vane · 请求流向看板",
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "magpie-page"
+  ],
+  "files": [
+    "index.mjs",
+    "projection.mjs",
+    "options/",
+    "page/"
+  ],
   "magpie": {
     "name": "Vane",
     "options": {

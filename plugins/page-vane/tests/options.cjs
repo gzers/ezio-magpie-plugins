@@ -9,6 +9,7 @@ async function verify(engine) {
   try {
     const page = await browser.newPage({ viewport: { width: 540, height: 960 }, reducedMotion: 'reduce' });
     const errors = [];
+    const settledArchive = target => target.waitForFunction(() => archiveState === 'ready' && !windowRead);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(fixture.url);
     const settings = page.getByRole('button', { name: '设置', exact: true });
@@ -31,6 +32,7 @@ async function verify(engine) {
     await button('返回看板').click();
     await settingsDialog.waitFor({ state: 'hidden' });
     assert.deepEqual(await page.evaluate(() => preferences.nodeDisplay.pins.client), ['opencode']);
+    await settledArchive(page);
     await page.reload();
     await settings.click();
     assert.equal(await settingsDialog.getByRole('tab', { name: '常规' }).getAttribute('aria-selected'), 'true');
@@ -44,6 +46,7 @@ async function verify(engine) {
     await settingsDialog.getByText('已读取配置，点「应用」保存。').waitFor();
     await button('应用').click();
     await settingsDialog.waitFor({ state: 'hidden' });
+    await settledArchive(page);
     await page.reload();
     await page.locator('html[data-theme=light]').waitFor({ state: 'attached' });
     const reloaded = await page.evaluate(() => preferences);
@@ -81,7 +84,9 @@ async function verify(engine) {
     assert.deepEqual(await page.evaluate(() => preferences.overrides), [{ role: 'provider', id: 'codekey', source: 'library', value: 'generic:cube' }]);
     // Reopening the editor must use persisted preferences, while temporary
     // toolbar overrides stay in effect until their default is explicitly changed.
+    await settledArchive(page);
     await page.goto(fixture.url + '?theme=light&window=all');
+    await settledArchive(page);
     await settings.click();
     assert.equal(await settingsDialog.getByRole('radio', { name: '深色' }).isChecked(), true);
     await settingsDialog.getByRole('radio', { name: '跟随系统' }).check();
@@ -93,6 +98,7 @@ async function verify(engine) {
     assert.equal(await page.evaluate(() => preferences.window), 'today');
     assert.equal(new URL(page.url()).searchParams.has('theme'), false);
     assert.equal(new URL(page.url()).searchParams.has('window'), false);
+    await settledArchive(page);
     await page.reload();
     await settings.click();
     assert.equal(await settingsDialog.getByRole('radio', { name: '跟随系统' }).isChecked(), true);
@@ -103,6 +109,7 @@ async function verify(engine) {
     await other.getByRole('radio', { name: '浅色' }).check();
     await other.getByRole('button', { name: '返回看板' }).click();
     await other.getByRole('dialog', { name: '设置' }).waitFor({ state: 'hidden' });
+    await settledArchive(other);
     await other.close();
     await button('返回看板').click();
     await settingsDialog.getByRole('status').getByText(/其他入口已更新设置/).waitFor();
@@ -113,8 +120,10 @@ async function verify(engine) {
     await button('恢复默认').click();
     await button('返回看板').click();
     await settingsDialog.waitFor({ state: 'hidden' });
+    await settledArchive(page);
     await page.reload();
     assert.deepEqual(await page.evaluate(() => preferences), await page.evaluate(() => vaneOptions.defaultOptions));
+    await settledArchive(page);
     assert.deepEqual(errors, []);
     console.log(engine.name(), 'pinned order, full JSON round trip, legacy migration, retry, URL precedence, multi-tab conflicts and reset');
   } finally { await browser.close(); fixture.stop(); }

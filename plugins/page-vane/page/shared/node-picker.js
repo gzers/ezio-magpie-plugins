@@ -2,7 +2,7 @@
 
 // A role supplies the statuses, eligible nodes and metrics. The picker only manages the selection UI.
 let vanePickerCount = 0
-function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, getIcon, onChange, sortOptions = { name: '名称升序', requests: '请求数最多', tokens: 'Token 最多' }, mode = 'multiple', selectedLabel = '已固定' }) {
+function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, getIcon, onChange, sortOptions = { name: '名称升序', requests: '请求数最多', tokens: 'Token 最多' }, mode = 'multiple', selectedLabel = '已固定', emptyMessage }) {
   const instance = ++vanePickerCount
   const multiple = mode === 'multiple'
   host.innerHTML = `
@@ -142,7 +142,7 @@ function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, g
       row.append(itemIcon(entry), text, statusLabel, check)
       return row
     }))
-    results.textContent = matches.length ? `${matches.length} 个节点` : '没有符合条件的节点'
+    results.textContent = matches.length ? `${matches.length} 个节点` : emptyMessage?.(status, term) || '没有符合条件的节点'
     if (limitMessage) limitMessage.textContent = atLimit ? '固定名额已满' : ''
     if (focusKey) (focusTarget || search).focus({ preventScroll: true })
   }

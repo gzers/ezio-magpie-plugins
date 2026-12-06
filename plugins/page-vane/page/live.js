@@ -196,11 +196,16 @@ function receive(row, signal) {
     eventRecords.set(row.id, evidence({ ...row, status, ttft: 0 }))
     if (eventRecords.size > 60) eventRecords.delete(eventRecords.keys().next().value)
     if (row.phase === 'done') queueArchive()
-  } else activityRows.set(row.id, row)
+  } else rememberActivity(row)
   if (terminal || row.phase === 'attempt_done' || row.phase === 'attempt') void readTrace(signal)
   sampleActive(signal)
   syncRecords()
   scheduleRender()
+}
+function rememberActivity(row) {
+  activityRows.set(row.id, row)
+  if (row.agent) endpoint('client', row.agent)
+  if (row.provider) endpoint('provider', row.provider)
 }
 async function follow(signal, cursor) {
   const response = await api(`events?after=${encodeURIComponent(cursor)}`, signal)
@@ -234,7 +239,7 @@ async function connect() {
     samples.clear()
     traceRecords.clear()
     traceSeq = 0
-    for (const row of snapshot.routes) if (row.id && row.at !== null) activityRows.set(row.id, row)
+    for (const row of snapshot.routes) if (row.id && row.at !== null) rememberActivity(row)
     snapshotAt = Date.now()
     connection = 'online'
     failures = 0

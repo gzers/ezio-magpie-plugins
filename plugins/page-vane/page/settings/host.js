@@ -26,7 +26,6 @@ const vaneHost = (() => {
     parent.postMessage({ magpie: 1, id, method, params }, '*')
   })
   return {
-    providers: () => call('read', { name: 'providers:list' }),
     options: () => call('options.get'),
     save: options => call('options.set', { options }),
   }

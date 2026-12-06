@@ -11,6 +11,11 @@ function mountVaneSettings() {
   const endpoints = { agent: [], provider: [] }
   const endpointByKey = new Map(), automatic = Object.create(null)
   let draftIcons = {}, draftColors = {}
+  let directoryState = 'loading', directoryRead, lastEndpoints = ''
+  const directoryMessages = {
+    loading: '正在读取供应商目录…',
+    partial: '供应商目录暂不完整，已显示可读取和已观测的渠道。',
+  }
   const roleFor = group => group === 'agent' ? 'client' : group
   function unpack(options) {
     const icons = {}, colors = {}
@@ -152,6 +157,7 @@ function mountVaneSettings() {
         </label>
       </div>
       <div class="vane-endpoint-results" tabindex="0" role="region" aria-label="${label}列表">
+        ${role === 'provider' ? '<p class="vane-directory-status" role="status" hidden></p>' : ''}
         <div class="vane-endpoint-list-head"><span>${role === 'provider' ? '渠道' : '客户端'}</span><span class="vane-endpoint-count" role="status"></span></div>
         <div class="vane-endpoint-rows">${endpoints[role].map(entry => iconRow(role, entry)).join('')}</div>
         <p class="vane-endpoint-empty" hidden>没有符合条件的条目</p>
@@ -228,6 +234,7 @@ function mountVaneSettings() {
         <section class="vane-settings-section">
           <h3>固定节点</h3>
           <p class="vane-pin-note">勾选后，即使当前时段没有请求也会保留。</p>
+          <p class="vane-pin-note vane-directory-status" role="status" hidden></p>
           <div data-pin-picker="client"></div>
           <div data-pin-picker="provider"></div>
         </section>
@@ -243,8 +250,8 @@ function mountVaneSettings() {
       <section class="vane-settings-width" id="vane-about" role="tabpanel" aria-labelledby="vane-tab-about" hidden>
         <div class="vane-settings-section vane-about-card">
           <span class="vane-about-mark" aria-hidden="true"></span>
-          <div><h3>Vane</h3><p>当前版本 <span>0.2.2</span></p></div>
-          <details><summary>发行说明</summary><p>修复返回保存、内嵌与独立网页配置共享，以及宿主重建后的配置回读。</p>${embedded ? '' : '<a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.2" target="_blank" rel="noopener">GitHub 发行记录 ↗</a>'}</details>
+          <div><h3>Vane</h3><p>当前版本 <span>0.2.4</span></p></div>
+          <details><summary>发行说明</summary><p>修复供应商目录和启停状态，更新已打开的固定节点候选。</p>${embedded ? '' : '<a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.2" target="_blank" rel="noopener">旧版安装记录 ↗</a>'}</details>
         </div>
       </section>
     </div>
@@ -346,6 +353,20 @@ function mountVaneSettings() {
     const { group } = options
     const entries = []
     const picker = mountVaneNodePicker(dialog.querySelector(`[data-pin-picker="${role}"]`), { ...options, role, entries,
+      emptyMessage(status, term) {
+        if (term || status === 'fixed') return ''
+        if (group === 'agent' && status === 'observed') {
+          if (archiveState === 'loading') return '正在读取 Agent 请求记录…'
+          if (archiveState === 'error') return '暂时无法读取请求记录，可切到全部状态。'
+          return '尚未观测到已接入的 Agent，可切到全部状态。'
+        }
+        if (group === 'provider') {
+          if (directoryMessages[directoryState]) return directoryMessages[directoryState]
+          if (status === 'enabled' && endpoints.provider.some(entry => entry.status === 'unknown')) return '部分渠道启停状态未知，可切到全部状态。'
+          if (status === 'enabled') return '暂未找到已启用的供应商，可切到全部状态。'
+        }
+        return ''
+      },
       getIcon: entry => effectiveIcon(`${group}:${entry.id}`, draftIcons).src,
       onChange(changedRole, selected) {
         draftPins[changedRole] = selected
@@ -515,7 +536,7 @@ function mountVaneSettings() {
       row.querySelector('[data-action="auto-color"]').disabled = !color
     }
   }
-  function refreshEndpoints(settings) {
+  function refreshEndpoints(settings, keepEditing = false) {
     const agents = new Map(findNodeIcons('agent', '').map(entry => [entry.id, entry.name]))
     agents.set('shared', '共用入口')
     agents.set('unknown', '来源未识别')
@@ -532,11 +553,22 @@ function mountVaneSettings() {
         if (role === 'provider' && !providers.has(id)) providers.set(id, { name: id, status: 'unknown' })
       }
     }
+    // A directory refresh can remove the channel whose URL is still being entered.
+    if (keepEditing) for (const row of iconRows) {
+      const key = row.dataset.iconKey
+      const entry = endpointByKey.get(key)
+      if (!key.startsWith('provider:') || !entry || providers.has(entry.id) || row.dataset.mode !== 'url') continue
+      if (row.querySelector('input[type="url"]').value !== (draftIcons[key]?.value || '')) {
+        providers.set(entry.id, { name: entry.name, status: 'unknown' })
+      }
+    }
     endpoints.agent = [...agents].map(([id, name]) => ({ id, name, status: observedAgents.has(id) ? 'observed' : '', group: ['shared', 'unknown'].includes(id) ? 'generic' : 'agent' }))
     endpoints.provider = [...providers].map(([id, row]) => ({ id, ...row, group: 'provider' }))
     const order = { observed: 0, enabled: 0, disabled: 1, unknown: 2, '': 2 }
     endpointByKey.clear()
     for (const [group, entries] of Object.entries(endpoints)) {
+      const container = panes[group].querySelector('.vane-endpoint-rows')
+      const previous = new Map([...container.children].map(row => [row.dataset.iconKey, row]))
       for (const entry of entries) {
         const entryIcon = entryFor(roleFor(group), entry.id, entry.name)
         const key = `${group}:${entry.id}`
@@ -546,25 +578,65 @@ function mountVaneSettings() {
         endpointByKey.set(key, entry)
       }
       entries.sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name))
-      panes[group].querySelector('.vane-endpoint-rows').innerHTML = entries.map(entry => iconRow(group, entry)).join('')
+      for (const row of previous.values()) if (!endpointByKey.has(row.dataset.iconKey)) row.remove()
+      const focused = document.activeElement
+      entries.forEach((entry, index) => {
+        const key = `${group}:${entry.id}`
+        let row = previous.get(key)
+        const stamp = JSON.stringify([entry.name, entry.supplierName, entry.status, automatic[key].key])
+        if (row?.dataset.endpoint !== stamp) {
+          const template = document.createElement('template')
+          template.innerHTML = iconRow(group, entry)
+          const fresh = template.content.firstElementChild
+          const hint = document.createElement('small')
+          hint.textContent = automatic[key].file ? '默认匹配' : '默认字标'
+          if (row) {
+            row.querySelector('.vane-icon-label > span').replaceChildren(...fresh.querySelector('.vane-icon-label > span').childNodes)
+            const status = row.querySelector('.vane-endpoint-status')
+            status.textContent = endpointStatus[entry.status] || ''
+            status.dataset.status = entry.status
+            row.querySelector('[data-node-color]').setAttribute('aria-label', `${entry.name} 节点配色`)
+          } else {
+            row = fresh
+            bindIconRow(row)
+            const choice = settings.icons[key]
+            row.querySelector('input[type="url"]').value = choice?.mode === 'url' ? choice.value : ''
+            setIconMode(row, choice?.mode || 'auto')
+          }
+          row.querySelector('.vane-icon-auto').replaceChildren(nodeIconTile(automatic[key]), hint)
+          row.dataset.endpoint = stamp
+        }
+        if (container.children[index] !== row) container.insertBefore(row, container.children[index] || null)
+      })
+      if (container.contains(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true })
     }
     iconRows = [...dialog.querySelectorAll('[data-icon]')]
-    for (const row of iconRows) {
-      const entry = automatic[row.dataset.iconKey]
-      const hint = document.createElement('small')
-      hint.textContent = entry.file ? '默认匹配' : '默认字标'
-      row.querySelector('.vane-icon-auto').append(nodeIconTile(entry), hint)
-      row.addEventListener('toggle', () => { if (row.open && row.dataset.mode === 'library') updateLibrary(row) })
-      row.querySelector('.vane-icon-library input').addEventListener('input', () => updateLibrary(row))
-      row.querySelector('.vane-icon-library select').addEventListener('change', () => updateLibrary(row))
-      const url = row.querySelector('input[type="url"]')
-      url.addEventListener('input', () => {
-        url.removeAttribute('aria-invalid')
-        row.querySelector('.vane-url-status').textContent = ''
-      })
-      url.addEventListener('keydown', event => {
-        if (event.key === 'Enter') { event.preventDefault(); previewNodeUrl(row) }
-      })
+  }
+  function bindIconRow(row) {
+    row.addEventListener('toggle', () => { if (row.open && row.dataset.mode === 'library') updateLibrary(row) })
+    row.querySelector('.vane-icon-library input').addEventListener('input', () => updateLibrary(row))
+    row.querySelector('.vane-icon-library select').addEventListener('change', () => updateLibrary(row))
+    const url = row.querySelector('input[type="url"]')
+    url.addEventListener('input', () => {
+      url.removeAttribute('aria-invalid')
+      row.querySelector('.vane-url-status').textContent = ''
+    })
+    url.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); previewNodeUrl(row) }
+    })
+  }
+  function refreshOpenEndpoints(force = false) {
+    const version = `${endpointRevision}:${archiveState}:${directoryState}`
+    if (!dialog.open || (!force && version === lastEndpoints)) return
+    lastEndpoints = version
+    const settings = read()
+    refreshEndpoints(settings, true)
+    applyIcons(draftIcons)
+    for (const role of Object.keys(panes)) filterEndpoints(role)
+    syncNodeDisplayControls(settings.nodeDisplay)
+    for (const status of dialog.querySelectorAll('.vane-directory-status')) {
+      status.textContent = directoryMessages[directoryState] || ''
+      status.hidden = !status.textContent
     }
   }
   function paletteColor(token) {
@@ -655,7 +727,8 @@ function mountVaneSettings() {
     updateMotionSample(saved)
     dialog.querySelector('.vane-options-content').scrollTop = 0
     dialog.querySelector('[data-tab][aria-selected="true"]').focus({ preventScroll: true })
-    if (!providerDirectory.size) loadProviders()
+    refreshOpenEndpoints(true)
+    void loadProviders()
   })
   function previewNodeDisplay() {
     state.nodeDisplay = nodeDisplay()
@@ -849,16 +922,29 @@ function mountVaneSettings() {
     exportDialog.showModal()
     data.select()
   }
-  async function loadProviders() {
-    if (!embedded) return
-    try {
-      for (const provider of await vaneHost.providers()) {
-        if (typeof provider.id !== 'string' || !provider.id || typeof provider.name !== 'string') continue
-        providerDirectory.set(provider.id.trim().toLowerCase(), { name: provider.name,
-          status: typeof provider.enabled === 'boolean' ? (provider.enabled ? 'enabled' : 'disabled') : 'unknown' })
+  function loadProviders() {
+    if (directoryRead) return directoryRead
+    directoryRead = (async () => {
+      try {
+        const response = await serviceRequest('providers')
+        if (!response.ok) throw Error('Provider directory unavailable')
+        const data = await response.json()
+        if (!Array.isArray(data.providers)) throw Error('Invalid provider directory')
+        providerDirectory.clear()
+        for (const provider of data.providers) {
+          if (typeof provider.id !== 'string' || !provider.id || typeof provider.name !== 'string') continue
+          const status = provider.enabled === true ? 'enabled' : provider.enabled === false ? 'disabled' : 'unknown'
+          providerDirectory.set(provider.id, { name: provider.name, status })
+        }
+        directoryState = data.complete ? 'ready' : 'partial'
+      } catch {
+        providerDirectory.clear()
+        directoryState = 'partial'
       }
+      refreshOpenEndpoints(true)
       render()
-    } catch { /* The route feed still discovers observed providers. */ }
+    })().finally(() => { directoryRead = null })
+    return directoryRead
   }
   async function refreshViewSettings() {
     if (dialog.open || saving || opening) return
@@ -874,7 +960,8 @@ function mountVaneSettings() {
   window.addEventListener('message', event => {
     if (embedded && event.source === parent && event.data?.magpie === 1 && event.data?.event === 'visibility' && event.data.data?.visible === true) void refreshViewSettings()
   })
-  loadProviders()
+  window.addEventListener('vane-viewchange', () => refreshOpenEndpoints())
+  void loadProviders()
   setIconOverrides(preferences.overrides)
   updateAppearance(saved)
   render()

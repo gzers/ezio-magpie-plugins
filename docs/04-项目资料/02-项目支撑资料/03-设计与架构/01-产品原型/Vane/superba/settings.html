@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Superba for Magpie · 插件设置</title>
+  <link rel="icon" href="../icons/channels/krill-brand.svg"><link rel="stylesheet" href="../vane-tokens.css"><link rel="stylesheet" href="../board.css"><link rel="stylesheet" href="channel.css"><link rel="stylesheet" href="../settings-preview.css"><link rel="stylesheet" href="../vane-select.css"><link rel="stylesheet" href="profiles.css">
+  <script src="../preview-theme.js" defer></script><script src="../icon-catalog.js" defer></script><script src="../vane-select.js" defer></script><script src="../vane-node-picker.js?v=group-profiles" defer></script><script src="settings.js?v=native-tools" defer></script>
+</head>
+<body data-vane-components>
+  <header class="appbar"><div class="appbrand"><img src="../icons/channels/krill-brand.svg" alt="">Superba <span>for Magpie</span></div><span class="mode">配置预览</span></header>
+  <main>
+    <header class="intro"><h1>插件设置</h1></header>
+    <form id="profiles">
+      <header class="section-bar"><h2>原生历史与笔记</h2><button id="add" type="button">＋ 添加配置</button></header>
+      <p id="empty">暂无配置。添加一条配置，可选择一个或多个供应商。</p>
+      <div id="entries" aria-label="配置列表"></div>
+      <section id="editor" hidden aria-label="编辑配置">
+        <div class="section-bar"><h2 id="editor-title">新配置</h2><button id="remove" type="button">移除配置</button></div>
+        <div id="provider"></div>
+        <p class="helper">选择应用历史与笔记规则的供应商。账号、模型和推理路由沿用 Magpie 设置。</p>
+        <label class="field vane-setting-row"><span><strong>启用原生历史与笔记</strong><small>为新线程按实际供应商账号转发 history/* 和 notes/*。停用后保留本组参数。</small></span><input id="enabled" type="checkbox" role="switch"></label>
+        <div class="field vane-setting-row"><label for="endpoint"><span><strong>历史与笔记后端</strong><small>此地址只用于原生工具请求。</small></span></label><select aria-label="历史与笔记后端" id="endpoint"><option value="inherit">源供应商地址</option><option value="custom">自定义地址</option></select></div>
+        <p class="helper" id="address-info"></p>
+        <label class="field vane-setting-row" id="custom-field" hidden><span>自定义后端基址</span><input id="address" type="url" placeholder="https://…/backend-api/codex" autocomplete="off"></label>
+        <p class="helper" id="client-info" hidden>客户端需使用 PAT，并开启实验性上下文管理、上下文预算和历史笔记扩展。启用后仍需取得上游写入和读回回执。</p>
+      </section>
+      <footer class="runbar"><span id="status" role="status"></span><div><button type="button" id="discard">撤销更改</button><button id="apply">应用到预览</button></div></footer>
+    </form>
+    <details class="host-guide"><summary>在 Magpie 中设置</summary>
+      <dl>
+        <dt>账号、模型与推理地址</dt><dd>供应商 → 编辑对应供应商。自定义供应商的主协议使用 API 地址；其他协议在「更多端点」中设置。</dd>
+        <dt>压缩方式与阈值</dt><dd>供应商 → 编辑 → 高级 → 压缩。支持的渠道可勾选「Codex 在此服务商上原生压缩」；关闭时由 Magpie 生成摘要。「压缩阈值」和「上下文窗口」在同一区域。</dd>
+        <dt>账号调度与模型测试</dt><dd>供应商 → 编辑 → 高级 → 路由／会话保持，用于设置普通请求的账号调度。在供应商的模型列表使用「测试模型」检查推理连通性。</dd>
+      </dl>
+    </details>
+  </main>
+</body></html>

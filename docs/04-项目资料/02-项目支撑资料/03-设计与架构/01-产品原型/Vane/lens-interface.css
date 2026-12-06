@@ -2,17 +2,9 @@
 [data-design='lens'] {
   --toolbar-button-height: 29px;
   --tool-tint: rgb(160 197 211 / .065);
-  --tool-glass: linear-gradient(165deg, rgb(222 236 242 / .065), rgb(178 203 211 / .025));
-  --tool-rim: rgb(201 224 235 / .10);
-  --tool-selected: linear-gradient(150deg, rgb(211 235 244 / .18), rgb(159 208 203 / .11));
-  --tool-gleam: inset 0 1px 0 rgb(229 248 249 / .15), inset 0 -1px 0 rgb(157 204 209 / .07);
 }
 [data-design='lens'][data-theme='light'] {
   --tool-tint: rgb(52 94 108 / .055);
-  --tool-glass: linear-gradient(165deg, rgb(255 255 255 / .36), rgb(242 248 249 / .12));
-  --tool-rim: rgb(56 93 111 / .14);
-  --tool-selected: linear-gradient(155deg, rgb(255 255 255 / .94), rgb(231 244 244 / .64));
-  --tool-gleam: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 -1px 0 rgb(75 115 119 / .09);
 }
 [data-design='lens'] :is(.overview,.flow-stage,.history-panel) { border: 0; }
 [data-design='lens'] .brandmark { color: var(--accent); }
@@ -28,18 +20,15 @@
 [data-design='lens'] .window-group .segmented button { height: var(--toolbar-button-height); font-size: 11px; line-height: 1; white-space: nowrap; }
 [data-design='lens'] #period-toggle span { min-inline-size: 4.8em; text-align: center; }
 /* A floating menu needs its own reading surface above the moving map. */
-[data-design='lens'] :is(#period-picker,#metric-detail,#theme-picker) {
+[data-design='lens'] :is(#period-picker,#metric-detail,#theme-picker,#live-metric-detail) {
   border: 1px solid var(--tool-rim); border-radius: 14px;
-  background: var(--tool-glass), color-mix(in srgb,var(--panel) 91%,transparent);
+  background: var(--vane-popup-surface, var(--panel));
   box-shadow: var(--tool-gleam), 0 7px 20px #0002;
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: var(--vane-popup-blur, blur(12px)); backdrop-filter: var(--vane-popup-blur, blur(12px));
 }
-[data-design='lens'] :is(.metric-trigger,.graph-actions .text-button,.back-button) { border-radius: 7px; }
+[data-design='lens'] :is(.metric-trigger,.back-button) { border-radius: 7px; }
 [data-design='lens'] .metric-trigger:is(:hover,:focus-visible,[aria-expanded='true']) { background: var(--tool-tint); }
 [data-design='lens'] .flow-rate { font-variant-numeric: tabular-nums; }
-[data-design='lens'] .graph-actions { gap: 9px; }
-[data-design='lens'] .graph-actions .text-button { padding-inline: 6px; }
-[data-design='lens'] .graph-actions .text-button:enabled:hover { background: var(--tool-tint); }
 [data-design='lens'] .chart-foot { padding-bottom: 3px; }
 [data-design='lens'] .history-panel { position: relative; }
 [data-design='lens'] #requests { margin-inline: 0; }
@@ -105,17 +94,18 @@
 [data-design='lens'] #reset-focus, [data-design='lens'] #motion { vertical-align: middle; }
 [data-design='lens'] #detail-title { display: flex; align-items: center; gap: 6px; }
 [data-design='lens'] #detail-title img { width: 1.1em; height: 1.1em; object-fit: contain; }
+[data-theme='dark'] .magpie-detail-mark { filter: invert(1); }
 [data-design='lens'] .detail-arrow { color: var(--muted); font-size: .76em; }
 [data-design='lens'][data-theme='dark'] #inspector img[src$='/opencode.svg'] { filter: invert(1); }
 [data-design='lens'] .inspect-close,
-[data-design='lens'] #chart :is(#reset-focus,#motion),
+[data-design='lens'] #chart #reset-focus,
 [data-design='lens'] .history-panel .ledger-switch button {
   display: inline-grid; place-items: center; flex: none;
   width: 32px; height: 30px; padding: 0; border: 0; border-radius: 50%; color: var(--soft);
 }
 [data-design='lens'] .inspect-close { background: var(--tool-glass); box-shadow: var(--tool-gleam); }
 [data-design='lens'] .inspect-close:hover { background: var(--tool-selected); color: var(--text); }
-[data-design='lens'] :is(.inspect-close,#reset-focus,#motion,.ledger-switch button) > svg { display: block; width: 16px; height: 16px; }
+[data-design='lens'] :is(.inspect-close,#reset-focus,.ledger-switch button) > svg { display: block; width: 16px; height: 16px; }
 [data-design='lens'] .history-panel .ledger-switch button { height: 26px; border-radius: 16px; }
 [data-design='lens'] :is(#reset-focus,#motion) > span {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
@@ -128,7 +118,7 @@
 [data-design='lens'] #chart[data-motion='on'] :is(.node-card,.mob-row) { transition: opacity 175ms ease-out; }
 [data-design='lens'] #chart[data-motion='on'] .node-figure { transition: scale 140ms ease-out; }
 @media (pointer: coarse) and (min-height: 561px) {
-  [data-design='lens'] .inspect-close, [data-design='lens'] #chart :is(#reset-focus,#motion),
+  [data-design='lens'] .inspect-close, [data-design='lens'] #chart #reset-focus,
   [data-design='lens'] .history-panel .ledger-switch button { min-width: 44px; min-height: 44px; }
 }
 
@@ -144,9 +134,9 @@
 
 /* Portrait keeps the graph and its touch targets anchored while the two
    reading surfaces trade places in the last grid row. */
+/* Projected light may cross the map and the ledger, up to the screen edge. */
+[data-design='lens'] .shell { overflow: clip; }
 @media (orientation: portrait) {
-  /* Projected light may cross the map and the ledger, up to the screen edge. */
-  [data-design='lens'] .shell { overflow: clip; }
   [data-design='lens'] #chart {
     --reading-height: clamp(211px, 23dvh, 270px);
     grid-template: auto minmax(0,1fr) auto var(--reading-height) / minmax(0,1fr);
@@ -208,11 +198,13 @@
   [data-design='lens'] #chart[data-inspect='record'] #detail-meta { grid-area: 2 / 1; margin: 0; text-align: left; }
   [data-design='lens'] #chart[data-inspect='record'] .inspect-close { grid-area: 1 / 2 / span 2; }
 }
-@media (orientation: portrait) and (max-width: 370px) {
-  [data-design='lens'] #chart > .panel-head { display: flex; gap: 2px; }
-  [data-design='lens'] #chart .flow-readings { display: grid; gap: 0; }
-  [data-design='lens'] #chart .graph-actions { flex-wrap: nowrap; gap: 2px; }
+@media (max-width: 900px), (orientation: portrait) {
+  [data-design='lens'] .overview :is(.segmented, .controls) { padding: 2px; }
+  [data-design='lens'] .overview .metrics { max-width: none; }
 }
+[data-design='lens'] .overview #motion { color: var(--text); }
+[data-design='lens'] #chart #reset-focus { background: var(--tool-glass); box-shadow: inset 0 0 0 1px var(--tool-rim); }
+[data-design='lens'] #chart { padding-top: clamp(3px, .6dvh, 7px); }
 
 [data-design='lens'] #chart .legend #record-key[hidden] { display: none !important; }
 [data-design='lens'] .node-title[data-concurrent]::after {

@@ -7,18 +7,18 @@ function mountVaneSettings() {
   // Offline snapshot of the native provider switches. Plugin channels have no switch in this snapshot.
   const disabledProviders = new Set(['yunshu', 'input-1', 'input-2', 'agentrouter-1', 'agentrouter-2', 'agentrouter-3',
     'ciii-1', 'ciii-2', 'justdowoker-1', 'justdowoker-2', 'pite', 'seekai-1', 'seekai-2', 'seekai-3', 'tokeasy', 'vsllm', 'codex'])
-  const unknownProviders = new Set(['newapi', 'agy-cli', 'ai-studio', 'gemini-web'])
+  const unknownProviders = new Set(['agy-cli', 'ai-studio', 'gemini-web'])
   const sampleUrl = 'https://example.com/vane/node-icon.png'
   const missingUrl = 'https://example.com/vane/missing.png'
   const filters = {
-    agent: { all: '全部', observed: '已观测', custom: '已自定义' },
+    agent: { all: '全部', observed: '已接入', custom: '已自定义' },
     provider: { all: '全部', enabled: '已启用', disabled: '已停用', custom: '已自定义' },
   }
-  const endpointStatus = { observed: '已观测', enabled: '已启用', disabled: '已停用', unknown: '状态未知' }
+  const endpointStatus = { observed: '已接入', enabled: '已启用', disabled: '已停用', unknown: '状态未知' }
   const endpoints = {
     agent: [...findNodeIcons('agent', ''), ...['shared', 'unknown'].map(id => iconsByKey.get(`generic:${id}`))]
       .map(entry => ({ ...entry, status: observedAgents.has(entry.id) ? 'observed' : '' })),
-    provider: [...configuredChannels, iconsByKey.get('provider:newapi')].map(entry => ({ ...entry,
+    provider: configuredChannels.map(entry => ({ ...entry,
       status: unknownProviders.has(entry.id) ? 'unknown' : disabledProviders.has(entry.id) ? 'disabled' : 'enabled',
     })),
   }
@@ -28,10 +28,11 @@ function mountVaneSettings() {
   const automatic = Object.fromEntries([...endpointByKey].map(([key, entry]) => [key,
     entry.group === 'generic' ? entry : defaultNodeIcon(key.split(':')[0], entry.id, entry.name),
   ]))
-  let draftIcons = {}
-  const defaults = { period: '24', theme: 'system', ambient: 'standard', motion: true, motionScale: 1, showIdle: false, limit: '4', icons: {} }
-  const settingsTabs = ['general', 'icons', 'about']
-  const viewKeys = ['themeMode', 'ambient', 'motion', 'motionScale', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
+  let draftIcons = {}, draftColors = {}
+  const defaults = { ...vaneDefaultMaterials, period: '24', theme: 'system', ambient: 'standard', motion: true, motionScale: 1, showStandaloneShortcut: true, nodeDisplay: defaultNodeDisplay, icons: {}, colors: {}, textColor: '', nodePadding: '0' }
+  const maxNodePadding = 12
+  const settingsTabs = ['general', 'nodes', 'icons', 'about']
+  const viewKeys = ['themeMode', 'ambient', 'motion', 'motionScale', 'nodeDisplay', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
   const view = () => Object.fromEntries(viewKeys.map(key => [key, state[key]]))
   let saved = structuredClone(defaults), before, activeTab = 'general', activeRole = 'agent'
   const trigger = document.createElement('button')
@@ -42,11 +43,14 @@ function mountVaneSettings() {
   trigger.setAttribute('aria-label', '设置')
   trigger.setAttribute('aria-haspopup', 'dialog')
   trigger.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 3-.6 2.4-2 .9-2.2-1.1-2 2 1.1 2.2-.9 2L1 12v2l2.4.6.9 2-1.1 2.2 2 2 2.2-1.1 2 .9L10 23h3l.6-2.4 2-.9 2.2 1.1 2-2-1.1-2.2.9-2L22 14v-2l-2.4-.6-.9-2 1.1-2.2-2-2-2.2 1.1-2-.9L13 3Z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="2.9"/></svg>'
-  $('theme').after(trigger)
+  const standalone = $('open-standalone')
+  const embedded = window.self !== window.top
+  standalone.after(trigger)
+  standalone.hidden = !embedded || !saved.showStandaloneShortcut
   const dialog = document.createElement('dialog')
   dialog.id = 'vane-options'
   dialog.setAttribute('aria-labelledby', 'vane-options-title')
-  const channelName = id => endpointByKey.get(`provider:${id}`).name
+  const enabledProviders = endpoints.provider.filter(entry => entry.status === 'enabled').map(entry => providerNodeId(entry.id))
   const iconRow = (role, { id, name, supplierName, status }) => `
     <details class="vane-icon-row" name="vane-icon-picker-${role}" data-icon="${id}" data-icon-key="${role}:${id}">
       <summary class="vane-setting-row">
@@ -73,6 +77,13 @@ function mountVaneSettings() {
           <div class="vane-url-actions"><button type="button" data-action="preview-url">预览</button></div>
           <p class="vane-url-status" role="status"></p>
         </div>
+        <div class="vane-setting-row vane-color-row">
+          <span><strong>节点配色</strong><small>默认取图标色，用于节点光环、连线和反光</small></span>
+          <div class="vane-color-tools">
+            <input type="color" data-node-color aria-label="${name} 节点配色">
+            <button type="button" data-action="auto-color">跟随图标</button>
+          </div>
+        </div>
       </div>
     </details>`
   const rolePanel = (role, label) => `
@@ -97,12 +108,13 @@ function mountVaneSettings() {
       <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板">${icon('back')}</button><h2 id="vane-options-title">设置</h2></div>
       <div class="vane-options-tabs" role="tablist" aria-label="设置分类">
         <button type="button" id="vane-tab-general" role="tab" data-tab="general" aria-controls="vane-general">常规</button>
+        <button type="button" id="vane-tab-nodes" role="tab" data-tab="nodes" aria-controls="vane-nodes">节点展示</button>
         <button type="button" id="vane-tab-icons" role="tab" data-tab="icons" aria-controls="vane-icons">节点图标</button>
         <button type="button" id="vane-tab-about" role="tab" data-tab="about" aria-controls="vane-about">关于</button>
       </div>
     </header>
     <div class="vane-options-content">
-      <div class="vane-settings-columns vane-settings-width" id="vane-general" role="tabpanel" aria-labelledby="vane-tab-general">
+      <div class="vane-settings-stack vane-settings-width" id="vane-general" role="tabpanel" aria-labelledby="vane-tab-general">
         <section class="vane-settings-section">
           <h3>外观</h3>
           <div class="vane-setting-row vane-choice-row" role="group" aria-labelledby="vane-theme-label">
@@ -113,6 +125,20 @@ function mountVaneSettings() {
               <label><input type="radio" name="theme" value="dark"><span>深色</span></label>
             </div>
           </div>
+          ${vaneMaterialRow('canvasMaterial', '背景材质')}
+          ${vaneMaterialRow('controlMaterial', '控件材质')}
+          <div class="vane-setting-row vane-color-row">
+            <span><strong>看板文字颜色</strong><small>适用于标题、数值和辅助文字</small></span>
+            <div class="vane-color-tools"><input type="color" name="textColor" aria-label="看板文字颜色"><button type="button" data-action="auto-text">跟随主题</button></div>
+          </div>
+          <div class="vane-setting-row vane-padding-row" role="group" aria-labelledby="vane-padding-label">
+            <span><strong id="vane-padding-label">图标留白</strong><small>图标到节点外圈的距离</small></span>
+            <div class="vane-padding-controls">
+              <input name="nodePadding" type="range" min="0" max="${maxNodePadding}" step="1" aria-label="图标留白" aria-valuetext="0 像素">
+              <label class="vane-padding-number"><input name="nodePaddingNumber" type="number" min="0" max="${maxNodePadding}" step="1" inputmode="numeric" aria-label="图标留白像素值"><span aria-hidden="true">px</span></label>
+            </div>
+          </div>
+          <div class="vane-appearance-sample"><span class="vane-appearance-icon"><img src="magpie.svg" alt=""></span><span>Magpie</span></div>
           <div class="vane-setting-row vane-choice-row" role="group" aria-labelledby="vane-ambient-label">
             <strong id="vane-ambient-label">背景光</strong>
             <div class="vane-setting-choices">
@@ -131,12 +157,23 @@ function mountVaneSettings() {
         <section class="vane-settings-section">
           <h3>看板</h3>
           <label class="vane-setting-row"><span><strong>默认时间范围</strong><small>打开看板时使用</small></span><select name="period"><option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24">近 24 小时</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option><option value="all">全部</option></select></label>
+          <label class="vane-setting-row"${embedded ? '' : ' hidden'}><span><strong>显示独立网页快捷入口</strong><small>从看板右上角打开独立网页</small></span><input name="showStandaloneShortcut" type="checkbox" role="switch" aria-label="显示独立网页快捷入口"></label>
+        </section>
+      </div>
+      <div class="vane-settings-stack vane-settings-width" id="vane-nodes" role="tabpanel" aria-labelledby="vane-tab-nodes" hidden>
+        <section class="vane-settings-section">
+          <h3>节点数量与排序</h3>
+          <label class="vane-setting-row vane-limit-row"><span><strong>每侧直显数量</strong><small>含固定节点，超出部分可在「其他节点」查看</small></span>
+            <span class="vane-limit-controls"><input type="range" name="limit" min="1" max="6" step="1" value="4" aria-label="每侧直显数量"><output id="vane-limit-count" aria-hidden="true"></output></span>
+          </label>
+          <label class="vane-setting-row"><span><strong>排序方式</strong><small>按当前时段排序，固定节点优先</small></span><select name="nodeSort"><option value="requests">请求数最多</option><option value="tokens">Token 最多</option><option value="recent">最近有请求</option><option value="name">名称升序</option></select></label>
+          <label class="vane-setting-row"><span><strong>显示空闲供应商</strong><small>加入已启用、当前时段无请求的供应商</small></span><input name="showIdle" type="checkbox" role="switch"></label>
         </section>
         <section class="vane-settings-section">
-          <h3>拓扑布局</h3>
-          <label class="vane-setting-row"><span><strong>显示空闲渠道</strong><small>加入已配置、当前无流量的渠道</small></span><input name="showIdle" type="checkbox" role="switch"></label>
-          <label class="vane-setting-row"><span><strong>每侧直显节点</strong><small>超出的节点归入「其他」</small></span><select name="limit"><option value="3">3 个</option><option value="4">4 个</option><option value="6">6 个</option></select></label>
-          <div class="vane-layout-sample" aria-label="渠道排列预览"></div>
+          <h3>固定节点</h3>
+          <p class="vane-pin-note">勾选后，即使当前时段没有请求也会保留。</p>
+          <div data-pin-picker="client"></div>
+          <div data-pin-picker="provider"></div>
         </section>
       </div>
       <div class="vane-settings-width" id="vane-icons" role="tabpanel" aria-labelledby="vane-tab-icons" hidden>
@@ -157,9 +194,43 @@ function mountVaneSettings() {
     </div>
     <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="dismiss">取消</button><button type="button" class="vane-apply" data-action="save">应用</button></div></footer>`
   document.body.append(dialog)
-  mountVaneSelects(dialog.querySelector('#vane-general'))
+  for (const id of ['vane-general', 'vane-nodes']) mountVaneSelects(dialog.querySelector(`#${id}`))
   const field = name => dialog.querySelector(`[name="${name}"]`)
   const selectedValue = name => dialog.querySelector(`input[name="${name}"]:checked`).value
+  const paddingSlider = field('nodePadding'), paddingNumber = field('nodePaddingNumber')
+  const shell = $('chart').closest('.shell')
+  const appearanceSample = dialog.querySelector('.vane-appearance-sample')
+  let paddingFrame = 0
+  function updateNodePadding(value) {
+    paddingSlider.setAttribute('aria-valuetext', `${value} 像素`)
+    const padding = `${value}px`
+    if (shell.style.getPropertyValue('--node-padding') === padding) return
+    for (const surface of [shell, appearanceSample]) surface.style.setProperty('--node-padding', padding)
+    if (!paddingFrame) paddingFrame = requestAnimationFrame(() => {
+      paddingFrame = 0
+      drawWires()
+    })
+  }
+  function commitPaddingNumber() {
+    const value = paddingNumber.valueAsNumber
+    if (Number.isFinite(value)) paddingSlider.value = String(Math.max(0, Math.min(maxNodePadding, Math.round(value))))
+    paddingNumber.value = paddingSlider.value
+    updateNodePadding(paddingSlider.value)
+  }
+  paddingSlider.addEventListener('input', () => {
+    paddingNumber.value = paddingSlider.value
+    updateNodePadding(paddingSlider.value)
+  })
+  paddingNumber.addEventListener('input', () => {
+    if (paddingNumber.value && paddingNumber.validity.valid) {
+      paddingSlider.value = paddingNumber.value
+      updateNodePadding(paddingSlider.value)
+    }
+  })
+  paddingNumber.addEventListener('blur', commitPaddingNumber)
+  paddingNumber.addEventListener('keydown', event => {
+    if (event.key === 'Enter') commitPaddingNumber()
+  })
   const previewDot = dialog.querySelector('.vane-motion-sample i')
   const sampleMotion = previewDot.animate([
     { left: '0%', opacity: .2, offset: 0 }, { opacity: 1, offset: .14 },
@@ -183,7 +254,7 @@ function mountVaneSettings() {
     let visible = 0
     for (const row of pane.querySelectorAll('.vane-icon-row')) {
       const key = row.dataset.iconKey, entry = endpointByKey.get(key)
-      const matchesStatus = filter === 'all' || (filter === 'custom' ? Boolean(draftIcons[key]) : entry.status === filter)
+      const matchesStatus = filter === 'all' || (filter === 'custom' ? Boolean(draftIcons[key] || draftColors[key]) : entry.status === filter)
       const matchesSearch = [entry.name, entry.id, entry.supplierName || '', ...entry.aliases]
         .some(value => value.toLowerCase().includes(term))
       row.hidden = !matchesStatus || !matchesSearch
@@ -209,14 +280,51 @@ function mountVaneSettings() {
   for (const [role, pane] of Object.entries(panes)) {
     pane.querySelector('.vane-endpoint-search input').addEventListener('input', () => filterEndpoints(role, true))
   }
-  const read = () => ({ period: field('period').value, theme: selectedValue('theme'), ambient: selectedValue('ambient'),
+  let draftPins = structuredClone(defaults.nodeDisplay.pins)
+  const pinRoles = {
+    client: { group: 'agent', label: 'Agent', eligible: 'observed', statuses: { observed: '已接入', unobserved: '未接入' } },
+    provider: { group: 'provider', label: '供应商', eligible: 'enabled', statuses: { enabled: '已启用', disabled: '已停用', unknown: '状态未知' } },
+  }
+  const pinPickers = Object.fromEntries(Object.entries(pinRoles).map(([role, options]) => {
+    const { group } = options
+    const entries = endpoints[group].filter(entry => entry.group === group).map(entry => ({ ...entry,
+      key: role === 'provider' ? providerNodeId(entry.id) : entry.id,
+      status: entry.status || 'unobserved',
+    }))
+    const picker = mountVaneNodePicker(dialog.querySelector(`[data-pin-picker="${role}"]`), { ...options, role, entries,
+      getIcon: entry => glyphSrc(effectiveIcon(`${group}:${entry.id}`, draftIcons).file),
+      onChange(changedRole, selected) {
+        draftPins[changedRole] = selected
+        previewNodeDisplay()
+      },
+    })
+    return [role, picker]
+  }))
+  const nodeDisplay = () => ({ limit: Number(field('limit').value), sort: field('nodeSort').value,
+    showIdle: field('showIdle').checked, enabledProviders, pins: structuredClone(draftPins) })
+  const read = () => ({ canvasMaterial: selectedValue('canvasMaterial'), controlMaterial: selectedValue('controlMaterial'), period: field('period').value, theme: selectedValue('theme'), ambient: selectedValue('ambient'),
     motion: field('motion').checked, motionScale: Number(field('motionScale').value),
-    showIdle: field('showIdle').checked, limit: field('limit').value, icons: structuredClone(draftIcons) })
+    showStandaloneShortcut: field('showStandaloneShortcut').checked,
+    nodeDisplay: nodeDisplay(),
+    icons: structuredClone(draftIcons), colors: structuredClone(draftColors),
+    textColor: field('textColor').dataset.custom || '', nodePadding: paddingSlider.value })
   function populate(settings) {
-    for (const key of ['period', 'limit', 'motionScale']) field(key).value = settings[key]
-    for (const key of ['theme', 'ambient']) dialog.querySelector(`input[name="${key}"][value="${settings[key]}"]`).checked = true
-    for (const key of ['motion', 'showIdle']) field(key).checked = settings[key]
+    for (const key of ['period', 'motionScale']) field(key).value = settings[key]
+    const display = settings.nodeDisplay
+    field('limit').min = '1'
+    field('limit').value = display.limit
+    field('nodeSort').value = display.sort
+    field('showIdle').checked = display.showIdle
+    draftPins = structuredClone(display.pins)
+    paddingSlider.value = settings.nodePadding
+    paddingNumber.value = paddingSlider.value
+    for (const key of ['theme', 'ambient', 'canvasMaterial', 'controlMaterial']) dialog.querySelector(`input[name="${key}"][value="${settings[key]}"]`).checked = true
+    field('motion').checked = settings.motion
+    field('showStandaloneShortcut').checked = settings.showStandaloneShortcut
     draftIcons = structuredClone(settings.icons)
+    draftColors = structuredClone(settings.colors)
+    field('textColor').dataset.custom = settings.textColor
+    updateAppearance(settings)
     for (const row of iconRows) {
       const choice = draftIcons[row.dataset.iconKey]
       const url = row.querySelector('input[type="url"]')
@@ -316,31 +424,40 @@ function mountVaneSettings() {
     }
     return icons
   }
-  function updateLayout(settings) {
-    const sample = dialog.querySelector('.vane-layout-sample')
-    const channels = ['krill-1', 'maofei', 'a6api', 'gzgg-newapi', 'newapi', ...(settings.showIdle ? ['krill-2'] : [])]
-      .map(channelName)
-    const max = Number(settings.limit)
-    sample.replaceChildren(...channels.slice(0, max).map(name => Object.assign(document.createElement('span'), { textContent: name })))
-    if (channels.length > max) {
-      const other = document.createElement('span')
-      other.dataset.grouped = ''
-      other.textContent = `其他 ${channels.length - max}`
-      sample.append(other)
+  function syncNodeDisplayControls(display) {
+    const limit = field('limit')
+    limit.min = String(Math.max(1, display.pins.client.length, display.pins.provider.length))
+    limit.setAttribute('aria-valuetext', `${display.limit} 个`)
+    dialog.querySelector('#vane-limit-count').textContent = `${display.limit} 个`
+    const banks = nodeBanks(ledger(), liveFlows(), display)
+    for (const [role, bank] of Object.entries(banks)) {
+      pinPickers[role].update({ selected: display.pins[role], limit: display.limit, tallies: bank.tallies })
     }
   }
+  function effectiveIcon(key, icons) {
+    const choice = icons[key], fallback = automatic[key]
+    const entry = choice?.mode === 'library' ? iconsByKey.get(choice.value) : fallback
+    const file = choice?.mode === 'url' && choice.value === sampleUrl ? 'custom-preview.svg' : iconFile(entry || fallback)
+    return { choice, entry, file }
+  }
   function applyIcons(icons) {
+    const palette = getComputedStyle(document.documentElement)
     for (const row of iconRows) {
       const { icon: id, iconKey: key } = row.dataset
-      const choice = icons[key], fallback = automatic[key]
-      const entry = choice?.mode === 'library' ? iconsByKey.get(choice.value) : fallback
-      const file = choice?.mode === 'url' && choice.value === sampleUrl ? 'custom-preview.svg' : iconFile(entry || fallback)
+      const { choice, entry, file } = effectiveIcon(key, icons)
       const image = row.querySelector('summary img')
       const src = glyphSrc(file)
       if (image.getAttribute('src') !== src) image.src = src
       row.querySelector('.vane-icon-mode').textContent = choice?.mode === 'url' ? '图片地址' : choice && entry ? entry.name : '自动'
-      const node = key.startsWith('provider:') ? providerNodes[id] : nodes[id]
-      if (node) node.file = file
+      const color = draftColors[key]
+      const picker = row.querySelector('[data-node-color]')
+      if (document.activeElement !== picker) picker.value = color || palette.getPropertyValue(`--${nodeIconAccent(file)}`).trim()
+      row.querySelector('[data-action="auto-color"]').disabled = !color
+      const node = key.startsWith('provider:') ? providerNodes[providerNodeId(id)] : nodes[id]
+      if (node) {
+        node.file = file
+        node.accent = color
+      }
     }
   }
   for (const row of iconRows) {
@@ -361,23 +478,40 @@ function mountVaneSettings() {
       if (event.key === 'Enter') { event.preventDefault(); previewNodeUrl(row) }
     })
   }
+  function paletteColor(token) {
+    return getComputedStyle(document.documentElement).getPropertyValue(token).trim()
+  }
+  function updateAppearance(settings) {
+    applyVaneMaterials(settings)
+    updateNodePadding(settings.nodePadding)
+    const color = settings.textColor
+    shell.style.color = color
+    for (const surface of [shell, appearanceSample]) surface.style.setProperty('--text', color || null)
+    shell.style.setProperty('--soft', color ? `color-mix(in srgb, ${color} 88%, var(--page))` : null)
+    shell.style.setProperty('--muted', color ? `color-mix(in srgb, ${color} 78%, var(--page))` : null)
+    field('textColor').value = color || paletteColor('--text')
+    dialog.querySelector('[data-action="auto-text"]').disabled = !color
+  }
   function preview(settings) {
+    setBoardTheme(settings.theme)
     applyIcons(settings.icons)
-    setBoardTheme(settings.theme === saved.theme ? before.themeMode : settings.theme)
+    updateAppearance(settings)
     state.motion = settings.motion === saved.motion ? before.motion : settings.motion
     state.motionScale = settings.motionScale
     state.ambient = settings.ambient
+    state.nodeDisplay = settings.nodeDisplay
     updateMotionSample(settings)
     const period = settings.period === saved.period ? before.period
       : settings.period === state.period.key ? state.period : readPeriod(settings.period)
     if (period !== state.period) applyPeriod(period)
     else render()
     schedulePlayback()
-    updateLayout(settings)
+    syncNodeDisplayControls(settings.nodeDisplay)
   }
   function selectTab(id) {
     const content = dialog.querySelector('.vane-options-content')
     if (activeTab !== id) content.scrollTop = 0
+    if (id !== 'nodes') for (const picker of Object.values(pinPickers)) picker.close()
     content.dataset.panel = id
     activeTab = id
     dialog.querySelector('.vane-options-actions').hidden = id === 'about'
@@ -390,8 +524,10 @@ function mountVaneSettings() {
     }
   }
   function dismiss() {
-    applyIcons(saved.icons)
     setBoardTheme(before.themeMode)
+    draftColors = structuredClone(saved.colors)
+    applyIcons(saved.icons)
+    updateAppearance(saved)
     state.motion = before.motion
     if (state.period !== before.period) applyPeriod(before.period)
     Object.assign(state, before)
@@ -401,21 +537,51 @@ function mountVaneSettings() {
   }
   trigger.addEventListener('click', () => {
     before = view()
-    populate(saved)
-    selectTab(activeTab)
-    updateLayout(saved)
+    populate({ ...saved, theme: before.themeMode })
+    selectTab('general')
+    syncNodeDisplayControls(nodeDisplay())
     dialog.showModal()
     updateMotionSample(saved)
     dialog.querySelector('.vane-options-content').scrollTop = 0
     dialog.querySelector('[data-tab][aria-selected="true"]').focus({ preventScroll: true })
   })
-  dialog.addEventListener('change', event => { if (event.target.closest('#vane-general')) preview(read()) })
+  function previewNodeDisplay() {
+    state.nodeDisplay = nodeDisplay()
+    render()
+    syncNodeDisplayControls(state.nodeDisplay)
+  }
+  dialog.addEventListener('change', event => {
+    if (event.target === field('showStandaloneShortcut')) return
+    if (event.target === paddingSlider || event.target === paddingNumber || event.target === field('limit') || event.target.closest('.vane-node-picker')) return
+    if (event.target.closest('#vane-nodes')) previewNodeDisplay()
+    else if (event.target.closest('#vane-general')) preview(read())
+  })
+  dialog.addEventListener('input', event => {
+    const control = event.target
+    if (control === field('limit')) {
+      previewNodeDisplay()
+    } else if (control === field('textColor')) {
+      control.dataset.custom = control.value
+      updateAppearance(read())
+    } else if (control.matches('[data-node-color]')) {
+      const key = control.closest('.vane-icon-row').dataset.iconKey
+      draftColors[key] = control.value
+      setNodeIcon(key, draftIcons[key])
+    }
+  })
   dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss() })
   dialog.addEventListener('close', () => {
+    for (const picker of Object.values(pinPickers)) picker.close()
     sampleMotion.pause()
     trigger.focus({ preventScroll: true })
   })
   reducedMotion.addEventListener('change', () => { if (dialog.open) updateMotionSample(read()) })
+  systemDark.addEventListener('change', () => {
+    if (dialog.open && state.themeMode === 'system') {
+      updateAppearance(read())
+      applyIcons(draftIcons)
+    }
+  })
   dialog.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.stopPropagation(); return }
     if (!event.target.matches('[data-tab], [data-role-tab]') || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
@@ -456,14 +622,26 @@ function mountVaneSettings() {
     if (tab) selectTab(tab.dataset.tab)
     switch (event.target.closest('[data-action]')?.dataset.action) {
       case 'preview-url': previewNodeUrl(row); break
+      case 'auto-color': {
+        const key = row.dataset.iconKey
+        delete draftColors[key]
+        setNodeIcon(key, draftIcons[key])
+        break
+      }
+      case 'auto-text':
+        field('textColor').dataset.custom = ''
+        updateAppearance(read())
+        break
       case 'dismiss': dismiss(); break
       case 'reset': populate(defaults); preview(read()); break
       case 'save': {
+        commitPaddingNumber()
         const icons = readIconChoices()
         if (!icons) break
         const settings = { ...read(), icons }
         preview(settings)
         saved = settings
+        standalone.hidden = !embedded || !saved.showStandaloneShortcut
         dialog.close()
         say('设置已应用。')
         break
@@ -472,7 +650,6 @@ function mountVaneSettings() {
   })
   applyIcons(defaults.icons)
   render()
-  const selected = new URLSearchParams(location.search).get('options')
-  selectRole(selected === 'providers' ? 'provider' : 'agent')
-  selectTab(['icons', 'providers'].includes(selected) ? 'icons' : selected === 'about' ? 'about' : 'general')
+  selectRole('agent')
+  selectTab('general')
 }

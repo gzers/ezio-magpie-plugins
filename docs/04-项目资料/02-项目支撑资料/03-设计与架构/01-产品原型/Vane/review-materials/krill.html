@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file:; connect-src 'none'; base-uri 'none'">
+  <title>评审资料 · Krill 渠道实测</title>
+  <link rel="icon" href="../icons/channels/krill-brand.svg">
+  <link rel="stylesheet" href="../vane-tokens.css">
+  <link rel="stylesheet" href="../board.css">
+  <link rel="stylesheet" href="../superba/channel.css"><link rel="stylesheet" href="../vane-select.css">
+  <script src="../preview-theme.js" defer></script>
+  <script src="../vane-select.js" defer></script>
+  <script src="krill-receipts.js" defer></script>
+</head>
+<body>
+  <header class="appbar"><div class="appbrand">评审资料</div><span class="mode">实测回放</span></header>
+  <main>
+    <header class="intro"><h1>Krill 渠道实测</h1><p>查看 Krill 渠道的推理、压缩续聊与原生历史笔记回执。</p></header>
+    <form><div class="fields"><div><label for="channel">渠道</label><select id="channel" aria-label="渠道"></select></div><div><label for="route">线路</label><select id="route" aria-label="线路"></select></div><div><label for="method">压缩方式</label><select id="method" aria-label="压缩方式"></select></div></div>
+      <div class="runbar"><span>上游模型 <code id="model"></code></span><button>回放验证</button></div>
+    </form>
+    <section aria-labelledby="results-title"><header class="section-head"><h2 id="results-title">验证结果</h2><span id="scope"></span></header>
+      <div id="results"></div><p id="notice" role="status"></p>
+    </section>
+  </main>
+  <template id="check"><details><summary><span class="symbol" aria-hidden="true"></span><span class="description"><strong></strong><small></small></span><span class="state"></span><span class="chevron" aria-hidden="true">⌄</span></summary><dl></dl></details></template>
+</body>
+</html>

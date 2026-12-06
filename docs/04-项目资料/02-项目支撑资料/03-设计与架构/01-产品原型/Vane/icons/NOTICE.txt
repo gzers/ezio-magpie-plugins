@@ -46,4 +46,4 @@ input-brand.svg — https://shop.input.im/favicon.png
 ciii-brand.svg — https://codex.ciii.club/home-favicon.png
 tokeasy-brand.svg — https://tokeasy.ai/favicon.ico
 
-AgentRouter、SeekAi、YunShu 的公开页签使用 New API 图标，原型沿用已引用的 newapi-color.svg。MDJK 的登录页页签使用 OpenAI 标识，原型沿用 library/openai.svg。其余 channels/*.svg 为官网图标尚未核实的 Vane 自绘图形。
+AgentRouter、SeekAi、YunShu 的公开页签使用 New API 图标，原型沿用已引用的 newapi-color.svg。MDJK 的登录页页签使用 OpenAI 标识，原型沿用 library/openai.svg。channels/gzgg.svg 由 Vane 按用户指定的 gemini-voyager-nanobanana-1768145899890.png 参考萨摩耶的立耳、宽鼻与笑嘴，沿用用户选定的矢量头像，补齐双眼，用 NewAPI 青紫粉成对点缀耳廓与两颊外侧毛尖，用于 GZGG-NewApi 渠道。其余 channels/*.svg 为官网图标尚未核实的 Vane 自绘图形。

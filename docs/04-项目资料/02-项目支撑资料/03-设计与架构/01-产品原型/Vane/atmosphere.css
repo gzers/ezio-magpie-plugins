@@ -65,7 +65,7 @@
 #node-lights { position: absolute; inset: 0; }
 .node-light { --source-size: 46px; --node-color: var(--glass); --cast-offset: .09; }
 .node-light, .node-light::before, .node-light::after { transition: opacity 260ms cubic-bezier(.30, 0, .25, 1); }
-.node-light[data-light='krill'], .node-light[data-light='newapi'], .node-light[data-light='a6'] { --cast-offset: -.09; }
+.node-light[data-light='krill'], .node-light[data-light='gzgg-newapi'], .node-light[data-light='a6'] { --cast-offset: -.09; }
 .node-light.is-dim { opacity: .37; }
 .node-light.is-active { --cast-light: .85; --cast-soft: .75; }
 .node-light::before, .node-light::after {

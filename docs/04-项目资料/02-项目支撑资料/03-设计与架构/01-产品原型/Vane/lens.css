@@ -10,7 +10,7 @@
 [data-design='lens'] #orbital-field { opacity: .20; }
 [data-design='lens'] .optic-grain { opacity: .4; }
 [data-design='lens'] #chart { --bank-reflection: .035; --active-reflection: .26; --near-cast: .56; --far-cast: .14; }
-[data-design='lens'] .plot :is(.node-symbol,.hub-visual) {
+[data-design='lens'] .plot :is(.node-symbol,.hub-lens) {
   --glass-ink: var(--rim-ink, var(--teal));
   background: #111d2b;
   box-shadow: 0 7px 16px -10px #01030b, 0 0 10px -6px color-mix(in srgb,var(--glass-ink) 35%,transparent);
@@ -18,7 +18,7 @@
 [data-design='lens'] .glass-sample {
   position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; pointer-events: none;
 }
-[data-design='lens'] .plot :is(.node-symbol,.hub-visual)::before {
+[data-design='lens'] .plot :is(.node-symbol,.hub-lens)::before {
   content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background:
     radial-gradient(ellipse 60% 38% at 56% 7%, rgb(222 242 255 / .18), transparent 86%),
@@ -43,16 +43,15 @@
 [data-design='lens'] .plot .node-figure { z-index: 3; width: 60%; height: 60%; }
 [data-design='lens'] .plot .node-card:active .node-figure { scale: .97; }
 [data-design='lens'] .plot .gateway .hub-visual .orbit::after { display: none; }
-[data-design='lens'] .plot .gateway .hub-visual .hub { z-index: 4; inset: 7% 4% 9% 7%; }
+[data-design='lens'] .plot .gateway .hub-visual .hub { z-index: 4; inset: calc(15% + var(--node-padding, 0px)); }
 [data-design='lens'] .plot .node-card:is(:hover,:focus-visible,.is-focus) .node-symbol,
-[data-design='lens'] .plot .gateway:is(:hover,:focus-visible,[aria-pressed='true']) .hub-visual {
+[data-design='lens'] .plot .gateway:is(:hover,:focus-visible,[aria-pressed='true']) .hub-lens {
   box-shadow: 0 0 0 2px color-mix(in srgb,var(--glass-ink) 75%,white), 0 0 22px -4px var(--glass-ink);
 }
 [data-design='lens'] .plot .node-symbol[data-snapshot] { filter: saturate(.43); }
-[data-design='lens'][data-theme='light'] .plot :is(.node-symbol,.hub-visual) { background: #d0dce0; }
 [data-design='lens'] .plot .hub-caption { margin-top: 2px; }
 @container (min-width: 891px) {
-  [data-design='lens'] .plot .node-card { --stage-glyph: clamp(68px, 6.35cqw, 91px); }
+  [data-design='lens'] .plot .node-card { --preferred-stage-glyph: calc(clamp(68px, 6.35cqw, 91px) + 2 * var(--node-padding, 0px)); }
   [data-design='lens'] .plot .hub-visual { --hub-diameter: clamp(94px, 8.4cqw, 119px); }
 }
 [data-design='lens'] #chart:is([data-signal='attempt'],[data-signal='attempt_done'],[data-signal='done']) .node-card[data-channel-port] .node-symbol::before {
@@ -80,6 +79,44 @@
   background: radial-gradient(ellipse closest-side, var(--cast-color), transparent);
 }
 [data-design='lens'] .node-card:is([data-channel-port], [data-entry-port]) .node-symbol::after { opacity: .88; }
+
+/* Daylight keeps the centre open and concentrates contrast at the glass edge. */
+[data-design='lens'][data-theme='light'] .plot :is(.node-symbol,.hub-lens) {
+  background: #e1ebea;
+  box-shadow: 0 5px 12px -9px #335367, 0 0 10px -7px var(--glass-ink);
+}
+[data-design='lens'][data-theme='light'] .plot :is(.node-symbol,.hub-lens)::before {
+  background: radial-gradient(ellipse 55% 25% at 39% 4%, rgb(255 255 255 / .65), transparent 92%),
+    radial-gradient(ellipse 52% 20% at 62% 99%, color-mix(in srgb, var(--glass-ink) 20%, transparent), transparent 97%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .65);
+}
+[data-design='lens'][data-theme='light'] .plot .node-symbol::after,
+[data-design='lens'][data-theme='light'] .plot .gateway .hub-visual .orbit {
+  background: conic-gradient(from -58deg,
+    #effdff, #fff 26deg, #d7f2f5 54deg, #71909e 93deg,
+    color-mix(in srgb, var(--glass-ink) 45%, #a9c5cc) 124deg,
+    #effbfa 164deg, #fff 197deg, #d1edef 222deg, #8ba6b0 263deg,
+    color-mix(in srgb, var(--glass-ink) 37%, #bbd0d6) 312deg, #effdff);
+  mask-image: radial-gradient(closest-side, transparent 80%, rgb(0 0 0 / .3) 90%, #000 97%, #0007 99%);
+}
+[data-design='lens'][data-theme='light'] .plot .node-card:is(:hover,:focus-visible,.is-focus) .node-symbol,
+[data-design='lens'][data-theme='light'] .plot .gateway:is(:hover,:focus-visible,[aria-pressed='true']) .hub-lens {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--glass-ink) 73%, #fff), 0 0 14px -5px var(--glass-ink);
+}
+
+/* The coloured wire anchors a narrow bright seam and the moving highlights. */
+[data-design='lens'][data-theme='light'] #chart { --active-reflection: .11; --near-cast: .28; --far-cast: .065; }
+[data-design='lens'][data-theme='light'] .river-shadow { opacity: .10; }
+[data-design='lens'][data-theme='light'] .responding-edge .river-glow { opacity: .22; filter: blur(1.4px); }
+[data-design='lens'][data-theme='light'] .responding-thread { stroke: #f4fffc; stroke-width: 1.05; stroke-opacity: .85; }
+[data-design='lens'][data-theme='light'] .current-cluster .current-halo { opacity: .44; }
+[data-design='lens'][data-theme='light'] .current-ribbon { opacity: .25; filter: none; }
+[data-design='lens'][data-theme='light'] .current-cluster .current-core {
+  fill: #f4fffc;
+  stroke: var(--live-pulse);
+  stroke-width: .95;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-design='lens'] #chart[data-motion='on'] .node-card .node-symbol::after { transition: opacity .22s ease; }
   [data-design='lens'] #chart[data-motion='on'] .node-card .node-symbol::before { transition: box-shadow .26s ease-out; }

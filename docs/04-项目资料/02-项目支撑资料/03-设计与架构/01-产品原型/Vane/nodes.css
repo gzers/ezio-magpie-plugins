@@ -155,8 +155,8 @@
   --edge-cut: radial-gradient(closest-side, transparent calc(100% - var(--rim-thickness) - .38px), #000 calc(100% - var(--rim-thickness) + .22px) calc(100% - .56px), transparent);
   isolation: isolate;
   border-radius: 50%;
-  background: var(--face-paint);
 }
+.node-symbol, .hub-lens { background: var(--face-paint); }
 [data-theme='light'] :is(.node-symbol, .hub-visual) {
   --face-ink: #eff1f2;
   --face-light: #fffefa;
@@ -438,7 +438,7 @@
 }
 @container (max-width: 890px) {
   .node-card {
-    --side-size: 61px;
+    --side-size: min(calc(61px + 2 * var(--node-padding, 0px)), var(--room-for-ring, 1000px));
     grid-template-columns: minmax(0, 1fr) var(--side-size);
     grid-template-areas: 'title symbol' 'value symbol' 'sub symbol';
     row-gap: 1px;
@@ -642,6 +642,12 @@
   .mob-row .mob-arrow {
     width: 11px;
   }
+}
+
+/* Expand the surrounding disk while keeping the artwork close to its original size. */
+.plot .node-card .node-figure {
+  width: calc(var(--figure-size) - 1.5 * var(--node-padding, 0px));
+  height: calc(var(--figure-size) - 1.5 * var(--node-padding, 0px));
 }
 
 /* Presence and focus combine without detaching the animated port. */

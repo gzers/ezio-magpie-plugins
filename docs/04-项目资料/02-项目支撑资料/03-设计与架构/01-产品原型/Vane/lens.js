@@ -39,13 +39,22 @@ function createLensStudy() {
         const ripple = Math.cos(d * (62 + 28 * Math.cos(3 * angle)) + 1.2 * Math.sin(4 * angle) + 3 * Math.sin(2 * angle))
         const caustic = Math.max(0, ripple) ** 5 * strand
         const wash = Math.exp(-(d * d) * 30) * (.56 + .44 * Math.cos(3 * angle - 1))
-        const alpha = Math.min(.80, wash * .41 + strand * .30 + caustic * .43)
         const warm = .5 + .5 * Math.sin(angle + .8), violet = .5 + .5 * Math.cos(2 * angle + .2)
         const i = (y * tile.width + x) * 4
-        pixels.data[i] = (light ? 38 : 53) + 155 * warm + 32 * caustic
-        pixels.data[i + 1] = 105 + 103 * (1 - warm) + 36 * caustic
-        pixels.data[i + 2] = 135 + 81 * violet + 30 * caustic
-        pixels.data[i + 3] = 255 * alpha
+        if (light) {
+          // The fold beside each crest carries colour. The crest itself catches the light.
+          const gleam = Math.min(1, caustic * 3)
+          const red = 106 + 104 * warm, green = 151 + 64 * (1 - warm), blue = 164 + 68 * violet
+          pixels.data[i] = red + (250 - red) * gleam
+          pixels.data[i + 1] = green + (255 - green) * gleam
+          pixels.data[i + 2] = blue + (255 - blue) * gleam
+          pixels.data[i + 3] = 255 * Math.min(.76, wash * .08 + strand * .24 + caustic * .54)
+        } else {
+          pixels.data[i] = 53 + 155 * warm + 32 * caustic
+          pixels.data[i + 1] = 105 + 103 * (1 - warm) + 36 * caustic
+          pixels.data[i + 2] = 135 + 81 * violet + 30 * caustic
+          pixels.data[i + 3] = 255 * Math.min(.80, wash * .41 + strand * .30 + caustic * .43)
+        }
       }
     }
     ctx.putImageData(pixels, 0, 0)
@@ -91,7 +100,7 @@ function createLensStudy() {
     scaleX = w / width
     scaleY = h / height
     surfaces = new Map(cards.map((card, i) => [card.dataset.node, surface(card.querySelector('.node-symbol'), rects[i].width)]))
-    surfaces.set('gateway', surface(plot.querySelector('.hub-visual'), bird.width))
+    surfaces.set('gateway', surface(plot.querySelector('.hub-lens'), bird.width))
   }
 
   // Cache the broad, quiet colour behind the interface; only the routing light moves.
@@ -102,7 +111,7 @@ function createLensStudy() {
     const ctx = tile.getContext('2d')
     const pigments = light ? ['119,108,176', '77,151,151', '179,131,106'] : ['91,87,166', '55,133,135', '152,104,133']
     const pools = light
-      ? [[.08, .11, .67, .17], [.97, .40, .73, .18], [.34, .97, .61, .09]]
+      ? [[.08, .11, .67, .12], [.97, .40, .73, .13], [.34, .97, .61, .075]]
       : [[.09, .12, .61, .06], [.92, .38, .7, .065], [.40, .96, .53, .035]]
     pools.forEach(([x, y, radius, opacity], i) => {
       const glow = ctx.createRadialGradient(x * 256, y * 256, 0, x * 256, y * 256, radius * 256)
@@ -128,24 +137,35 @@ function createLensStudy() {
     field.setTransform(scaleX, 0, 0, scaleY, 0, 0)
     field.fillStyle = `rgb(${base})`
     field.fillRect(0, 0, width, height)
-    field.save()
-    field.translate(x, y)
-    field.scale(1, .82)
-    field.rotate(angle)
     const [moodTint, strength] = fieldMoods[document.getElementById('chart').dataset.mood] || fieldMoods.idle
     pool.tint ??= [...moodTint]
     pool.strength ??= strength
     pool.strength += (strength - pool.strength) * mix
     for (let i = 0; i < 3; i++) pool.tint[i] += (moodTint[i] - pool.tint[i]) * mix
-    field.globalAlpha = pool.strength
+    // In light mode the broad atmosphere sits behind the moving highlights.
+    if (light) paintAtmosphere(x, y, angle, base, light)
+    field.save()
+    field.translate(x, y)
+    field.scale(1, .82)
+    field.rotate(angle)
+    field.globalAlpha = pool.strength * (light ? .72 + .24 * pool.level : 1)
     field.drawImage(waterTexture(light), -span / 2, -span / 2, span, span)
     field.restore()
+    if (!light) paintAtmosphere(x, y, angle, base, light)
+  }
+
+  function paintAtmosphere(x, y, angle, base, light) {
     const cx = x + pool.x, cy = y + pool.y
     const shade = field.createRadialGradient(cx, cy, 0, cx, cy, span * .49)
-    const center = light ? '238,247,244' : base
-    shade.addColorStop(0, `rgba(${center},${.78 - .47 * pool.level})`)
-    shade.addColorStop(.57, `rgba(${base},${.8 - .22 * pool.level})`)
-    shade.addColorStop(1, `rgba(${base},.85)`)
+    if (light) {
+      shade.addColorStop(0, `rgba(242,249,247,${.36 + .1 * pool.level})`)
+      shade.addColorStop(.57, 'rgba(242,249,247,.16)')
+      shade.addColorStop(1, 'rgba(242,249,247,0)')
+    } else {
+      shade.addColorStop(0, `rgba(${base},${.78 - .47 * pool.level})`)
+      shade.addColorStop(.57, `rgba(${base},${.8 - .22 * pool.level})`)
+      shade.addColorStop(1, `rgba(${base},.85)`)
+    }
     field.fillStyle = shade
     field.fillRect(0, 0, width, height)
     field.drawImage(ambientWash(light), 0, 0, width, height)
@@ -154,13 +174,13 @@ function createLensStudy() {
     const spillX = cx + Math.cos(angle) * span * .14, spillY = cy + Math.sin(angle) * span * .14
     const spill = field.createRadialGradient(spillX, spillY, 0, spillX, spillY, reach)
     const tint = pool.tint.map(value => Math.round(value)).join(',')
-    spill.addColorStop(0, `rgba(${tint},${.028 + pool.level * .065})`)
+    spill.addColorStop(0, `rgba(${tint},${light ? .02 + pool.level * .036 : .028 + pool.level * .065})`)
     spill.addColorStop(1, `rgba(${tint},0)`)
     field.fillStyle = spill
     field.fillRect(0, 0, width, height)
   }
 
-  function paintLens(port, x, y, lights, mix, projection) {
+  function paintLens(port, x, y, lights, mix, projection, light) {
     if (!port || !port.diameter) return
     const { ctx, size, diameter } = port
     const r = size / 2
@@ -187,7 +207,7 @@ function createLensStudy() {
     const pressureX = port.x * diameter * .08, pressureY = port.y * diameter * .08
     if (projection) {
       projection.style.setProperty('--cast-color', `rgb(${tint})`)
-      projection.style.opacity = Math.min(.8, near * 1.6).toFixed(3)
+      projection.style.opacity = Math.min(light ? .44 : .8, near * (light ? .9 : 1.6)).toFixed(3)
       const offset = diameter * .53
       projection.style.transform = `translate(-50%, -50%) rotate(${incidence}rad) translateX(${offset}px)`
     }
@@ -204,7 +224,7 @@ function createLensStudy() {
       ctx.restore()
     }
     const incidenceX = r * (1 + .84 * Math.cos(incidence)), incidenceY = r * (1 + .84 * Math.sin(incidence))
-    const cast = ctx.createRadialGradient(incidenceX, incidenceY, 0, incidenceX, incidenceY, r * 1.17)
+    const cast = ctx.createRadialGradient(incidenceX, incidenceY, 0, incidenceX, incidenceY, r * (light ? .72 : 1.17))
     cast.addColorStop(0, `rgba(${tint},${near * .98})`)
     cast.addColorStop(1, `rgba(${tint},0)`)
     ctx.fillStyle = cast
@@ -238,6 +258,7 @@ function createLensStudy() {
     const lights = []
     let weight = 0, x = 0, y = 0
     for (const route of routes) {
+      if (route.connection < 1) continue
       for (const cluster of route.clusters || []) if (cluster.visible && cluster.light) lights.push(cluster.light)
       if (route.lamp) lights.push(route.lamp)
       if (!route.replay && route.providerEdge && route.phase !== 'attempt_done') {
@@ -247,13 +268,14 @@ function createLensStudy() {
         weight += w
       }
     }
-    paintField(angle, hub.point, weight ? { x: x / weight, y: y / weight } : null, theme === 'light', mix)
+    const light = theme === 'light'
+    paintField(angle, hub.point, weight ? { x: x / weight, y: y / weight } : null, light, mix)
     for (const edge of edges) {
-      paintLens(surfaces.get(edge.id), edge.port.x + edge.centerOffset, edge.port.y, lights, mix, edge.light.firstElementChild)
+      paintLens(surfaces.get(edge.id), edge.port.x + edge.centerOffset, edge.port.y, lights, mix, edge.light.firstElementChild, light)
     }
     const glass = surfaces.get('gateway')
     const incident = plumage.paint(hub.point, glass.diameter / 2, lights, routes.some(route => route.replay), elapsedMs, staticPose, flightBlend.current[0])
-    paintLens(glass, hub.point.x, hub.point.y, incident, mix, hub.light.firstElementChild)
+    paintLens(glass, hub.point.x, hub.point.y, incident, mix, hub.light.firstElementChild, light)
   }
   return { layout, paint, signal: plumage.signal }
 }

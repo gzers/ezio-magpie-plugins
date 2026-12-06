@@ -1,11 +1,11 @@
 'use strict'
 
 // All records are illustrative fixtures. The page has no network, storage or host API calls.
-const providerNodes = Object.fromEntries(['krill-1', 'maofei', 'gzgg-newapi', 'newapi', 'a6api'].map(id => {
-  const { name, file } = defaultNodeIcon('provider', id)
-  return [id, { name: channelsById.get(id)?.name || name, file }]
-}))
-const nodeAccent = id => `var(--${nodeIconAccent(nodes[id].file)})`
+// The snapshot includes a provider called Codex as well as the Codex Agent.
+const providerNodeId = id => id === 'codex' ? 'provider-codex' : id
+const providerNodes = Object.fromEntries(configuredChannels.map(({ id, name, file }) => [providerNodeId(id), { name, file }]))
+const defaultNodeDisplay = { limit: 4, sort: 'requests', showIdle: false, enabledProviders: [], pins: { client: [], provider: [] } }
+const nodeAccent = id => nodes[id].accent || `var(--${nodeIconAccent(nodes[id].file)})`
 const nodes = {
   gateway: { name: 'Magpie', color: 'teal' },
   codex: { name: 'Codex', file: 'codex-cloud.svg' },
@@ -28,15 +28,15 @@ const dataSets = {
   seats: [['codex', 'krill-1', 84, 1, 128400]],
   normal: [
     ['codex', 'krill-1', 1036, 9, 858000],
-    ['codex', 'newapi', 231, 3, 216000],
+    ['codex', 'gzgg-newapi', 231, 3, 216000],
     ['claude', 'krill-1', 367, 2, 426000],
     ['claude', 'a6api', 411, 3, 384000],
-    ['opencode', 'newapi', 192, 2, 164000],
+    ['opencode', 'gzgg-newapi', 192, 2, 164000],
     ['opencode', 'a6api', 47, 1, 38000],
   ],
   shared: [
     ['shared', 'krill-1', 916, 4, 810000],
-    ['shared', 'newapi', 266, 2, 319000],
+    ['shared', 'gzgg-newapi', 266, 2, 319000],
     ['claude', 'a6api', 300, 3, 251000],
     ['unknown', 'a6api', 23, 1, null],
   ],
@@ -115,7 +115,7 @@ const traces = {
     phase: 'responding',
     time: '17:41:45',
     client: 'opencode',
-    target: 'newapi',
+    target: 'gzgg-newapi',
     status: 'active',
     model: '开发组/gpt-6.1-sol',
     served: null,
@@ -123,7 +123,7 @@ const traces = {
     duration: null,
     ttft: null,
     tries: [{
-      target: 'newapi', upstream: 'gpt-6.1-sol', result: '正在接收上游输出', state: 'active',
+      target: 'gzgg-newapi', upstream: 'gpt-6.1-sol', result: '正在接收上游输出', state: 'active',
       // This one responding attempt has paired local trace snapshots, in milliseconds and estimated tokens.
       outputSamples: [
         { contentAt: 0, estTok: 80 },
@@ -141,13 +141,13 @@ const traces = {
     status: 'fallback',
     model: '开发组/gpt-6.2-astra',
     served: 'gpt-6.2-astra',
-    order: '候选顺序：NewAPI → Krill-1',
+    order: '候选顺序：GZGG-NewApi → Krill-1',
     duration: 4.22,
     ttft: 2.61,
     usage: [{ input: 310, output: 915, read: 6380, write: 180 }],
     tries: [
       {
-        target: 'newapi',
+        target: 'gzgg-newapi',
         upstream: 'gpt-6.2-astra',
         httpStatus: 429,
         result: 'HTTP 429，限流后改道',
@@ -239,7 +239,7 @@ const traceIds = {
 const query = new URLSearchParams(location.search)
 const themeNames = { system: '跟随系统', light: '浅色', dark: '深色' }
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
-const themeMode = Object.hasOwn(themeNames, query.get('theme')) ? query.get('theme') : 'dark'
+const themeMode = Object.hasOwn(themeNames, query.get('theme')) ? query.get('theme') : 'system'
 const resolveTheme = mode => mode === 'system' ? (systemDark.matches ? 'dark' : 'light') : mode
 const scene = Object.hasOwn(traceIds, query.get('scene')) ? query.get('scene') : 'normal'
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -264,6 +264,7 @@ const state = {
   motion: true,
   motionScale: 1,
   ambient: 'standard',
+  nodeDisplay: defaultNodeDisplay,
   playback: null,
 }
 const $ = (id) => document.getElementById(id)
@@ -431,7 +432,7 @@ function renderMetrics(rows) {
   ]
   const captions = ['归档请求', '非缓存 Token', '成功率', '首内容 P50']
   const marks = ['list', 'layers', 'success', 'clock']
-  $('metrics').innerHTML = cards
+  $('archive-metrics').innerHTML = cards
     .map(([label, value, unit, note, color, get, title], index) => {
       const values = series.map(get).filter((x) => x !== null)
       let spark = ''
@@ -573,6 +574,8 @@ function card(button, id, role, rows, peers, current, record, live) {
   const activeAttempt = record?.attempt === id
   const replaying = current && (role === 'client' ? record?.client === id : current.provider === id)
   const pending = !current && role === 'provider' && live.some(flow => flow.provider === id && ['attempt', 'attempt_done'].includes(flow.phase))
+  const wired = stats.count > 0 || traffic.length > 0 || record?.nodes.has(id)
+  button.toggleAttribute('data-wired', Boolean(wired))
   button.toggleAttribute('data-busy', traffic.length > 0)
   button.className = ['node-card', focus && 'is-focus', peers && !peers.has(id) && 'is-dim', recordedEnd && 'record-end', activeAttempt && 'active-attempt', replaying && 'replaying', pending && 'phase-port'].filter(Boolean).join(' ')
   button.setAttribute('aria-pressed', String(focus))
@@ -582,40 +585,126 @@ function card(button, id, role, rows, peers, current, record, live) {
   button.querySelector('.node-symbol').toggleAttribute('data-snapshot', state.scene === 'offline')
   const unit = button.querySelector('.node-value small')
   unit.className = stats.missing ? 'partial-flag' : 'token-unit'
-  unit.textContent = stats.known && stats.missing ? '已知部分' : stats.known ? 'Token' : '计量缺失'
-  button.querySelector('.node-value > span').textContent = quantToken(stats)
+  unit.textContent = !stats.count ? '' : stats.known && stats.missing ? '已知部分' : stats.known ? 'Token' : '计量缺失'
+  button.querySelector('.node-value > span').textContent = stats.count ? quantToken(stats) : traffic.length ? '进行中' : '暂无请求'
   button.querySelector('.node-sub').textContent = id === 'shared' ? `${req} · 合并` : req
   return button
 }
 const nodePresence = new WeakMap()
-function presenceAt(card, now) {
+function portTimelineAt(card, now) {
   const phase = nodePresence.get(card)
   if (!phase) return 1
   const progress = Math.min(1, Math.max(0, (now - phase.start) / phase.duration))
-  const eased = progress * progress * (3 - 2 * progress)
-  return phase.from + (phase.to - phase.from) * eased
+  return phase.from + (phase.to - phase.from) * progress
 }
-function setNodePresence(card, visible, now) {
+// Each band eases independently. The gap between arrival and attachment lets the node settle.
+function portStage(time, start, end) {
+  const u = Math.max(0, Math.min(1, (time - start) / (end - start)))
+  return u * u * (3 - 2 * u)
+}
+function setNodePresence(card, visible, now, delay = 0) {
   const previous = nodePresence.get(card)
   if (previous?.to === Number(visible)) return
   clearTimeout(previous?.timer)
-  const phase = { from: previous ? presenceAt(card, now) : Number(!visible), to: Number(visible), start: now,
-    duration: visible ? 340 : 240 }
+  const from = previous ? portTimelineAt(card, now) : Number(!visible)
+  const to = Number(visible)
+  const phase = { from, to, start: now + delay, duration: Math.max(1, Math.abs(to - from) * (visible ? 1050 : 680)) }
+  card.style.setProperty('--port-presence', portStage(from, 0, .50))
   nodePresence.set(card, phase)
   card.inert = !visible
   if (!visible) phase.timer = setTimeout(() => {
+    const bank = card.parentElement
     card.remove()
+    sizeNodeBank(bank)
     requestAnimationFrame(drawWires)
   }, phase.duration)
 }
-function renderNodeBank(bank, ids, role, rows, peers, current, record, live) {
+const hubFlightDuration = 1020
+const hubBubbleDuration = 340
+const hubRippleDuration = hubBubbleDuration + 90
+let hubEntranceAt = null
+let hubEntranceAnimations = []
+function clearHubEntrance() {
+  for (const animation of hubEntranceAnimations) animation.cancel()
+  hubEntranceAnimations = []
+  hubEntranceAt = null
+  $('hub-arrival-ring').hidden = true
+}
+function hubSpiralKeyframes({ offsetWidth: width, offsetHeight: height }) {
+  const segments = 48
+  const turn = 2 * Math.PI
+  let heading = 0
+  return Array.from({ length: segments + 1 }, (_, step) => {
+    if (step === segments) return { opacity: 1, transform: `translate(0, 0) rotate(${turn}rad) rotateX(0rad) scale(1)` }
+    const progress = step / segments
+    const radius = (1 - progress) ** 1.27
+    const angle = -2.25 + turn * (1 - radius)
+    const x = 1.66 * width * radius * Math.cos(angle)
+    const y = 1.07 * height * radius * Math.sin(angle)
+    // Follow the tangent. Rolling around the bird's forward axis turns its visible flank without reversing the beak.
+    const dx = 1.66 * width * (-Math.cos(angle) - turn * radius * Math.sin(angle))
+    const dy = 1.07 * height * (-Math.sin(angle) + turn * radius * Math.cos(angle))
+    const delta = Math.atan2(dy, dx) - heading
+    heading += Math.atan2(Math.sin(delta), Math.cos(delta))
+    const roll = Math.PI * portStage(-dx / Math.hypot(dx, dy), -.35, .35)
+    const approach = portStage(progress, .90, 1)
+    const facing = heading + (turn - heading) * approach
+    const scale = .16 + .84 * progress ** .86
+    return {
+      opacity: portStage(progress, 0, .16),
+      transform: `translate(${x}px, ${y}px) rotate(${facing}rad) rotateX(${roll}rad) scale(${scale})`,
+    }
+  })
+}
+function playHubEntrance() {
+  clearHubEntrance()
+  if (!routeClockRuns()) return
+  const gateway = $('gateway')
+  $('hub-arrival-ring').hidden = false
+  function animate(selector, keyframes, duration, delay = 0) {
+    const animation = gateway.querySelector(selector).animate(keyframes, { duration, delay, fill: 'backwards' })
+    hubEntranceAnimations.push(animation)
+  }
+  hubEntranceAt = performance.now()
+  animate('.hub', hubSpiralKeyframes(gateway.querySelector('.hub')), hubFlightDuration)
+  animate('.hub-lens', [
+    { opacity: 0, transform: 'scale(.52)', easing: 'cubic-bezier(.17,.76,.39,1)' },
+    { opacity: 1, transform: 'scale(1.04)', offset: .76, easing: 'ease-out' },
+    { opacity: 1, transform: 'none' },
+  ], hubBubbleDuration, hubFlightDuration)
+  animate('.hub-arrival-ring', [
+    { opacity: 0, transform: 'scale(.62)', easing: 'ease-out' },
+    { opacity: .78, transform: 'scale(.98)', offset: .33, easing: 'ease-out' },
+    { opacity: 0, transform: 'scale(1.38)' },
+  ], hubRippleDuration, hubFlightDuration)
+  animate('.hub-caption', [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 210, hubFlightDuration + 125)
+}
+function hubEntranceReadyAt() {
+  return hubEntranceAt === null ? 0 : hubEntranceAt + hubFlightDuration + hubRippleDuration
+}
+function staggerNodeArrivals(cards) {
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const card = cards[i]
+    cards[i] = cards[j]
+    cards[j] = card
+  }
+  const now = Math.max(performance.now(), hubEntranceReadyAt())
+  const spacing = Math.min(88, 520 / Math.max(1, cards.length - 1))
+  cards.forEach((card, index) => setNodePresence(card, true, now, index * spacing))
+}
+function sizeNodeBank(bank) {
+  bank.style.setProperty('--rendered-nodes', Math.max(1, bank.childElementCount))
+}
+function renderNodeBank(bank, ids, role, rows, peers, current, record, live, arrivals) {
   const previous = new Map([...bank.children].map(button => [button.dataset.node, button]))
   const animate = routeClockRuns(), now = performance.now()
   const active = ids.map(id => {
     const existing = previous.get(id)
     const button = card(existing, id, role, rows, peers, current, record, live)
     previous.delete(id)
-    if (animate && (!existing || button.inert)) setNodePresence(button, true, now)
+    if (animate && !existing) arrivals.push(button)
+    else if (animate && button.inert) setNodePresence(button, true, now)
     else if (!animate) {
       clearTimeout(nodePresence.get(button)?.timer)
       nodePresence.delete(button)
@@ -633,6 +722,54 @@ function renderNodeBank(bank, ids, role, rows, peers, current, record, live) {
   active.forEach((button, index) => {
     if (bank.children[index] !== button) bank.insertBefore(button, bank.children[index] || null)
   })
+  sizeNodeBank(bank)
+}
+function nodeBanks(rows, live, display, record, focus) {
+  const banks = {}
+  for (const role of ['client', 'provider']) {
+    const tallies = new Map()
+    for (const row of rows) {
+      const id = row[role]
+      const tally = tallies.get(id) || { requests: 0, tokens: 0, recent: 0 }
+      tally.requests += row.count
+      tally.tokens += row.tokens ?? 0
+      tally.recent = Math.max(tally.recent, row.at)
+      tallies.set(id, tally)
+    }
+    const pins = display.pins[role]
+    const candidates = new Set([...tallies.keys(), ...live.map(flow => flow[role]).filter(Boolean), ...pins])
+    if (role === 'provider' && display.showIdle) for (const id of display.enabledProviders) candidates.add(id)
+    const byName = (a, b) => nameOf(a).localeCompare(nameOf(b)) || a.localeCompare(b)
+    const ranked = [...candidates].filter(id => !pins.includes(id)).sort((a, b) => {
+      const metric = display.sort
+      return (metric === 'name' ? 0 : (tallies.get(b)?.[metric] ?? 0) - (tallies.get(a)?.[metric] ?? 0)) || byName(a, b)
+    })
+    const ordered = [...pins, ...ranked]
+    const required = record ? (role === 'client' ? [record.client] : [...record.nodes].filter(id => id !== record.client)) : []
+    if (focus && focus !== 'gateway' && (role === 'provider') === Object.hasOwn(providerNodes, focus)) required.push(focus)
+    // Keep the fixed nodes and inspected path accessible when the ordinary cutoff is low.
+    const visible = [...new Set([...pins, ...required])]
+    for (const id of ordered) {
+      if (visible.length >= display.limit) break
+      if (!visible.includes(id)) visible.push(id)
+    }
+    banks[role] = { visible, overflow: ordered.filter(id => !visible.includes(id)), total: new Set([...ordered, ...required]).size, tallies }
+  }
+  return banks
+}
+function renderNodeOverflow(banks) {
+  const trigger = $('node-overflow-toggle'), list = $('node-overflow')
+  const count = banks.client.overflow.length + banks.provider.overflow.length
+  trigger.hidden = count === 0
+  if (!count) {
+    if (list.matches(':popover-open')) list.hidePopover()
+    return
+  }
+  trigger.textContent = `其他 ${count} 个节点`
+  list.innerHTML = Object.entries(banks).filter(([, bank]) => bank.overflow.length).map(([role, bank]) => `
+    <section><h4>${role === 'client' ? 'Agent' : '供应商'}</h4>
+      ${bank.overflow.map(id => `<button type="button" data-node="${id}"><span>${nameOf(id)}</span><small>${number(bank.tallies.get(id)?.requests ?? 0)} 个请求</small></button>`).join('')}
+    </section>`).join('')
 }
 function renderMap(rows) {
   const pairs = paired(rows),
@@ -640,16 +777,20 @@ function renderMap(rows) {
     relevant = relatedPairs(pairs),
     record = inspectedRoute()
   const peers = record?.nodes ?? (state.focus ? new Set(relevant.flatMap((p) => [p.client, p.provider])) : null)
-  const live = liveFlows(), displayed = visibleFlows(live), connections = [...pairs, ...live]
-  const clients = [...new Set(connections.map(x => x.client))],
-    providers = [...new Set(connections.map(x => x.provider).filter(Boolean))]
-  const have = connections.length > 0
-  $('chart').dataset.empty = String(!have)
-  $('mobile-map').hidden = !have
-  renderNodeBank($('clients'), clients, 'client', rows, peers, current, record, live)
-  renderNodeBank($('providers'), providers, 'provider', rows, peers, current, record, live)
+  const live = liveFlows(), displayed = visibleFlows(live)
+  const banks = nodeBanks(rows, live, state.nodeDisplay, record, state.focus)
+  const have = banks.client.total + banks.provider.total > 0
+  const chart = $('chart')
+  if (have && chart.dataset.empty === 'true') playHubEntrance()
+  chart.dataset.empty = String(!have)
+  $('mobile-map').hidden = !pairs.length
+  const arrivals = []
+  renderNodeBank($('clients'), banks.client.visible, 'client', rows, peers, current, record, live, arrivals)
+  renderNodeBank($('providers'), banks.provider.visible, 'provider', rows, peers, current, record, live, arrivals)
+  if (arrivals.length) staggerNodeArrivals(arrivals)
+  renderNodeOverflow(banks)
   $('gateway').setAttribute('aria-pressed', String(state.inspect === 'node' && state.focus === 'gateway'))
-  $('hub-sub').textContent = have ? `${clients.length} 个入口 · ${providers.length} 个渠道`
+  $('hub-sub').textContent = have ? `${banks.client.total} 个入口 · ${banks.provider.total} 个渠道`
     : state.period.live ? '等待请求' : '时段内暂无请求'
   const mobileNode = (id) => {
     const focus = state.inspect === 'node' && state.focus === id
@@ -698,6 +839,12 @@ function renderMap(rows) {
     status.textContent = state.scene === 'shared' ? '实时状态未知' : '0 条转发中'
     status.classList.add('is-idle')
   }
+  const liveMetric = $('live-metric')
+  const liveValue = current ? '回放' : !state.period.live ? '历史' : state.scene === 'offline' ? '断开'
+    : !live.length && state.scene === 'shared' ? '—' : number(live.length)
+  $('live-metric-value').textContent = liveValue
+  liveMetric.toggleAttribute('data-active', state.period.live && !current && state.scene !== 'offline' && live.length > 0)
+  liveMetric.setAttribute('aria-label', `实时并发，${status.textContent}，查看明细`)
   if (state.inspect !== 'record') {
     $('focus-caption').textContent = state.focus ? `已聚焦 ${nameOf(state.focus)}` : '点选节点查看分布'
   }
@@ -816,7 +963,7 @@ function paintOrbit(elapsedMs, responding, rate) {
   orbitalField.style.setProperty('--orbit-phase', `${orbitClock.angle.toFixed(5)}rad`)
 }
 
-function paintHub(seconds) {
+function paintHub(seconds, now) {
   if (!hubMotion.point) return
   const range = hubMotion.range
   const x = range * (2.55 * Math.sin(seconds * .65 + .34) + .53 * Math.sin(seconds * .91 + 2.15))
@@ -833,6 +980,13 @@ function paintHub(seconds) {
   const position = `translate(${hubMotion.point.x}px, ${hubMotion.point.y}px)`
   orbitalField.style.transform = position
   hubMotion.light.style.transform = position
+  const glass = hubEntranceAt === null ? 1
+    : portStage(now - hubEntranceAt, hubFlightDuration, hubFlightDuration + hubBubbleDuration)
+  if (hubMotion.glassPresence !== glass) {
+    hubMotion.glassPresence = glass
+    hubMotion.light.style.setProperty('--port-presence', glass)
+  }
+  if (hubEntranceAt !== null && now >= hubEntranceReadyAt() + 125) clearHubEntrance()
 }
 function turningCurve(edge, seconds) {
   const a = edge.entry ? edge.port : edge.hub, b = edge.entry ? edge.hub : edge.port
@@ -857,22 +1011,58 @@ function turningCurve(edge, seconds) {
   c[8] = mx + dxBend; c[9] = my + dyBend
   c[10] = b.x - handle; c[11] = b.y
   c[12] = b.x; c[13] = b.y
-  edge.segment = `C${c[2]},${c[3]} ${c[4]},${c[5]} ${mx},${my} C${c[8]},${c[9]} ${c[10]},${c[11]} ${b.x},${b.y}`
-  return `M${a.x},${a.y} ${edge.segment}`
+  if (edge.link >= 1) return `M${a.x},${a.y} C${c[2]},${c[3]} ${c[4]},${c[5]} ${mx},${my} C${c[8]},${c[9]} ${c[10]},${c[11]} ${b.x},${b.y}`
+  if (edge.link <= 0) return ''
+  // Reveal a prefix from the moving node. Splitting the cubic keeps the tip on the final curve.
+  const step = edge.entry ? 2 : -2
+  let k = edge.entry ? 0 : 12
+  let path = `M${c[k]},${c[k + 1]}`
+  for (let remaining = edge.link * 2; remaining > 0; remaining -= 1, k += 3 * step) {
+    const u = Math.min(1, remaining), v = 1 - u
+    const part = axis => {
+      const i = k + axis
+      const p = c[i] * v + c[i + step] * u
+      const q = c[i + step] * v + c[i + 2 * step] * u
+      const r = c[i + 2 * step] * v + c[i + 3 * step] * u
+      const pq = p * v + q * u
+      return [p, pq, pq * v + (q * v + r * u) * u]
+    }
+    const x = part(0), y = part(1)
+    path += ` C${x[0]},${y[0]} ${x[1]},${y[1]} ${x[2]},${y[2]}`
+  }
+  return path
 }
-function paintPort(edge, t, now) {
+// Extend the hub-to-slot ray past the plot until the whole node clears one side.
+function arrivalOffset(cx, cy, cardRect, bounds, entry) {
+  let dx = cx - hubMotion.centerX
+  const dy = cy - hubMotion.centerY
+  if (Math.abs(dx) + Math.abs(dy) < .01) dx = entry ? -1 : 1
+  const left = cardRect.left - bounds.left, top = cardRect.top - bounds.top
+  const gap = 8
+  const toSide = dx > 0 ? (bounds.width - left + gap) / dx
+    : dx < 0 ? (left + cardRect.width + gap) / -dx : Infinity
+  const toEnd = dy > 0 ? (bounds.height - top + gap) / dy
+    : dy < 0 ? (top + cardRect.height + gap) / -dy : Infinity
+  const scale = Math.max(0, Math.min(toSide, toEnd))
+  return { x: dx * scale, y: dy * scale }
+}
+function paintPort(edge, t, now, hubReady) {
   const beat = t * edge.frequency + edge.phase
   // One displacement drives the figure, label, reading and attachment. The touch target stays still.
   const blend = Math.exp(-Math.max(0, now - edge.relayoutAt) / 135)
-  const x = edge.relayoutX * blend + edge.amplitude * (.54 * Math.sin(beat * .69 + edge.phase) + .18 * Math.sin(beat * 1.14))
-  const y = edge.relayoutY * blend + edge.amplitude * (Math.sin(beat) + .22 * Math.sin(beat * 1.38 + edge.phase * .7))
+  const timeline = portTimelineAt(edge.card, now)
+  const presence = portStage(timeline, 0, .50)
+  const travel = 1 - presence
+  const x = edge.arrival.x * travel + edge.relayoutX * blend + edge.amplitude * (.54 * Math.sin(beat * .69 + edge.phase) + .18 * Math.sin(beat * 1.14))
+  const y = edge.arrival.y * travel + edge.relayoutY * blend + edge.amplitude * (Math.sin(beat) + .22 * Math.sin(beat * 1.38 + edge.phase * .7))
   const shift = edge.offset
-  const presence = presenceAt(edge.card, now)
+  edge.linkReadiness = hubReady ? portStage(timeline, .56, .93) : 0
+  edge.traffic = hubReady ? portStage(timeline, .93, 1) : 0
+  edge.liveTraffic = 0
   if (edge.presence !== presence) {
     edge.presence = presence
     edge.card.style.setProperty('--port-presence', presence)
     edge.light.style.setProperty('--port-presence', presence)
-    for (const piece of edge.pieces) piece.style.opacity = presence * Number(piece.getAttribute('opacity') ?? 1)
   }
   edge.driftX = x - edge.relayoutX * blend
   edge.driftY = y - edge.relayoutY * blend
@@ -886,6 +1076,13 @@ function paintPort(edge, t, now) {
   edge.port.x = edge.x + shift.x
   edge.port.y = edge.y + shift.y
   edge.light.style.transform = `translate(${edge.port.x + edge.centerOffset}px, ${edge.port.y}px)`
+}
+function paintBranch(edge, t) {
+  if (!edge.connected) return
+  // A shared branch can open as soon as one of its matching routes is ready.
+  let peerReadiness = edge.gatewayOnly ? 1 : 0
+  for (const peer of edge.partners) peerReadiness = Math.max(peerReadiness, peer.linkReadiness)
+  edge.link = Math.min(edge.linkReadiness, peerReadiness)
   const d = turningCurve(edge, t)
   if (edge.d !== d) {
     edge.d = d
@@ -1080,22 +1277,41 @@ function paintCurrent(now) {
   bankClock.elapsed += smoothDrift(visualDt, mood.drift)
   bankClock.previousFrame = floating ? now : null
   const seconds = bankClock.elapsed / 1000
-  paintHub(seconds)
+  const hubReady = now >= hubEntranceReadyAt()
+  paintHub(seconds, now)
+  for (const edge of wireEdges) paintPort(edge, seconds, now, hubReady)
   for (const edge of wireEdges) {
-    paintPort(edge, seconds, now)
+    paintBranch(edge, seconds)
     if (edge.distances) edge.length = measureCurrent(edge)
   }
   const replying = []
   for (const route of paintedFlows) {
+    // The request clock starts once the two endpoints and their branches are ready.
+    const connection = Math.min(route.clientEdge.traffic, route.providerEdge?.traffic ?? 1)
+    if (route.connection !== connection) {
+      route.connection = connection
+      for (const layer of [route.marker, route.lightLayer]) layer.style.opacity = connection * Number(layer.getAttribute('opacity'))
+    }
+    if (connection === 0) continue
     route.rate = advanceFlow(route, dt, visualDt)
-    if (!route.replay && route.returning && flowInFocus(route)) replying.push(route)
+    if (!route.replay && route.returning && flowInFocus(route)) {
+      replying.push(route)
+      route.clientEdge.liveTraffic = Math.max(route.clientEdge.liveTraffic, connection)
+      if (route.providerEdge) route.providerEdge.liveTraffic = Math.max(route.providerEdge.liveTraffic, connection)
+    }
+  }
+  for (const edge of wireEdges) {
+    if (edge.livePort && edge.livePortOpacity !== edge.liveTraffic) {
+      edge.livePort.style.opacity = edge.liveTraffic
+      edge.livePortOpacity = edge.liveTraffic
+    }
   }
   const rates = replying.map(route => route.rate).filter(Number.isFinite)
   const rate = rates.length ? Math.max(...rates) : null
   showFlowRate(replying.length === 1 ? replying[0] : null)
   setFlightRate(rate)
   if (hubMotion.point) {
-    paintOrbit(visualDt, replying.length > 0, rate)
+    paintOrbit(hubReady ? visualDt : 0, replying.length > 0, rate)
     lensStudy?.paint(orbitClock.angle, hubMotion, wireEdges, paintedFlows, state.theme, visualDt, reducedMotion.matches)
   }
   if (floating) flowFrame = requestAnimationFrame(paintCurrent)
@@ -1135,6 +1351,7 @@ function drawWires() {
   // Read layout in one pass. All frame updates below use this baseline and a shared mathematical displacement.
   const cards = [...plot.querySelectorAll('.node-card')]
   const rects = cards.map((card) => card.querySelector('.node-symbol').getBoundingClientRect())
+  const slots = cards.map(card => card.getBoundingClientRect())
   const gate = $('gateway'), bird = gate.querySelector('.hub-visual').getBoundingClientRect()
   const hub = { x: bird.left + bird.width * .5 - bounds.left, y: bird.top + bird.height * .5 - bounds.top }
   hubMotion.gate = gate
@@ -1144,10 +1361,11 @@ function drawWires() {
   hubMotion.range = Math.min(1.18, Math.max(.71, bird.width / 98))
   hubMotion.light = lightForNode('gateway', bird.width, false, !replay && live.some(f => f.phase === 'responding'))
   lensStudy?.layout(plot, bounds, bird, cards, rects)
-  const rows = ledger(), links = relatedPairs(paired(rows))
+  const rows = ledger(), pairs = paired(rows), links = relatedPairs(pairs)
   const values = cards.map((card) => totalRows(rows.filter((row) => row[card.dataset.role] === card.dataset.node)))
   const max = Math.max(1, ...values.map((value) => value.tokens))
-  const gradients = [], branchLights = [], edges = [], overlays = [], seams = [], geometry = new Map()
+  const gradients = [], branchLights = [], edges = [], overlays = [], seams = []
+  const geometry = new Map(), departingRoutes = []
   const compact = bounds.width < 660
   cards.forEach((card, i) => {
     const rect = rects[i]
@@ -1161,12 +1379,14 @@ function drawWires() {
     const previous = lastPortGeometry.get(card)
     const order = endpointOrder.indexOf(id)
     const moved = previous && (previous.x !== x || previous.y !== y)
-    const animate = routeClockRuns()
+    // A previous slot only describes a meaningful move in the same coordinate space.
+    const animate = routeClockRuns() && previous?.plotWidth === bounds.width && previous?.plotHeight === bounds.height
     const relayoutX = animate && previous ? (moved ? previous.port.x - x - previous.driftX : previous.relayoutX) : 0
     const relayoutY = animate && previous ? (moved ? previous.port.y - y - previous.driftY : previous.relayoutY) : 0
     const relayoutAt = moved ? performance.now() : previous?.relayoutAt ?? 0
-    const edge = { relayoutX, relayoutY, relayoutAt, driftX: previous?.driftX || 0, driftY: previous?.driftY || 0, id, card, entry, hub, x, y, port: { x, y }, offset,
+    const edge = { plotWidth: bounds.width, plotHeight: bounds.height, relayoutX, relayoutY, relayoutAt, driftX: previous?.driftX || 0, driftY: previous?.driftY || 0, id, card, entry, hub, x, y, port: { x, y }, offset,
       controls: new Float64Array(14), sample: { x, y },
+      arrival: arrivalOffset(x + (entry ? -radius : radius), y, slots[i], bounds, entry),
       depth: Math.min(25, Math.max(8, Math.abs(hub.x - x) * .073)),
       phase: order * 2.4, frequency: 1.08 + (order % 4) * .13, amplitude: Math.min(6.2, Math.max(3.0, rect.width * .097)) }
     lastPortGeometry.set(card, edge)
@@ -1181,9 +1401,21 @@ function drawWires() {
     const liveEdge = activeHere && activeHere.some(f => f.phase === 'responding')
     edge.centerOffset = entry ? -radius : radius
     edge.light = lightForNode(id, rect.width, !focused || (replay && !playbackEdge), Boolean(focused && liveEdge))
+    const retiring = card.inert && previous
+    edge.connected = retiring ? previous.connected : card.hasAttribute('data-wired')
+    edge.partners = new Set()
+    edge.gatewayOnly = retiring && previous.gatewayOnly
+    if (!edge.connected) return
+    if (retiring) {
+      for (const partner of previous.partners) {
+        departingRoutes.push(entry ? [id, partner.id] : [partner.id, id])
+      }
+    }
     const opacity = !focused || (current && !playbackEdge) ? '.16' : '.87'
-    const width = val.known ? 2.7 + 3.9 * val.tokens / max : 2.8
-    const dashed = !val.known ? ' stroke-dasharray="5 8"' : ''
+    const width = retiring ? previous.width : val.known ? 2.7 + 3.9 * val.tokens / max : 2.8
+    edge.width = width
+    edge.metered = retiring ? previous.metered : Boolean(val.known)
+    const dashed = !edge.metered ? ' stroke-dasharray="5 8"' : ''
     const color = nodeAccent(id), curve = `#branch-${id}`
     const innerColor = entry ? 'var(--confluence-in)' : 'var(--confluence-out)'
     gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".96"/><stop offset=".32" stop-color="${color}" stop-opacity=".83"/><stop offset=".73" stop-color="${innerColor}" stop-opacity=".94"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".78"/></linearGradient>`)
@@ -1201,8 +1433,25 @@ function drawWires() {
     seams.push(`<use data-presence="${id}" class="current-thread${signalLight ? ' responding-thread' : ''}" href="${curve}" stroke="${glow}" opacity="${signalLight ? '.95' : focused ? '.72' : '.12'}"/>`)
     if (recordEdge) overlays.push(`<g class="record-wire${record.attempt === id ? ' active-attempt' : ''}" data-record-edge="${id}"><use href="${curve}"/></g>`)
     if (playbackEdge) overlays.push(`<g class="replay-wire"><use href="${curve}"/></g>`)
-    else if (liveEdge && (focused || record)) seams.push(`<circle class="live-port" data-port="${id}" r="2.3"/>`)
+    else if (liveEdge && (focused || record)) seams.push(`<circle class="live-port" data-presence="${id}" data-port="${id}" r="2.3"/>`)
   })
+  function connectRoute(clientId, providerId) {
+    const client = geometry.get(clientId)
+    if (!client?.connected) return
+    if (!providerId) {
+      client.gatewayOnly = true
+      return
+    }
+    const provider = geometry.get(providerId)
+    if (!provider?.connected) return
+    client.partners.add(provider)
+    provider.partners.add(client)
+  }
+  for (const pair of [...pairs, ...live, ...flows]) connectRoute(pair.client, pair.provider)
+  if (record) for (const provider of record.nodes) {
+    if (provider && provider !== record.client) connectRoute(record.client, provider)
+  }
+  for (const [client, provider] of departingRoutes) connectRoute(client, provider)
   const size = `0 0 ${bounds.width} ${bounds.height}`
   for (const [id, light] of nodeLights) {
     if (id !== 'gateway' && !geometry.has(id)) {
@@ -1221,14 +1470,15 @@ function drawWires() {
   const arrowMark = '<circle class="current-halo" r="9"/><path class="current-tail" d="M-22 0 Q-8 -2 0 0 Q-8 2 -22 0Z" fill="currentColor"/><path class="packet-head" d="M-5 -3.5 4 0 -5 3.5 -2 0Z" fill="currentColor"/><circle class="port-bead" r="3" fill="currentColor"/>'
   seams.push('<defs><radialGradient id="current-bloom"><stop stop-color="var(--current-color)" stop-opacity=".8"/><stop offset=".37" stop-color="var(--current-color)" stop-opacity=".45"/><stop offset="1" stop-color="var(--current-color)" stop-opacity="0"/></radialGradient></defs>')
   flows.forEach((flow, i) => {
-    const provider = geometry.get(flow.provider)
-    const entry = flow.fromHub ? provider : geometry.get(flow.client), exit = flow.fromHub ? null : provider
-    if (!entry || (flow.provider && !provider)) return
+    const client = geometry.get(flow.client), provider = geometry.get(flow.provider)
+    if (!client?.connected || client.card.inert || (flow.provider && (!provider?.connected || provider.card.inert))) return
+    const entry = flow.fromHub ? provider : client, exit = flow.fromHub ? null : provider
+    if (!entry) return
     const returning = flow.phase === 'responding', train = returning && !replay
     const key = keys[i]
     if (!flowClocks.has(key)) flowClocks.set(key, { elapsed: 0, visualElapsed: 0, fraction: train ? (.16 + i * .29) % 1 : 0, speed: null })
     const emphasis = flowInFocus(flow) ? 1 : .13
-    const route = { ...flow, entry, exit, providerEdge: provider, returning, key, clock: flowClocks.get(key), lanes: new Map(), emphasis,
+    const route = { ...flow, entry, exit, clientEdge: client, providerEdge: provider, returning, key, clock: flowClocks.get(key), lanes: new Map(), emphasis,
       hubRadius: bird.width / 2, portReach: Math.max(18, Math.abs(entry.centerOffset)), headPoint: { x: 0, y: 0 }, trailPoint: { x: 0, y: 0 } }
     paintedFlows.push(route)
     for (const edge of [entry, exit].filter(Boolean)) {
@@ -1254,14 +1504,14 @@ function drawWires() {
   svg.innerHTML = `<defs>${gradients.join('')}<filter id="river-diffusion" filterUnits="userSpaceOnUse" x="${-bleed}" y="${-bleed}" width="${bounds.width + 2 * bleed}" height="${bounds.height + 2 * bleed}" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${reflectionRadius}"/></filter>${poolGradient}</defs><g class="river-reflections" fill="none" stroke-linecap="round" filter="url(#river-diffusion)">${branchLights.join('')}</g>${travellingLights.join('')}${edges.join('')}${overlays.join('')}`
   front.innerHTML = seams.join('')
   for (const edge of wireEdges) {
-    edge.pieces = [...svg.querySelectorAll(`[data-presence="${edge.id}"]`), ...front.querySelectorAll(`[data-presence="${edge.id}"]`)]
     edge.wire = $(`branch-${edge.id}`)
     edge.livePort = front.querySelector(`[data-port="${edge.id}"]`)
   }
   for (const route of paintedFlows) {
     const selector = `[data-flow="${route.key}"]`
     route.marker = front.querySelector(selector)
-    const pools = svg.querySelector(selector).querySelectorAll('.light-pool')
+    route.lightLayer = svg.querySelector(selector)
+    const pools = route.lightLayer.querySelectorAll('.light-pool')
     if (!route.returning || replay) {
       route.pool = pools[0]
       route.lamp = { warm: true, strength: 0, x: 0, y: 0 }
@@ -1532,7 +1782,8 @@ function renderInspector(departing) {
     if (lensStudy) {
       const mark = document.createElement('img')
       mark.alt = ''
-      mark.src = state.focus === 'gateway' ? 'magpie.svg' : `${glyphSrc(nodes[state.focus].file)}`
+      if (state.focus === 'gateway') mark.className = 'magpie-detail-mark'
+      mark.src = state.focus === 'gateway' ? 'magpie.svg' : glyphSrc(nodes[state.focus].file)
       $('detail-title').prepend(mark)
     }
     $('detail-meta').textContent = ''
@@ -1548,6 +1799,7 @@ function renderMotion() {
     : chart.dataset.empty === 'true' ? 'empty' : 'idle'
   chart.dataset.mood = mood
   const moving = routeClockRuns()
+  if (!moving && hubEntranceAt !== null) clearHubEntrance()
   document.documentElement.dataset.ambient = state.ambient
   $('chart').dataset.flight = flight
   $('chart').dataset.motion = moving ? 'on' : 'off'
@@ -1560,7 +1812,8 @@ function renderMotion() {
   const button = $('motion')
   button.disabled = reducedMotion.matches
   const label = reducedMotion.matches ? '减少动态' : state.motion ? '暂停动效' : '开启动效'
-  button.innerHTML = `${icon(moving && !button.disabled ? 'pause' : 'play')}<span>${label}</span>`
+  button.innerHTML = icon(moving && !button.disabled ? 'pause' : 'play')
+  button.setAttribute('aria-label', label)
   button.setAttribute('aria-pressed', String(moving && !button.disabled))
   button.title = label
 }
@@ -1728,6 +1981,12 @@ window.vanePreview = Object.freeze({
   restartConcurrent() {
     if (state.scene !== 'concurrent' || !state.period.live || state.playback) return
     flowClocks.clear()
+    if (routeClockRuns()) {
+      playHubEntrance()
+      const cards = [...$('plot').querySelectorAll('.node-card:not([inert])')]
+      for (const card of cards) nodePresence.delete(card)
+      staggerNodeArrivals(cards)
+    }
     drawWires()
   },
   rate(key) {
@@ -1741,6 +2000,33 @@ window.vanePreview = Object.freeze({
     if (!flowFrame) paintCurrent(performance.now())
   },
 })
+{
+  const liveMetric = $('live-metric'), detail = $('live-metric-detail')
+  const alignLiveDetail = () => {
+    const { right, bottom } = liveMetric.getBoundingClientRect()
+    const gap = 8
+    detail.style.left = `${Math.max(gap, Math.min(right - detail.offsetWidth, innerWidth - gap - detail.offsetWidth))}px`
+    detail.style.top = `${Math.max(gap, Math.min(bottom + gap, innerHeight - gap - detail.offsetHeight))}px`
+  }
+  detail.addEventListener('toggle', () => {
+    const opened = detail.matches(':popover-open')
+    liveMetric.setAttribute('aria-expanded', String(opened))
+    if (opened) alignLiveDetail()
+  })
+  const compactToolbar = matchMedia('(max-width: 900px), (orientation: portrait)')
+  const metrics = $('metrics'), range = document.querySelector('.overview .window-group')
+  const toolbar = document.querySelector('.overview .controls')
+  function syncMetricOrder() {
+    const active = document.activeElement
+    if (compactToolbar.matches) toolbar.after(metrics)
+    else range.before(metrics)
+    if (metrics.contains(active)) active.focus({ preventScroll: true })
+    if (detail.matches(':popover-open')) alignLiveDetail()
+  }
+  compactToolbar.addEventListener('change', syncMetricOrder)
+  addEventListener('resize', () => { if (detail.matches(':popover-open')) alignLiveDetail() })
+  syncMetricOrder()
+}
 const themePicker = $('theme-picker')
 function alignThemePicker() {
   const button = $('theme').getBoundingClientRect()
@@ -1794,6 +2080,7 @@ document.addEventListener('click', (event) => {
     return
   }
   if (button.dataset.node) {
+    if (button.closest('#node-overflow')) $('node-overflow').hidePopover()
     changeFocus(button.dataset.node, button.closest('[data-pair]')?.dataset.pair, lensStudy && event.detail === 0)
     return
   }
@@ -1867,4 +2154,5 @@ if (lensStudy) layoutObserver.observe(document.body)
 prepareReadouts()
 preparePeriodPicker()
 applyTheme()
+playHubEntrance()
 render()

@@ -4,51 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' data:; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-    <title>Vane · 原型评审</title>
+    <title>Magpie 插件 · 原型评审</title>
     <link rel="icon" href="icons/vane.svg?v=wings" type="image/svg+xml">
     <link rel="stylesheet" href="prototype-review/review.css?v=000454a7">
     <link rel="stylesheet" href="icon-catalog.css?v=library-2">
-    <link rel="stylesheet" href="prototype-panel.css?v=motion-lifecycle">
+    <link rel="stylesheet" href="prototype-panel.css?v=plugin-directory">
     <script src="prototype-review/review.js?v=075fd0c7" defer></script>
-    <script src="icon-catalog.js?v=icon-matching" defer></script>
-    <script src="review-host.js?v=motion-lifecycle" defer></script>
+    <script src="review-host.js?v=hub-spiral-facing" defer></script>
   </head>
   <body>
     <div id="review-layout">
-      <main id="workspace" aria-label="看板预览"><div id="viewport"><iframe id="board" title="Vane · 请求流向"></iframe><iframe id="components" title="Vane · 组件风格" hidden></iframe></div></main>
+      <main id="workspace" aria-label="原型预览"><div id="viewport"><iframe id="board" title="Vane · 请求流向"></iframe><iframe id="components" title="公共资源 · 公共组件" hidden></iframe><iframe id="superba" title="Superba for Magpie · 插件设置" hidden></iframe><iframe id="diagnostics" title="评审资料 · Krill 渠道实测" hidden></iframe><iframe id="icons" title="公共资源 · 图标库" hidden></iframe></div></main>
       <aside id="review-tools" aria-label="原型面板"><h1>原型面板</h1></aside>
     </div>
-    <template id="icon-topic">
-      <button class="icon-topic-open" type="button">浏览节点图标库</button>
-      <dialog class="icon-topic" aria-labelledby="icon-topic-title">
-        <header><h2 id="icon-topic-title">节点图标库</h2><button type="button" aria-label="关闭图标库">×</button></header>
-        <div class="catalog-controls">
-          <select aria-label="图标库分类"><option value="agent">Agent</option><option value="configured">当前配置渠道</option><option value="provider">供应商图标</option><option value="generic">通用图标</option></select>
-          <input type="search" placeholder="搜索名称或 ID" aria-label="搜索整个图标库">
-        </div>
-        <p class="icon-topic-count" aria-live="polite"></p>
-        <div class="catalog-grid"></div>
-        <p class="icon-topic-note">同一供应商的渠道共用默认图标。图标参照公开站点素材或使用 Vane 自绘图形，渠道保留原名和 ID。已知名称缺少品牌素材时显示字标，未匹配时按节点类型使用通用图标。<br>在节点设置中试填 <code>https://example.com/vane/node-icon.png</code> 或 <code>https://example.com/vane/missing.png</code>，查看图片预览与失败回退。</p>
-      </dialog>
-    </template>
-    <template id="brand-preview">
-      <details class="brand-preview">
-        <summary>Vane 图标</summary>
-        <div class="brand-samples">
-          <div class="brand-sample" data-scheme="dark">
-            <span class="brand-sample-label">深色</span>
-            <div class="brand-sample-line"><span class="vane-glyph" aria-hidden="true"></span>Vane概览</div>
-            <div class="brand-sample-line"><span class="vane-glyph vane-glyph-tile" aria-hidden="true"></span>Vane</div>
-          </div>
-          <div class="brand-sample" data-scheme="light">
-            <span class="brand-sample-label">浅色</span>
-            <div class="brand-sample-line"><span class="vane-glyph" aria-hidden="true"></span>Vane概览</div>
-            <div class="brand-sample-line"><span class="vane-glyph vane-glyph-tile" aria-hidden="true"></span>Vane</div>
-          </div>
-        </div>
-        <p>上方预览 Magpie 侧栏图标，下方预览已安装插件图标。</p>
-      </details>
-    </template>
     <template id="route-parameters">
       <div class="prototype-scenes">
         <div class="prototype-field"><label for="scenario">模拟场景</label>

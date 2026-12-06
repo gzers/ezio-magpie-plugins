@@ -245,7 +245,7 @@ for (const entry of iconEntries) {
 const iconAccents = new Map([
   ['channels/krill-brand.svg', 'krill'], ['channels/maofei-brand.svg', 'cat'],
   ['channels/a6api-brand.svg', 'teal'], ['newapi-color.svg', 'pink'],
-  ['channels/gzgg.svg', 'blue'], ['codex-cloud.svg', 'purple'],
+  ['channels/gzgg.svg', 'pink'], ['codex-cloud.svg', 'purple'],
   ['claudecode-color.svg', 'coral'], ['opencode.svg', 'neutral'],
   ['shared.svg', 'purple'], ['custom-preview.svg', 'teal'],
   ['channels/input-brand.svg', 'krill'], ['channels/codekey-brand.svg', 'blue'],

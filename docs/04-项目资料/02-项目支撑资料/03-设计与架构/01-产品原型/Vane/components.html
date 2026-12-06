@@ -2,19 +2,27 @@
 <html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Vane · 组件风格</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:; base-uri 'none'; form-action 'none'">
+  <title>公共资源 · 公共组件</title>
   <link rel="stylesheet" href="board.css?v=motion-lifecycle">
   <link rel="stylesheet" href="vane-tokens.css?v=1">
   <link rel="stylesheet" href="vane-select.css?v=1">
-  <link rel="stylesheet" href="components.css?v=1">
-  <script src="vane-select.js?v=1" defer></script><script src="components.js?v=1" defer></script>
+  <link rel="stylesheet" href="icon-catalog.css?v=609d9980">
+  <link rel="stylesheet" href="settings-preview.css?v=3b5bc2f1">
+  <link rel="stylesheet" href="components.css?v=unified-live-toolbar">
+  <link rel="stylesheet" href="vane-surfaces.css?v=81497cfa">
+  <script src="vane-materials.js?v=cd63768f" defer></script>
+  <script src="vane-select.js?v=1" defer></script>
+  <script src="icon-catalog.js?v=1" defer></script>
+  <script src="vane-node-picker.js?v=a0026940" defer></script>
+  <script src="components.js?v=7398feb4" defer></script>
 </head>
-<body>
-  <main class="spec">
-    <header class="spec-head"><div><span>Vane</span><h1>组件风格</h1></div><button id="spec-theme" type="button" aria-pressed="false">浅色</button></header>
-    <nav aria-label="组件风格目录"><a href="#typography">文字</a><a href="#colors">色彩</a><a href="#layout">布局</a><a href="#controls">控件</a><a href="#motion">动效</a></nav>
-    <section id="typography">
+<body data-vane-components>
+  <div class="spec-layout">
+  <aside class="spec-sidebar"><nav id="spec-nav" aria-label="公共组件快捷导航"></nav></aside>
+  <main class="spec spec-main" id="spec-main">
+    <header class="spec-head"><div><h1>公共组件</h1></div><button id="spec-theme" type="button" aria-pressed="false">浅色</button></header>
+    <section id="typography" data-spec-group="基础规范">
       <h2>文字</h2>
       <dl class="type-scale">
         <div><dt class="sample-metric">2.09M</dt><dd>详情大读数 · 24 px · 600 · 等宽数字</dd></div>
@@ -25,30 +33,117 @@
       </dl>
       <p class="spec-note">界面用 Inter 与系统中文字体。模型 ID、时间戳用等宽字体。顶栏读数随画布压缩，常规 15–20 px，极窄 14 px。节点名称常规 13–15 px。指标标题在极窄视口可收至 9–10 px。</p>
     </section>
-    <section id="colors">
-      <h2>色彩与玻璃</h2>
+    <section id="colors" data-spec-group="基础规范" data-spec-title="色彩与材质">
+      <h2>色彩与材质</h2>
+      <div id="spec-materials" class="spec-materials"></div>
       <dl class="spec-palette" aria-label="主题色"></dl>
-      <p class="spec-note">背景雾光铺满画面。内容表面使用细描边和低对比玻璃，交互焦点用主题强调色。品牌色用于节点和线路，状态还用文字与图形提示。</p>
+      <p class="spec-note">背景材质作用于页面底色与设置遮罩，控件材质作用于按钮组、输入、菜单和面板。状态与焦点沿用主题语义色。</p>
     </section>
-    <section id="layout">
+    <section id="layout" data-spec-group="基础规范" data-spec-title="布局">
       <h2>布局与间距</h2>
       <dl class="spec-spacing"><div><dt>4 px</dt><dd>图标相邻元素</dd></div><div><dt>8 px</dt><dd>标签内距</dd></div><div><dt>12 px</dt><dd>控件与组间距</dd></div><div><dt>16 px</dt><dd>面板内距</dd></div><div><dt>24 px</dt><dd>版块间距</dd></div><div><dt>32 px</dt><dd>大区块间距</dd></div></dl>
       <ul class="spec-note"><li>看板适配单屏，横屏 1100 × 760，竖屏 540 × 960。拓扑保持左入口、右渠道。</li><li>设置内容最大宽度 740 px。外边距 18–78 px。普通控件最小高 30 px，可展开节点行最小高 44 px。</li><li>设置小控件圆角 8–11 px，面板 12–13 px，分段按钮为胶囊，节点图标外侧保持圆形。</li><li>窄屏固定设置顶部与底部，中间内容独立滚动。点击空白退出详情，键盘焦点回到原入口。</li></ul>
     </section>
-    <section id="controls">
-      <h2>控件与读数</h2>
+    <section id="buttons" data-spec-group="控件">
+      <h2>按钮</h2>
       <div class="spec-controls">
-        <label>动画倍率<select aria-label="动画倍率样例"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select></label>
-        <label>播放动效<input type="checkbox" role="switch" checked></label>
-        <div class="spec-segments" role="group" aria-label="主题选择示例"><button type="button" aria-pressed="true">跟随系统</button><button type="button" aria-pressed="false">浅色</button><button type="button" aria-pressed="false">深色</button></div>
-        <input type="search" aria-label="搜索示例" placeholder="搜索节点或 ID">
-        <button class="spec-apply" type="button">应用</button>
+        <button class="vane-apply" type="button" data-spec-feedback="已应用示例配置">应用</button>
+        <button type="button" data-spec-feedback="已取消示例编辑">取消</button>
+        <button type="button" class="spec-icon-button" title="关闭详情" aria-label="关闭详情" data-spec-feedback="详情已关闭">×</button>
+        <button type="button" disabled>暂不可用</button>
       </div>
-      <div class="spec-request"><time>17:41:48</time><img src="icons/codex-cloud.svg" alt=""><span>Codex → Krill-1</span><strong>14.00 s</strong><span class="spec-status" style="--mark:var(--status-good)">已答复</span></div>
-      <div class="spec-statuses"><span class="spec-status" style="--mark:var(--status-good)">已答复</span><span class="spec-status" style="--mark:var(--teal)">回传</span><span class="spec-status" style="--mark:var(--status-warn)">改道</span><span class="spec-status" style="--mark:var(--status-bad)">最终错误</span><span class="spec-status" style="--mark:var(--muted)">状态未知</span></div>
-      <p class="spec-note">下拉菜单供键盘上下选择，Enter 应用，Escape 关闭并返回触发按钮。当前选项和焦点均有区分。</p>
+      <p id="spec-button-feedback" class="spec-note" role="status"></p>
     </section>
-    <section id="motion">
+    <section id="inputs" data-spec-group="控件">
+      <h2>输入框</h2>
+      <div class="spec-field-grid">
+        <label>名称<input type="text" placeholder="为渠道输入名称"></label>
+        <label>搜索<input type="search" placeholder="搜索节点或 ID"></label>
+        <label>图片地址<input type="url" placeholder="https://…"></label>
+        <label>数量<input type="number" min="1" max="6" value="4"></label>
+        <label>只读模型 ID<input type="text" value="gpt-6.1-sol" readonly></label>
+      </div>
+    </section>
+    <section id="select" data-spec-group="控件" data-spec-title="下拉菜单">
+      <h2>下拉菜单</h2>
+      <div class="spec-controls">
+        <label>动画倍率<select aria-label="动画倍率"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select></label>
+        <label>排序<select aria-label="排序"><option>请求数最多</option><option>Token 最多</option><option>最近有请求</option><option>名称升序</option></select></label>
+        <label>禁用示例<select aria-label="禁用示例" disabled><option>自动</option></select></label>
+      </div>
+    </section>
+    <section id="choices" data-spec-group="控件" data-spec-title="勾选与开关">
+      <h2>复选框、单选与开关</h2>
+      <div class="spec-choice-list">
+        <div class="spec-controls" role="group" aria-label="节点类型"><label><input type="checkbox" checked>Agent</label><label><input type="checkbox">供应商</label><label><input type="checkbox" disabled>未启用</label></div>
+        <div class="spec-controls" role="radiogroup" aria-label="图标来源"><label><input type="radio" name="spec-icon-source" checked>自动</label><label><input type="radio" name="spec-icon-source">图标库</label><label><input type="radio" name="spec-icon-source">图片地址</label></div>
+        <label class="vane-setting-row"><strong>播放动效</strong><input type="checkbox" role="switch" checked></label>
+      </div>
+    </section>
+    <section id="ranges" data-spec-group="控件" data-spec-title="滑块与颜色">
+      <h2>滑块与颜色</h2>
+      <div class="vane-setting-row">
+        <strong id="spec-padding-title">图标留白</strong>
+        <div class="vane-padding-controls"><input type="range" id="spec-padding" min="0" max="12" value="4" aria-labelledby="spec-padding-title"><label class="vane-padding-number"><input type="number" id="spec-padding-number" min="0" max="12" value="4" inputmode="numeric" aria-label="留白像素值"><span>px</span></label></div>
+      </div>
+      <div class="vane-setting-row"><strong>每侧直显数量</strong><div class="vane-limit-controls"><input id="spec-limit" type="range" min="1" max="6" value="4" aria-label="每侧直显数量"><output for="spec-limit" id="spec-limit-count">4 个</output></div></div>
+      <div class="vane-setting-row"><strong>节点配色</strong><div class="vane-color-tools"><input id="spec-color" type="color" value="#82d2c7" aria-label="节点配色"><button id="spec-color-reset" type="button">跟随图标</button></div></div>
+    </section>
+    <section id="tabs" data-spec-group="控件" data-spec-title="页签与分段">
+      <h2>页签与分段控件</h2>
+      <div class="vane-options-tabs spec-tabs" role="tablist" aria-label="节点分组">
+        <button type="button" role="tab" id="spec-agent-tab" aria-controls="spec-agent-panel" aria-selected="true">Agent</button>
+        <button type="button" role="tab" id="spec-provider-tab" aria-controls="spec-provider-panel" aria-selected="false" tabindex="-1">供应商</button>
+      </div>
+      <div class="spec-tab-panel" id="spec-agent-panel" role="tabpanel" aria-labelledby="spec-agent-tab" tabindex="0"><img src="icons/codex-cloud.svg" alt="">Codex</div>
+      <div class="spec-tab-panel" id="spec-provider-panel" role="tabpanel" aria-labelledby="spec-provider-tab" tabindex="0" hidden><img src="icons/channels/gzgg.svg" alt="">GZGG-NewApi</div>
+      <div class="vane-setting-choices spec-segments" role="radiogroup" aria-label="背景光示例">
+        <label><input type="radio" name="spec-ambient" checked><span>标准</span></label>
+        <label><input type="radio" name="spec-ambient"><span>柔和</span></label>
+        <label><input type="radio" name="spec-ambient"><span>关闭</span></label>
+      </div>
+    </section>
+    <section id="node-picker" data-spec-group="控件" data-spec-title="节点选择器">
+      <h2>节点选择器</h2>
+      <div class="spec-picker-example"><h3>单选</h3><div id="spec-single-picker"></div><p class="spec-note">点中候选即确认并关闭。</p></div>
+      <div class="spec-picker-example"><h3>多选</h3><div id="spec-multi-picker"></div><p class="spec-note">底部显示已选择与配额，可拖动调序、点击移除。</p></div>
+    </section>
+    <section id="overlays" data-spec-group="反馈与内容" data-spec-title="弹窗与展开">
+      <h2>弹窗、浮层与折叠面板</h2>
+      <div class="spec-controls">
+        <button type="button" id="spec-open-modal">打开详情弹窗</button>
+        <button type="button" popovertarget="spec-overview-popover" id="spec-popover-entry">其他节点</button>
+        <button type="button" title="计量按非缓存输入与输出合计">计量说明</button>
+      </div>
+      <dialog class="spec-surface spec-dialog" id="spec-modal" aria-labelledby="spec-modal-title"><h3 id="spec-modal-title">计量覆盖</h3><p>2,260 条请求已计量，24 条缺少计量。</p><form method="dialog"><button class="vane-apply" type="submit">完成</button></form></dialog>
+      <div class="spec-surface" id="spec-overview-popover" popover="auto" aria-label="其他节点"><div>Claude Code</div><div>OpenCode</div></div>
+      <details class="spec-details"><summary>节点图标详情</summary><p>自动选择图标 · 跟随节点配色</p></details>
+    </section>
+    <section id="dates" data-spec-group="反馈与内容" data-spec-title="时间范围">
+      <h2>时间范围</h2>
+      <div class="spec-controls">
+        <label>范围<select id="spec-date-preset" aria-label="时间范围"><option value="24">近 24 小时</option><option value="all">全部</option><option value="custom">自定范围</option></select></label>
+        <button type="button" id="spec-date-all">全部</button>
+      </div>
+      <div class="spec-field-grid" id="spec-date-fields" hidden><label>开始<input type="date" value="2026-12-03"></label><label>结束<input type="date" value="2026-12-04"></label></div>
+    </section>
+    <section id="states" data-spec-group="反馈与内容" data-spec-title="状态与提示">
+      <h2>状态与提示</h2>
+      <div class="spec-statuses"><span class="spec-status" style="--mark:var(--status-good)">已答复</span><span class="spec-status" style="--mark:var(--teal)">回传</span><span class="spec-status" style="--mark:var(--status-warn)">改道</span><span class="spec-status" style="--mark:var(--status-bad)">最终错误</span><span class="spec-status" style="--mark:var(--muted)">状态未知</span></div>
+      <div class="spec-feedback-list"><p role="status">图片已加载。</p><p class="spec-invalid">请输入不含用户名或密码的 HTTPS 图片地址。</p><p>没有符合条件的节点。</p></div>
+    </section>
+    <section id="records" data-spec-group="反馈与内容" data-spec-title="读数与记录">
+      <h2>读数、请求行与详情</h2>
+      <div class="spec-metrics" aria-label="看板读数"><div><small>归档请求</small><strong>2,284</strong></div><div><small>非缓存 Token</small><strong>2.09M</strong></div><div><small>成功率</small><strong>99.1%</strong></div><div><small>首内容 P50</small><strong>1.01 s</strong></div><div><small>实时并发</small><strong class="spec-live-count">3</strong></div></div>
+      <details class="spec-details spec-request"><summary><time>17:41:48</time><img src="icons/codex-cloud.svg" alt=""><span>Codex → Krill-1</span><span class="spec-status" style="--mark:var(--status-good)">已答复</span></summary><dl><dt>客户端请求模型</dt><dd><code>Krill-1/gpt-6.2-astra</code></dd><dt>厂商回报模型</dt><dd><code>gpt-6.2-astra</code></dd></dl></details>
+      <div class="spec-coverage"><label for="spec-coverage">计量覆盖 · 99%</label><progress id="spec-coverage" max="100" value="99">99%</progress></div>
+    </section>
+    <section id="icon-patterns" data-spec-group="反馈与内容" data-spec-title="图标与图标库">
+      <h2>图标与图标库</h2>
+      <div class="spec-controls spec-icon-samples" aria-label="品牌标志与默认节点图标"></div>
+      <p class="spec-note"><a href="library.html" data-review-page="icons">浏览完整图标库</a></p>
+    </section>
+    <section id="motion" data-spec-group="反馈与内容" data-spec-title="拓扑与动效">
       <h2>拓扑与动效</h2>
       <div class="spec-motion-modes" role="group" aria-label="动效状态">
         <button type="button" data-mode="empty">空窗口</button><button type="button" data-mode="idle" aria-pressed="true">空闲</button><button type="button" data-mode="sending">等待首内容</button><button type="button" data-mode="responding">回传</button><button type="button" data-mode="history">历史</button><button type="button" data-mode="offline">断线</button><button type="button" data-mode="replay">回放</button><button type="button" data-mode="paused">暂停</button>
@@ -56,9 +151,10 @@
       <div class="spec-motion" data-mode="idle" aria-hidden="true"><span class="spec-glow"></span><span class="spec-flow"></span><span class="spec-node left"><img src="icons/codex-cloud.svg" alt=""></span><span class="spec-node hub"><img src="magpie.svg" alt=""></span><span class="spec-node right"><img src="icons/channels/krill-brand.svg" alt=""></span></div>
       <p class="spec-motion-note" aria-live="polite"></p>
       <div class="spec-motion-actions"><button type="button" id="spec-port" aria-pressed="true">移出渠道</button></div>
-      <dl class="spec-spacing"><div><dt>340 ms</dt><dd>节点淡入</dd></div><div><dt>240 ms</dt><dd>节点与支路淡出</dd></div><div><dt>135 ms</dt><dd>节点归位缓动常数</dd></div><div><dt>410 ms</dt><dd>漂移速度过渡常数</dd></div></dl>
+      <dl class="spec-spacing"><div><dt>525 ms</dt><dd>原型节点入场</dd></div><div><dt>680 ms</dt><dd>原型收线并退场</dd></div><div><dt>135 ms</dt><dd>节点归位缓动常数</dd></div><div><dt>410 ms</dt><dd>漂移速度过渡常数</dd></div></dl>
       <p class="spec-note">实线代表已计量，虚线提示计量缺失。发送走向渠道，回传走向客户端。已有归档的节点在停止请求后保留，以柔和品牌色呈现。离开当前范围的节点淡出，重新进入时从当前透明度恢复。</p>
     </section>
   </main>
+  </div>
 </body>
 </html>

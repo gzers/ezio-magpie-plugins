@@ -1,23 +1,36 @@
 'use strict'
 
 // Only the review document loads this adapter. The board also opens independently.
-const boardUrl = new URL('board.html?v=motion-lifecycle', location.href)
+const boardUrl = new URL('board.html?v=hub-spiral-facing', location.href)
 const query = new URLSearchParams(location.search)
 for (const key of ['design', 'scene', 'step', 'request', 'window', 'from', 'to', 'theme', 'options']) {
   if (query.has(key)) boardUrl.searchParams.set(key, query.get(key))
 }
-if (location.protocol === 'file:') location.replace(boardUrl.href)
+const pages = [
+  { id: 'routing', frame: 'board', group: 'Vane', title: '请求流向与设置', url: boardUrl, kind: 'functional' },
+  { id: 'superba', group: 'Superba for Magpie', title: '插件设置', path: 'superba/settings.html', kind: 'functional' },
+  { id: 'components', group: '公共资源', title: '公共组件', path: 'components.html?v=unified-live-toolbar', kind: 'nonfunctional' },
+  { id: 'icons', group: '公共资源', title: '图标库', path: 'library.html', kind: 'nonfunctional' },
+  { id: 'diagnostics', group: '评审资料', title: 'Krill 渠道实测', path: 'review-materials/krill.html', kind: 'nonfunctional' },
+]
+for (const page of pages) {
+  page.url ||= new URL(page.path, location.href)
+  if (query.has('theme')) page.url.searchParams.set('theme', query.get('theme'))
+}
+if (query.get('review') === 'channels') pages.find(page => page.id === 'icons').url.searchParams.set('group', 'configured')
+const initialPage = query.get('review') === 'channels' ? 'icons' : query.get('review')
+const initial = pages.find(page => page.id === initialPage) || pages[0]
+if (location.protocol === 'file:') location.replace(initial.url.href)
 else mountReview()
 
 function mountReview() {
   const frame = document.getElementById('board')
-  const componentFrame = document.getElementById('components')
   const workspace = document.getElementById('workspace')
   const host = document.getElementById('review-tools')
   const presets = { landscape: { width: 1100, height: 760 }, portrait: { width: 540, height: 960 } }
   const requested = query.get('viewport')
   const initialPreset = Object.hasOwn(presets, requested) ? requested : matchMedia('(max-width: 760px)').matches ? 'portrait' : 'landscape'
-  const theme = ['light', 'system'].includes(query.get('theme')) ? query.get('theme') : 'dark'
+  const theme = ['light', 'dark'].includes(query.get('theme')) ? query.get('theme') : 'system'
   const baseAccent = '#96e1d1'
   const environment = PrototypeReview.createEnvironment({ viewportMode: 'fixed', ...presets[initialPreset], theme, accent: baseAccent })
   let fit = true
@@ -92,15 +105,15 @@ function mountReview() {
       route.replaceChildren(...model.replies.map(flow => new Option(flow.name, flow.key)))
       if (model.replies.some(flow => flow.key === key)) route.value = key
       updateRate()
-      const link = review?.getSlots().object.querySelector('a')
-      if (link) {
-        const url = new URL(boardUrl)
-        for (const [key, value] of Object.entries({scene: model.scene, step: model.phase, window: model.period, from: model.from, to: model.to, request: model.request, theme: model.themeMode})) {
-          if (value) url.searchParams.set(key, value)
-          else url.searchParams.delete(key)
-        }
-        link.href = url.href
+      const url = new URL(boardUrl)
+      url.searchParams.delete('options')
+      for (const [key, value] of Object.entries({scene: model.scene, step: model.phase, window: model.period, from: model.from, to: model.to, request: model.request, theme: model.themeMode})) {
+        if (value) url.searchParams.set(key, value)
+        else url.searchParams.delete(key)
       }
+      const link = review?.getSlots().navigation.querySelector('a')
+      if (link) link.href = url.href
+      view.document.getElementById('open-standalone').href = url.href
     }
     scene.onchange = () => board.resetScene(scene.value)
     phase.onchange = () => board.setPhase(phase.value)
@@ -124,49 +137,69 @@ function mountReview() {
       view.removeEventListener('vane-themechange', sync)
     }
   }
-  frame.src = boardUrl.href
   review = PrototypeReview.mount({
     layout: 'full', persistentSidebar: true, container: document.getElementById('review-layout'),
     workspace, viewport: document.getElementById('viewport'), frame, host, completeWindow: true,
     product: 'Vane · 请求流向', version: query.has('options') ? 'Vane 设置' : '水镜 · 离线样例', previewUrl: boardUrl.href,
     environment, platforms: ['web'], toolTheme: 'dark',
-    expandedGroups: ['object', 'parameters', 'canvas'], groupOrder: ['object', 'parameters', 'canvas', 'navigation'],
-    pages: [
-      { id: 'routing', title: query.has('options') ? '概览与设置' : '请求流向', kind: 'functional' },
-      { id: 'components', title: '组件风格', kind: 'nonfunctional' },
-    ],
+    expandedGroups: ['navigation', 'parameters'], groupOrder: ['navigation', 'parameters', 'canvas', 'appearance', 'annotations', 'sources', 'object'],
+    pages,
     onPageChange(page) { showPage(page.id) },
-    sources: ['本页使用项目内的离线路由记录和输出采样。插件可读字段与原生路由页的对照见协作包。'],
+    sources: ['Vane 使用离线路由记录和输出采样。Superba 使用协作包 EVD-EMP-20261205-02 收录的 Krill 分项实测回执。'],
     components: [{ name: '回传链路', description: '渠道在右，客户端在左。青色箭头指向收到应答的一侧。',
-      render(sample) { sample.textContent = 'OpenCode　←　Magpie　←　NewAPI' } }],
+      render(sample) { sample.textContent = 'OpenCode　←　Magpie　←　GZGG-NewApi' } }],
     ready, renderParameters,
     reset(doc) {
       const board = doc?.defaultView.vanePreview
+      doc?.defaultView.resetBindingsPreview?.()
+      doc?.defaultView.resetChannelPreview?.()
       if (board) board.resetScene(board.snapshot().scene)
     },
   })
-  let componentLink
-  function showPage(id) {
-    const components = id === 'components'
-    frame.hidden = components
-    componentFrame.hidden = !components
-    if (components && !componentFrame.hasAttribute('src')) componentFrame.src = 'components.html?v=motion-lifecycle'
-    review.setPage(id, { frame: components ? componentFrame : frame })
-    frame.contentWindow?.vanePreview?.setReviewVisible(!components)
-    if (componentLink) componentLink.setAttribute('aria-pressed', String(components))
+  const slots = review.getSlots()
+  const nav = document.createElement('nav')
+  nav.className = 'review-directory'
+  nav.setAttribute('aria-label', '原型目录')
+  const pageButtons = new Map()
+  for (const group of new Set(pages.map(page => page.group))) {
+    const heading = document.createElement('h2')
+    heading.textContent = group
+    nav.append(heading)
+    for (const page of pages.filter(item => item.group === group)) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = page.title
+      button.onclick = () => showPage(page.id)
+      nav.append(button)
+      pageButtons.set(page.id, button)
+    }
   }
-  showPage(query.get('review') === 'components' ? 'components' : 'routing')
-  const brandPreview = document.getElementById('brand-preview').content.cloneNode(true)
-  brandPreview.querySelector('details').open = query.get('review') === 'icons'
-  review.getSlots().object.append(brandPreview)
-  mountIconTopic(review.getSlots().object)
-  componentLink = document.createElement('button')
-  componentLink.type = 'button'
-  componentLink.className = 'icon-topic-open'
-  componentLink.textContent = '组件风格专题'
-  componentLink.setAttribute('aria-pressed', String(!componentFrame.hidden))
-  componentLink.onclick = () => showPage(componentFrame.hidden ? 'components' : 'routing')
-  review.getSlots().object.append(componentLink)
+  slots.navigation.replaceChildren(nav)
+  slots.navigation.closest('details').querySelector('summary').textContent = '原型目录'
+  const pureLink = slots.object.querySelector('a')
+  slots.navigation.append(pureLink)
+  slots.object.closest('details').hidden = true
+  function showPage(id) {
+    const page = pages.find(item => item.id === id)
+    const active = document.getElementById(page.frame || id)
+    for (const entry of pages) {
+      document.getElementById(entry.frame || entry.id).hidden = entry !== page
+      const button = pageButtons.get(entry.id)
+      if (entry === page) button.setAttribute('aria-current', 'page')
+      else button.removeAttribute('aria-current')
+    }
+    pureLink.href = page.url.href
+    pureLink.textContent = page.kind === 'functional' ? '打开纯产品预览' : '独立打开此页'
+    if (!active.hasAttribute('src')) active.src = page.url.href
+    review.setPage(id, { frame: active })
+    frame.contentWindow?.vanePreview?.setReviewVisible(active === frame)
+    slots.parameters.closest('details').hidden = !['routing', 'superba', 'diagnostics'].includes(id)
+    const url = new URL(location.href)
+    if (id === 'routing') url.searchParams.delete('review')
+    else url.searchParams.set('review', id)
+    history.replaceState(null, '', url)
+  }
+  showPage(initial.id)
   const canvas = review.getSlots().canvas
   const presetsGroup = document.createElement('div')
   presetsGroup.className = 'viewport-presets'
@@ -197,31 +230,15 @@ function mountReview() {
   environment.subscribe(updatePresets)
   updatePresets(environment.getState())
   fitCanvas()
-  new ResizeObserver(fitCanvas).observe(workspace)
-}
-
-function mountIconTopic(slot) {
-  slot.append(document.getElementById('icon-topic').content.cloneNode(true))
-  const open = slot.querySelector('.icon-topic-open'), dialog = slot.querySelector('.icon-topic')
-  const group = dialog.querySelector('select'), search = dialog.querySelector('input')
-  const grid = dialog.querySelector('.catalog-grid'), count = dialog.querySelector('.icon-topic-count')
-  function render() {
-    const entries = findNodeIcons(group.value, search.value)
-    count.textContent = `${iconGroups[group.value]} · ${entries.length} 项`
-    grid.dataset.group = group.value
-    grid.replaceChildren(...entries.map(entry => {
-      const tile = nodeIconTile(entry)
-      tile.title = `${entry.name} · ${entry.id}${entry.supplierName ? ` · ${entry.supplierName}` : ''}${entry.aliases.length ? ` · ${entry.aliases.join(' / ')}` : ''}${entry.file ? '' : ' · 字标'}`
-      return tile
-    }))
-    if (!entries.length) grid.textContent = '没有匹配图标'
-    grid.scrollTop = 0
+  // Lay out the board at its final logical size before its first animation frame.
+  const { width, height, zoom } = environment.getState()
+  frame.style.width = `${width}px`
+  frame.style.height = `${height}px`
+  frame.style.transformOrigin = 'top left'
+  frame.style.transform = `scale(${zoom})`
+  if (!frame.hidden) {
+    frame.parentElement.style.width = `${width * zoom}px`
+    frame.parentElement.style.height = `${height * zoom}px`
   }
-  function show() { render(); dialog.showModal(); search.focus() }
-  open.addEventListener('click', show)
-  dialog.querySelector('header button').addEventListener('click', () => dialog.close())
-  dialog.addEventListener('close', () => open.focus({ preventScroll: true }))
-  group.addEventListener('change', render)
-  search.addEventListener('input', render)
-  if (query.get('review') === 'channels') group.value = 'configured'
+  new ResizeObserver(fitCanvas).observe(workspace)
 }

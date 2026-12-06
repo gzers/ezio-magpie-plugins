@@ -12,6 +12,7 @@ html, body, #review-layout { height: 100%; margin: 0; }
 #review-tools [hidden] { display: none; }
 .prototype-scenes, .prototype-field, .prototype-speed { display: grid; gap: 5px; }
 .prototype-scenes { gap: 8px; }
+#compare-models[aria-pressed="true"] { color: #c3f2e7; background: #253936; border-color: #527267; }
 .prototype-inline { display: flex; gap: 5px; }
 .prototype-inline select { flex: 1; min-width: 0; }
 .prototype-inline button { flex: none; }
@@ -37,9 +38,9 @@ html, body, #review-layout { height: 100%; margin: 0; }
   .prototype-inline select { flex-basis: 100%; }
   .speed-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
-.viewport-presets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); flex-basis: 100%; gap: 4px; }
-.viewport-presets button { padding-inline: 4px; }
-.viewport-presets button[aria-pressed='true'] { border-color: #9eb0c8; background: #344152; color: #fff; }
+.canvas-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); flex-basis: 100%; gap: 4px; }
+.canvas-choices button { padding-inline: 4px; }
+.canvas-choices button[aria-pressed='true'] { border-color: #9eb0c8; background: #344152; color: #fff; }
 #viewport > iframe[hidden] { display: none; }
 
 .review-directory { display: grid; gap: 5px; flex: 1 1 100%; }

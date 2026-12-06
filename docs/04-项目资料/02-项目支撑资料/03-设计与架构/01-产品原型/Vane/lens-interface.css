@@ -53,11 +53,11 @@
   [data-design='lens'] .history-panel .ledger-switch button { padding-block: 2px; }
 }
 @media (min-width: 1240px) {
-  [data-design='lens'] .overview { padding-block: 0; }
+  [data-design='lens'] .overview:not([data-compact-toolbar]) { padding-block: 0; }
 }
 @media (min-width: 1240px) and (min-height: 561px) {
-  [data-design='lens'] .overview { min-height: clamp(57px,6.8vh,76px); column-gap: clamp(15px,2vw,32px); }
-  [data-design='lens'] .metrics { max-width: 650px; }
+  [data-design='lens'] .overview:not([data-compact-toolbar]) { min-height: clamp(57px,6.8vh,76px); column-gap: clamp(15px,2vw,32px); }
+  [data-design='lens'] .overview:not([data-compact-toolbar]) .metrics { max-width: 650px; }
   [data-design='lens'] .flow-stage { padding-top: 4px; }
 }
 @media (min-width: 850px) and (min-height: 561px) {
@@ -71,6 +71,14 @@
   [data-design='lens'] :is(.segmented,.ledger-switch) button { padding: 2px 7px; }
   [data-design='lens'] .request-route { gap: 3px; }
   [data-design='lens'] .request-route img { width: 12px; height: 12px; }
+}
+@media (max-width: 370px) {
+  [data-design='lens'] .overview .controls .icon-button { width: 28px; }
+}
+@media (max-width: 310px) {
+  [data-design='lens'] .overview .controls .icon-button { width: 26px; }
+  [data-design='lens'] .overview #period-toggle { padding-inline: 4px; }
+  [data-design='lens'] .overview #period-toggle svg:first-child { display: none; }
 }
 @media (max-width: 400px), (max-height: 560px) {
   [data-design='lens'] .request-route img:nth-of-type(2) { display: none; }
@@ -198,10 +206,7 @@
   [data-design='lens'] #chart[data-inspect='record'] #detail-meta { grid-area: 2 / 1; margin: 0; text-align: left; }
   [data-design='lens'] #chart[data-inspect='record'] .inspect-close { grid-area: 1 / 2 / span 2; }
 }
-@media (max-width: 900px), (orientation: portrait) {
-  [data-design='lens'] .overview :is(.segmented, .controls) { padding: 2px; }
-  [data-design='lens'] .overview .metrics { max-width: none; }
-}
+[data-design='lens'] .overview[data-compact-toolbar] :is(.segmented, .controls) { padding: 2px; }
 [data-design='lens'] .overview #motion { color: var(--text); }
 [data-design='lens'] #chart #reset-focus { background: var(--tool-glass); box-shadow: inset 0 0 0 1px var(--tool-rim); }
 [data-design='lens'] #chart { padding-top: clamp(3px, .6dvh, 7px); }

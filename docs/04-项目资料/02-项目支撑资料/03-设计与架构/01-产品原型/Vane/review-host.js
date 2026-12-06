@@ -1,11 +1,12 @@
 'use strict'
 
 // Only the review document loads this adapter. The board also opens independently.
-const boardUrl = new URL('board.html?v=hub-spiral-facing', location.href)
+const boardUrl = new URL('board.html?v=0.2.1-web-fullscreen', location.href)
 const query = new URLSearchParams(location.search)
 for (const key of ['design', 'scene', 'step', 'request', 'window', 'from', 'to', 'theme', 'options']) {
   if (query.has(key)) boardUrl.searchParams.set(key, query.get(key))
 }
+if (!boardUrl.searchParams.has('scene')) boardUrl.searchParams.set('scene', 'model-compare')
 const pages = [
   { id: 'routing', frame: 'board', group: 'Vane', title: '请求流向与设置', url: boardUrl, kind: 'functional' },
   { id: 'superba', group: 'Superba for Magpie', title: '插件设置', path: 'superba/settings.html', kind: 'functional' },
@@ -34,6 +35,7 @@ function mountReview() {
   const baseAccent = '#96e1d1'
   const environment = PrototypeReview.createEnvironment({ viewportMode: 'fixed', ...presets[initialPreset], theme, accent: baseAccent })
   let fit = true
+  let standaloneView = false
   let review
 
   function fitZoom({ width, height }) {
@@ -52,6 +54,7 @@ function mountReview() {
       return environment.subscribe(apply)
     }
     if (!board) throw new Error('看板加载失败，请刷新重试。')
+    board.setStandaloneView(standaloneView)
     function apply(state) {
       board.setBoardTheme(state.theme)
       if (state.accent === baseAccent) doc.documentElement.style.removeProperty('--accent')
@@ -97,6 +100,7 @@ function mountReview() {
     function sync() {
       const model = board.snapshot()
       scene.value = model.scene
+      control('compare-models').setAttribute('aria-pressed', String(model.scene === 'model-compare'))
       control('repeat-sample').hidden = !model.concurrent
       control('phase-controls').hidden = !model.phase
       if (model.phase) phase.value = model.phase
@@ -115,7 +119,16 @@ function mountReview() {
       if (link) link.href = url.href
       view.document.getElementById('open-standalone').href = url.href
     }
-    scene.onchange = () => board.resetScene(scene.value)
+    function selectScene(value) {
+      board.resetScene(value)
+      const url = new URL(location.href)
+      url.searchParams.set('scene', value)
+      url.searchParams.delete('request')
+      url.searchParams.delete('step')
+      history.replaceState(null, '', url)
+    }
+    scene.onchange = () => selectScene(scene.value)
+    control('compare-models').onclick = () => selectScene('model-compare')
     phase.onchange = () => board.setPhase(phase.value)
     control('phase-next').onclick = () => board.setPhase(phase.options[(phase.selectedIndex + 1) % phase.length].value)
     control('repeat-sample').onclick = () => {
@@ -193,16 +206,34 @@ function mountReview() {
     if (!active.hasAttribute('src')) active.src = page.url.href
     review.setPage(id, { frame: active })
     frame.contentWindow?.vanePreview?.setReviewVisible(active === frame)
+    presentationGroup.hidden = active !== frame
     slots.parameters.closest('details').hidden = !['routing', 'superba', 'diagnostics'].includes(id)
     const url = new URL(location.href)
     if (id === 'routing') url.searchParams.delete('review')
     else url.searchParams.set('review', id)
     history.replaceState(null, '', url)
   }
-  showPage(initial.id)
   const canvas = review.getSlots().canvas
+  const presentationGroup = document.createElement('div')
+  presentationGroup.className = 'canvas-choices'
+  presentationGroup.setAttribute('role', 'group')
+  presentationGroup.setAttribute('aria-label', 'Vane 预览方式')
+  const presentationButtons = new Map()
+  for (const [standalone, label] of [[false, 'Magpie 内嵌'], [true, '独立网页']]) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = label
+    button.setAttribute('aria-pressed', String(standalone === standaloneView))
+    button.addEventListener('click', () => {
+      standaloneView = standalone
+      frame.contentWindow?.vanePreview?.setStandaloneView(standalone)
+      for (const [mode, control] of presentationButtons) control.setAttribute('aria-pressed', String(mode === standalone))
+    })
+    presentationButtons.set(standalone, button)
+    presentationGroup.append(button)
+  }
   const presetsGroup = document.createElement('div')
-  presetsGroup.className = 'viewport-presets'
+  presetsGroup.className = 'canvas-choices'
   presetsGroup.setAttribute('role', 'group')
   presetsGroup.setAttribute('aria-label', '视口预设')
   const buttons = new Map()
@@ -219,7 +250,7 @@ function mountReview() {
     buttons.set(name, button)
     presetsGroup.append(button)
   }
-  canvas.prepend(presetsGroup)
+  canvas.prepend(presentationGroup, presetsGroup)
   canvas.addEventListener('change', () => { fit = false }, true)
   function updatePresets(state) {
     for (const [name, button] of buttons) {
@@ -229,6 +260,7 @@ function mountReview() {
   }
   environment.subscribe(updatePresets)
   updatePresets(environment.getState())
+  showPage(initial.id)
   fitCanvas()
   // Lay out the board at its final logical size before its first animation frame.
   const { width, height, zoom } = environment.getState()

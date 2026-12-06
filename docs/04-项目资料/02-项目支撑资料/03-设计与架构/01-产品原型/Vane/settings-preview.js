@@ -32,7 +32,7 @@ function mountVaneSettings() {
   const defaults = { ...vaneDefaultMaterials, period: '24', theme: 'system', ambient: 'standard', motion: true, motionScale: 1, showStandaloneShortcut: true, nodeDisplay: defaultNodeDisplay, icons: {}, colors: {}, textColor: '', nodePadding: '0' }
   const maxNodePadding = 12
   const settingsTabs = ['general', 'nodes', 'icons', 'about']
-  const viewKeys = ['themeMode', 'ambient', 'motion', 'motionScale', 'nodeDisplay', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
+  const viewKeys = ['themeMode', 'motion', 'period']
   const view = () => Object.fromEntries(viewKeys.map(key => [key, state[key]]))
   let saved = structuredClone(defaults), before, activeTab = 'general', activeRole = 'agent'
   const trigger = document.createElement('button')
@@ -44,9 +44,11 @@ function mountVaneSettings() {
   trigger.setAttribute('aria-haspopup', 'dialog')
   trigger.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 3-.6 2.4-2 .9-2.2-1.1-2 2 1.1 2.2-.9 2L1 12v2l2.4.6.9 2-1.1 2.2 2 2 2.2-1.1 2 .9L10 23h3l.6-2.4 2-.9 2.2 1.1 2-2-1.1-2.2.9-2L22 14v-2l-2.4-.6-.9-2 1.1-2.2-2-2-2.2 1.1-2-.9L13 3Z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="2.9"/></svg>'
   const standalone = $('open-standalone')
-  const embedded = window.self !== window.top
   standalone.after(trigger)
-  standalone.hidden = !embedded || !saved.showStandaloneShortcut
+  function syncStandaloneShortcut() {
+    standalone.hidden = standaloneView || !saved.showStandaloneShortcut
+    field('showStandaloneShortcut').closest('label').hidden = standaloneView
+  }
   const dialog = document.createElement('dialog')
   dialog.id = 'vane-options'
   dialog.setAttribute('aria-labelledby', 'vane-options-title')
@@ -105,7 +107,7 @@ function mountVaneSettings() {
     </section>`
   dialog.innerHTML = `
     <header class="vane-options-head vane-settings-width">
-      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板">${icon('back')}</button><h2 id="vane-options-title">设置</h2></div>
+      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="save" aria-label="返回看板" title="保存并返回看板">${icon('back')}</button><h2 id="vane-options-title">设置</h2></div>
       <div class="vane-options-tabs" role="tablist" aria-label="设置分类">
         <button type="button" id="vane-tab-general" role="tab" data-tab="general" aria-controls="vane-general">常规</button>
         <button type="button" id="vane-tab-nodes" role="tab" data-tab="nodes" aria-controls="vane-nodes">节点展示</button>
@@ -157,7 +159,7 @@ function mountVaneSettings() {
         <section class="vane-settings-section">
           <h3>看板</h3>
           <label class="vane-setting-row"><span><strong>默认时间范围</strong><small>打开看板时使用</small></span><select name="period"><option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24">近 24 小时</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option><option value="all">全部</option></select></label>
-          <label class="vane-setting-row"${embedded ? '' : ' hidden'}><span><strong>显示独立网页快捷入口</strong><small>从看板右上角打开独立网页</small></span><input name="showStandaloneShortcut" type="checkbox" role="switch" aria-label="显示独立网页快捷入口"></label>
+          <label class="vane-setting-row"><span><strong>显示独立网页快捷入口</strong><small>从看板右上角打开独立网页</small></span><input name="showStandaloneShortcut" type="checkbox" role="switch" aria-label="显示独立网页快捷入口"></label>
         </section>
       </div>
       <div class="vane-settings-stack vane-settings-width" id="vane-nodes" role="tabpanel" aria-labelledby="vane-tab-nodes" hidden>
@@ -192,7 +194,7 @@ function mountVaneSettings() {
         </div>
       </section>
     </div>
-    <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="dismiss">取消</button><button type="button" class="vane-apply" data-action="save">应用</button></div></footer>`
+    <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><button type="button" class="vane-apply" data-action="save">应用</button></footer>`
   document.body.append(dialog)
   for (const id of ['vane-general', 'vane-nodes']) mountVaneSelects(dialog.querySelector(`#${id}`))
   const field = name => dialog.querySelector(`[name="${name}"]`)
@@ -523,17 +525,16 @@ function mountVaneSettings() {
       dialog.querySelector(`#${tab.getAttribute('aria-controls')}`).hidden = !selected
     }
   }
-  function dismiss() {
-    setBoardTheme(before.themeMode)
-    draftColors = structuredClone(saved.colors)
-    applyIcons(saved.icons)
-    updateAppearance(saved)
-    state.motion = before.motion
-    if (state.period !== before.period) applyPeriod(before.period)
-    Object.assign(state, before)
-    render()
-    schedulePlayback()
+  function saveAndClose() {
+    commitPaddingNumber()
+    const icons = readIconChoices()
+    if (!icons) return
+    const settings = { ...read(), icons }
+    preview(settings)
+    saved = settings
+    syncStandaloneShortcut()
     dialog.close()
+    say('设置已应用。')
   }
   trigger.addEventListener('click', () => {
     before = view()
@@ -569,7 +570,7 @@ function mountVaneSettings() {
       setNodeIcon(key, draftIcons[key])
     }
   })
-  dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss() })
+  dialog.addEventListener('cancel', event => { event.preventDefault(); saveAndClose() })
   dialog.addEventListener('close', () => {
     for (const picker of Object.values(pinPickers)) picker.close()
     sampleMotion.pause()
@@ -632,22 +633,12 @@ function mountVaneSettings() {
         field('textColor').dataset.custom = ''
         updateAppearance(read())
         break
-      case 'dismiss': dismiss(); break
       case 'reset': populate(defaults); preview(read()); break
-      case 'save': {
-        commitPaddingNumber()
-        const icons = readIconChoices()
-        if (!icons) break
-        const settings = { ...read(), icons }
-        preview(settings)
-        saved = settings
-        standalone.hidden = !embedded || !saved.showStandaloneShortcut
-        dialog.close()
-        say('设置已应用。')
-        break
-      }
+      case 'save': saveAndClose(); break
     }
   })
+  window.addEventListener('vane-presentationchange', syncStandaloneShortcut)
+  syncStandaloneShortcut()
   applyIcons(defaults.icons)
   render()
   selectRole('agent')

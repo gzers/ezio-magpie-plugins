@@ -226,10 +226,30 @@ const traces = {
     tries: [],
   },
 }
+// A separate fixture keeps the original three-route demonstration intact.
+function modelFixture(client, model, rate, time, provider = 'krill-1') {
+  return { time, client, target: provider, phase: rate === null ? 'attempt' : 'responding', status: 'active',
+    model: `${nodes[provider].name}/${model}`, order: '本次仅 1 个候选渠道', duration: null, ttft: rate === null ? null : .82,
+    tries: [{ target: provider, upstream: model, result: rate === null ? '等待首内容' : '正在接收上游输出', state: 'active',
+      outputSamples: rate === null ? null : [{ contentAt: 0, estTok: 20 }, { contentAt: 3000, estTok: 20 + rate * 3 }, { contentAt: 6000, estTok: 20 + rate * 6 }] }],
+  }
+}
+Object.assign(traces, {
+  astraOne: modelFixture('codex', 'gpt-6.2-astra', 56, '17:41:55'),
+  astraTwo: modelFixture('opencode', 'gpt-6.2-astra', 48, '17:41:53'),
+  solReply: modelFixture('claude', 'gpt-6.1-sol', 82, '17:41:51'),
+  sonnetWait: modelFixture('codex', 'sonnet', null, '17:41:49'),
+  a6Sonnet: modelFixture('claude', 'sonnet', 64, '17:41:48', 'a6api'),
+  gzggDeepseek: modelFixture('codex', 'deepseek-v4.1-flash', 181, '17:41:47', 'gzgg-newapi'),
+  gzggSol: modelFixture('opencode', 'gpt-6.1-sol', 92, '17:41:46', 'gzgg-newapi'),
+})
+const modelScenes = new Set(['concurrent', 'models', 'model-compare'])
 const traceIds = {
   seats: ['seats'],
   normal: ['single', 'stream', 'fallback', 'failure', 'reported'],
   concurrent: ['dispatch', 'reply', 'stream', 'fallback'],
+  models: ['astraOne', 'astraTwo', 'solReply', 'sonnetWait'],
+  'model-compare': ['astraOne', 'astraTwo', 'solReply', 'sonnetWait', 'a6Sonnet', 'gzggDeepseek', 'gzggSol'],
   phases: ['single', 'fallback', 'failure'],
   shared: ['partial', 'unknown'],
   idle: ['single', 'fallback', 'failure'],
@@ -237,6 +257,7 @@ const traceIds = {
   empty: [],
 }
 const query = new URLSearchParams(location.search)
+let standaloneView = window.self === window.top
 const themeNames = { system: '跟随系统', light: '浅色', dark: '深色' }
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
 const themeMode = Object.hasOwn(themeNames, query.get('theme')) ? query.get('theme') : 'system'
@@ -509,12 +530,12 @@ function liveFlows() {
   const sample = selectedExample()
   if (sample) {
     if (!['started', 'attempt', 'responding', 'attempt_done'].includes(sample.phase)) return []
-    return [{ ...sample, id: 'demo-reroute', fromHub: sample.phase === 'attempt', samples: sample.phase === 'responding' ? traces.stream.tries[0].outputSamples : null }]
+    return [{ ...sample, model: sample.provider ? 'gpt-6.2-astra' : null, id: 'demo-reroute', fromHub: sample.phase === 'attempt', samples: sample.phase === 'responding' ? traces.stream.tries[0].outputSamples : null }]
   }
-  if (!['normal', 'concurrent'].includes(state.scene)) return []
+  if (state.scene !== 'normal' && !modelScenes.has(state.scene)) return []
   return traceIds[state.scene].filter(id => traces[id].status === 'active').map(id => {
     const item = traces[id], attempt = item.tries.at(-1)
-    return { id, client: item.client, provider: attempt.target, attempt: item.tries.length, phase: item.phase, samples: attempt.outputSamples }
+    return { id, client: item.client, provider: attempt.target, attempt: item.tries.length, phase: item.phase, model: attempt.upstream || item.model, samples: attempt.outputSamples }
   })
 }
 function flowInFocus(flow) {
@@ -559,14 +580,19 @@ function card(button, id, role, rows, peers, current, record, live) {
     button.dataset.role = role
     button.innerHTML = `${nodeSymbol(id)}<span class="node-copy"><span class="node-title">${n.name}</span><span class="node-value"><span></span> <small></small></span><small class="node-sub"></small></span>`
   }
+  if (role === 'provider' && !button.querySelector('.node-models')) {
+    const models = document.createElement('span')
+    models.className = 'node-models'
+    models.hidden = true
+    button.append(models)
+  }
   button.style.setProperty('--node-color', nodeAccent(id))
   const image = button.querySelector('.node-figure img')
   const glyph = `${glyphSrc(n.file)}`
   if (image.getAttribute('src') !== glyph) image.setAttribute('src', glyph)
   const traffic = current ? [] : live.filter(flow => (role === 'client' ? flow.client : flow.provider) === id)
   const title = button.querySelector('.node-title')
-  if (traffic.length > 1) title.dataset.concurrent = `${traffic.length} 路`
-  else delete title.dataset.concurrent
+  delete title.dataset.concurrent
   const focus = state.inspect === 'node' && state.focus === id
   const req = `${number(stats.count)} 个请求`
   const coverage = stats.missing ? `，${number(stats.missing)} 个请求缺少计量` : ''
@@ -584,10 +610,20 @@ function card(button, id, role, rows, peers, current, record, live) {
   button.setAttribute('aria-label', button.title)
   button.querySelector('.node-symbol').toggleAttribute('data-snapshot', state.scene === 'offline')
   const unit = button.querySelector('.node-value small')
-  unit.className = stats.missing ? 'partial-flag' : 'token-unit'
-  unit.textContent = !stats.count ? '' : stats.known && stats.missing ? '已知部分' : stats.known ? 'Token' : '计量缺失'
-  button.querySelector('.node-value > span').textContent = stats.count ? quantToken(stats) : traffic.length ? '进行中' : '暂无请求'
-  button.querySelector('.node-sub').textContent = id === 'shared' ? `${req} · 合并` : req
+  const value = button.querySelector('.node-value > span'), sub = button.querySelector('.node-sub')
+  unit.className = 'token-unit'
+  if (role === 'client') {
+    value.textContent = number(stats.count)
+    unit.textContent = '请求'
+    sub.textContent = traffic.length ? `${traffic.length} 路进行中` : id === 'shared' ? '共用入口' : ''
+    sub.toggleAttribute('data-active', traffic.length > 0)
+    sub.hidden = !sub.textContent
+  } else {
+    const status = current ? '回放' : !state.period.live ? '历史' : state.scene === 'offline' ? '断开' : state.scene === 'shared' ? '状态未知' : traffic.length ? '等待首内容' : '空闲'
+    value.textContent = status
+    unit.textContent = ''
+    sub.hidden = true
+  }
   return button
 }
 const nodePresence = new WeakMap()
@@ -753,7 +789,8 @@ function nodeBanks(rows, live, display, record, focus) {
       if (visible.length >= display.limit) break
       if (!visible.includes(id)) visible.push(id)
     }
-    banks[role] = { visible, overflow: ordered.filter(id => !visible.includes(id)), total: new Set([...ordered, ...required]).size, tallies }
+    const displayOrder = [...new Set([...ordered, ...required])]
+    banks[role] = { visible: displayOrder.filter(id => visible.includes(id)), overflow: ordered.filter(id => !visible.includes(id)), total: displayOrder.length, tallies }
   }
   return banks
 }
@@ -868,6 +905,7 @@ function renderMap(rows) {
     }).join('')
     $('focus-breakdown').innerHTML = `<div class="coverage-total"><span>${missing && known ? '已计量 Token · 已知部分' : '已计量 Token'}</span><strong>${known ? compact(total) : '—'}</strong></div>${breakdown}${missing ? `<small class="coverage-note">${number(missing)} 个请求缺少 Token 计量${known ? '，占比按已知部分计算' : ''}。</small>` : ''}`
   }
+  renderModelReadings(true)
   requestAnimationFrame(drawWires)
 }
 // The old Desktop map used CSS pixels per second, independently of route length or request count.
@@ -876,6 +914,7 @@ const replayStepMs = 1450
 const flowClocks = new Map()
 const reviewRates = new Map()
 const reviewRateKey = flow => `${flow.id}-${flow.attempt}`
+const flowClockKey = flow => `${state.scene}-${flow.replay ? 'replay-' + flow.stepIndex : 'live'}-${flow.id}-${flow.attempt || 0}-${flow.phase}`
 let paintedFlows = [], flowFrame = 0
 
 function sampleOutputRate(samples, elapsed) {
@@ -890,6 +929,84 @@ function sampleOutputRate(samples, elapsed) {
   if (ms <= 0 || !Number.isFinite(before.estTok) || before.estTok <= 0 || !Number.isFinite(after.estTok) || after.estTok <= before.estTok) return null
   return (after.estTok - before.estTok) * 1000 / ms
 }
+// Live readouts share the route's sampling clock, independent of the visual speed multiplier.
+const modelOrders = new Map()
+let modelReadAt = -Infinity
+function observedModelRate(flow) {
+  if (flow.phase !== 'responding') return null
+  return reviewRates.get(reviewRateKey(flow)) ?? sampleOutputRate(flow.samples, flowClocks.get(flowClockKey(flow))?.elapsed ?? 0)
+}
+function providerModelGroups() {
+  const groups = new Map()
+  for (const flow of state.playback ? [] : liveFlows()) {
+    if (!flow.provider || !['attempt', 'responding'].includes(flow.phase)) continue
+    if (!groups.has(flow.provider)) groups.set(flow.provider, new Map())
+    const models = groups.get(flow.provider), name = flow.model || '模型未知'
+    if (!models.has(name)) models.set(name, { name, count: 0, waiting: 0, unmeasured: 0, measured: 0, rate: 0 })
+    const model = models.get(name)
+    model.count++
+    if (flow.phase === 'attempt') model.waiting++
+    else {
+      const rate = observedModelRate(flow)
+      if (Number.isFinite(rate)) { model.rate += rate; model.measured++ }
+      else model.unmeasured++
+    }
+  }
+  for (const [id, models] of groups) {
+    const names = [...models.keys()]
+    const previous = modelOrders.get(id)
+    const same = previous?.length === names.length && previous.every(name => models.has(name))
+    if (!same) modelOrders.set(id, names.sort((a, b) => models.get(b).rate - models.get(a).rate || a.localeCompare(b)))
+    groups.set(id, modelOrders.get(id).map(name => models.get(name)))
+  }
+  for (const id of modelOrders.keys()) if (!groups.has(id)) modelOrders.delete(id)
+  return groups
+}
+function modelRateLabel(model, unit = true) {
+  if (!model.measured) return model.unmeasured ? '待测' : '待首内容'
+  return `${model.unmeasured ? '≥' : ''}${Math.round(model.rate)}${unit ? ' tok/s' : ''}`
+}
+function totalModelRate(models) {
+  return modelRateLabel(models.reduce((total, model) => ({ measured: total.measured + model.measured,
+    unmeasured: total.unmeasured + model.unmeasured, rate: total.rate + model.rate }), { measured: 0, unmeasured: 0, rate: 0 }))
+}
+function modelName(name) { return name.replace(/^gpt-/i, 'GPT-').replace(/-(astra|sol)$/i, (_, suffix) => ' ' + suffix[0].toUpperCase() + suffix.slice(1)).replace(/^sonnet$/i, 'Sonnet') }
+function modelSpeedMarkup(model) {
+  return `<span class="model-speed"${model.measured ? ' data-measured' : ''}>${modelRateLabel(model, false)}${model.measured ? '<small class="model-unit"> tok/s</small>' : ''}</span>`
+}
+function modelRow(model) {
+  return `<span class="model-reading"><span class="model-name" title="${model.name}">${modelName(model.name)}</span><small class="model-count">${model.count} 路${model.waiting ? ` · ${model.waiting} 等待` : ''}</small>${modelSpeedMarkup(model)}</span>`
+}
+function nodeModelReading(models) {
+  if (!models?.length) return ''
+  const model = models[0], extra = models.length - 1
+  return `${modelSpeedMarkup(model)}<span class="model-caption" title="${model.name}${extra ? `，另有 ${extra} 个模型` : ''}"><span class="model-name">${modelName(model.name)}</span>${extra ? `<small class="model-more" aria-label="另有 ${extra} 个模型">+${extra}<span> 模型</span></small>` : ''}</span>`
+}
+function updateModelMarkup(element, markup) {
+  if (element.dataset.reading !== markup) {
+    element.dataset.reading = markup
+    element.innerHTML = markup
+  }
+  if (element.hidden !== !markup) element.hidden = !markup
+}
+function renderModelReadings(force = false) {
+  const now = performance.now()
+  if (!force && now - modelReadAt < 400) return
+  modelReadAt = now
+  const groups = providerModelGroups()
+  for (const card of $('providers').querySelectorAll('.node-card')) {
+    const models = groups.get(card.dataset.node)
+    const markup = nodeModelReading(models)
+    card.toggleAttribute('data-live-models', Boolean(markup))
+    card.querySelector('.node-value').hidden = Boolean(markup)
+    updateModelMarkup(card.querySelector('.node-models'), markup)
+  }
+  const models = state.inspect === 'node' && groups.get(state.focus)
+  const detail = $('provider-models')
+  const markup = models?.length ? `<div class="model-detail-head"><span>活动模型 · ${models.length}</span><strong>${totalModelRate(models)}</strong></div><div class="model-detail-list">${models.map(modelRow).join('')}</div>` : ''
+  updateModelMarkup(detail, markup)
+}
+
 function showFlowRate(route) {
   const label = $('flow-rate')
   if (!route) {
@@ -1234,7 +1351,7 @@ function advanceFlow(route, dt, visualDt) {
   const { clock, entry, exit, returning, replay } = route
   clock.elapsed += dt
   clock.visualElapsed += visualDt
-  const rate = returning && !replay ? reviewRates.get(reviewRateKey(route)) ?? sampleOutputRate(route.samples, clock.elapsed) : null
+  const rate = returning && !replay ? observedModelRate(route) : null
   const first = entry.length, length = first + (exit?.length || 0)
   route.length = length
   if (!length) return rate
@@ -1309,6 +1426,7 @@ function paintCurrent(now) {
   const rates = replying.map(route => route.rate).filter(Number.isFinite)
   const rate = rates.length ? Math.max(...rates) : null
   showFlowRate(replying.length === 1 ? replying[0] : null)
+  renderModelReadings()
   setFlightRate(rate)
   if (hubMotion.point) {
     paintOrbit(hubReady ? visualDt : 0, replying.length > 0, rate)
@@ -1331,9 +1449,8 @@ function drawWires() {
   const svg = $('wires'), plot = $('plot'), bounds = plot.getBoundingClientRect()
   const current = playbackStep(), live = liveFlows(), record = inspectedRoute()
   const replay = Boolean(current), flows = visibleFlows(live)
-  const clockKey = flow => `${state.scene}-${flow.replay ? 'replay-' + flow.stepIndex : 'live'}-${flow.id}-${flow.attempt || 0}-${flow.phase}`
-  const keys = flows.map(clockKey)
-  const retained = new Set(replay ? [...keys, ...live.map(clockKey)] : keys)
+  const keys = flows.map(flowClockKey)
+  const retained = new Set(replay ? [...keys, ...live.map(flowClockKey)] : keys)
   for (const key of flowClocks.keys()) if (!retained.has(key)) flowClocks.delete(key)
   cancelAnimationFrame(flowFrame)
   wireEdges = []
@@ -1936,6 +2053,7 @@ function resetScene(scene) {
   if (!Object.hasOwn(traceIds, scene)) return
   stopPlayback(false)
   reviewRates.clear()
+  modelOrders.clear()
   flowClocks.clear()
   Object.assign(state, { scene, phaseStep: 0, relatedOpen: false, inspect: 'overview',
     ledgerView: 'recent', detailView: 'route', focus: null, focusPair: null, attempt: null,
@@ -1957,10 +2075,15 @@ window.vanePreview = Object.freeze({
     return { scene: state.scene, theme: state.theme, themeMode: state.themeMode, phase: !state.playback && selectedExample()?.id,
       period: state.period.key, from: state.period.from, to: state.period.to,
       request: state.inspect === 'record' ? state.selected : null,
-      concurrent: state.scene === 'concurrent' && state.period.live && !state.playback,
-      replies: visibleReplies().map(flow => ({ key: reviewRateKey(flow), name: `${nameOf(flow.provider)} → ${nameOf(flow.client)}` })) }
+      concurrent: modelScenes.has(state.scene) && state.period.live && !state.playback,
+      replies: visibleReplies().map(flow => ({ key: reviewRateKey(flow), name: `${nameOf(flow.provider)} → ${nameOf(flow.client)} · ${flow.model || '模型未知'}` })) }
   },
   resetScene, setBoardTheme,
+  setStandaloneView(enabled) {
+    if (standaloneView === enabled) return
+    standaloneView = enabled
+    window.dispatchEvent(new Event('vane-presentationchange'))
+  },
   setReviewVisible(visible) {
     previewVisible = visible
     renderMotion()
@@ -1979,7 +2102,7 @@ window.vanePreview = Object.freeze({
     render()
   },
   restartConcurrent() {
-    if (state.scene !== 'concurrent' || !state.period.live || state.playback) return
+    if (!modelScenes.has(state.scene) || !state.period.live || state.playback) return
     flowClocks.clear()
     if (routeClockRuns()) {
       playHubEntrance()
@@ -1997,6 +2120,7 @@ window.vanePreview = Object.freeze({
     if (!visibleReplies().some(flow => reviewRateKey(flow) === key)) return
     if (value === 'auto') reviewRates.delete(key)
     else if ([26, 52, 104].includes(value)) reviewRates.set(key, value)
+    renderModelReadings(true)
     if (!flowFrame) paintCurrent(performance.now())
   },
 })
@@ -2014,11 +2138,14 @@ window.vanePreview = Object.freeze({
     if (opened) alignLiveDetail()
   })
   const compactToolbar = matchMedia('(max-width: 900px), (orientation: portrait)')
-  const metrics = $('metrics'), range = document.querySelector('.overview .window-group')
-  const toolbar = document.querySelector('.overview .controls')
+  const overview = document.querySelector('.overview')
+  const metrics = $('metrics'), range = overview.querySelector('.window-group')
+  const toolbar = overview.querySelector('.controls')
   function syncMetricOrder() {
     const active = document.activeElement
-    if (compactToolbar.matches) toolbar.after(metrics)
+    const compact = compactToolbar.matches
+    overview.toggleAttribute('data-compact-toolbar', compact)
+    if (compact) toolbar.after(metrics)
     else range.before(metrics)
     if (metrics.contains(active)) active.focus({ preventScroll: true })
     if (detail.matches(':popover-open')) alignLiveDetail()
@@ -2043,6 +2170,33 @@ themePicker.addEventListener('click', event => {
 })
 systemDark.addEventListener('change', () => { if (state.themeMode === 'system') applyTheme() })
 window.addEventListener('resize', () => { if (themePicker.matches(':popover-open')) alignThemePicker() })
+{
+  const button = $('fullscreen')
+  const iconUse = button.querySelector('use')
+  function syncFullscreen() {
+    button.hidden = !standaloneView
+    button.disabled = !standaloneView || !document.fullscreenEnabled
+    if (button.disabled) button.title = '当前窗口不支持全屏'
+    else button.title = document.fullscreenElement ? '退出全屏' : '进入全屏'
+  }
+  window.addEventListener('vane-presentationchange', syncFullscreen)
+  syncFullscreen()
+  document.addEventListener('fullscreenchange', () => {
+    const active = Boolean(document.fullscreenElement)
+    const label = active ? '退出全屏' : '进入全屏'
+    button.setAttribute('aria-label', label)
+    button.title = label
+    iconUse.setAttribute('href', active ? '#i-exit-fullscreen' : '#i-fullscreen')
+  })
+  button.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      button.title = '当前窗口无法切换全屏'
+    }
+  })
+}
 $('motion').addEventListener('click', () => {
   state.motion = !state.motion
   render()
@@ -2130,8 +2284,14 @@ if (lensStudy) {
   })
 }
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return
-  if (document.querySelector(':popover-open')) return
+  if (event.key !== 'Escape' || document.querySelector(':popover-open')) return
+  if (document.fullscreenElement) {
+    if (!document.querySelector('dialog[open]')) {
+      event.preventDefault()
+      document.exitFullscreen().catch(() => {})
+    }
+    return
+  }
   if (state.playback) {
     stopPlayback()
     return

@@ -8,13 +8,13 @@
     <link rel="icon" href="icons/vane.svg?v=wings" type="image/svg+xml">
     <link rel="stylesheet" href="prototype-review/review.css?v=000454a7">
     <link rel="stylesheet" href="icon-catalog.css?v=library-2">
-    <link rel="stylesheet" href="prototype-panel.css?v=plugin-directory">
+    <link rel="stylesheet" href="prototype-panel.css?v=0.2.1-web-fullscreen">
     <script src="prototype-review/review.js?v=075fd0c7" defer></script>
-    <script src="review-host.js?v=hub-spiral-facing" defer></script>
+    <script src="review-host.js?v=0.2.1-web-fullscreen" defer></script>
   </head>
   <body>
     <div id="review-layout">
-      <main id="workspace" aria-label="原型预览"><div id="viewport"><iframe id="board" title="Vane · 请求流向"></iframe><iframe id="components" title="公共资源 · 公共组件" hidden></iframe><iframe id="superba" title="Superba for Magpie · 插件设置" hidden></iframe><iframe id="diagnostics" title="评审资料 · Krill 渠道实测" hidden></iframe><iframe id="icons" title="公共资源 · 图标库" hidden></iframe></div></main>
+      <main id="workspace" aria-label="原型预览"><div id="viewport"><iframe id="board" title="Vane · 请求流向" allowfullscreen></iframe><iframe id="components" title="公共资源 · 公共组件" hidden></iframe><iframe id="superba" title="Superba for Magpie · 插件设置" hidden></iframe><iframe id="diagnostics" title="评审资料 · Krill 渠道实测" hidden></iframe><iframe id="icons" title="公共资源 · 图标库" hidden></iframe></div></main>
       <aside id="review-tools" aria-label="原型面板"><h1>原型面板</h1></aside>
     </div>
     <template id="route-parameters">
@@ -23,6 +23,8 @@
           <select id="scenario">
             <option value="normal">正常路由</option>
             <option value="concurrent">多路并发</option>
+            <option value="models">同渠道多模型</option>
+            <option value="model-compare">单 / 双 / 多模型对照</option>
             <option value="idle">空闲 · 保留拓扑</option>
             <option value="phases">路由阶段</option>
             <option value="seats">同渠道换席</option>
@@ -31,6 +33,7 @@
             <option value="empty">空窗口</option>
           </select>
         </div>
+        <button id="compare-models" type="button" aria-pressed="false">查看单 / 双 / 多模型</button>
         <div class="prototype-field" id="phase-controls" hidden><label for="phase-step">路由阶段</label>
           <div class="prototype-inline"><select id="phase-step"></select><button id="phase-next" type="button">下一步</button></div>
         </div>

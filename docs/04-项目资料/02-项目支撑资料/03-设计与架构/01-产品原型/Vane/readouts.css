@@ -58,17 +58,15 @@
   .overview { min-height: clamp(49px,5.5vh,67px); border: 0; }
   .flow-stage { border-top: 1px solid var(--soft-stroke); }
 }
-@media (max-width: 900px), (orientation: portrait) {
-  .overview {
-    grid-template-columns: auto minmax(0,1fr) auto;
-    grid-template-areas: 'brand window controls' 'metrics metrics metrics';
-    column-gap: clamp(6px, 1.6vw, 12px); row-gap: 7px;
-    padding: clamp(8px, 1.15dvh, 14px) 0 4px;
-  }
-  .overview .window-group { justify-self: start; min-width: 0; max-width: 100%; }
-  .metrics { gap: 4px; }
-  .overview .segmented button { padding: 1px 6px; font-size: 10px; }
+.overview:where([data-compact-toolbar]) {
+  grid-template-columns: auto minmax(0,1fr) auto;
+  grid-template-areas: 'brand window controls' 'metrics metrics metrics';
+  column-gap: clamp(6px, 1.6vw, 12px); row-gap: clamp(12px, 1.7dvh, 18px);
+  padding: clamp(8px, 1.15dvh, 14px) 0 4px;
 }
+.overview:where([data-compact-toolbar]) .window-group { justify-self: start; min-width: 0; max-width: 100%; }
+.overview:where([data-compact-toolbar]) .metrics { gap: 4px; }
+.overview:where([data-compact-toolbar]) .segmented button { padding: 1px 6px; font-size: 10px; }
 @media (max-width: 350px) {
   .overview .segmented > [data-window='all'] { display: none; }
 }
@@ -78,6 +76,7 @@
 }
 @media (max-height: 560px) {
   .overview { padding-block: 3px; }
+  .overview:where([data-compact-toolbar]) { row-gap: 10px; }
   .metric-trigger { row-gap: 2px; padding-block: 2px; }
 }
 @media (max-width: 370px) {

@@ -24,12 +24,15 @@ function nodeBanks(rows, live, display, record, focus) {
     const required = record ? (role === 'client' ? [record.client] : [...record.nodes].filter(id => id !== record.client)) : []
     if (focus && focus !== 'gateway' && nodes[focus]?.role === role) required.push(focus)
     // Keep the fixed nodes and inspected path accessible when the ordinary cutoff is low.
-    const visible = [...new Set([...pins, ...required])]
-    for (const id of ordered) {
-      if (visible.length >= display.limit) break
-      if (!visible.includes(id)) visible.push(id)
+    const visible = ordered.slice(0, display.limit)
+    for (const id of required) {
+      if (visible.includes(id)) continue
+      const replace = visible.findLastIndex(candidate => !pins.includes(candidate) && !required.includes(candidate))
+      if (replace >= 0 && visible.length >= display.limit) visible.splice(replace, 1)
+      visible.push(id)
     }
-    banks[role] = { visible, overflow: ordered.filter(id => !visible.includes(id)), total: new Set([...ordered, ...required]).size, tallies }
+    const inOrder = [...ordered, ...required.filter(id => !ordered.includes(id))].filter(id => visible.includes(id))
+    banks[role] = { visible: inOrder, overflow: ordered.filter(id => !visible.includes(id)), total: new Set([...ordered, ...required]).size, tallies }
   }
   return banks
 }

@@ -12,7 +12,7 @@ async function gateway() {
     { route_id: 103, agent: 'codex', provider: 'brook', status: 499, canceled: true },
     { route_id: 104, agent: 'unknown-agent', provider: 'river', status: 200, in: 22, out: 6, ttft_ms: 1700 },
   ].map((r, i) => ({ t: new Date(Date.now() - (i + 1) * 60000).toISOString(), ms: 3100, model: 'fixture/model', ...r }));
-  let routes = [], seq = 0, online = true, active = [];
+  let routes = [], seq = 0, online = true, active = [], rateSamples = null;
   const trace = {
     id: 100, time: book[1].t, agent: 'codex', model: 'fixture/model', served: 'actual', swapped: true, provider: 'brook', done: true, status: 200, ms: 3100, ttft: 900,
     tries: [{ id: 'secret1', model: 'fixture/model', status: 429, ms: 300, done: true, error: 'raw upstream body' },
@@ -33,7 +33,15 @@ async function gateway() {
       res.on('close', () => { clearInterval(heartbeat); streams.delete(res); metrics.closed++; });
       return;
     }
-    if (u.pathname.endsWith('/trace')) return send({ pid: 1, routes: [trace, ...routes] });
+    if (u.pathname.endsWith('/trace')) {
+      if (rateSamples) routes.forEach((route, i) => {
+        const rate = rateSamples[i];
+        if (rate === null) return;
+        route.contentAt = (route.contentAt || 1000) + 1000;
+        route.estTok = (route.estTok || 20) + rate;
+      });
+      return send({ pid: 1, routes: [trace, ...routes] });
+    }
     if (u.pathname.endsWith('/requests')) {
       const offset = +u.searchParams.get('offset'), limit = +u.searchParams.get('limit'), period = u.searchParams.get('period');
       metrics.ledgers.push({ period, limit });
@@ -49,9 +57,20 @@ async function gateway() {
     address: `127.0.0.1:${server.address().port}`, metrics, streamCount: () => streams.size,
     setOnline(value) { online = value; if (!online) streams.forEach(s => s.end()); },
     load(channelNames) {
+      rateSamples = null;
       active = channelNames.map((provider, i) => ({ id: (200 + i).toString(36), time: new Date().toISOString(), agent: ['codex', 'claude', 'opencode'][i % 3],
         provider, phase: provider ? (i ? 'responding' : 'attempt') : 'started', model: 'fixture/model', attempt: provider ? 1 : 0 }));
       routes = active.map(r => ({ id: parseInt(r.id, 36), time: r.time, agent: r.agent, provider: r.provider, tries: [{ model: r.model }] }));
+    },
+    loadModels() {
+      const fixtures = [
+        ['brook', 'sonnet', 64], ['lake', 'deepseek-v4.1-flash', 181], ['lake', 'gpt-6.1-sol', 92],
+        ['river', 'gpt-6.2-astra', 56], ['river', 'gpt-6.2-astra', 48], ['river', 'gpt-6.3-sol', 82], ['river', 'sonnet', null],
+      ];
+      rateSamples = fixtures.map(row => row[2]);
+      active = fixtures.map(([provider, model, rate], i) => ({ id: (200 + i).toString(36), time: new Date().toISOString(), agent: ['codex', 'claude', 'opencode'][i % 3],
+        provider, phase: rate === null ? 'attempt' : 'responding', model: `fixture/${model}`, attempt: 1 }));
+      routes = active.map((r, i) => ({ id: parseInt(r.id, 36), time: r.time, agent: r.agent, provider: r.provider, model: r.model, tries: [{ model: fixtures[i][1] }] }));
     },
     event(index, phase) {
       const route = { ...active[index], phase, status: phase === 'attempt_done' ? 429 : phase === 'done' ? 200 : undefined };

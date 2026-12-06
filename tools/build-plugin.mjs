@@ -48,7 +48,7 @@ try {
   }
   if (mode === '--package') {
     const { version } = await Bun.file(join(plugin, 'package.json')).json();
-    const directory = `vane-${version}`;
+    const directory = 'vane';
     const stage = join(temporary, directory);
     const dist = join(root, 'dist');
     await mkdir(stage);
@@ -56,12 +56,13 @@ try {
     for (const item of ['package.json', 'README.md', 'index.mjs', 'projection.mjs', 'options', 'page']) {
       await cp(join(plugin, item), join(stage, item), { recursive: true });
     }
-    const artifact = join(dist, `${directory}.zip`);
+    const filename = `vane-${version}.zip`;
+    const artifact = join(dist, filename);
     await rm(artifact, { force: true });
     const zip = Bun.spawn(['zip', '-q', '-r', artifact, directory], { cwd: temporary, stderr: 'inherit' });
     if (await zip.exited !== 0) throw Error('Failed to create ZIP');
     const checksum = new Bun.CryptoHasher('sha256').update(await readFile(artifact)).digest('hex');
-    await writeFile(join(dist, 'SHA256SUMS.txt'), `${checksum}  ${directory}.zip\n`);
+    await writeFile(join(dist, 'SHA256SUMS.txt'), `${checksum}  ${filename}\n`);
     console.log(artifact);
   }
 } finally {

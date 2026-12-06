@@ -60,7 +60,7 @@
   .overview {
     grid-template-columns: auto minmax(0,1fr) auto;
     grid-template-areas: 'brand window controls' 'metrics metrics metrics';
-    column-gap: clamp(6px, 1.6vw, 12px); row-gap: 7px;
+    column-gap: clamp(6px, 1.6vw, 12px); row-gap: clamp(12px, 1.7dvh, 18px);
     padding: clamp(8px, 1.15dvh, 14px) 0 4px;
   }
   .overview .window-group { justify-self: start; min-width: 0; max-width: 100%; }
@@ -76,6 +76,7 @@
 }
 @media (max-height: 560px) {
   .overview { padding-block: 3px; }
+  .overview { row-gap: 10px; }
   .metric-trigger { row-gap: 2px; padding-block: 2px; }
 }
 @media (max-width: 370px) {

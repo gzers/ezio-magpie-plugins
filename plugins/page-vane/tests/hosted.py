@@ -107,7 +107,7 @@ def run():
         fixture = json.dumps(dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key,
                                   service=f'http://127.0.0.1:{svc_port}'))
         subprocess.run(['node', str(Path(__file__).with_suffix('.cjs'))],
-                       env={**os.environ, 'VANE_HOST_FIXTURE': fixture}, check=True, timeout=100)
+                       env={**os.environ, 'VANE_HOST_FIXTURE': fixture}, check=True, timeout=160)
 
 
 if __name__ == '__main__':

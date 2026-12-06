@@ -30,15 +30,34 @@ async function check(engine, expected) {
     });
     assert.deepEqual(registry, { status: 200, titles: [{ title: 'Vane', localized: 'Vane概览' }] });
     const button = page.locator('button[data-plugin-page]').filter({ hasText: /Vane|概览/ });
+    const icon = await page.evaluate(async () => {
+      const [entry] = await fetch('/api/plugin-pages').then(response => response.json());
+      const response = await fetch(entry.icon);
+      return { status: response.status, type: response.headers.get('Content-Type'), url: entry.icon };
+    });
+    assert.equal(icon.status, 200);
+    assert.match(icon.type, /^image\/svg\+xml/);
+    assert.match(icon.url, /\/icons\/vane\.svg$/);
+    // Magpie may paint a monochrome icon as a mask using the sidebar ink.
+    await button.locator('.nav-pic :is(img, .mask)').waitFor();
     await button.click();
     const frame = page.frameLocator('iframe.plugin-frame:not(.plugin-panel-frame)');
     await frame.locator('.metric-value').first().waitFor();
     assert.ok(await frame.locator('.brandmark use').evaluate(mark => mark.getBBox().width > 0));
     assert.ok(page.frames().some(f => f.url().includes('/_magpie/service/')));
-    const result = await fetch(`${gateway}/v1/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    const request = () => fetch(`${gateway}/v1/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: 'fixture/m', messages: [{ role: 'user', content: 'exercise' }], stream: true, stream_options: { include_usage: true } }) });
+    // The gateway learns the model's token estimate from completed usage-bearing streams.
+    for (let i = 0; i < 3; i++) {
+      const warm = await request();
+      assert.equal(warm.status, 200);
+      await warm.text();
+    }
+    const result = await request();
     assert.equal(result.status, 200);
     await frame.getByRole('button', { name: /实时并发.*回传中/ }).waitFor({ timeout: 5000 });
+    await frame.locator('#providers .model-caption .model-name').getByText('m', { exact: true }).waitFor({ timeout: 5000 });
+    await frame.locator('#providers .model-speed[data-measured]').waitFor({ timeout: 5000 });
     await result.text();
     const metric = frame.locator('[data-reading="0"] .metric-value');
     await metric.getByText(String(expected), { exact: true }).waitFor();
@@ -51,7 +70,7 @@ async function check(engine, expected) {
     await frame.getByRole('button', { name: '设置', exact: true }).click();
     const boardSettings = frame.getByRole('dialog', { name: '设置', exact: true });
     await boardSettings.getByRole('group', { name: '控件材质', exact: true }).getByText('半透明', { exact: true }).click();
-    await boardSettings.getByRole('button', { name: '应用', exact: true }).click();
+    await boardSettings.getByRole('button', { name: '返回看板', exact: true }).click();
     await frame.locator('html[data-control-material=translucent]').waitFor({ state: 'attached', timeout: 15000 });
     await expectHostOptions(page);
     // Magpie accepts at most one write per installed plugin each second.
@@ -100,6 +119,13 @@ async function check(engine, expected) {
     }
     assert.equal(await standalone.locator('html').getAttribute('data-theme'), 'light');
     assert.match(await standalone.locator('#period-toggle').textContent(), /今天/);
+    assert.equal(await standalone.locator('#open-standalone').isVisible(), false);
+    if (await standalone.locator('#fullscreen').isEnabled()) {
+      await standalone.locator('#fullscreen').click();
+      await standalone.waitForFunction(() => Boolean(document.fullscreenElement));
+      await standalone.locator('#fullscreen').click();
+      await standalone.waitForFunction(() => !document.fullscreenElement);
+    }
     await standalone.close();
 
     // The Installed row can edit the same values and resets them for the next engine.
@@ -122,4 +148,4 @@ async function check(engine, expected) {
       settings: 'plugin panel → live board + standalone → Installed JSON' }));
   } finally { await browser.close(); }
 }
-(async () => { await check(chromium, 1); await check(webkit, 2); })().catch(err => { console.error(err); process.exitCode = 1; });
+(async () => { await check(chromium, 4); await check(webkit, 8); })().catch(err => { console.error(err); process.exitCode = 1; });

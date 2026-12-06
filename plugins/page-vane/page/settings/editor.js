@@ -208,12 +208,12 @@ function mountVaneSettings() {
       <section class="vane-settings-width" id="vane-about" role="tabpanel" aria-labelledby="vane-tab-about" hidden>
         <div class="vane-settings-section vane-about-card">
           <span class="vane-about-mark" aria-hidden="true"></span>
-          <div><h3>Vane</h3><p>当前版本 <span>0.2.0</span></p></div>
-          <details><summary>发行说明</summary><p>图形化设置、节点固定与配色、独立网页快捷入口和配置迁移。</p>${embedded ? '' : '<a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.0" target="_blank" rel="noopener">GitHub 发行记录 ↗</a>'}</details>
+          <div><h3>Vane</h3><p>当前版本 <span>0.2.1</span></p></div>
+          <details><summary>发行说明</summary><p>全屏、设置返回保存、统一节点读数与实时模型速度。</p>${embedded ? '' : '<a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.1" target="_blank" rel="noopener">GitHub 发行记录 ↗</a>'}</details>
         </div>
       </section>
     </div>
-    <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="dismiss">取消</button><button type="button" class="vane-apply" data-action="save"${writable ? '' : ' hidden'}>应用</button></div></footer>`
+    <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" class="vane-apply" data-action="save"${writable ? '' : ' hidden'}>应用</button></div></footer>`
   document.body.append(dialog)
   for (const id of ['vane-general', 'vane-nodes']) mountVaneSelects(dialog.querySelector(`#${id}`))
   const field = name => dialog.querySelector(`[name="${name}"]`)
@@ -578,7 +578,7 @@ function mountVaneSettings() {
       dialog.querySelector(`#${tab.getAttribute('aria-controls')}`).hidden = !selected
     }
   }
-  function dismiss() {
+  function discardPreview() {
     if (saving) return
     state.themeMode = before.themeMode
     applyTheme()
@@ -630,7 +630,7 @@ function mountVaneSettings() {
       setNodeIcon(key, draftIcons[key])
     }
   })
-  dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss() })
+  dialog.addEventListener('cancel', event => { event.preventDefault(); saveSettings() })
   dialog.addEventListener('close', () => {
     for (const picker of Object.values(pinPickers)) picker.close()
     sampleMotion.pause()
@@ -693,54 +693,55 @@ function mountVaneSettings() {
         field('textColor').dataset.custom = ''
         updateAppearance(read())
         break
-      case 'dismiss': dismiss(); break
+      case 'dismiss': await saveSettings(); break
       case 'reset': populate(defaults); preview(read()); break
       case 'import': fileInput.click(); break
       case 'export': exportSettings(); break
-      case 'save': {
-        commitPaddingNumber()
-        const icons = readIconChoices()
-        if (!icons) break
-        const settings = { ...read(), icons }
-        if (saving || !writable) break
-        const apply = event.target.closest('[data-action="save"]')
-        saving = true
-        let savedInHost = false
-        apply.disabled = true
-        try {
-          const canonical = vaneOptions.validateOptions(pack(settings))
-          if (embedded) {
-            savingHostSettings = true
-            visibilityChanged()
-            await vaneHost.save(canonical)
-            savedInHost = true
-          } else {
-            const response = await serviceRequest('options', { method: 'POST', body: JSON.stringify(canonical) })
-            if (!response.ok) throw Error('服务未能保存配置。')
-          }
-          preview(settings)
-          preferences = canonical
-          saved = unpack(canonical)
-          standalone.hidden = !embedded || !saved.showStandaloneShortcut
-          dialog.close()
-          say('设置已应用。')
-        } catch (error) { message(`保存失败，草稿已保留。${error.message}`) }
-        finally {
-          apply.disabled = false
-          saving = false
-          if (savedInHost) {
-            const next = new URL(location.href)
-            next.searchParams.set('_vane', Date.now())
-            setTimeout(() => location.replace(next.href), 850)
-          } else if (savingHostSettings) {
-            savingHostSettings = false
-            visibilityChanged()
-          }
-        }
-        break
-      }
+      case 'save': await saveSettings(); break
     }
   })
+  async function saveSettings() {
+    commitPaddingNumber()
+    const icons = readIconChoices()
+    if (!icons) return
+    const settings = { ...read(), icons }
+    if (saving) return
+    if (!writable) { discardPreview(); return }
+    const apply = dialog.querySelector('[data-action="save"]')
+    saving = true
+    let savedInHost = false
+    apply.disabled = true
+    try {
+      const canonical = vaneOptions.validateOptions(pack(settings))
+      if (embedded) {
+        savingHostSettings = true
+        visibilityChanged()
+        await vaneHost.save(canonical)
+        savedInHost = true
+      } else {
+        const response = await serviceRequest('options', { method: 'POST', body: JSON.stringify(canonical) })
+        if (!response.ok) throw Error('服务未能保存配置。')
+      }
+      preview(settings)
+      preferences = canonical
+      saved = unpack(canonical)
+      standalone.hidden = !embedded || !saved.showStandaloneShortcut
+      dialog.close()
+      say('设置已应用。')
+    } catch (error) { message(`保存失败，草稿已保留。${error.message}`) }
+    finally {
+      apply.disabled = false
+      saving = false
+      if (savedInHost) {
+        const next = new URL(location.href)
+        next.searchParams.set('_vane', Date.now())
+        setTimeout(() => location.replace(next.href), 850)
+      } else if (savingHostSettings) {
+        savingHostSettings = false
+        visibilityChanged()
+      }
+    }
+  }
   let saving = false
   const fileInput = dialog.querySelector('input[type="file"]')
   const message = text => { dialog.querySelector('.vane-settings-status').textContent = text }

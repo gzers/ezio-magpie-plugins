@@ -223,10 +223,11 @@ function relatedPairs(pairs) {
 function liveFlows() {
   if (!state.period.live || connection !== 'online') return []
   return [...activityRows.values()].map(row => {
-    const item = traces[row.id], latest = item?.tries.at(-1), previous = item?.tries.at(-2)
+    const item = traces[row.id], latest = item?.tries[row.attempt - 1], previous = item?.tries[row.attempt - 2]
     const provider = row.provider ? endpoint('provider', row.provider) : null
     return { id: row.id, client: endpoint('client', row.agent), provider, attempt: row.attempt, phase: row.phase,
       fromHub: row.phase === 'attempt' && row.attempt > 1, limited: row.status === 429, liveRate: outputRate(row),
+      model: latest?.target === provider && latest.upstream !== '未记录' ? latest.upstream : null,
       turn: Boolean(previous && previous.target !== provider),
       seatChange: Boolean(previous?.seat && latest?.seat && previous.target === provider && previous.seat !== latest.seat) }
   })
@@ -278,8 +279,7 @@ function card(button, id, role, rows, peers, current, record, live) {
   const traffic = current ? [] : live.filter(flow => (role === 'client' ? flow.client : flow.provider) === id)
   const title = button.querySelector('.node-title')
   if (title.textContent !== n.name) title.textContent = n.name
-  if (traffic.length > 1) title.dataset.concurrent = `${traffic.length} 路`
-  else delete title.dataset.concurrent
+  delete title.dataset.concurrent
   const focus = state.inspect === 'node' && state.focus === id
   const req = `${number(stats.count)} 个请求`
   const coverage = stats.missing ? `，${number(stats.missing)} 个请求缺少计量` : ''
@@ -296,10 +296,25 @@ function card(button, id, role, rows, peers, current, record, live) {
   button.setAttribute('aria-label', button.title)
   button.querySelector('.node-symbol').toggleAttribute('data-snapshot', connection === 'offline')
   const unit = button.querySelector('.node-value small')
-  unit.className = stats.missing ? 'partial-flag' : 'token-unit'
-  unit.textContent = !stats.count ? '' : stats.known && stats.missing ? '已知部分' : stats.known ? 'Token' : '计量缺失'
-  button.querySelector('.node-value > span').textContent = stats.count ? quantToken(stats) : traffic.length ? '进行中' : '暂无请求'
-  button.querySelector('.node-sub').textContent = id === 'shared' ? `${req} · 合并` : req
+  const value = button.querySelector('.node-value > span'), sub = button.querySelector('.node-sub')
+  unit.className = 'token-unit'
+  if (role === 'client') {
+    value.textContent = number(stats.count)
+    unit.textContent = '请求'
+    sub.textContent = traffic.length ? `${traffic.length} 路进行中` : id === 'shared' ? '共用入口' : ''
+    sub.toggleAttribute('data-active', traffic.length > 0)
+    sub.hidden = !sub.textContent
+  } else {
+    value.textContent = current ? '回放' : !state.period.live ? '历史' : connection === 'offline' ? '断开' : connection === 'connecting' ? '状态未知' : traffic.length ? '等待首内容' : '空闲'
+    unit.textContent = ''
+    sub.hidden = true
+    if (!button.querySelector('.node-models')) {
+      const models = document.createElement('span')
+      models.className = 'node-models'
+      models.hidden = true
+      button.append(models)
+    }
+  }
   return button
 }
 function renderMap(rows) {
@@ -1101,6 +1116,7 @@ function render() {
   renderMap(rows)
   renderLedgerView()
   renderInspector(departing)
+  renderModelReadings()
   renderMotion()
   restoreFocus(before)
   window.dispatchEvent(new Event('vane-viewchange'))
@@ -1209,6 +1225,29 @@ function startPlayback() {
   addEventListener('resize', () => { if (detail.matches(':popover-open')) alignLiveDetail() })
   syncMetricOrder()
 }
+{
+  const button = $('fullscreen')
+  const iconUse = button.querySelector('use')
+  const policy = document.permissionsPolicy || document.featurePolicy
+  const allowed = window.top === window || policy?.allowsFeature('fullscreen')
+  button.disabled = !allowed || !document.fullscreenEnabled
+  if (button.disabled) button.title = '当前窗口不支持全屏'
+  document.addEventListener('fullscreenchange', () => {
+    const active = Boolean(document.fullscreenElement)
+    const label = active ? '退出全屏' : '进入全屏'
+    button.setAttribute('aria-label', label)
+    button.title = label
+    iconUse.setAttribute('href', active ? '#i-exit-fullscreen' : '#i-fullscreen')
+  })
+  button.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      button.title = '当前窗口无法切换全屏'
+    }
+  })
+}
 const themePicker = $('theme-picker')
 function alignThemePicker() {
   const button = $('theme').getBoundingClientRect()
@@ -1314,6 +1353,7 @@ if (lensStudy) {
 }
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return
+  if (document.fullscreenElement) return
   if (document.querySelector(':popover-open')) return
   if (state.playback) {
     stopPlayback()

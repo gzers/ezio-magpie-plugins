@@ -4,6 +4,8 @@
 复杂变化按需建立 `IMP-*`；`REL-*` 与 `RUN-*` 只记录需要长期查阅的人类结论。
 <!-- project-governance:managed-end -->
 
+- [Vane 0.2.0 候选验收](../04-项目资料/02-项目支撑资料/技术验证/EVD-EMP-20261206-01-Vane-0.2.0候选验收.md)
+- [Vane 0.2.0 公共组件与代码结构工作清单](IMP-EMP-20261206-01-Vane-0.2.0公共组件与代码结构.md)
 - [Vane 第一版接入与交付](IMP-EMP-20261205-01-Vane第一版接入与交付.md)
 - [Vane 0.1.0-alpha.1 私有预发行](REL-EMP-20261205-02-Vane-0.1.0-alpha.1.md)
 - [Vane 早期内测包发行记录](REL-EMP-20261205-01-Vane-1.0.0.md)

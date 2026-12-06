@@ -79,8 +79,44 @@ async function verify(engine) {
     await button('应用').click();
     await settingsDialog.waitFor({ state: 'hidden' });
     assert.deepEqual(await page.evaluate(() => preferences.overrides), [{ role: 'provider', id: 'codekey', source: 'library', value: 'generic:cube' }]);
+    // Reopening the editor must use persisted preferences, while temporary
+    // toolbar overrides stay in effect until their default is explicitly changed.
+    await page.goto(fixture.url + '?theme=light&window=all');
+    await settings.click();
+    assert.equal(await settingsDialog.getByRole('radio', { name: '深色' }).isChecked(), true);
+    await settingsDialog.getByRole('radio', { name: '跟随系统' }).check();
+    await settingsDialog.getByRole('button', { name: /^默认时间范围/ }).click();
+    await settingsDialog.getByRole('option', { name: '今天', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await settingsDialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => preferences.theme), 'system');
+    assert.equal(await page.evaluate(() => preferences.window), 'today');
+    assert.equal(new URL(page.url()).searchParams.has('theme'), false);
+    assert.equal(new URL(page.url()).searchParams.has('window'), false);
+    await page.reload();
+    await settings.click();
+    assert.equal(await settingsDialog.getByRole('radio', { name: '跟随系统' }).isChecked(), true);
+    await settingsDialog.getByRole('radio', { name: '深色' }).check();
+    const other = await browser.newPage();
+    await other.goto(fixture.url);
+    await other.getByRole('button', { name: '设置', exact: true }).click();
+    await other.getByRole('radio', { name: '浅色' }).check();
+    await other.getByRole('button', { name: '返回看板' }).click();
+    await other.getByRole('dialog', { name: '设置' }).waitFor({ state: 'hidden' });
+    await other.close();
+    await button('返回看板').click();
+    await settingsDialog.getByRole('status').getByText(/其他入口已更新设置/).waitFor();
+    assert.equal(await settingsDialog.getByRole('radio', { name: '深色' }).isChecked(), true);
+    await button('读取已保存设置').click();
+    await settingsDialog.getByRole('status').getByText('已读取保存的设置。').waitFor();
+    assert.equal(await settingsDialog.getByRole('radio', { name: '浅色' }).isChecked(), true);
+    await button('恢复默认').click();
+    await button('返回看板').click();
+    await settingsDialog.waitFor({ state: 'hidden' });
+    await page.reload();
+    assert.deepEqual(await page.evaluate(() => preferences), await page.evaluate(() => vaneOptions.defaultOptions));
     assert.deepEqual(errors, []);
-    console.log(engine.name(), 'pinned order and quota, complete JSON round trip, legacy migration, invalid import, image fallback');
+    console.log(engine.name(), 'pinned order, full JSON round trip, legacy migration, retry, URL precedence, multi-tab conflicts and reset');
   } finally { await browser.close(); fixture.stop(); }
 }
 (async () => { for (const engine of [chromium, webkit]) await verify(engine); })().catch(error => { console.error(error); process.exitCode = 1; });

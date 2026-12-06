@@ -50,17 +50,19 @@ function readPeriod(key, from, to) {
 function inPeriod(time) {
   return time >= state.period.start && time < state.period.end
 }
-function applyPeriod(period) {
+function applyPeriod(period, { updateURL = true } = {}) {
   stopPlayback(false)
   state.period = period
-  // Preserve the range if the page must reload after a host service handover.
-  const url = new URL(location.href)
-  url.searchParams.set('window', period.key)
-  for (const key of ['from', 'to']) {
-    if (period[key]) url.searchParams.set(key, period[key])
-    else url.searchParams.delete(key)
+  if (updateURL) {
+    // Preserve the range if the page must reload after a host service handover.
+    const url = new URL(location.href)
+    url.searchParams.set('window', period.key)
+    for (const key of ['from', 'to']) {
+      if (period[key]) url.searchParams.set(key, period[key])
+      else url.searchParams.delete(key)
+    }
+    try { history.replaceState(null, '', url) } catch { /* An opaque host can disallow history writes. */ }
   }
-  try { history.replaceState(null, '', url) } catch { /* An opaque host can disallow history writes. */ }
   selectArchive()
   if (state.inspect === 'record' && !filteredIds().includes(state.selected)) {
     state.inspect = state.focus ? 'node' : 'overview'

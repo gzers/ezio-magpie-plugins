@@ -35,8 +35,7 @@ function mountVaneSettings() {
   const defaults = unpack(vaneOptions.defaultOptions)
   const maxNodePadding = 12
   const settingsTabs = ['general', 'nodes', 'icons', 'about']
-  const viewKeys = ['themeMode', 'ambient', 'motion', 'motionScale', 'nodeDisplay', 'period', 'focus', 'focusPair', 'relatedOpen', 'inspect', 'attempt']
-  const view = () => Object.fromEntries(viewKeys.map(key => [key, state[key]]))
+  const view = () => ({ themeMode: state.themeMode, motion: state.motion, period: state.period })
   let saved = unpack(preferences), before, activeTab = 'general', activeRole = 'agent'
   const trigger = document.createElement('button')
   trigger.type = 'button'
@@ -48,11 +47,47 @@ function mountVaneSettings() {
   trigger.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 3-.6 2.4-2 .9-2.2-1.1-2 2 1.1 2.2-.9 2L1 12v2l2.4.6.9 2-1.1 2.2 2 2 2.2-1.1 2 .9L10 23h3l.6-2.4 2-.9 2.2 1.1 2-2-1.1-2.2.9-2L22 14v-2l-2.4-.6-.9-2 1.1-2.2-2-2-2.2 1.1-2-.9L13 3Z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="2.9"/></svg>'
   const standalone = $('open-standalone')
   const embedded = Boolean(vaneHost)
-  const independent = document.querySelector('meta[name="vane-standalone"]')?.content === 'true'
-  const writable = embedded || independent
+  const writable = embedded || document.querySelector('meta[name="vane-options-writable"]')?.content === 'true'
   const address = $('standalone-address')
   const apiURL = document.querySelector('meta[name="vane-service"]')?.content
-  const serviceRequest = (path, options = {}) => fetch(`api/${path}`, { ...options, headers: { 'X-Vane-Key': apiKey, 'Content-Type': 'application/json' } })
+  let settingsKey = apiKey
+  const serviceRequest = (path, options = {}, key = settingsKey) => fetch(`api/${path}`, {
+    cache: 'no-store', signal: AbortSignal.timeout(8000), ...options, headers: { 'X-Vane-Key': key, 'Content-Type': 'application/json' },
+  })
+  const sameOptions = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  async function readPersisted(signal) {
+    if (embedded) return vaneOptions.normalizeOptions(await vaneHost.options())
+    const response = await serviceRequest('options', signal ? { signal } : {})
+    if (response.ok) return vaneOptions.validateOptions(await response.json())
+    if (response.status !== 401) throw Error('无法读取已保存的配置。')
+    // A host restart replaces the service token. Read the new bootstrap without losing the draft.
+    const url = new URL(location.href)
+    url.search = url.hash = ''
+    const page = await fetch(url, { cache: 'no-store', signal: signal || AbortSignal.timeout(4000) })
+    if (!page.ok) throw Error('无法读取已保存的配置。')
+    const bootstrap = new DOMParser().parseFromString(await page.text(), 'text/html')
+    const key = bootstrap.querySelector('meta[name="vane-api"]')?.content
+    if (!key) throw Error('无法读取已保存的配置。')
+    const refreshed = await serviceRequest('options', signal ? { signal } : {}, key)
+    if (!refreshed.ok) throw Error('无法读取已保存的配置。')
+    const persisted = vaneOptions.validateOptions(await refreshed.json())
+    settingsKey = key
+    return persisted
+  }
+  async function confirmPersisted(canonical) {
+    let lastError
+    const signal = AbortSignal.timeout(5500)
+    for (const delay of [0, 200, 450, 800, 1200, 1600]) {
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay))
+      if (signal.aborted) break
+      try {
+        const value = await readPersisted(signal)
+        if (sameOptions(value, canonical)) return value
+        lastError = Error('保存后回读的配置不一致。')
+      } catch (error) { lastError = error }
+    }
+    throw lastError
+  }
   standalone.addEventListener('click', async () => {
     try {
       if (location.origin !== apiURL) throw Error('Remote Magpie')
@@ -177,7 +212,7 @@ function mountVaneSettings() {
           <h3>看板</h3>
           <label class="vane-setting-row"><span><strong>默认时间范围</strong><small>打开看板时使用</small></span><select name="period"><option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24">近 24 小时</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option><option value="all">全部</option></select></label>
           <div class="vane-setting-row"><span><strong>配置文件</strong><small>${writable ? '导入后应用，导出已保存的设置' : '在 Magpie 中应用配置，或在此导出已保存的设置'}</small></span><div class="vane-transfer"><button type="button" data-action="export">导出</button>${writable ? '<button type="button" data-action="import">导入</button>' : ''}<input type="file" accept=".json,application/json" hidden></div></div>
-          <p class="vane-settings-status" role="status"></p>
+
           <label class="vane-setting-row"${embedded ? '' : ' hidden'}><span><strong>显示独立网页快捷入口</strong><small>从看板右上角打开独立网页</small></span><input name="showStandaloneShortcut" type="checkbox" role="switch" aria-label="显示独立网页快捷入口"></label>
         </section>
       </div>
@@ -208,12 +243,13 @@ function mountVaneSettings() {
       <section class="vane-settings-width" id="vane-about" role="tabpanel" aria-labelledby="vane-tab-about" hidden>
         <div class="vane-settings-section vane-about-card">
           <span class="vane-about-mark" aria-hidden="true"></span>
-          <div><h3>Vane</h3><p>当前版本 <span>0.2.1</span></p></div>
-          <details><summary>发行说明</summary><p>全屏、设置返回保存、统一节点读数与实时模型速度。</p>${embedded ? '' : '<a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.1" target="_blank" rel="noopener">GitHub 发行记录 ↗</a>'}</details>
+          <div><h3>Vane</h3><p>当前版本 <span>0.2.2</span></p></div>
+          <details><summary>发行说明</summary><p>修复返回保存、内嵌与独立网页配置共享，以及宿主重建后的配置回读。</p>${embedded ? '' : '<a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.2" target="_blank" rel="noopener">GitHub 发行记录 ↗</a>'}</details>
         </div>
       </section>
     </div>
-    <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" class="vane-apply" data-action="save"${writable ? '' : ' hidden'}>应用</button></div></footer>`
+    <div class="vane-settings-footer"><p class="vane-settings-status vane-settings-width" role="status"></p>
+    <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="refresh" hidden>读取已保存设置</button><button type="button" class="vane-apply" data-action="save"${writable ? '' : ' hidden'}>应用</button></div></footer></div>`
   document.body.append(dialog)
   for (const id of ['vane-general', 'vane-nodes']) mountVaneSelects(dialog.querySelector(`#${id}`))
   const field = name => dialog.querySelector(`[name="${name}"]`)
@@ -547,7 +583,7 @@ function mountVaneSettings() {
     dialog.querySelector('[data-action="auto-text"]').disabled = !color
   }
   function preview(settings) {
-    state.themeMode = settings.theme
+    state.themeMode = settings.theme === saved.theme ? before.themeMode : settings.theme
     applyTheme()
     applyIcons(settings.icons)
     updateAppearance(settings)
@@ -558,7 +594,7 @@ function mountVaneSettings() {
     updateMotionSample(settings)
     const period = settings.period === saved.period ? before.period
       : settings.period === state.period.key ? state.period : readPeriod(settings.period)
-    if (period !== state.period) applyPeriod(period)
+    if (period !== state.period) applyPeriod(period, { updateURL: false })
     else render()
     schedulePlayback()
     syncNodeDisplayControls(settings.nodeDisplay)
@@ -578,29 +614,44 @@ function mountVaneSettings() {
       dialog.querySelector(`#${tab.getAttribute('aria-controls')}`).hidden = !selected
     }
   }
-  function discardPreview() {
-    if (saving) return
-    state.themeMode = before.themeMode
-    applyTheme()
-    draftColors = structuredClone(saved.colors)
-    applyIcons(saved.icons)
-    updateAppearance(saved)
-    state.motion = before.motion
-    if (state.period !== before.period) applyPeriod(before.period)
-    Object.assign(state, before)
-    render()
-    schedulePlayback()
-    dialog.close()
+  let opening = false
+  function acceptSettings(canonical) {
+    const settings = unpack(canonical)
+    preview(settings)
+    // A new default takes precedence over a carried-over temporary URL override.
+    if (settings.theme !== saved.theme || settings.period !== saved.period) {
+      const url = new URL(location.href)
+      if (settings.theme !== saved.theme) url.searchParams.delete('theme')
+      if (settings.period !== saved.period) for (const name of ['window', 'from', 'to']) url.searchParams.delete(name)
+      try { history.replaceState(null, '', url) } catch { /* The host can forbid history updates. */ }
+    }
+    preferences = canonical
+    saved = settings
+    standalone.hidden = !embedded || !saved.showStandaloneShortcut
+  }
+  async function reloadSaved() {
+    const canonical = await readPersisted()
+    if (!sameOptions(canonical, preferences)) acceptSettings(canonical)
+    before = view()
+    refreshEndpoints(saved)
+    populate(saved)
+    syncNodeDisplayControls(nodeDisplay())
+    dialog.querySelector('[data-action="refresh"]').hidden = true
   }
   trigger.addEventListener('click', async () => {
-    if (dialog.open || saving) return
+    if (dialog.open || saving || opening) return
+    opening = true
     before = view()
     message('')
-    refreshEndpoints(saved)
-    populate({ ...saved, theme: before.themeMode })
+    try { await reloadSaved() }
+    catch {
+      refreshEndpoints(saved)
+      populate(saved)
+      message('暂时无法读取最新设置。')
+    } finally { opening = false }
     selectTab('general')
-    syncNodeDisplayControls(nodeDisplay())
     dialog.showModal()
+    if (!writable) message('此入口无法保存设置。请在 Magpie 的 Vane 概览中修改。')
     updateMotionSample(saved)
     dialog.querySelector('.vane-options-content').scrollTop = 0
     dialog.querySelector('[data-tab][aria-selected="true"]').focus({ preventScroll: true })
@@ -694,57 +745,75 @@ function mountVaneSettings() {
         updateAppearance(read())
         break
       case 'dismiss': await saveSettings(); break
-      case 'reset': populate(defaults); preview(read()); break
+      case 'reset': if (writable) { populate(defaults); preview(read()) } break
+      case 'refresh':
+        try { await reloadSaved(); message('已读取保存的设置。') }
+        catch { message('暂时无法读取已保存的设置，草稿已保留。') }
+        break
       case 'import': fileInput.click(); break
       case 'export': exportSettings(); break
       case 'save': await saveSettings(); break
     }
   })
+  let saving = false
   async function saveSettings() {
+    if (saving) return
+    if (!writable) { dialog.close(); return }
     commitPaddingNumber()
     const icons = readIconChoices()
     if (!icons) return
-    const settings = { ...read(), icons }
-    if (saving) return
-    if (!writable) { discardPreview(); return }
     const apply = dialog.querySelector('[data-action="save"]')
-    saving = true
-    let savedInHost = false
-    apply.disabled = true
+    const refresh = dialog.querySelector('[data-action="refresh"]')
+    const content = dialog.querySelector('.vane-options-content')
+    const reset = dialog.querySelector('[data-action="reset"]')
+    saving = apply.disabled = reset.disabled = refresh.disabled = content.inert = true
+    message('正在保存设置…')
     try {
-      const canonical = vaneOptions.validateOptions(pack(settings))
-      if (embedded) {
+      const canonical = vaneOptions.validateOptions(pack({ ...read(), icons }))
+      const current = await readPersisted()
+      if (!sameOptions(current, preferences) && !sameOptions(current, canonical)) {
+        refresh.hidden = false
+        throw Error('其他入口已更新设置。可读取最新配置后重新修改。')
+      }
+      let persisted = current
+      if (!sameOptions(current, canonical)) {
         savingHostSettings = true
         visibilityChanged()
-        await vaneHost.save(canonical)
-        savedInHost = true
-      } else {
-        const response = await serviceRequest('options', { method: 'POST', body: JSON.stringify(canonical) })
-        if (!response.ok) throw Error('服务未能保存配置。')
+        try {
+          if (embedded) {
+            const ack = await vaneHost.save(canonical)
+            if (!sameOptions(vaneOptions.normalizeOptions(ack), canonical)) throw Error('Magpie 保存回执不一致。')
+          } else {
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(current)))
+            const revision = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+            const response = await serviceRequest('options', { method: 'POST', body: JSON.stringify({ settings: canonical, revision }) })
+            if (response.status === 409) { refresh.hidden = false; throw Error('其他入口正在保存或已更新设置。') }
+            if (!response.ok) {
+              const error = Error('服务未能保存配置。')
+              error.rejected = true
+              throw error
+            }
+          }
+        } catch (error) {
+          // A host restart can interrupt the reply after the write has committed.
+          if (!refresh.hidden || error.rejected) throw error
+          persisted = await confirmPersisted(canonical).catch(() => { throw error })
+        }
+        if (!sameOptions(persisted, canonical)) persisted = await confirmPersisted(canonical)
       }
-      preview(settings)
-      preferences = canonical
-      saved = unpack(canonical)
-      standalone.hidden = !embedded || !saved.showStandaloneShortcut
+      acceptSettings(persisted)
+      refresh.hidden = true
       dialog.close()
       say('设置已应用。')
     } catch (error) { message(`保存失败，草稿已保留。${error.message}`) }
     finally {
-      apply.disabled = false
-      saving = false
-      if (savedInHost) {
-        const next = new URL(location.href)
-        next.searchParams.set('_vane', Date.now())
-        setTimeout(() => location.replace(next.href), 850)
-      } else if (savingHostSettings) {
-        savingHostSettings = false
-        visibilityChanged()
-      }
+      saving = apply.disabled = reset.disabled = refresh.disabled = content.inert = false
+      if (savingHostSettings) { savingHostSettings = false; visibilityChanged() }
     }
   }
-  let saving = false
   const fileInput = dialog.querySelector('input[type="file"]')
   const message = text => { dialog.querySelector('.vane-settings-status').textContent = text }
+  if (!writable) for (const panel of dialog.querySelectorAll('[role=tabpanel]:not(#vane-about)')) panel.inert = true
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files[0]
     fileInput.value = ''
@@ -791,6 +860,20 @@ function mountVaneSettings() {
       render()
     } catch { /* The route feed still discovers observed providers. */ }
   }
+  async function refreshViewSettings() {
+    if (dialog.open || saving || opening) return
+    try {
+      const canonical = await readPersisted()
+      if (!dialog.open && !saving && !opening && !sameOptions(canonical, preferences)) {
+        before = view()
+        acceptSettings(canonical)
+      }
+    } catch { /* The next settings opening retries the authoritative read. */ }
+  }
+  window.addEventListener('focus', refreshViewSettings)
+  window.addEventListener('message', event => {
+    if (embedded && event.source === parent && event.data?.magpie === 1 && event.data?.event === 'visibility' && event.data.data?.visible === true) void refreshViewSettings()
+  })
   loadProviders()
   setIconOverrides(preferences.overrides)
   updateAppearance(saved)

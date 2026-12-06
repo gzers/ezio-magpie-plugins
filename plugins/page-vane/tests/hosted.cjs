@@ -104,6 +104,7 @@ async function check(engine, expected) {
       throw Error(`Saved options did not reach the board: ${JSON.stringify({ observed, direct, failed, errors })}`, { cause: error });
     });
     await frame.locator('#period-toggle').getByText('今天').waitFor();
+    await frame.locator('[data-reading="0"] .metric-value').getByText(String(expected), { exact: true }).waitFor();
     assert.equal(await frame.locator('#chart').getAttribute('data-motion'), 'off');
     await frame.locator('#providers .node-figure img[src="shared/icons/prism.svg"]').first().waitFor();
     const standalone = await browser.newPage();
@@ -128,6 +129,37 @@ async function check(engine, expected) {
       await standalone.locator('#fullscreen').click();
       await standalone.waitForFunction(() => !document.fullscreenElement);
     }
+    // The browser opened by an installed, host-managed service writes the
+    // same registration as the embedded board and the Installed options pane.
+    await standalone.goto(new URL('?theme=light&window=today', service).href);
+    await standalone.getByRole('button', { name: '设置', exact: true }).click();
+    const webSettings = standalone.getByRole('dialog', { name: '设置', exact: true });
+    await webSettings.getByRole('button', { name: '应用', exact: true }).waitFor({ timeout: 6000 });
+    const webOptions = await standalone.evaluate(() => ({ ...preferences, ambient: 'soft', motionScale: 1.5,
+      canvasMaterial: 'translucent', textColor: '#29354a', nodePadding: 8,
+      nodeDisplay: { limit: 3, sort: 'tokens', showIdle: true, pins: { client: ['codex'], provider: ['fixture'] } },
+      overrides: [...preferences.overrides, { role: 'client', id: 'codex', source: 'url', value: 'https://example.invalid/icon.svg', color: '#8656aa' }],
+    }));
+    await webSettings.locator('input[type=file]').setInputFiles({ name: 'vane-settings.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ plugin: 'ezio-magpie-page-vane', options: webOptions })) });
+    await webSettings.getByRole('status').getByText(/已读取配置/).waitFor();
+    await webSettings.getByRole('radio', { name: '深色' }).check();
+    await webSettings.getByRole('button', { name: /^默认时间范围/ }).click();
+    await webSettings.getByRole('option', { name: '近 7 天', exact: true }).click();
+    await webSettings.getByRole('button', { name: '返回看板', exact: true }).click();
+    await webSettings.waitFor({ state: 'hidden', timeout: 18000 }).catch(async error => {
+      const persisted = await page.evaluate(async () => {
+        const [entry] = await fetch('/api/plugin-pages').then(res => res.json());
+        const options = await fetch('/api/plugin-pages/options', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({spec: entry.spec}) }).then(res => res.json());
+        return { theme: options.theme, window: options.window };
+      });
+      throw Error(`Browser save did not close: ${await webSettings.getByRole('status').textContent()}; persisted ${JSON.stringify(persisted)}`, { cause: error });
+    });
+    assert.equal(await standalone.locator('html').getAttribute('data-theme'), 'dark');
+    assert.match(await standalone.locator('#period-toggle').textContent(), /近 7 天/);
+    await standalone.reload();
+    await standalone.locator('html[data-theme=dark]').waitFor();
+    assert.match(await standalone.locator('#period-toggle').textContent(), /近 7 天/);
     await standalone.close();
 
     // The Installed row can edit the same values and resets them for the next engine.
@@ -137,21 +169,24 @@ async function check(engine, expected) {
     await installed.getByRole('button', { name: /^(选项|Options)$/ }).click();
     const editor = installed.getByRole('textbox', { name: /^(选项|Options)$/ });
     const installedOptions = JSON.parse(await editor.inputValue());
-    assert.equal(installedOptions.window, 'today');
+    assert.equal(installedOptions.window, '7d');
+    assert.equal(installedOptions.theme, 'dark');
     assert.equal(installedOptions.showStandaloneShortcut, false);
     assert.equal(installedOptions.schemaVersion, 1);
     assert.equal(installedOptions.controlMaterial, 'translucent');
-    assert.deepEqual(installedOptions.overrides, [{role: 'provider', id: 'fixture', source: 'library', value: 'generic:cube'}]);
-    await editor.fill('{"theme":"system","window":"24","motion":true,"icons":{}}');
-    await installed.getByRole('button', { name: /^(保存|Save)$/ }).click();
-    await editor.waitFor({ state: 'detached' });
+    assert.deepEqual(installedOptions, { ...webOptions, window: '7d', theme: 'dark' });
+    if (engine.name() === 'chromium') {
+      await editor.fill('{"theme":"system","window":"24","motion":true,"icons":{}}');
+      await installed.getByRole('button', { name: /^(保存|Save)$/ }).click();
+      await editor.waitFor({ state: 'detached' });
+    }
     // WebKit may report an aborted service fetch as a CORS pageerror while an
     // options save replaces the sandboxed frame. All post-save UI assertions
     // above still have to pass; reject any unrelated script or network errors.
-    const transient = errors.filter(message => engine.name() === 'webkit' && /\/_magpie\/service\/api\/(snapshot|events(?:\?[^ ]*)?) due to access control checks\.$/.test(message));
+    const transient = errors.filter(message => engine.name() === 'webkit' && /\/_magpie\/service\/api\/(snapshot|(?:events|summary|archive)(?:\?[^ ]*)?) due to access control checks\.$/.test(message));
     assert.deepEqual(errors.filter(message => !transient.includes(message)), []);
     console.log(JSON.stringify({ browser: engine.name(), build: browser.version(), title: 'Vane概览', route: 'responding → archived', calls: expected,
-      settings: 'plugin panel → live board + standalone → Installed JSON', transientServiceErrors: transient.length }));
+      settings: 'embedded Return → host panel → hosted browser Return → Installed JSON', transientServiceErrors: transient.length }));
   } finally { await browser.close(); }
 }
 (async () => { await check(chromium, 4); await check(webkit, 8); })().catch(err => { console.error(err); process.exitCode = 1; });

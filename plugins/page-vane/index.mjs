@@ -1,11 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rename, mkdir, writeFile, rm } from 'node:fs/promises';
-import { dirname } from 'node:path';
-import { normalizeOptions, validateOptions } from './options/index.mjs';
+import { validateOptions } from './options/index.mjs';
+import { createOptionsStore, magpieDirectory } from './options/store.mjs';
 import { activity, archive, summary, supportedWindow, trace } from './projection.mjs';
 import manifest from './package.json' with { type: 'json' };
 
@@ -19,14 +18,8 @@ const recoveryHash = createHash('sha256').update(recoveryScript).digest('base64'
 const contentPolicy = `default-src 'none'; script-src 'self' http://127.0.0.1:${port} 'sha256-${recoveryHash}'; style-src 'self' http://127.0.0.1:${port} 'unsafe-inline'; img-src 'self' http://127.0.0.1:${port} data: https:; connect-src 'self' http://127.0.0.1:${port}; object-src 'none'; base-uri 'none'; form-action 'none'`;
 const standalone = import.meta.main;
 const configuration = process.env.VANE_CONFIG_FILE || join(homedir(), '.config', 'magpie', 'vane-standalone.json');
-function standaloneOptions() {
-  try { return JSON.parse(readFileSync(configuration, 'utf8')); }
-  catch { return {}; }
-}
-
 function localGatewayPort() {
-  const xdg = process.env.XDG_CONFIG_HOME || '';
-  const config = join(isAbsolute(xdg) ? xdg : join(homedir(), '.config'), 'magpie', 'settings.json');
+  const config = join(magpieDirectory(), 'settings.json');
   try {
     const { port: configured } = JSON.parse(readFileSync(config, 'utf8'));
     if (Number.isInteger(configured) && configured >= 1024 && configured <= 65535) return configured;
@@ -75,28 +68,35 @@ function instanceFor(base) {
   return createHash('sha256').update(`${manifest.name}:${manifest.version}:${base.origin}`).digest('hex');
 }
 
-function start(base = gatewayURL(), options) {
-  const nonce = crypto.randomUUID(), closedWindows = new Map();
+function start(base = gatewayURL(), options, input) {
+  const closedWindows = new Map();
   const instance = instanceFor(base);
-  let currentOptions = normalizeOptions(standalone ? standaloneOptions() : options);
+  const store = createOptionsStore({ standalone, configuration, input, initial: options,
+    packageDirectory: fileURLToPath(new URL('.', import.meta.url)), packageName: manifest.name });
+  const nonce = store.serviceKey(instance);
   const board = Bun.file(`${page}board.html`).text();
   const html = async () => (await board).replace('<!--VANE_API-->',
-    `<meta name="vane-api" content="${nonce}"><meta name="vane-options" content="${encodeURIComponent(JSON.stringify(currentOptions)).replaceAll("'", '%27')}"><meta name="vane-service" content="${origin}"><meta name="vane-standalone" content="${standalone}"><script>${recoveryScript}</script>`);
+    `<meta name="vane-api" content="${nonce}"><meta name="vane-options" content="${encodeURIComponent(JSON.stringify(store.read())).replaceAll("'", '%27')}"><meta name="vane-service" content="${origin}"><meta name="vane-standalone" content="${standalone}"><meta name="vane-options-writable" content="${store.writable()}"><script>${recoveryScript}</script>`);
   let saving = false, lastOpen = 0;
-  async function saveStandalone(req) {
-    if (!standalone || req.headers.get('Origin') !== origin) return new Response(null, { status: 403 });
-    if (saving) return new Response(null, { status: 409 });
+  async function saveOptions(req, headers) {
+    if (req.headers.get('Origin') !== origin || !store.writable()) return new Response(null, { status: 403, headers });
+    if (saving) return new Response(null, { status: 409, headers });
     saving = true;
-    const temporary = `${configuration}.${crypto.randomUUID()}.tmp`;
     try {
-      const settings = validateOptions(await req.json());
-      await mkdir(dirname(configuration), { recursive: true });
-      await writeFile(temporary, JSON.stringify(settings), { mode: 0o600 });
-      await rename(temporary, configuration);
-      currentOptions = settings;
-      return Response.json(settings);
-    } catch { return new Response(null, { status: 400 }); }
-    finally { saving = false; await rm(temporary, { force: true }).catch(() => {}); }
+      let settings, revision;
+      try {
+        ({ settings, revision } = await req.json());
+        settings = validateOptions(settings);
+        if (typeof revision !== 'string' || !/^[a-f0-9]{64}$/.test(revision)) throw Error('Invalid revision');
+      } catch { return new Response(null, { status: 400, headers }); }
+      const current = store.read();
+      if (JSON.stringify(current) === JSON.stringify(settings)) return Response.json(current, { headers });
+      if (createHash('sha256').update(JSON.stringify(current)).digest('hex') !== revision) return new Response(null, { status: 409, headers });
+      const persisted = await store.write(settings);
+      if (JSON.stringify(persisted) !== JSON.stringify(settings)) return new Response(null, { status: 409, headers });
+      return Response.json(persisted, { headers });
+    } catch { return new Response(null, { status: 503, headers }); }
+    finally { saving = false; }
   }
   const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
   const localFetch = (path, signal) => fetch(new URL(path, base), { redirect: 'error', signal });
@@ -154,15 +154,15 @@ function start(base = gatewayURL(), options) {
     if (!pageKey) return new Response(null, { status: 403, headers: cors });
     if (pageKey !== nonce) return new Response(null, { status: 401, headers: cors });
     if (key === 'api/open-browser' && req.method === 'POST' && reqOrigin === 'null') {
-      if (standalone || !currentOptions.showStandaloneShortcut || process.platform !== 'darwin') return new Response(null, { status: 403, headers: cors });
+      if (standalone || !store.read().showStandaloneShortcut || process.platform !== 'darwin') return new Response(null, { status: 403, headers: cors });
       if (Date.now() - lastOpen < 1000) return new Response(null, { status: 429, headers: cors });
       lastOpen = Date.now();
       const opener = Bun.spawn(['/usr/bin/open', origin + '/'], { stdout: 'ignore', stderr: 'ignore' });
       return new Response(null, { status: (await opener.exited) === 0 ? 204 : 503, headers: cors });
     }
-    if (key === 'api/options' && req.method === 'POST') return saveStandalone(req);
+    if (key === 'api/options' && req.method === 'POST') return saveOptions(req, cors);
     if (req.method !== 'GET') return new Response(null, { status: 405, headers: cors });
-    if (key === 'api/options') return Response.json(currentOptions, { headers: cors });
+    if (key === 'api/options') return Response.json(store.read(), { headers: cors });
     const reply = value => Response.json(value, { headers: cors });
     const { signal } = req;
     try {
@@ -197,11 +197,11 @@ function start(base = gatewayURL(), options) {
 
 export default {
   id: 'ezio-magpie-page-vane',
-  async server(_input, options) {
+  async server(input, options) {
     if (service || takeover) return {};
     const base = gatewayURL();
     try {
-      service = start(base, options);
+      service = start(base, options, input);
     } catch (error) {
       if (error.code !== 'EADDRINUSE') throw error;
       const response = await fetch(origin, { redirect: 'error', signal: AbortSignal.timeout(1500) });
@@ -211,7 +211,7 @@ export default {
       // was first, the longer-lived desktop host takes over when it exits.
       takeover = setInterval(() => {
         try {
-          service = start(base, options);
+          service = start(base, options, input);
           clearInterval(takeover);
           takeover = null;
         } catch (again) {

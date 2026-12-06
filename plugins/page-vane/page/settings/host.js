@@ -27,6 +27,7 @@ const vaneHost = (() => {
   })
   return {
     providers: () => call('read', { name: 'providers:list' }),
+    options: () => call('options.get'),
     save: options => call('options.set', { options }),
   }
 })()

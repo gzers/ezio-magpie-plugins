@@ -2,9 +2,9 @@
 
 Vane 展示客户端请求经 Magpie 发往哪个渠道、应答如何回传，以及归档用量、路由尝试和上下文摘要。当前源码的 Magpie 简体中文菜单为「Vane概览」，繁体为「Vane概覽」，英文为「Vane」。下方的 Alpha.1 安装包沿用发行时的「概览」入口。
 
-## 0.2.1 私有内测
+## 0.2.2 私有内测
 
-在 [Vane 0.2.1](https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.1) 下载 `vane-0.2.1.zip`，用 `SHA256SUMS.txt` 校验后解压。首次安装时，将解压后的目录放在一个长期保留的固定路径，例如 `~/.local/share/ezio-magpie-plugins/vane`，再在 Magpie 添加这个目录。简体中文侧栏入口是「Vane概览」。
+在 [Vane 0.2.2](https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.2) 下载 `vane-0.2.2.zip`，用 `SHA256SUMS.txt` 校验后解压。首次安装时，将解压后的目录放在一个长期保留的固定路径，例如 `~/.local/share/ezio-magpie-plugins/vane`，再在 Magpie 添加这个目录。简体中文侧栏入口是「Vane概览」。
 
 Magpie 按绝对路径识别本地插件。升级时，把新版本解压到临时位置，将原安装目录移到备份位置，再将新目录移到原安装路径。随后用 `magpie plugin add /原安装路径/vane` 重新加载，Magpie 会保留该条目的启停状态和选项。「检查更新」用于 Magpie 管理的包源，本地 ZIP 通过替换目录升级。插件名为 Vane，版本号显示在版本字段和下载文件名中。
 
@@ -12,7 +12,7 @@ Magpie 按绝对路径识别本地插件。升级时，把新版本解压到临�
 
 Magpie 内嵌看板右上角提供在浏览器中打开的入口。独立网页右上角提供全屏按钮，浏览器不支持时显示不可用状态。Mac 桌面宿主打开系统默认浏览器。Magpie Web 提供可选择复制的本机地址。服务运行时可用 [本机看板](http://127.0.0.1:43691/) 直接访问。在「常规 → 看板」可以隐藏快捷入口。
 
-安装在 Magpie 时，侧栏看板和宿主设置保存到当前插件的 Magpie 选项。浏览器通过同一服务读回这些选项，可下载完整 JSON。通过 `bun index.mjs` 单独运行时，可以在浏览器保存配置，默认写入 `~/.config/magpie/vane-standalone.json`，也可用 `VANE_CONFIG_FILE` 指定文件。
+安装在 Magpie 时，侧栏看板、宿主设置和从本机打开的独立网页共用当前插件的 Magpie 选项。返回、Esc 和应用会校验、保存并回读，失败时保留草稿。独立网页通过 Magpie CLI 写回已识别的安装；宿主或注册不可识别时，网页设置会提示改用内嵌入口。可在任一看板导出完整 JSON。通过 `bun index.mjs` 单独运行时，可以在浏览器保存配置，默认写入 `~/.config/magpie/vane-standalone.json`，也可用 `VANE_CONFIG_FILE` 指定文件。
 
 供应商的启停筛选取决于宿主返回的字段。Magpie 0.1.5631 的 `providers:list` 只提供 ID 和名称，因此这些渠道显示「状态未知」。路由记录仍反映实际观测到的供应商。图标绑定可以为未知状态的渠道保存。配置需要在同名安装之间迁移时使用 Vane 的 JSON 文件。
 

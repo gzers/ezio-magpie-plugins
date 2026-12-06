@@ -154,3 +154,6 @@
 .vane-export h3 { margin-bottom: 8px; }
 .vane-export textarea, #standalone-address input { display: block; width: 100%; margin: 8px 0; padding: 6px; color: var(--text); background: var(--panel); }
 .vane-export textarea { height: min(35vh, 230px); resize: vertical; }
+
+.vane-settings-footer { min-width: 0; }
+.vane-settings-footer .vane-settings-status { margin-block: 4px 8px; color: var(--soft); }

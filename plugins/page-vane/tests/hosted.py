@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -13,6 +14,7 @@ import tempfile
 import threading
 import time
 from urllib.error import URLError
+from urllib.parse import unquote
 from urllib.request import urlopen
 
 
@@ -76,38 +78,66 @@ def run():
                   '(deny file-read* (subpath "/Users"))(deny network*)'
                   '(allow network* (local tcp "localhost:*") (remote tcp "localhost:*"))')
         magpie = os.environ.get('MAGPIE_BIN', '/Applications/magpie.app/Contents/MacOS/magpie')
+        env['VANE_MAGPIE_BIN'] = magpie
         cmd = ['/usr/bin/sandbox-exec', '-p', policy, magpie]
         for args in [['provider', 'add', 'fixture', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture', 'models=m'],
                      ['plugin', 'add', str(package)]]:
             installed = subprocess.run(cmd + args, cwd=tmp, env=env, timeout=18, text=True, capture_output=True)
             if installed.returncode:
                 raise RuntimeError(installed.stderr)
-        proc = subprocess.Popen(cmd + ['web', '--gateway', '--no-open', '--addr', f'127.0.0.1:{web_port}'],
-                                env=env, cwd=tmp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-
-        def close():
-            if proc.poll() is None:
-                os.killpg(proc.pid, signal.SIGTERM)
+        def launch():
+            proc = subprocess.Popen(cmd + ['web', '--gateway', '--no-open', '--addr', f'127.0.0.1:{web_port}'],
+                                    env=env, cwd=tmp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            def close():
+                if proc.poll() is None:
+                    os.killpg(proc.pid, signal.SIGTERM)
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                        proc.wait()
+            stack.callback(close)
+            for attempt in range(100):
                 try:
-                    proc.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                    proc.wait()
-        stack.callback(close)
+                    with urlopen(gateway + '/v1/magpie/route-events/snapshot', timeout=.2) as response:
+                        assert json.load(response)['active'] == 0
+                        return close
+                except (OSError, URLError):
+                    if proc.poll() is not None or attempt == 99:
+                        raise
+                    time.sleep(.1)
         gateway = f'http://127.0.0.1:{gw_port}'
-        for attempt in range(100):
-            try:
-                with urlopen(gateway + '/v1/magpie/route-events/snapshot', timeout=.2) as response:
-                    assert json.load(response)['active'] == 0
-                    break
-            except (OSError, URLError):
-                if proc.poll() is not None or attempt == 99:
-                    raise
-                time.sleep(.1)
+        service = f'http://127.0.0.1:{svc_port}'
+        close = launch()
         fixture = json.dumps(dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key,
-                                  service=f'http://127.0.0.1:{svc_port}'))
+                                  service=service))
         subprocess.run(['node', str(Path(__file__).with_suffix('.cjs'))],
                        env={**os.environ, 'VANE_HOST_FIXTURE': fixture}, check=True, timeout=160)
+        def service_state():
+            with urlopen(service, timeout=.5) as response:
+                html = response.read().decode()
+            key = re.search(r'name="vane-api" content="([^"]+)"', html)[1]
+            options = json.loads(unquote(re.search(r'name="vane-options" content="([^"]+)"', html)[1]))
+            return key, options
+        before_key, _ = service_state()
+        close()
+        launch()
+        registry = Path(env['XDG_CONFIG_HOME']) / 'magpie' / 'plugins.json'
+        registrations = [entry for entry in json.loads(registry.read_text())['plugins'] if entry['spec'] == str(package)]
+        assert len(registrations) == 1
+        options = registrations[0]['options']
+        assert options['theme'] == 'dark' and options['window'] == '7d' and options['nodePadding'] == 8
+        for attempt in range(100):
+            try:
+                key, persisted = service_state()
+                assert key == before_key
+                assert persisted == options
+                print('Magpie process restart: service key retained and all registered options match')
+                break
+            except (OSError, URLError):
+                if attempt == 99:
+                    raise
+                time.sleep(.1)
 
 
 if __name__ == '__main__':

@@ -75,7 +75,10 @@
         if (row.source || row.color) overrides.set(key, row)
         else overrides.delete(key)
       }
-      await magpie.options.set(vaneOptions.validateOptions({ ...current, ...values, overrides: [...overrides.values()] }))
+      const canonical = vaneOptions.validateOptions({ ...current, ...values, overrides: [...overrides.values()] })
+      await magpie.options.set(canonical)
+      const persisted = vaneOptions.normalizeOptions(await magpie.options.get())
+      if (JSON.stringify(persisted) !== JSON.stringify(canonical)) throw Error('保存后回读不一致。')
       resetRequested = false
       changedIcons.clear()
       saved = JSON.stringify(preferences())

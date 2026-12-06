@@ -8,7 +8,7 @@ let reopening = false
 
 async function api(path, signal) {
   const response = await fetch(`api/${path}`, { signal, headers: { 'X-Vane-Key': apiKey }, cache: 'no-store' })
-  if (response.status === 401 && pageVisible() && !signal.aborted && !reopening) {
+  if (response.status === 401 && pageVisible() && !signal.aborted && !reopening && !document.querySelector('#vane-options[open]')) {
     // WebKit can retain the document when reloading a sandboxed service frame.
     reopening = true
     const next = new URL(location.href)

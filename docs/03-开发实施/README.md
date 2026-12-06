@@ -5,6 +5,7 @@
 <!-- project-governance:managed-end -->
 
 - [插件发布与上架](RUN-EMP-20261207-01-插件发布与上架.md)
+- [Vane 0.2.4 发行记录](REL-EMP-20261207-01-Vane-0.2.4.md)
 - [Vane 0.2.3 发行记录](REL-EMP-20261206-04-Vane-0.2.3.md)
 - [Vane 0.2.2 私有预发行](REL-EMP-20261206-03-Vane-0.2.2.md)
 - [Vane 0.2.2 设置持久化](IMP-EMP-20261206-03-Vane-0.2.2设置持久化.md)

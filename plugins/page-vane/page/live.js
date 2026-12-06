@@ -2,37 +2,10 @@
 
 const apiKey = document.querySelector('meta[name="vane-api"]').content
 const archiveRecords = new Map(), traceRecords = new Map(), eventRecords = new Map(), samples = new Map()
-const dynamicNodes = new Map()
-const agentIcons = { codex: 'codex', claude: 'claude', opencode: 'opencode' }
 let stream, windowRead, refreshTimer, completionTimer, sampleTimer, retryTimer, nextRender = 0, failures = 0, gatewayPID = null
 let traceRead = null, terminalTimer, traceSeq = 0
 let reopening = false
 
-function endpoint(role, value, label) {
-  const key = value.trim().toLowerCase()
-  if (role === 'client') {
-    const id = !key ? 'unknown' : ['api', 'shared', '共用入口'].includes(key) ? 'shared' : agentIcons[key]
-    if (typeof id === 'string') {
-      const glyph = preferences.icons?.[`client:${id}`]
-      if (glyph) nodes[id].file = `${glyph}.svg`
-      return id
-    }
-  }
-  const idKey = `${role}:${key}`
-  if (!dynamicNodes.has(idKey)) {
-    const id = `${role}${dynamicNodes.size}`
-    const known = Object.values(nodes).find(node => node.name.toLowerCase() === key)
-    const glyph = preferences.icons?.[idKey]
-    nodes[id] = { name: safeText(value) || '渠道未识别', color: known?.color || (role === 'client' ? 'purple' : ['teal', 'blue', 'gold'][dynamicNodes.size % 3]), file: glyph ? `${glyph}.svg` : known?.file || 'unidentified.svg' }
-    dynamicNodes.set(idKey, id)
-  }
-  const id = dynamicNodes.get(idKey)
-  if (label) nodes[id].name = safeText(label)
-  return id
-}
-function safeText(value) {
-  return String(value || '').replace(/[<>&"']/g, c => ({ '<': '‹', '>': '›', '&': '＆', '"': '″', "'": '′' })[c])
-}
 async function api(path, signal) {
   const response = await fetch(`api/${path}`, { signal, headers: { 'X-Vane-Key': apiKey }, cache: 'no-store' })
   if (response.status === 401 && pageVisible() && !signal.aborted && !reopening) {
@@ -137,6 +110,7 @@ async function refreshArchive() {
     archiveState = 'ready'
     syncRecords()
     scheduleRender()
+    window.dispatchEvent(new Event('vane-endpoints'))
     // Roll time windows forward during quiet periods, too.
     if (state.period.live) refreshTimer = setTimeout(refreshArchive, 60000)
   } catch {

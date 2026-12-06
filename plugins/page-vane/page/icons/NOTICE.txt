@@ -31,3 +31,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Krill-1、A6、共用入口和来源未识别采用本原型绘制的示例图形。
+
+gzgg.svg 由 Vane 按用户指定的 gemini-voyager-nanobanana-1768145899890.png 参考萨摩耶的立耳、宽鼻与笑嘴，沿用用户选定的矢量头像，补齐双眼，用 NewAPI 青紫粉成对点缀耳廓与两颊外侧毛尖，用于 GZGG-NewApi 渠道。

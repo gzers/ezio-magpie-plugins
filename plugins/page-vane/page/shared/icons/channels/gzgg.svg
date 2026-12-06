@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="34 19 268 280">
+  <defs>
+    <linearGradient id="fur" x1=".08" y1=".4" x2=".94" y2=".67" gradientUnits="objectBoundingBox">
+      <stop stop-color="#eedbc6"/><stop offset=".39" stop-color="#fff8e9"/><stop offset=".66" stop-color="#f8f3ea"/><stop offset="1" stop-color="#d2cbdc"/>
+    </linearGradient>
+    <radialGradient id="muzzle" cx=".46" cy=".35" r=".69"><stop offset=".33" stop-color="#fffaf1"/><stop offset=".74" stop-color="#f1e9de"/><stop offset="1" stop-color="#c7bfc1"/></radialGradient>
+    <linearGradient id="rim" x1="0" y1="1" x2="0" y2="0">
+      <stop stop-color="#f190c6"/><stop offset=".48" stop-color="#ad83dd"/>
+      <stop offset=".82" stop-color="#59d9d7"/>
+    </linearGradient>
+    <path id="coat" d="M65 116Q69 97 72 85C75 62 83 36 94 32Q103 26 116 47L135 65Q154 72 176 68L196 62Q217 39 233 33Q241 29 247 41C258 55 260 75 260 92Q270 108 273 128L278 141 274 140Q285 166 283 182L288 201 282 197Q287 222 283 236L276 229Q269 248 251 261L253 252Q228 271 209 277L212 271Q189 284 170 290Q151 289 128 278L131 284Q104 277 84 260L86 268Q65 255 54 235L50 241Q45 223 50 201L44 209Q43 184 51 161L46 166Q48 144 59 128L54 132Z"/>
+    <clipPath id="coat-edge"><use href="#coat"/></clipPath>
+  </defs>
+  <use href="#coat" fill="url(#fur)" stroke="#9c929d" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Broad, tapered tips remain legible when the channel icon is reduced. -->
+  <g clip-path="url(#coat-edge)" fill="url(#rim)">
+    <g id="edge-tips">
+      <path d="M62 104L65 25L104 24L128 60Q108 47 101 44Q93 39 87 59Q81 76 78 88L78 78Q70 92 62 104Z"/>
+      <path d="M40 151L34 229L51 251L100 277L117 278Q93 266 80 246L85 249Q66 229 64 212L69 217Q60 197 61 180L54 188Q54 168 60 148Q51 162 48 171L51 148Z"/>
+    </g>
+    <use href="#edge-tips" transform="translate(332 0) scale(-1 1)"/>
+  </g>
+  <!-- Ears sit well apart; the ivory fringe softens their base into the brow. -->
+  <g id="inner-ear">
+    <path fill="#d2bba6" d="M81 96Q82 61 95 40Q103 36 123 69L114 73L109 69L106 78L100 74Q92 81 81 96Z"/>
+    <path fill="#a88e80" d="M87 80Q89 57 97 48Q104 50 114 67L107 64L106 70L99 66Z"/>
+    <path fill="#c7a999" d="M93 68Q93 60 98 54Q101 55 105 62L101 61L100 64L97 62Z"/>
+  </g>
+  <use href="#inner-ear" transform="translate(332 0) scale(-1 1)"/>
+  <path fill="#fff9ef" opacity=".75" d="M71 113Q84 90 105 81L99 88Q122 71 144 72L132 80Q164 70 184 73L166 81Q143 82 124 94Q103 91 71 113Z"/>
+  <g id="lid-and-eye">
+    <path fill="#bbaea7" opacity=".52" d="M88 141Q96 124 111 123Q134 119 145 138Q135 132 126 133Q110 138 101 145Z"/>
+    <path fill="#272b34" d="M94 137Q102 140 110 134C120 125 134 129 141 139Q136 149 123 150Q113 149 109 141Q101 143 94 137Z"/>
+    <circle cx="123" cy="139" r="7.3" fill="#263944"/>
+  </g>
+  <use href="#lid-and-eye" transform="translate(336 -1) scale(-1 1)"/>
+  <g fill="#f9ffff"><circle cx="125" cy="136.5" r="2.7"/><circle cx="215" cy="135.5" r="2.7"/></g>
+  <path fill="#e0d6ce" d="M107 189C115 168 135 156 162 154C186 151 211 162 222 186Q230 209 211 237C199 261 183 272 165 272C143 269 129 249 120 230Q105 209 107 189Z"/>
+  <path fill="#322b34" d="M113 193Q120 194 128 207Q145 223 166 218Q190 222 208 203L221 187Q222 199 214 215C204 235 199 255 182 262Q166 268 154 257Q141 244 133 227Q121 214 113 193Z"/>
+  <path fill="#cd8494" d="M149 232Q158 239 170 237Q182 237 193 229Q192 245 181 250Q169 255 159 247Q152 242 149 232Z"/>
+  <path fill="url(#muzzle)" d="M110 190C113 172 133 155 153 154Q166 150 183 154C207 158 222 172 222 190Q217 210 196 219Q181 226 168 215Q154 224 139 216Q122 205 110 190Z"/>
+  <path fill="#27262e" d="M146 183Q148 168 159 166Q173 162 184 168Q196 175 192 188Q189 200 175 206Q169 209 163 205Q149 199 146 190Z"/><path fill="#655764" d="M151 179Q156 167 170 168Q180 168 184 173Q165 170 151 179Z"/>
+  <path d="M169 204 168 214" fill="none" stroke="#574651" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

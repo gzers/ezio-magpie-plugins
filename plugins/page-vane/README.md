@@ -2,6 +2,16 @@
 
 Vane 展示客户端请求经 Magpie 发往哪个渠道、应答如何回传，以及归档用量、路由尝试和上下文摘要。当前源码的 Magpie 简体中文菜单为「Vane概览」，繁体为「Vane概覽」，英文为「Vane」。下方的 Alpha.1 安装包沿用发行时的「概览」入口。
 
+## 0.2.0 私有内测
+
+在 [Vane 0.2.0](https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.0) 下载 `vane-0.2.0.zip`，用 `SHA256SUMS.txt` 校验后解压，再用 Magpie 添加解压目录。Magpie 0.1.5631 的简体中文侧栏入口叫「Vane概览」。两个版本共用同一服务端口。切换到新目录之前，在旧安装的「已安装 → 选项」复制原 JSON，并停用旧安装。新安装可通过「Vane概览 → 设置 → 常规 → 看板」导入原 JSON，应用后保存。
+
+右上角提供在浏览器中打开的入口。Mac 桌面宿主打开系统默认浏览器。Magpie Web 提供可选择复制的本机地址。服务运行时可用 [本机看板](http://127.0.0.1:43691/) 直接访问。在「常规 → 看板」可以隐藏快捷入口。
+
+安装在 Magpie 时，侧栏看板和宿主设置保存到当前插件的 Magpie 选项。浏览器通过同一服务读回这些选项，可下载完整 JSON。通过 `bun index.mjs` 单独运行时，可以在浏览器保存配置，默认写入 `~/.config/magpie/vane-standalone.json`，也可用 `VANE_CONFIG_FILE` 指定文件。
+
+供应商的启停筛选取决于宿主返回的字段。Magpie 0.1.5631 的 `providers:list` 只提供 ID 和名称，因此这些渠道显示「状态未知」。路由记录仍反映实际观测到的供应商。图标绑定可以为未知状态的渠道保存。配置需要在同名安装之间迁移时使用 Vane 的 JSON 文件。
+
 ## 0.1.0-alpha.1 私有内测安装
 
 已验证 macOS 上的 Magpie `0.1.5631`。从私有仓库的 [Vane Release](https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.1.0-alpha.1) 下载 `vane-0.1.0-alpha.1.zip`，解压到准备长期保留的位置。在终端把下面的路径替换成解压后的 `vane-0.1.0-alpha.1` 目录。
@@ -34,6 +44,7 @@ Vane 读取本机网关可见的用量账本、活动事件和近期轨迹。近
 
 ```sh
 node tests/board.cjs
+node tests/options.cjs
 python3 tests/hosted.py
 node tests/takeover.cjs
 VANE_WINDOW_POSITION=-795,0 node tests/portrait.cjs

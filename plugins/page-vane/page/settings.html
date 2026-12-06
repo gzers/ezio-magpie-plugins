@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="vane-tokens.css">
+  <link rel="stylesheet" href="shared/tokens.css">
   <link rel="stylesheet" href="settings.css">
-  <link rel="stylesheet" href="vane-select.css">
+  <link rel="stylesheet" href="shared/select.css">
   <script defer src="_magpie/bridge.js"></script>
-  <script defer src="vane-select.js"></script>
+  <script defer src="shared/select.js"></script>
+  <script defer src="shared/options.js"></script>
   <script defer src="settings.js"></script>
 </head>
 <body>
@@ -24,6 +25,7 @@
       <option value="30d">近 30 天</option><option value="all">全部</option>
     </select></label>
     <label class="row"><span>播放动效</span><input name="motion" type="checkbox" role="switch" checked></label>
+    <label class="row"><span>显示独立网页快捷入口</span><input name="showStandaloneShortcut" type="checkbox" role="switch" checked></label>
     <details>
       <summary>节点图标</summary>
       <div class="icon-settings">
@@ -35,9 +37,9 @@
         <p id="provider-status" hidden>暂时无法读取供应渠道。</p>
         <fieldset aria-label="图标样式" class="glyphs">
           <label><input type="radio" name="glyph" value="" checked><span><b aria-hidden="true">↻</b>自动</span></label>
-          <label><input type="radio" name="glyph" value="unidentified"><span><img src="icons/unidentified.svg" alt="">通用链路</span></label>
-          <label><input type="radio" name="glyph" value="prism"><span><img src="icons/prism.svg" alt="">立方体</span></label>
-          <label><input type="radio" name="glyph" value="shared"><span><img src="icons/shared.svg" alt="">共用入口</span></label>
+          <label><input type="radio" name="glyph" value="unidentified"><span><img src="shared/icons/unidentified.svg" alt="">通用链路</span></label>
+          <label><input type="radio" name="glyph" value="prism"><span><img src="shared/icons/prism.svg" alt="">立方体</span></label>
+          <label><input type="radio" name="glyph" value="shared"><span><img src="shared/icons/shared.svg" alt="">共用入口</span></label>
         </fieldset>
       </div>
     </details>

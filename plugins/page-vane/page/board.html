@@ -6,30 +6,46 @@
     <meta name="color-scheme" content="dark light" />
     <!--VANE_API-->
     <title>Vane · 请求流向</title>
-    <link rel="icon" href="magpie.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="vane-tokens.css?v=1">
-    <link rel="stylesheet" href="board.css?v=motion-lifecycle" />
-    <link rel="stylesheet" href="nodes.css?v=motion-lifecycle" />
-    <link rel="stylesheet" href="flight.css?v=b874f85b" />
+    <link rel="icon" href="icons/vane.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="shared/tokens.css">
+    <link rel="stylesheet" href="shared/theme.css">
+    <link rel="stylesheet" href="board.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="nodes.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="flight.css?v=hub-spiral-facing" />
     <link rel="stylesheet" href="currents.css?v=c1b32779" />
     <link rel="stylesheet" href="atmosphere.css?v=f6a6367e" />
-    <link rel="stylesheet" href="stage.css?v=20261205-metrics" />
-    <link rel="stylesheet" href="readouts.css?v=motion-lifecycle" />
-    <link rel="stylesheet" href="lens.css?v=motion-lifecycle" />
-    <link rel="stylesheet" href="lens-interface.css?v=20261205-metrics" />
+    <link rel="stylesheet" href="stage.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="readouts.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="lens.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="lens-interface.css?v=hub-spiral-facing" />
+    <link rel="stylesheet" href="shared/surfaces.css">
+    <link rel="stylesheet" href="shared/select.css">
+    <link rel="stylesheet" href="shared/node-picker.css">
+    <link rel="stylesheet" href="shared/catalog.css">
+    <link rel="stylesheet" href="shared/settings.css">
+    <link rel="stylesheet" href="settings/editor.css">
+    <script src="shared/options.js" defer></script>
+    <script src="shared/materials.js" defer></script>
+    <script src="shared/select.js" defer></script>
+    <script src="shared/node-picker.js" defer></script>
+    <script src="shared/catalog.js" defer></script>
+    <script src="topology/node-identities.js" defer></script>
+    <script src="topology/node-banks.js" defer></script>
+    <script src="topology/ports.js?v=hub-spiral-facing" defer></script>
     <script src="plumage.js?v=76b4658c" defer></script>
-    <script src="lens.js?v=motion-lifecycle" defer></script>
+    <script src="lens.js?v=hub-spiral-facing" defer></script>
     <script src="signals.js?v=c03884dc" defer></script>
     <script src="periods.js?v=965ce51e" defer></script>
-    <script src="board.js?v=motion-lifecycle" defer></script>
+    <script src="requests/render.js" defer></script>
+    <script src="board.js?v=hub-spiral-facing" defer></script>
     <script src="live.js" defer></script>
+    <script src="settings/host.js" defer></script>
+    <script src="settings/editor.js" defer></script>
   </head>
   <body>
     <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="i-mark" viewBox="0 0 32 32">
-        <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-          <path d="M4 21c7 0 7-12 14-12h9M4 16c5 0 6-12 13-12h5M4 26c11 0 10-12 18-12h5" />
-        </g>
+        <path fill="currentColor" d="M2 10c5.7 1.7 9.2 5.6 12 10.1l-1.3 5.8C7.7 22.9 4 19.1 2.1 15.8l4 1.3C4.4 15.2 2.7 12.4 2 10ZM15.1 26c.5-10.1 6.4-18.6 15-22.5-1.7 4.8-4.4 8.4-7.6 11.1l4.1-1.4C23.5 18.5 16.8 21.9 15.1 26Z"/>
       </symbol>
       <symbol id="i-map" viewBox="0 0 24 24">
         <g
@@ -136,9 +152,17 @@
     </svg>
     <main class="shell">
       <noscript>启用 JavaScript 后可查看请求详情。</noscript>
-      <section class="overview" aria-label="历史窗口摘要">
-        <h1 class="brandmark" aria-label="Vane"><svg aria-hidden="true"><use href="#i-mark" /></svg></h1>
-        <div id="metrics" class="metrics"></div>
+      <section class="overview" aria-label="看板指标与操作">
+        <h1 class="brandmark" aria-label="Vane"><svg width="26" height="26" aria-hidden="true"><use href="#i-mark" /></svg></h1>
+        <div id="metrics" class="metrics">
+          <div id="archive-metrics"></div>
+          <button id="live-metric" class="metric-trigger" type="button" popovertarget="live-metric-detail" aria-expanded="false">
+            <span class="metric-name">实时并发</span><span id="live-metric-value" class="metric-value">—</span>
+          </button>
+        </div>
+        <div id="live-metric-detail" popover="auto" role="group" aria-label="实时并发明细">
+          <div class="flow-readings"><span id="live-state" class="live-state"></span><span id="flow-rate" class="flow-rate" hidden></span></div>
+        </div>
         <div id="metric-detail" popover="auto" role="region" aria-label="指标详情"></div>
         <div class="window-group">
           <div class="segmented" role="group" aria-label="统计窗口">
@@ -156,6 +180,7 @@
           </div>
         </div>
         <div class="controls">
+          <button id="motion" type="button" class="icon-button" aria-label="暂停动效"></button>
           <button
             id="theme"
             class="icon-button"
@@ -165,6 +190,8 @@
           >
             <svg aria-hidden="true"><use href="#i-system" /></svg>
           </button>
+          <button id="open-standalone" class="icon-button" type="button" aria-label="在浏览器中打开" title="在浏览器中打开" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M14 5h5v5m0-5-8 8"/></svg></button>
+          <div id="standalone-address" popover="auto"><label>独立网页地址 <input readonly aria-label="独立网页地址"></label></div>
           <div id="theme-picker" popover="auto" role="group" aria-label="本页主题">
             <button type="button" data-theme-choice="system"><svg aria-hidden="true"><use href="#i-system" /></svg>跟随系统</button>
             <button type="button" data-theme-choice="light"><svg aria-hidden="true"><use href="#i-sun" /></svg>浅色</button>
@@ -175,10 +202,6 @@
       <section class="flow-stage" aria-label="请求流向" id="chart" data-inspect="overview">
         <header class="panel-head">
           <button id="reset-focus" class="back-button" type="button" hidden></button>
-          <div class="graph-actions">
-            <div class="flow-readings"><span id="live-state" class="live-state"></span><span id="flow-rate" class="flow-rate" hidden></span></div>
-            <button id="motion" type="button" class="text-button">暂停动效</button>
-          </div>
         </header>
         <div class="scene-layout">
           <div class="map-field">
@@ -201,8 +224,11 @@
                 aria-pressed="false"
               >
                 <div class="hub-visual" aria-hidden="true">
-                  <span class="flight-aura"></span>
-                  <span class="orbit"></span>
+                  <div class="hub-lens">
+                    <span class="flight-aura"></span>
+                    <span class="orbit"></span>
+                  </div>
+                  <span id="hub-arrival-ring" class="hub-arrival-ring" hidden></span>
                   <div class="hub">
                     <svg class="flight-bird" viewBox="0 0 160 128" focusable="false">
                       <defs>
@@ -344,6 +370,10 @@
         <section class="history-panel" id="history" aria-label="最近请求">
           <header class="panel-head">
             <button type="button" id="back-distribution" class="dock-link" title="返回节点分布" aria-label="返回节点分布" hidden><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
+          <div class="node-overflow-slot">
+            <button id="node-overflow-toggle" type="button" popovertarget="node-overflow" hidden></button>
+            <div id="node-overflow" popover="auto" role="region" aria-label="其他节点"></div>
+          </div>
             <div class="ledger-switch" aria-label="查看记录或路径" role="group">
               <button type="button" data-ledger="recent" title="近期记录" aria-label="近期记录" aria-pressed="true"><svg class="ledger-icon" aria-hidden="true"><use href="#i-list"/></svg></button>
               <button type="button" data-ledger="paths" title="路径明细" aria-label="路径明细" aria-pressed="false"><svg class="ledger-icon" aria-hidden="true"><use href="#i-branch"/></svg></button>

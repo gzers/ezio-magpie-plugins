@@ -3,6 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rename, mkdir, writeFile, rm } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { normalizeOptions, validateOptions } from './options/index.mjs';
 import { activity, archive, summary, supportedWindow, trace } from './projection.mjs';
 import manifest from './package.json' with { type: 'json' };
 
@@ -13,22 +16,12 @@ const origin = `http://127.0.0.1:${port}`;
 const snapshotPath = '/v1/magpie/route-events/snapshot';
 const recoveryScript = readFileSync(`${page}recover.js`, 'utf8');
 const recoveryHash = createHash('sha256').update(recoveryScript).digest('base64');
-const contentPolicy = `default-src 'none'; script-src 'self' http://127.0.0.1:${port} 'sha256-${recoveryHash}'; style-src 'self' http://127.0.0.1:${port} 'unsafe-inline'; img-src 'self' http://127.0.0.1:${port}; connect-src 'self' http://127.0.0.1:${port}; object-src 'none'; base-uri 'none'; form-action 'none'`;
-const themes = ['system', 'light', 'dark'];
-const windows = ['1', '6', '24', 'today', 'yesterday', '7d', '30d', 'all'];
-const iconChoices = new Set(['unidentified', 'prism', 'shared']);
-
-function displayOptions(options) {
-  options ??= {};
-  const icons = Object.entries(options.icons || {}).filter(([id, glyph]) =>
-    id.length <= 248 && /^(client|provider):[^\u0000-\u001f]+$/u.test(id) && iconChoices.has(glyph));
-  const defaults = manifest.magpie.options;
-  return {
-    theme: themes.includes(options.theme) ? options.theme : defaults.theme,
-    window: windows.includes(options.window) ? options.window : defaults.window,
-    motion: typeof options.motion === 'boolean' ? options.motion : defaults.motion,
-    icons: Object.fromEntries(icons),
-  };
+const contentPolicy = `default-src 'none'; script-src 'self' http://127.0.0.1:${port} 'sha256-${recoveryHash}'; style-src 'self' http://127.0.0.1:${port} 'unsafe-inline'; img-src 'self' http://127.0.0.1:${port} data: https:; connect-src 'self' http://127.0.0.1:${port}; object-src 'none'; base-uri 'none'; form-action 'none'`;
+const standalone = import.meta.main;
+const configuration = process.env.VANE_CONFIG_FILE || join(homedir(), '.config', 'magpie', 'vane-standalone.json');
+function standaloneOptions() {
+  try { return JSON.parse(readFileSync(configuration, 'utf8')); }
+  catch { return {}; }
 }
 
 function localGatewayPort() {
@@ -85,9 +78,26 @@ function instanceFor(base) {
 function start(base = gatewayURL(), options) {
   const nonce = crypto.randomUUID(), closedWindows = new Map();
   const instance = instanceFor(base);
-  const prefs = encodeURIComponent(JSON.stringify(displayOptions(options)));
-  const html = Bun.file(`${page}board.html`).text().then(body => body.replace('<!--VANE_API-->',
-    `<meta name="vane-api" content="${nonce}"><meta name="vane-options" content="${prefs}"><script>${recoveryScript}</script>`));
+  let currentOptions = normalizeOptions(standalone ? standaloneOptions() : options);
+  const board = Bun.file(`${page}board.html`).text();
+  const html = async () => (await board).replace('<!--VANE_API-->',
+    `<meta name="vane-api" content="${nonce}"><meta name="vane-options" content="${encodeURIComponent(JSON.stringify(currentOptions)).replaceAll("'", '%27')}"><meta name="vane-service" content="${origin}"><meta name="vane-standalone" content="${standalone}"><script>${recoveryScript}</script>`);
+  let saving = false, lastOpen = 0;
+  async function saveStandalone(req) {
+    if (!standalone || req.headers.get('Origin') !== origin) return new Response(null, { status: 403 });
+    if (saving) return new Response(null, { status: 409 });
+    saving = true;
+    const temporary = `${configuration}.${crypto.randomUUID()}.tmp`;
+    try {
+      const settings = validateOptions(await req.json());
+      await mkdir(dirname(configuration), { recursive: true });
+      await writeFile(temporary, JSON.stringify(settings), { mode: 0o600 });
+      await rename(temporary, configuration);
+      currentOptions = settings;
+      return Response.json(settings);
+    } catch { return new Response(null, { status: 400 }); }
+    finally { saving = false; await rm(temporary, { force: true }).catch(() => {}); }
+  }
   const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
   const localFetch = (path, signal) => fetch(new URL(path, base), { redirect: 'error', signal });
   async function json(path, signal) {
@@ -128,21 +138,31 @@ function start(base = gatewayURL(), options) {
     throw Error('ledger changed during pagination');
   }
 
-  return Bun.serve({ hostname: '127.0.0.1', port, async fetch(req, server) {
+  return Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: 65536, async fetch(req, server) {
     const url = new URL(req.url), key = url.pathname.slice(1), reqOrigin = req.headers.get('Origin');
     if (req.headers.get('Host') !== `127.0.0.1:${port}` || (reqOrigin && reqOrigin !== 'null' && reqOrigin !== origin)) {
       return new Response(null, { status: 403 });
     }
-    if (!key) return new Response(await html, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8',
+    if (!key) return new Response(await html(), { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': contentPolicy, 'X-Vane-Instance': instance } });
     if (req.method === 'GET' && assets.has(key)) return new Response(Bun.file(`${page}${key}`), { headers });
     if (!key.startsWith('api/')) return new Response(null, { status: 404 });
     const cors = { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, Vary: 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors,
-      'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'X-Vane-Key' } });
+      'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Vane-Key, Content-Type' } });
     const pageKey = req.headers.get('X-Vane-Key');
-    if (req.method !== 'GET' || !pageKey) return new Response(null, { status: 403, headers: cors });
+    if (!pageKey) return new Response(null, { status: 403, headers: cors });
     if (pageKey !== nonce) return new Response(null, { status: 401, headers: cors });
+    if (key === 'api/open-browser' && req.method === 'POST' && reqOrigin === 'null') {
+      if (standalone || !currentOptions.showStandaloneShortcut || process.platform !== 'darwin') return new Response(null, { status: 403, headers: cors });
+      if (Date.now() - lastOpen < 1000) return new Response(null, { status: 429, headers: cors });
+      lastOpen = Date.now();
+      const opener = Bun.spawn(['/usr/bin/open', origin + '/'], { stdout: 'ignore', stderr: 'ignore' });
+      return new Response(null, { status: (await opener.exited) === 0 ? 204 : 503, headers: cors });
+    }
+    if (key === 'api/options' && req.method === 'POST') return saveStandalone(req);
+    if (req.method !== 'GET') return new Response(null, { status: 405, headers: cors });
+    if (key === 'api/options') return Response.json(currentOptions, { headers: cors });
     const reply = value => Response.json(value, { headers: cors });
     const { signal } = req;
     try {

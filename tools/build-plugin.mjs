@@ -1,0 +1,69 @@
+import { cp, mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const [name = 'page-vane', mode] = Bun.argv.slice(2);
+if (name !== 'page-vane' || (mode && !['--check', '--package'].includes(mode))) {
+  throw Error('Usage: bun tools/build-plugin.mjs page-vane [--check|--package]');
+}
+const root = fileURLToPath(new URL('../', import.meta.url));
+const plugin = join(root, 'plugins', name);
+const installed = join(plugin, 'page', 'shared');
+const temporary = await mkdtemp(join(tmpdir(), 'magpie-plugin-build-'));
+const shared = join(temporary, 'shared');
+const resources = {
+  'ui/styles/theme.css': 'theme.css',
+  'ui/styles/tokens.css': 'tokens.css',
+  'ui/styles/surfaces.css': 'surfaces.css',
+  'ui/styles/materials.js': 'materials.js',
+  'ui/controls/select/select.js': 'select.js',
+  'ui/controls/select/select.css': 'select.css',
+  'ui/patterns/node-picker/node-picker.js': 'node-picker.js',
+  'ui/patterns/node-picker/node-picker.css': 'node-picker.css',
+  'ui/patterns/settings/settings.css': 'settings.css',
+  'ui/patterns/settings/catalog.css': 'catalog.css',
+  'icons/catalog/catalog.js': 'catalog.js',
+  'icons/assets': 'icons',
+};
+async function checkFiles() {
+  const list = async directory => (await readdir(directory, { recursive: true, withFileTypes: true }))
+    .filter(entry => entry.isFile()).map(entry => join(entry.parentPath || entry.path, entry.name).slice(directory.length + 1)).sort();
+  const expected = await list(shared);
+  const actual = await list(installed);
+  if (JSON.stringify(expected) !== JSON.stringify(actual)) throw Error('Shared file list differs. Rebuild the plugin.');
+  for (const file of expected) {
+    if (!(await readFile(join(shared, file))).equals(await readFile(join(installed, file)))) throw Error(`Rebuild shared file ${file}`);
+  }
+}
+try {
+  await mkdir(shared);
+  await Promise.all(Object.entries(resources).map(([input, output]) => cp(join(root, 'packages', input), join(shared, output), { recursive: true })));
+  const bundle = await Bun.build({ entrypoints: [join(plugin, 'options', 'browser.js')], target: 'browser', format: 'iife' });
+  await writeFile(join(shared, 'options.js'), await bundle.outputs[0].text());
+  if (mode === '--check' || mode === '--package') await checkFiles();
+  else {
+    await rm(installed, { recursive: true, force: true });
+    await cp(shared, installed, { recursive: true });
+  }
+  if (mode === '--package') {
+    const { version } = await Bun.file(join(plugin, 'package.json')).json();
+    const directory = `vane-${version}`;
+    const stage = join(temporary, directory);
+    const dist = join(root, 'dist');
+    await mkdir(stage);
+    await mkdir(dist, { recursive: true });
+    for (const item of ['package.json', 'README.md', 'index.mjs', 'projection.mjs', 'options', 'page']) {
+      await cp(join(plugin, item), join(stage, item), { recursive: true });
+    }
+    const artifact = join(dist, `${directory}.zip`);
+    await rm(artifact, { force: true });
+    const zip = Bun.spawn(['zip', '-q', '-r', artifact, directory], { cwd: temporary, stderr: 'inherit' });
+    if (await zip.exited !== 0) throw Error('Failed to create ZIP');
+    const checksum = new Bun.CryptoHasher('sha256').update(await readFile(artifact)).digest('hex');
+    await writeFile(join(dist, 'SHA256SUMS.txt'), `${checksum}  ${directory}.zip\n`);
+    console.log(artifact);
+  }
+} finally {
+  await rm(temporary, { recursive: true, force: true });
+}

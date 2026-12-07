@@ -17,8 +17,8 @@
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "c4402ace4a912e5eb3377153a2e8296cbdcbd1604842ee0cf2811ddf25765ee5",
-      "size_bytes": 1320,
+      "sha256": "3a0617f45f0426e12f784968b1eeab887284a2cc56c1ff86316cb55f16f78e88",
+      "size_bytes": 1434,
       "media_type": "text/markdown"
     },
     {
@@ -26,6 +26,13 @@
       "role": "discussion",
       "sha256": "3b72de4a75b28ac1b37a5c99048af493224e8be20a4f9554b42e23852ea8b369",
       "size_bytes": 4611,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-08/02-Vane-0.4.2-同步方向与恢复清单.md",
+      "role": "discussion",
+      "sha256": "cde8b91ea76a2fff9249813a7dcbd0feb3614bcc88d90d49ec765b2505b9b341",
+      "size_bytes": 7109,
       "media_type": "text/markdown"
     }
   ]

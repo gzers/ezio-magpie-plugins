@@ -17,8 +17,15 @@
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "70d32ca899d66fafabab7095fa896770c76627c09271832aaf59044be1862218",
-      "size_bytes": 1202,
+      "sha256": "c4402ace4a912e5eb3377153a2e8296cbdcbd1604842ee0cf2811ddf25765ee5",
+      "size_bytes": 1320,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-08/01-Vane-0.4.1-WebDAV兼容性清单.md",
+      "role": "discussion",
+      "sha256": "3b72de4a75b28ac1b37a5c99048af493224e8be20a4f9554b42e23852ea8b369",
+      "size_bytes": 4611,
       "media_type": "text/markdown"
     }
   ]

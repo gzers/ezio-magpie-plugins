@@ -38,15 +38,22 @@
     {
       "path": "03-迭代资料/2026-12-07/01-Vane-0.3.1-市场上架与自定义图标清单.md",
       "role": "discussion",
-      "sha256": "80fbdba292dae7d058cd1546bb2c7fefcc2472c5bb28383fe559938ba468ecd8",
-      "size_bytes": 3625,
+      "sha256": "af3e2788eb16f2a281af2bb4bcde9b57063214fece5b1f2fa0c8c638ba5d8b9e",
+      "size_bytes": 36467,
       "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-07/02-Vane配置结构与迁移.md",
+      "role": "discussion",
+      "media_type": "text/markdown",
+      "sha256": "3104a37a5a62cb1a2b4a42fc9816886f5c2de0717798b1148dab0b281b5a43ce",
+      "size_bytes": 8619
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "257bfff068d13568e29ebb5f2fd28e079b6d353b92b58f6a59156d808a321954",
-      "size_bytes": 1934,
+      "sha256": "c4cf7644b3b5d9dd4aba3ff21fad6e228d385ee31edaaa83545fb6879f55a291",
+      "size_bytes": 3256,
       "media_type": "text/markdown"
     }
   ]

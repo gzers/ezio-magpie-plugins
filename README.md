@@ -2,7 +2,7 @@
 
 Magpie 插件项目。首个插件是 [Vane](plugins/page-vane/README.md)，用于查看客户端请求经 Magpie 流向哪些渠道。
 
-Vane 可从私有仓库的 Release 下载并以本地目录安装。开发和复测入口见插件目录。
+在 Magpie 中添加 `npm:magpie-vane`，或从 GitHub 下载 ZIP 并按本地目录安装。[GitHub Releases](https://github.com/gzers/ezio-magpie-plugins/releases)
 
 源码工作树维护插件包。同仓 `docs/governance-main` 分支维护需求、设计讨论和后续验收资料。
 
@@ -19,3 +19,20 @@ bun tools/build-plugin.mjs page-vane --package
 共同原型使用 `node tools/sync-prototype-ui.mjs /原型目录/Vane` 同步公共 UI，追加 `--check` 核对原型与源码的资源内容。Superba 配置布局也由该命令同步。
 
 打包输出位于 `dist/`，其中包含 Vane ZIP 与 SHA-256 校验文件。组件对照页可用 `bun tools/preview-components.mjs /原型目录/Vane` 生成，打开 `dist/vane-components/components.html`。
+
+## Vane 复测
+
+在 `plugins/page-vane` 下运行。将 `VANE_BUN` 指向 Bun 可执行文件，`PLAYWRIGHT_MODULE` 指向已安装 Chromium 和 WebKit 的 `playwright-core` 模块。
+
+```sh
+node tests/board.cjs
+node tests/route-detail.cjs
+node tests/options.cjs
+node tests/provider-directory.cjs
+node tests/model-readings.cjs
+python3 tests/hosted.py
+node tests/takeover.cjs
+VANE_WINDOW_POSITION=-795,0 node tests/portrait.cjs
+```
+
+`VANE_WINDOW_POSITION` 按被测竖屏在系统中的坐标调整。设置 `VANE_PACKAGE` 可让 `hosted.py` 验证解压后的制品。测试使用隔离配置和临时端口。

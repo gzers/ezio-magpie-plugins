@@ -251,7 +251,7 @@ function mountVaneSettings() {
         <div class="vane-settings-section vane-about-card">
           <span class="vane-about-mark" aria-hidden="true"></span>
           <div><h3>Vane</h3><p>当前版本 <span>0.3.0</span></p></div>
-          <details><summary>发行说明</summary><p>修复供应商目录和启停状态，更新已打开的固定节点候选。</p>${embedded ? '' : '<a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.2" target="_blank" rel="noopener">旧版安装记录 ↗</a>'}</details>
+          <details><summary>发行说明</summary><p>在请求原行展开路由尝试、耗时、模型和用量，实时更新时保留阅读位置。</p>${embedded ? '' : '<a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.3.0" target="_blank" rel="noopener">Vane 0.3.0 ↗</a>'}</details>
         </div>
       </section>
     </div>

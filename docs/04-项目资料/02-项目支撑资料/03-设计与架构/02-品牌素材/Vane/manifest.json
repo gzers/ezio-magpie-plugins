@@ -1,0 +1,32 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "role": "navigation",
+      "sha256": "1857cbd22ead9e0e7a3050903ed6363f7e3f86ddd6c5d810418848a2765dd250",
+      "size_bytes": 1006,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "vane.svg",
+      "role": "original",
+      "sha256": "b1e4b4f46d5b1ed41605cc0ece02f08b9a4efa9c7fd04f0a5b10a53d1bdb7063",
+      "size_bytes": 408,
+      "media_type": "image/svg+xml"
+    },
+    {
+      "path": "vane-color.svg",
+      "role": "derived",
+      "sha256": "3ca7606b6fe93771f66592558490547548c13f1253a530e5727120ec126c5f1f",
+      "size_bytes": 511,
+      "media_type": "image/svg+xml"
+    },
+    {
+      "path": "vane-color-preview.png",
+      "role": "derived",
+      "sha256": "d067a8d84012d49720cb1b6ad9b0e757f0f03cd69d207372e6c875a41012b680",
+      "size_bytes": 16874,
+      "media_type": "image/png"
+    }
+  ]
+}

@@ -1,12 +1,14 @@
-# Superba for Magpie 0.1.1
+# Superba for Magpie 0.1.2
 
-Superba 把 Codex 的原生历史和笔记请求送往线程实际使用的 Krill 后端。供应商密钥、模型、普通推理及压缩设置由 Magpie 管理。一个插件入口服务所有配置组。
+Superba 在 Magpie 中提供本地 Codex 网关、供应商配置和近期请求日志。供应商密钥、模型、普通推理及压缩设置由 Magpie 管理。一个插件入口服务所有配置组。
 
 ## 本机安装与试用
 
-在 Magpie 添加 `npm:magpie-superba`。也可从 [GitHub 预发行](https://github.com/gzers/ezio-magpie-plugins/releases/tag/magpie-superba-v0.1.1) 下载 ZIP，使用随附的 `superba-SHA256SUMS.txt` 校验，解压到固定目录，再添加该目录。ZIP 下载需要私有仓库访问权限。升级固定目录安装时，先停用旧版本，在原路径替换文件，再启用。若已安装早期 npm 包 `ezio-magpie-superba`，先停用该条目，再添加 `npm:magpie-superba`。各安装来源共用本机网关和设置服务端口，请保持一个活动条目。
+在 Magpie 添加 `npm:magpie-superba`。也可从 [GitHub 预发行](https://github.com/gzers/ezio-magpie-plugins/releases/tag/magpie-superba-v0.1.2) 下载 ZIP，使用随附的 `superba-SHA256SUMS.txt` 校验，解压到固定目录，再添加该目录。ZIP 下载需要私有仓库访问权限。升级固定目录安装时，先停用旧版本，在原路径替换文件，再启用。若已安装早期 npm 包 `ezio-magpie-superba`，先停用该条目，再添加 `npm:magpie-superba`。各安装来源共用本机网关和设置服务端口，请保持一个活动条目。
 
 在 Magpie 侧栏打开「Superba 设置」。Magpie 插件宿主直接运行本地网关，安装本插件即可使用。三个页签分别管理以下设置。
+
+在浏览器版 Magpie 中，请通过侧栏打开设置。浏览器版的「设置 → 插件」面板会提示该入口。
 
 - **网关**控制当前监听并显示健康、Codex 接入情况和可复制的地址。默认端口 `43692`，可在「高级」更改。发生端口冲突时继续使用当前入口。「随 Magpie 自动启动」独立保存。旧版启用的规则迁移时默认保持自动启动。设置页使用独立的本机服务端口 `43694`。
 - **配置**按组选择一个或多个供应商，通过各组开关决定新线程是否启用原生转发。工具后端可沿用各供应商的地址，或填写该 Krill 账号的 HTTPS `/backend-api/codex` 基址。主推理地址仍在「供应商 → 编辑」维护。
@@ -44,6 +46,6 @@ use_history_notes_extension = true
 
 ## 验证
 
-在源码目录运行 `node --test tests/gateway.test.mjs` 和 `bun test tests/runtime.test.mjs`，可复现会话绑定、账号隔离、端口切换、监听冲突回退、日志与宿主重启测试。
+在插件源码目录运行 `node --test tests/gateway.test.mjs` 和 `bun test tests/runtime.test.mjs tests/page-service.test.mjs`，可验证会话绑定、账号隔离、端口切换、冲突回退、日志、宿主重启和页面来源限制。
 
 **Krill 原生验收仍待通过。** 2026-12-07 的 `0.1.0` 真实试用中，Krill 国内极速 `gpt-6-astra` 推理得到 `200`，`notes.write_file`、`notes.read_file` 和 `history.list_windows` 均收到上游 `404`。本版以隔离测试验证网关和设置页，原生写入、原样读回与跨窗口恢复仍需 Krill 成功回执。

@@ -9,7 +9,8 @@ const errors = new Set(['configuration_changed', 'invalid_port', 'port_in_use', 
 export function servePage(port, runtime, readProviders) {
   const origin = `http://127.0.0.1:${port}`;
   const nonce = randomUUID();
-  const policy = `default-src 'none'; script-src 'self' ${origin}; style-src 'self' ${origin} 'unsafe-inline'; img-src 'self' ${origin} data:; connect-src 'self' ${origin}; object-src 'none'; base-uri 'none'; form-action 'none'`;
+  // Self is Magpie's origin when its authenticated web proxy serves this page.
+  const policy = `default-src 'none'; frame-ancestors 'self' wails://localhost http://wails.localhost; script-src 'self' ${origin}; style-src 'self' ${origin} 'unsafe-inline'; img-src 'self' ${origin} data:; connect-src 'self' ${origin}; object-src 'none'; base-uri 'none'; form-action 'none'`;
   const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
   const html = Bun.file(`${page}settings.html`).text();
   return Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: 65536, async fetch(req) {

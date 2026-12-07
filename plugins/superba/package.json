@@ -1,9 +1,14 @@
 {
   "name": "magpie-superba",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "main": "./index.mjs",
-  "description": "Superba for Magpie · Krill 原生历史与笔记",
+  "description": "Superba for Magpie · 本地 Codex 网关、供应商配置与请求日志",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gzers/ezio-magpie-plugins.git",
+    "directory": "plugins/superba"
+  },
   "keywords": [
     "magpie",
     "magpie-plugin"

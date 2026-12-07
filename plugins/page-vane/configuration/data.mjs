@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Database } from 'bun:sqlite';
 import { defaultOptions, normalizeOptions, validImageUrl } from '../options/index.mjs';
@@ -167,6 +167,13 @@ export function createConfiguration(directory, legacy = {}) {
     if (hash(bytes) !== key) throw Error('资源内容与摘要不一致。');
     return bytes;
   }
+  function readSnapshot() {
+    read();
+    const file = openSync(config, 'r');
+    try {
+      return { state: stateFrom(readFileSync(file)), modifiedAt: fstatSync(file).mtimeMs };
+    } finally { closeSync(file); }
+  }
   function update(generation, operation, dryRun = false) {
     read();
     return lock().transaction(() => {
@@ -210,5 +217,5 @@ export function createConfiguration(directory, legacy = {}) {
     if (old) await legacy.clear(marker.from, old.value);
     rmSync(migration, { force: true });
   }
-  return { folder, read, update, blob, cleanupMigration };
+  return { folder, read, readSnapshot, update, blob, cleanupMigration };
 }

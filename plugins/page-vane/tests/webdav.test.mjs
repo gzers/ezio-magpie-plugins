@@ -20,17 +20,19 @@ async function fixture(run) {
   if (!command.success) throw Error(command.stderr.toString());
   const ca = await readFile(cert);
   const resources = new Map();
-  const controls = { puts: 0, probePuts: 0, omitETag: false, deny: false, conditionalFailure: '', readonly: false, breakUpload: false, writes: [] };
+  const controls = { puts: 0, probePuts: 0, omitETag: false, deny: false, directoryMissing: false, fileTime: null, conditionalFailure: '', readonly: false, breakUpload: false, writes: [] };
   const root = '/vane/';
   const file = root + 'vane-sync.v1';
   const etag = data => `"${hash(data)}"`;
   const tls = Bun.serve({ hostname:'localhost',port:0,tls:{key:Bun.file(key),cert:Bun.file(cert)}, idleTimeout:4, async fetch(request) {
     const path = new URL(request.url).pathname;
     if (controls.deny || request.headers.get('Authorization') !== 'Basic Zml4dHVyZTphcHAtcGFzcw==') return new Response(null,{status:401});
-    if (request.method === 'PROPFIND') return new Response(null,{status:path === root ? 207 : 404});
+    if (request.method === 'PROPFIND') return new Response(null,{status:path === root && !controls.directoryMissing ? 207 : 404});
     const incoming = request.method === 'PUT' ? Buffer.from(await request.arrayBuffer()) : null;
     const previous = resources.get(path);
-    if (request.method === 'GET') return previous ? new Response(previous,{headers:controls.omitETag?{}:{etag:etag(previous)}}) : new Response(null,{status:404});
+    if (request.method === 'GET') return previous ? new Response(previous,{headers:{
+      ...(controls.omitETag ? {} : {etag:etag(previous)}), ...(path===file && controls.fileTime ? {'Last-Modified':controls.fileTime} : {}),
+    }}) : new Response(null,{status:404});
     if (controls.readonly) return new Response(null,{status:403});
     if (request.method === 'DELETE') { resources.delete(path); return new Response(null,{status:204}); }
     if (request.method !== 'PUT') return new Response(null,{status:405});
@@ -65,6 +67,7 @@ async function fixture(run) {
 
 async function open(peer, config) { await peer.sync.action('connect', config); }
 async function confirm(peer, pending, direction) { return peer.sync.action('confirm',{token:pending.preview.token,direction}); }
+async function upload(peer) { return confirm(peer,await peer.sync.action('now',{}),'push'); }
 async function set(peer, scope, patch) { return peer.call('settings_update',{scope,patch}); }
 
 test('two installed Vane profiles exchange all portable config, preserve conflicts, and undo locally', async()=>fixture(async({peer,config,controls,resources,file})=>{
@@ -90,7 +93,8 @@ test('two installed Vane profiles exchange all portable config, preserve conflic
   await open(b,config);
   const original=b.storage.read();
   const joinPlan=await b.sync.action('now',{});
-  expect(joinPlan.preview.directions).toEqual(['push','pull']);
+  expect(joinPlan.preview).toMatchObject({directions:['pull'],localDefault:true});
+  await expect(confirm(b,joinPlan,'push')).rejects.toThrow('重新预览');
   expect(b.storage.read()).toEqual(original);
   await confirm(b,joinPlan,'pull');
   expect(portable(b.storage.read())).toEqual(portable(a.storage.read()));
@@ -99,11 +103,11 @@ test('two installed Vane profiles exchange all portable config, preserve conflic
   expect(controls.puts).toBe(1);
   await set(a,'embedded',{window:'1'});
   await set(b,'embedded',{window:'6'});
-  await a.sync.action('now',{});
+  await upload(a);
   const conflict=await b.sync.action('now',{});
   expect(conflict.preview.conflict).toBe(true);
   await set(a,'standalone',{window:'all'});
-  await a.sync.action('now',{});
+  await upload(a);
   await expect(confirm(b,conflict,'push')).rejects.toThrow('重新预览');
   expect(b.storage.read().displays.embedded.general.window).toBe('6');
   const redo=await b.sync.action('preview',{});
@@ -180,16 +184,17 @@ test('concurrent first writers cannot replace each other, and cancellation write
 test('read-only following, scheduling, transport failure and corrupt or missing snapshots preserve data', async()=>fixture(async({peer,config,controls,resources,file})=>{
   const a=await peer('A'), b=await peer('B',60);
   controls.readonly=true;
-  await expect(open(b,{...config,mode:'follow'})).rejects.toThrow('暂无');
+  await expect(open(b,{...config,mode:'follow'})).rejects.toThrow('没有 Vane 同步快照');
   await expect(open(a,config)).rejects.toThrow('拒绝');
   controls.readonly=false;
   await open(a,config);
+  expect(await a.sync.action('now',{})).toEqual({empty:true});
+  await set(a,'embedded',{window:'1'});
   const first=await a.sync.action('preview',{});
   controls.breakUpload=true;
   await expect(confirm(a,first,'push')).rejects.toThrow('HTTP 503');
   expect(resources.has(file)).toBe(false);
-  await set(a,'embedded',{window:'1'});
-  await confirm(a,await a.sync.action('now',{}),'push');
+  await upload(a);
   controls.readonly=true;
   await expect(open(b,{...config,mode:'follow',phrase:'incorrect phrase'})).rejects.toThrow('解密');
   await open(b,{...config,mode:'follow',minutes:3});
@@ -198,7 +203,7 @@ test('read-only following, scheduling, transport failure and corrupt or missing 
   await confirm(b,firstPull,'pull');
   controls.readonly=false;
   await set(a,'embedded',{window:'7d'});
-  await a.sync.action('now',{});
+  await upload(a);
   controls.readonly=true;
   const deadline = Date.now() + 10_000;
   const settled = () => b.storage.read().displays.embedded.general.window === '7d' && !b.sync.status().running;
@@ -216,7 +221,10 @@ test('read-only following, scheduling, transport failure and corrupt or missing 
   await expect(b.sync.action('now',{})).rejects.toThrow('有效');
   expect(b.storage.read()).toEqual(baseline);
   resources.delete(file);
-  await expect(b.sync.action('now',{})).rejects.toThrow('暂无');
+  await expect(b.sync.action('restore',{})).rejects.toThrow('没有 Vane 同步快照');
+  controls.directoryMissing=true;
+  await expect(b.sync.action('restore',{})).rejects.toThrow('目录不存在');
+  controls.directoryMissing=false;
   expect(b.storage.read()).toEqual(baseline);
   resources.set(file,good);
   expect((await b.sync.action('now',{})).unchanged).toBe(true);
@@ -256,7 +264,7 @@ test('ordinary read-write directories allow manual sync and retain the replaced 
   expect(b.storage.read().displays.embedded.general.window).toBe('6');
   await set(b,'embedded',{window:'1'});
   const stale=await b.sync.action('now',{});
-  expect(stale.preview).toMatchObject({manual:true,directions:['push','pull']});
+  expect(stale.preview).toMatchObject({manual:true,directions:['push'],localChanged:true,remoteChanged:false});
   await set(a,'embedded',{window:'7d'});
   const second=await a.sync.action('now',{});
   expect(controls.puts).toBe(1);
@@ -276,6 +284,38 @@ test('ordinary read-write directories allow manual sync and retain the replaced 
   expect(b.storage.read().displays.embedded.general.window).toBe('7d');
   expect(controls.probePuts).toBe(beforeFollow);
   expect(controls.puts).toBe(2);
+}), 60_000);
+
+test('first sync protects migrated settings, and common history takes priority over clocks', async()=>fixture(async({peer,config,controls})=>{
+  controls.omitETag=true;
+  controls.fileTime='Thu, 01 Jan 2099 00:00:00 GMT';
+  const a=await peer('A'), b=await peer('B'), migrated=await peer('migrated');
+  await set(a,'embedded',{window:'7d'});
+  await open(a,config);
+  await upload(a);
+  await Bun.write(join(migrated.storage.folder,'config.json'), JSON.stringify({ ...a.storage.read(), generation:0 }));
+  await set(a,'embedded',{window:'6'});
+  await upload(a);
+  await open(migrated,config);
+  expect(migrated.storage.read().generation).toBe(0);
+  const joining=await migrated.sync.action('now',{});
+  expect(joining.preview).toMatchObject({first:true,localDefault:false,directions:['pull','push'],localChanged:null,remoteChanged:null});
+  expect(joining.preview.remoteTime).toBe(Date.parse(controls.fileTime));
+  expect(joining.preview.localTime).toBeGreaterThan(0);
+  await open(b,config);
+  await confirm(b,await b.sync.action('now',{}),'pull');
+  await set(b,'embedded',{window:'1'});
+  const local=await b.sync.action('now',{});
+  expect(local.preview).toMatchObject({directions:['push'],localChanged:true,remoteChanged:false});
+  await confirm(b,local,'push');
+  controls.fileTime=null;
+  const staleLocal=await a.sync.action('now',{});
+  expect(staleLocal.preview).toMatchObject({directions:['pull'],localChanged:false,remoteChanged:true,remoteTime:null});
+  await confirm(a,staleLocal,'pull');
+  await a.call('settings_reset',{scope:'embedded'});
+  const reset=await a.sync.action('now',{});
+  expect(reset.preview).toMatchObject({directions:['push'],localDefault:false,localChanged:true,remoteChanged:false});
+  expect(controls.puts).toBe(3);
 }), 60_000);
 
 test('0.4.0 device settings are rechecked before automatic writes', async()=>fixture(async({peer,config,controls,folder})=>{

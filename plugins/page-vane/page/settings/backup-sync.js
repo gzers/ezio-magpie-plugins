@@ -1,6 +1,6 @@
 'use strict'
 
-function mountVaneWebDAV(panel, { request, refresh, writable }) {
+function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable }) {
   const find = selector => panel.querySelector(selector)
   const action = name => find(`[data-sync-action="${name}"]`)
   const form = find('form')
@@ -13,15 +13,17 @@ function mountVaneWebDAV(panel, { request, refresh, writable }) {
   const choices = [...radios.querySelectorAll('input')]
   const confirm = action('confirm')
   const times = new Intl.DateTimeFormat(undefined, {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
+  const fileTimes = new Intl.DateTimeFormat(undefined, {dateStyle:'short',timeStyle:'short'})
   const results = { push:'已上传本机配置', pull:'已恢复远端配置', equal:'已一致', undo:'已还原本机配置' }
   const periods = { '1':'近 1 小时', '6':'近 6 小时', '24':'近 24 小时', '7d':'近 7 天', '30d':'近 30 天', today:'今天', yesterday:'昨天', all:'全部' }
   const presets = {default:'回澜','builtin-reflection':'流岚','builtin-wave':'霞纹','builtin-halo':'月晕','builtin-stars':'星空'}
   let last, polling, pending = null, busy = false, dirty = false, session = 0
 
-  function feedback(text, error = false) {
+  function feedback(text, error = false, retry = false) {
     const message = find('[data-sync-message]')
     message.textContent = text
     message.dataset.error = String(error)
+    action('readback').hidden = !retry
   }
   const selected = () => choices.find(choice => choice.checked)?.value
   function syncConfirm() {
@@ -31,14 +33,17 @@ function mountVaneWebDAV(panel, { request, refresh, writable }) {
     const explanation = find('[data-sync-explanation]')
     const risk = last?.pending?.manual && direction === 'push' ? ' 两台设备同时上传时可能互相覆盖。请固定由一台设备上传。' : ''
     explanation.textContent = `${explanation.dataset.summary || ''}${risk}`
+    find('[data-sync-draft]').hidden = direction !== 'pull' || !hasDraft()
   }
-  function describe(value, changed) {
+  function describe(value, changed, time, local, isDefault = false) {
     if (!value) return '暂无配置快照'
     const details = Object.entries(value.displays).map(([scope, item]) => {
       const {profileId,revision} = item.active
       return `${scope === 'embedded' ? '内嵌' : '副屏'} · ${periods[item.window] || item.window} · 每侧 ${item.limit} 个 · ${presets[profileId] || `自定义 v${revision}`}`
     })
-    return `${changed ? '有修改 · ' : ''}${value.icons} 张图标 · ${value.bindings} 条绑定 · ${value.revisions} 个外观修订\n${details.join('\n')}`
+    const condition = isDefault ? '仅默认设置' : changed === null ? '尚无共同同步版本' : changed ? '自上次同步后已修改' : '自上次同步后无修改'
+    const stamp = time ? fileTimes.format(time) : '未知'
+    return `${condition}\n${local ? '配置更新' : '服务器文件更新'} · ${stamp}\n${value.icons} 张图标 · ${value.bindings} 条绑定 · ${value.revisions} 个外观修订\n${details.join('\n')}`
   }
   function draw(status) {
     last = status
@@ -66,6 +71,7 @@ function mountVaneWebDAV(panel, { request, refresh, writable }) {
     action('pause').disabled = disabled
     action('undo').hidden = !status.undo || !!plan
     action('undo').disabled = disabled
+    action('readback').disabled = disabled || !!plan
     action('restore').hidden = !!plan
     action('cancel').disabled = disabled
     action('now').textContent = running ? '同步中…' : '立即同步'
@@ -77,10 +83,11 @@ function mountVaneWebDAV(panel, { request, refresh, writable }) {
     if (pending !== plan.token) {
       pending = plan.token
       const choose = plan.directions.length > 1, pull = plan.directions[0] === 'pull'
-      title.textContent = plan.conflict ? '两端都有修改' : choose ? (plan.first ? '选择首次同步方向' : '选择同步方向') : pull ? '恢复远端配置' : '上传本机配置'
-      find('[data-sync-explanation]').dataset.summary = choose ? '选择要保留的一端，执行前会保留即将被替换的快照。' : pull ? '将使用远端快照恢复本机，执行前会保留当前配置。' : plan.remote ? '将上传本机快照，执行前会保留远端旧快照。' : '远端目录为空，可以创建第一份快照。'
-      find('[data-sync-local]').textContent = describe(plan.local, plan.localChanged)
-      find('[data-sync-remote]').textContent = describe(plan.remote, plan.remoteChanged)
+      title.textContent = !plan.restore && plan.conflict && choose ? '两端都有修改' : choose ? '选择首次同步方向' : pull ? '恢复远端配置' : '上传本机配置'
+      const reason = plan.restore ? '' : plan.localDefault && pull ? '本机只有默认设置。' : !choose && plan.localChanged === false && plan.remoteChanged ? '只有服务器有更新。' : !choose && plan.localChanged && plan.remoteChanged === false ? '只有本机有更新。' : ''
+      find('[data-sync-explanation]').dataset.summary = reason + (choose ? '选择要保留的一端，执行前会保留即将被替换的快照。' : pull ? '将使用远端快照恢复本机，执行前会保留当前配置。' : plan.remote ? '将上传本机快照，执行前会保留远端旧快照。' : '远端目录没有 Vane 快照，确认后将创建快照。')
+      find('[data-sync-local]').textContent = describe(plan.local, plan.localChanged, plan.localTime, true, plan.localDefault)
+      find('[data-sync-remote]').textContent = describe(plan.remote, plan.remoteChanged, plan.remoteTime, false)
       find('[data-sync-changes]').textContent = `影响范围 · ${plan.changes.join('、')}`
       radios.hidden = !choose
       for (const choice of choices) choice.checked = !choose && choice.value === plan.directions[0]
@@ -106,31 +113,47 @@ function mountVaneWebDAV(panel, { request, refresh, writable }) {
       if (token !== session || busy) return
       if (opening && !dirty) loadFields(status)
       draw(status)
-      const update = status.running ? '' : await refresh(status.generation)
+      if (status.error) { feedback(status.error, true); return }
+      if (status.running || !action('readback').hidden) return
+      const update = await refresh(status.generation)
       if (token !== session || busy) return
-      if (status.error) feedback(status.error, true)
-      else if (update) feedback(update)
+      if (update) feedback(`磁盘上的配置已更新。${update}`, false, true)
     } catch (error) { if (opening && token === session) feedback(error.message, true) }
+  }
+  function readbackComplete() { feedback('已读取保存的设置。') }
+  async function showRestored(generation, text) {
+    try {
+      const update = await refresh(generation)
+      feedback(update ? `${text}${update}` : text, false, Boolean(update))
+    } catch {
+      feedback(`${text}页面暂时无法读回，可重试读取。`, true, true)
+    }
   }
   async function send(command, payload) {
     if (busy || !writable) return
     busy = true
     if (last) draw(last)
+    if (command === 'readback') {
+      try { if (await readback()) readbackComplete() }
+      catch { feedback('页面暂时无法读回，可重试读取。', true, true) }
+      finally { busy = false; if (last) draw(last) }
+      return
+    }
     feedback(['now','confirm','restore'].includes(command) ? '正在检查同步快照…' : command === 'connect' ? '正在检查 WebDAV 目录…' : '')
     try {
       const result = await request(command, payload)
       if (command === 'connect' || command === 'pause') loadFields(result.status)
-      const update = (result.direction === 'pull' || command === 'undo') ? await refresh(result.status.generation) : ''
+      if (result.direction === 'pull') await showRestored(result.status.generation, '已从服务器恢复到本机。')
+      else if (command === 'undo') await showRestored(result.status.generation, '已还原本机配置，同步已停用。')
+      else if (result.empty) feedback('本机只有默认设置，服务器也没有 Vane 快照。请先在配置完整的设备上传。')
+      else if (result.unchanged) await showRestored(result.status.generation, '本机与远端一致。')
+      else if (command === 'connect') feedback('连接成功。')
+      else if (command === 'pause') feedback('同步已停用。服务器上的快照仍保留。')
+      else if (result.direction === 'push') feedback('已上传本机配置。')
+      else feedback('')
       busy = false
       draw(result.status)
       if (result.preview) { review.scrollIntoView({block:'nearest'}); title.focus({preventScroll:true}) }
-      if (update) feedback(update)
-      else if (result.unchanged) feedback('本机与远端一致。')
-      else if (command === 'connect') feedback('连接成功。')
-      else if (command === 'pause') feedback('同步已停用。服务器上的快照仍保留。')
-      else if (command === 'undo') feedback('已还原本机配置，同步已停用。')
-      else if (result.direction) feedback('同步完成。')
-      else feedback('')
       if (command === 'cancel') action('preview').focus()
     } catch (error) {
       busy = false
@@ -156,6 +179,7 @@ function mountVaneWebDAV(panel, { request, refresh, writable }) {
   })
   draw({minutes:0,mode:'both'})
   return {
+    readbackComplete,
     async open() {
       clearInterval(polling)
       const token = ++session

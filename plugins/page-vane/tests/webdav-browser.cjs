@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGOIOrD2PwgzwBgAYDILGbSTeagAAAAASUVORK5CYII=';
+const portable = ({generation,...config}) => config;
 
 async function run() {
   const { origins, config } = JSON.parse(process.env.VANE_SYNC_FIXTURE);
@@ -45,6 +47,27 @@ async function run() {
     const input = (await a.api('/api/config?scope=embedded')).body;
     const changed = await a.api('/api/config?scope=embedded', {generation:input.generation,display:{general:{window:'7d'}}});
     assert.equal(changed.status,200,JSON.stringify(changed.body));
+    const icons = await a.api('/api/icon-change',{action:'icons_apply',generation:changed.body.generation,manifest:{format:'vane-icon-library',version:1,assets:[
+      {id:'a-test',role:'agent',name:'Attached',dataUrl:`data:image/png;base64,${pixel}`},
+      {id:'p-test',role:'provider',name:'Unbound',dataUrl:`data:image/png;base64,${pixel}`},
+    ],bindings:[{role:'agent',nodeId:'codex',iconId:'a-test'}]}});
+    assert.equal(icons.body.result.bound,1,JSON.stringify(icons.body));
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/></svg>';
+    const profile = await a.api('/api/config?scope=standalone',{generation:icons.body.generation,display:{general:{window:'all'},backdrop:{enabled:false}},
+      appearance:{active:'test-1',versions:[{id:'test-1',profileId:'test-look',revision:1,name:'Test look',settings:{theme:'light'},tokens:{},effect:{name:'test.svg',svg,lightSvg:svg.replace('r="6"','r="3"')}}]}});
+    assert.equal(profile.status,200,JSON.stringify(profile.body));
+    const scopes=['embedded','standalone'];
+    const expected=await Promise.all(scopes.map(async scope=>portable((await a.api(`/api/config?scope=${scope}`)).body)));
+    async function compareBackup() {
+      const actual=await Promise.all(scopes.map(async scope=>portable((await b.api(`/api/config?scope=${scope}`)).body)));
+      assert.deepEqual(actual,expected);
+      for (const icon of actual[0].icons) {
+        const key=await b.page.locator('meta[name="vane-api"]').getAttribute('content');
+        const result=await b.page.request.get(`${origins[1]}/api/icon-image?digest=${icon.digest}&key=${encodeURIComponent(key)}`);
+        assert.ok(result.ok());
+        assert.deepEqual(await result.body(),Buffer.from(pixel,'base64'));
+      }
+    }
     await a.connect();
     await a.button('预览同步').click();
     await a.button('确认上传').waitFor();
@@ -53,12 +76,20 @@ async function run() {
     await a.button('取消').click();
     await a.button('立即同步').click();
     await a.button('确认上传').click();
-    await a.outcome('同步完成。');
+    await a.outcome('已上传本机配置。');
     await b.connect();
-    await b.button('预览同步').click();
-    await b.settings.getByRole('radio',{name:'恢复远端',exact:true}).check();
+    await b.button('立即同步').click();
+    await b.settings.getByText(/本机只有默认设置/).waitFor();
+    assert.equal(await b.settings.getByRole('radio',{name:'上传本机',exact:true}).isVisible(),false);
+    await b.button('取消').click();
+    await b.button('从服务器恢复').click();
+    await b.page.route('**/api/config?*',route=>route.request().method()==='GET'?route.fulfill({status:503,body:'{}'}):route.continue());
     await b.button('确认恢复').click();
-    await b.outcome('同步完成。');
+    await b.outcome('已从服务器恢复到本机。页面暂时无法读回，可重试读取。');
+    await b.page.unroute('**/api/config?*');
+    await b.button('读取已恢复设置').click();
+    await b.outcome('已读取保存的设置。');
+    await compareBackup();
     assert.equal((await b.api('/api/config?scope=embedded')).body.options.window,'7d');
     const status = JSON.stringify((await b.api('/api/webdav')).body);
     for (const secret of [config.phrase,config.password]) assert.equal(status.includes(secret),false);
@@ -71,8 +102,38 @@ async function run() {
     await b.outcome('已还原本机配置，同步已停用。');
     assert.equal((await b.api('/api/config?scope=embedded')).body.options.window,baseline.options.window);
     assert.equal((await a.api('/api/config?scope=embedded')).body.options.window,'7d');
+    const file = b.settings.locator('[data-restore-file]');
+    await file.setInputFiles({name:'vane.zip',mimeType:'application/zip',buffer:backup});
+    const restore = b.settings.getByRole('dialog').filter({hasText:'恢复 Vane 设置'});
+    await restore.waitFor();
+    assert.equal((await b.api('/api/config?scope=embedded')).body.icons.length,0);
+    await restore.getByRole('button',{name:'应用',exact:true}).click();
+    await b.settings.getByText('已恢复并读回设置。',{exact:true}).waitFor();
+    await b.page.reload();
+    await compareBackup();
+    await b.page.getByRole('button',{name:'设置',exact:true}).click();
+    await b.tab('备份同步');
+    await b.button('重新连接').click();
+    await b.outcome('连接成功。');
+    const beforeDraft = (await b.api('/api/config?scope=embedded')).body;
+    assert.equal((await b.api('/api/config?scope=embedded',{generation:beforeDraft.generation,display:{general:{window:'1'}}})).status,200);
+    await b.tab('常规');
+    await b.settings.getByRole('button',{name:/^默认时间范围/}).click();
+    await b.settings.getByRole('option',{name:'今天',exact:true}).click();
+    await b.tab('备份同步');
+    await b.button('从服务器恢复').click();
+    await b.settings.getByText('本机有未保存的编辑。',{exact:false}).waitFor();
+    await b.button('确认恢复').click();
+    await b.outcome('已从服务器恢复到本机。当前草稿已保留。可在这里读取已保存的设置。');
+    await b.button('读取已恢复设置').click();
+    const discard = b.settings.getByRole('dialog').filter({hasText:'读取后会放弃此设置页的未保存草稿'});
+    await discard.getByRole('button',{name:'应用',exact:true}).click();
+    await b.outcome('已读取保存的设置。');
+    await b.tab('常规');
+    assert.equal(await b.settings.locator('[name="period"]').inputValue(),'all');
+    await compareBackup();
     assert.deepEqual(errors,[]);
-    console.log('Chromium: two Vane services, preview/cancel, upload, restore, ZIP, undo and narrow layout');
+    console.log('Chromium: first restore, readback retry, ZIP to blank profile, both scopes, original icons and effects');
   } finally {
     await browser.close();
   }

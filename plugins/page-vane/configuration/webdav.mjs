@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { backupLimit, createBackup, loadBackup, restoreBackup, validateState } from './backup.mjs';
-import { exactFields, hash } from './data.mjs';
+import { exactFields, hash, initialState } from './data.mjs';
 
 const deriveKey = promisify(scrypt);
 const magic = Buffer.from('VANE-DAV\x01');
@@ -18,7 +18,9 @@ const conditionNotes = {
   stale: '服务器未按预期拒绝过期版本写入。',
   write: '服务器未能按当前版本完成条件写入。',
 };
-const authError = '服务器拒绝访问，请检查账号、应用密码和目录权限。';
+const authError = '服务器拒绝访问，请检查 WebDAV 账号和应用密码。';
+const permissionError = '服务器拒绝此操作，请检查 WebDAV 目录权限。';
+const missingSnapshot = '远端目录里没有 Vane 同步快照。请核对两台设备填写的目录。';
 const staleError = '预览后配置已变化，请重新预览。';
 const sha = /^[a-f0-9]{64}$/;
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
@@ -104,7 +106,8 @@ function client(config, fetcher) {
     } catch { throw fail('无法连接 WebDAV 服务器，或请求超时。', 502); }
     if ([401,403].includes(response.status) || response.status >= 300 && response.status < 400) {
       await response.body?.cancel();
-      throw fail(response.status < 400 ? 'WebDAV 地址发生重定向，请填写最终 HTTPS 目录。' : authError, 502);
+      throw fail(response.status < 400 ? 'WebDAV 地址发生重定向，请填写最终 HTTPS 目录。'
+        : response.status === 401 ? authError : permissionError, 502);
     }
     return response;
   };
@@ -113,18 +116,23 @@ function client(config, fetcher) {
     await response.body?.cancel();
     return response.status;
   }
+  async function checkDirectory() {
+    const status = await code('', 'PROPFIND', { headers: { Depth:'0' } });
+    if (![200,207].includes(status)) throw fail(status === 404 ? 'WebDAV 目录不存在，请检查地址。' : `无法检查 WebDAV 目录（HTTP ${status}）。`, 502);
+  }
   async function get() {
-    const response = await call(fileName, 'GET');
+    const response = await call(fileName, 'GET', { headers: { 'Cache-Control':'no-cache' } });
     if (response.status !== 200) {
       await response.body?.cancel();
-      if (response.status === 404) return null;
+      if (response.status === 404) { await checkDirectory(); return null; }
       throw fail(`无法读取 WebDAV 快照（HTTP ${response.status}）。`, 502);
     }
     const etag = response.headers.get('etag');
     let bytes;
     try { bytes = await limitedBody(response); }
     catch (error) { throw error.status ? error : fail('同步下载中断，请重试。', 502); }
-    return { etag, bytes, version: hash(bytes) };
+    const modifiedAt = Date.parse(response.headers.get('last-modified') || '') || null;
+    return { etag, bytes, version: hash(bytes), modifiedAt };
   }
   async function put(bytes, remote, conditional) {
     if (conditional && remote && !strongETag(remote.etag)) throw fail('远端快照缺少可用的强 ETag，请重新测试连接。');
@@ -146,8 +154,7 @@ function client(config, fetcher) {
     return 'supported';
   }
   async function test() {
-    const status = await code('', 'PROPFIND', { headers: { Depth:'0' } });
-    if (![200,207].includes(status)) throw fail(status === 404 ? 'WebDAV 目录不存在，请先创建目录。' : `无法检查 WebDAV 目录（HTTP ${status}）。`, 502);
+    await checkDirectory();
     if (config.mode === 'follow') return 'read-only';
     const probe = `.vane-check-${randomUUID()}`;
     const body = Buffer.from('Vane WebDAV connection check');
@@ -174,6 +181,7 @@ function canonical(value) {
 function contentKey({ generation, ...content }) {
   return hash(JSON.stringify(canonical(content)));
 }
+const defaultKey = contentKey(initialState());
 function summary(state) {
   if (!state) return null;
   return {
@@ -210,7 +218,7 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
     if (current) {
       await decrypt(current.bytes, candidate.phrase);
       if (capability === 'supported' && !strongETag(current.etag)) capability = 'etag';
-    } else if (candidate.mode === 'follow') throw fail('远端暂无可恢复的快照，请先在另一台设备初始化。');
+    } else if (candidate.mode === 'follow') throw fail(`${missingSnapshot} 如尚未上传，请先在配置完整的设备初始化。`);
     const checked = { ...candidate, capability };
     return canSchedule(checked) ? checked : { ...checked, minutes: 0 };
   }
@@ -249,28 +257,35 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
     const manual = config.mode === 'both' && !canSchedule(config);
     if (automatic && manual) throw fail(onlyManual);
     plan = null;
-    const local = storage.read(), remote = await client(config, fetcher).get();
+    const { state: local, modifiedAt: localTime } = storage.readSnapshot();
+    const remote = await client(config, fetcher).get();
     const source = remote ? await decrypt(remote.bytes, config.phrase) : null;
     const localKey = contentKey(local), remoteKey = source ? contentKey(source.state) : null;
     const base = config.base ?? null, first = !base, following = config.mode === 'follow';
-    const localChanged = !first && localKey !== base, remoteChanged = !first && remoteKey !== base;
-    if (!remote && (following || intent === 'restore' || !first && !manual)) throw fail('远端暂无可恢复的快照，请检查目录。');
+    const localDefault = first && localKey === defaultKey;
+    const localChanged = first ? null : localKey !== base;
+    const remoteChanged = first || !remote ? null : remoteKey !== base;
+    if (!remote && (following || intent === 'restore' || automatic && !first)) throw fail(missingSnapshot);
+    if (!remote && localKey === defaultKey) return { empty: true };
     if (localKey === remoteKey) {
       if (intent === 'now' || intent === 'automatic') await save({ ...config, base: localKey, last: { at: Date.now(), result: 'equal' } });
       return { unchanged: true };
     }
-    const conflict = localChanged && remoteChanged;
-    const directions = following || intent === 'restore' ? ['pull'] : !remote ? ['push']
-      : first || conflict || manual ? ['push','pull'] : [remoteChanged ? 'pull' : 'push'];
+    const conflict = localChanged === true && remoteChanged === true;
+    const restore = intent === 'restore';
+    const directions = following || restore || localDefault ? ['pull'] : !remote ? ['push']
+      : first || conflict ? ['pull','push'] : [remoteChanged ? 'pull' : 'push'];
     const changes = source ? [
       [local.displays.embedded, source.state.displays.embedded, '内嵌设置'], [local.displays.standalone, source.state.displays.standalone, '副屏设置'],
       [local.appearance, source.state.appearance, '外观方案与历史'], [local.iconLibrary, source.state.iconLibrary, '图标库'], [local.bindings, source.state.bindings, '节点绑定与配色'],
     ].filter(([left,right]) => JSON.stringify(canonical(left)) !== JSON.stringify(canonical(right))).map(([, ,label]) => label) : ['全部 Vane 配置'];
     plan = {
       generation: local.generation, source, remote, local, localKey, remoteKey,
-      view: { token: randomUUID(), directions, first, conflict, manual, localChanged, remoteChanged, changes, local: summary(local), remote: summary(source?.state) },
+      view: { token: randomUUID(), directions, first, conflict, restore, manual, localDefault, localChanged, remoteChanged,
+        localTime: localDefault ? null : localTime, remoteTime: remote?.modifiedAt ?? null, changes,
+        local: summary(local), remote: summary(source?.state) },
     };
-    if (['now','automatic'].includes(intent) && !manual && !first && !conflict) return commit(plan, directions[0], false);
+    if (automatic && !first && !conflict) return commit(plan, directions[0], false);
     return { preview: plan.view };
   }
   async function commit(expected, direction, recheck = true) {

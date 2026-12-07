@@ -12,6 +12,8 @@ Vane 在 Magpie 里实时显示请求从 Agent 到供应商的流向。点击请
 
 支持条件写入的目录可按间隔双向同步。普通读写目录可手动确认上传或恢复，适合一台设备上传，其他设备用「跟随服务器」定时接收。
 
+「立即同步」先显示两端变化和同步方向。已有服务器快照时，只有默认配置的本机会优先预览恢复。需要主动拉取时，选择「从服务器恢复」并确认。
+
 Vane shows live request flow from agents to providers in Magpie. Expand a request in place to see routing attempts, timings, models and token usage. You can also open the dashboard in your browser for a second display.
 
 In Magpie’s Plugins page, add `npm:magpie-vane`, then open Vane in the sidebar.

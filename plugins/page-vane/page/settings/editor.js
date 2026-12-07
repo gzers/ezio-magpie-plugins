@@ -200,10 +200,11 @@ function mountVaneSettings() {
           <div class="vane-sync-heading"><h3 id="vane-dav-title">WebDAV 同步</h3><span class="vane-sync-badge" data-sync-connection></span></div>
           <p class="vane-sync-description">用 Vane 专用目录同步两端设置、外观和图库。</p>
           <div class="vane-sync-actions vane-sync-primary" data-sync-primary><button type="button" class="vane-apply" data-sync-action="now">立即同步</button><button type="button" data-sync-action="preview">预览同步</button></div>
-          <p class="vane-sync-note" data-sync-message role="status"></p>
+          <div class="vane-sync-feedback"><p class="vane-sync-note" data-sync-message role="status"></p><button type="button" data-sync-action="readback" hidden>读取已恢复设置</button></div>
           <section class="vane-sync-review" data-sync-review aria-labelledby="vane-sync-review-title" hidden>
             <h4 id="vane-sync-review-title" tabindex="-1"></h4>
             <p class="vane-sync-description" data-sync-explanation></p>
+            <p class="vane-sync-description" data-sync-draft hidden>本机有未保存的编辑。确认恢复后会保留这些草稿，可选择何时读取已保存的设置。</p>
             <dl><div><dt>本机</dt><dd data-sync-local></dd></div><div><dt>远端</dt><dd data-sync-remote></dd></div></dl>
             <p class="vane-sync-description" data-sync-changes></p>
             <fieldset data-sync-directions hidden><legend>同步方向</legend>
@@ -847,6 +848,18 @@ function mountVaneSettings() {
   })
   const sync = mountVaneWebDAV(dialog.querySelector('#vane-sync'), {
     writable,
+    hasDraft: () => savedDraft !== undefined && fingerprint() !== savedDraft,
+    async readback() {
+      if (savedDraft === undefined || fingerprint() === savedDraft) {
+        await reloadSaved()
+        return true
+      }
+      confirmTransfer('读取已恢复设置', '读取后会放弃此设置页的未保存草稿。', async () => {
+        await reloadSaved()
+        sync.readbackComplete()
+      })
+      return false
+    },
     async request(action, input) {
       const response = await configurationRequest('webdav', action ? {
         method: 'POST', body: { action, ...input }, signal: AbortSignal.timeout(120_000),
@@ -860,7 +873,7 @@ function mountVaneSettings() {
       if (saving || !dialog.open || next.generation === configuration?.generation) return ''
       if (savedDraft !== undefined && fingerprint() !== savedDraft) {
         dialog.querySelector('[data-action="refresh"]').hidden = false
-        return '已保存的配置有更新。当前草稿已保留。可返回原设置页，点击「读取已保存设置」。'
+        return '当前草稿已保留。可在这里读取已保存的设置。'
       }
       acceptSettings(next)
       return ''

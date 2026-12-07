@@ -36,10 +36,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-07/01-Vane-0.3.1-市场上架与自定义图标清单.md",
+      "role": "discussion",
+      "sha256": "80fbdba292dae7d058cd1546bb2c7fefcc2472c5bb28383fe559938ba468ecd8",
+      "size_bytes": 3625,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "e88a573565b56386d206d0fc5fc93113cf6b02b27307b5fb90ce1c63fdfbdda8",
-      "size_bytes": 1687,
+      "sha256": "257bfff068d13568e29ebb5f2fd28e079b6d353b92b58f6a59156d808a321954",
+      "size_bytes": 1934,
       "media_type": "text/markdown"
     }
   ]

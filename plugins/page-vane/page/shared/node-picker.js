@@ -51,7 +51,7 @@ function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, g
     ...Object.entries(statuses).map(([key, name]) => new Option(name, key)))
   filter.value = eligible
   sort.replaceChildren(...Object.entries(sortOptions).map(([key, name]) => new Option(name, key)))
-  sort.hidden = sort.length < 2
+  if (sort.length < 2) sort.remove()
   mountVaneSelects(picker)
   let state = { selected: [], limit: 4, tallies: new Map() }
   const byName = (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)

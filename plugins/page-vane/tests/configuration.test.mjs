@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createConfiguration, flatOptions, hash } from '../configuration/data.mjs';
 import { createToolController } from '../configuration/tools.mjs';
 import { createBackup, loadBackup, restoreBackup, validateState } from '../configuration/backup.mjs';
-import { browserConfig } from '../configuration/browser.mjs';
+import { browserConfig, settingsEndpoint } from '../configuration/browser.mjs';
 import { zipSync } from '../configuration/vendor/zip.mjs';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGOIOrD2PwgzwBgAYDILGbSTeagAAAAASUVORK5CYII=';
@@ -117,4 +117,28 @@ test('migrates legacy options and pins before considering cleanup on restart', (
   writeFileSync(marker, JSON.stringify({ ...original, process: -1 }));
   await storage.cleanupMigration(validateState);
   expect(cleaned).toBe(true);
+}));
+
+
+test('browser saves local icon references, and partial legacy JSON preserves omitted fields', () => fixture(async ({ storage, call }) => {
+  await call('icons_apply', { manifest: inline });
+  await call('settings_update', { scope: 'embedded', patch: { showStandaloneShortcut: false, nodeDisplay: { sort: 'recent', pins: { agent: ['codex'] } } } });
+  await call('settings_update', { scope: 'standalone', patch: { nodeDisplay: { limit: 6, pins: { provider: ['demo-2','codex'] } }, backdrop: { dark: '#112244' } } });
+  const before = storage.read();
+  const url = new URL('http://localhost/api/config?scope=standalone');
+  const req = new Request(url, { method: 'POST', body: JSON.stringify({ generation: before.generation,
+    display: { general: { window: '1' } }, options: flatOptions(before, 'standalone'), appearance: { active: 'builtin-stars', versions: [] } }) });
+  const response = await settingsEndpoint({ key: 'api/config', req, url, storage });
+  expect(response.status).toBe(200);
+  expect(storage.read().bindings).toEqual(before.bindings);
+  const legacy = loadBackup(Buffer.from('{"window":"7d"}'));
+  const afterSave = storage.read();
+  storage.update(afterSave.generation, (state, add) => restoreBackup(state, add, legacy));
+  const actual = storage.read();
+  expect(actual.displays).toEqual({
+    embedded: { ...afterSave.displays.embedded, general: { ...afterSave.displays.embedded.general, window: '7d' } },
+    standalone: { ...afterSave.displays.standalone, general: { ...afterSave.displays.standalone.general, window: '7d' } },
+  });
+  expect(actual.bindings).toEqual(before.bindings);
+  expect(actual.iconLibrary).toEqual(before.iconLibrary);
 }));

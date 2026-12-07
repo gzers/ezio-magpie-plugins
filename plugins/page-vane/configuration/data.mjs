@@ -35,7 +35,7 @@ export function displayDefaults(options = defaultOptions, scope = 'embedded') {
 
 export function legacyBindings(options) {
   return options.overrides.map(({ role, id, source, value, color }) => ({
-    role: roleOf(role), nodeId: id, ...(source === 'library' && { iconId: value }),
+    role: roleOf(role), nodeId: id, ...(['library', 'local'].includes(source) && { iconId: value }),
     ...(source === 'url' && { url: value }), ...(color && { color }),
   }));
 }

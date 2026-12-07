@@ -1,5 +1,5 @@
 import { zipSync, unzipSync } from './vendor/zip.mjs';
-import { builtin, digest, exactFields, findVersion, hash, initialState, nodeId, profileId, resourceId, roles, scopes, validateBinding, validateDisplay } from './data.mjs';
+import { appearanceKeys, builtin, digest, exactFields, findVersion, hash, legacyBindings, mergeFields, nodeId, profileId, resourceId, roles, scopes, validateBinding, validateDisplay } from './data.mjs';
 import { checkEffectRef, validateAppearanceFields } from './appearance.mjs';
 import { cleanIconPath, raster } from './icons.mjs';
 import { importOptions } from '../options/index.mjs';
@@ -30,7 +30,7 @@ export function createBackup(storage, state = storage.read()) {
   for (const [key, type] of referenced(state)) {
     const bytes = storage.blob(key), path = resourcePath(key);
     total += bytes.length;
-    if (total > backupLimit - 1024 * 1024) throw Error('备份内容超过 63 MiB。');
+    if (total > backupLimit - 1024 * 1024 || entries.length >= 4999) throw Error('备份内容超过存档限制。');
     files[path] = bytes;
     entries.push({ path, type, size: bytes.length, sha256: key });
   }
@@ -83,7 +83,12 @@ export function validateState(state, blob) {
 
 export function loadBackup(bytes) {
   if (bytes.length > backupLimit) throw Error('备份文件超过 64 MiB。');
-  if (bytes[0] !== 80 || bytes[1] !== 75) return { legacy: importOptions(Buffer.from(bytes).toString('utf8')) };
+  if (bytes[0] !== 80 || bytes[1] !== 75) {
+    const text = Buffer.from(bytes).toString('utf8');
+    const legacy = importOptions(text);
+    const document = JSON.parse(text);
+    return { legacy, fields: document.plugin ? document.options : document };
+  }
   let expanded = 0;
   const names = new Set();
   const files = unzipSync(bytes, { filter({ name, size, originalSize, compression }) {
@@ -120,30 +125,62 @@ export function loadBackup(bytes) {
 }
 
 export function restoreBackup(target, addBlob, input) {
+  const changes = [];
   if (input.legacy) {
-    const migrated = initialState(input.legacy);
+    const { legacy, fields } = input;
+    const supplied = (source, values, names) => Object.fromEntries(names.filter(key => Object.hasOwn(source || {}, key)).map(key => [key, values[key]]));
     for (const scope of scopes) {
-      const { general, nodeDisplay } = migrated.displays[scope];
-      Object.assign(target.displays[scope], { general, nodeDisplay });
+      const display = target.displays[scope];
+      const label = scope === 'embedded' ? '内嵌' : '副屏';
+      const general = supplied(fields, legacy, Object.keys(display.general));
+      const nodeDisplay = supplied(fields.nodeDisplay, legacy.nodeDisplay, ['limit', 'showIdle', 'sort']);
+      const pins = supplied(fields.nodeDisplay?.pins, legacy.nodeDisplay.pins, ['client', 'provider']);
+      if (pins.client || pins.provider) nodeDisplay.pins = { ...(pins.client && { agent: pins.client }), ...(pins.provider && { provider: pins.provider }) };
+      const next = mergeFields(display, { general, nodeDisplay });
+      for (const [field, title] of Object.entries({window:'默认时段',showStandaloneShortcut:'网页快捷入口'})) {
+        if (next.general[field] !== display.general[field]) changes.push(`${label} · ${title}`);
+      }
+      for (const [field, title] of Object.entries({limit:'节点数量',showIdle:'空闲供应商',sort:'排序',pins:'固定节点'})) {
+        if (JSON.stringify(next.nodeDisplay[field]) !== JSON.stringify(display.nodeDisplay[field])) changes.push(`${label} · ${title}`);
+      }
+      const settings = supplied(fields, legacy, appearanceKeys);
+      const version = findVersion(target, display.active.profileId, display.active.revision);
+      if (Object.entries(settings).some(([key, value]) => version.settings[key] !== value)) {
+        const id = `imported-legacy-${scope}`;
+        const profile = target.appearance.profiles.find(row => row.id === id) || { id, revisions: [] };
+        if (!profile.revisions.length) target.appearance.profiles.push(profile);
+        const revision = profile.revisions.length + 1;
+        const effectRef = builtin(display.active.profileId) && display.active.profileId !== 'default'
+          ? { builtin: display.active.profileId } : version.effectRef;
+        profile.revisions.push({ revision, name: '导入的旧版外观', settings: {...version.settings, ...settings}, tokens: version.tokens, effectRef });
+        next.active = { profileId: id, revision };
+        changes.push(`${label} · 外观修订`);
+      }
+      validateDisplay(scope, next);
+      target.displays[scope] = next;
     }
-    const imported = migrated.appearance.profiles[0];
-    if (imported) {
-      const id = 'imported-legacy';
-      const profile = target.appearance.profiles.find(row => row.id === id) || { id, revisions: [] };
-      if (!profile.revisions.length) target.appearance.profiles.push(profile);
-      const value = imported.revisions[0], latest = profile.revisions.at(-1);
-      if (!latest || JSON.stringify(latest.settings) !== JSON.stringify(value.settings)) profile.revisions.push({ ...value, revision: profile.revisions.length + 1 });
-      for (const scope of scopes) target.displays[scope].active = { profileId: id, revision: profile.revisions.at(-1).revision };
-    }
-    for (const row of migrated.bindings) {
+    let changedBindings = 0, missingImages = 0;
+    for (const row of legacyBindings(legacy)) {
       const previous = target.bindings.findIndex(value => row.role === value.role && row.nodeId === value.nodeId);
-      if (previous === -1) target.bindings.push(row);
-      else target.bindings.splice(previous, 1, row);
+      const old = target.bindings[previous];
+      const next = { ...old, ...row };
+      if (row.iconId?.startsWith('local:') && !target.iconLibrary.some(icon => icon.role === row.role && [icon.id, ...icon.aliases].includes(row.iconId.slice(6)))) {
+        missingImages++;
+        continue;
+      }
+      if (row.iconId) delete next.url;
+      if (row.url) delete next.iconId;
+      if (JSON.stringify(old) === JSON.stringify(next)) continue;
+      if (previous === -1) target.bindings.push(next);
+      else target.bindings.splice(previous, 1, next);
+      changedBindings++;
     }
+    if (changedBindings) changes.push(`两端共用 · ${changedBindings} 条节点关联`);
+    if (missingImages) changes.push(`本机缺少图片，保留 ${missingImages} 条对应节点的现有配置`);
   } else {
     for (const bytes of input.resources.values()) addBlob(bytes);
     const { generation, ...content } = input.state;
     Object.assign(target, content);
   }
-  return { profiles: target.appearance.profiles.length, icons: target.iconLibrary.length, bindings: target.bindings.length, legacy: Boolean(input.legacy) };
+  return { profiles: target.appearance.profiles.length, icons: target.iconLibrary.length, bindings: target.bindings.length, legacy: Boolean(input.legacy), changes };
 }

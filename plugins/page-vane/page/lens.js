@@ -14,7 +14,7 @@ function createLensStudy() {
   const washes = new Map()
   let opticalElapsed = 0
   const pool = { x: 0, y: 0, level: 0, tint: null, strength: null }
-  const optics = document.querySelector('.stage-optics')
+  const backdrop = document.getElementById('vane-effect-backdrop')
   const fieldMoods = {
     empty: [[96, 139, 178], .62], idle: [[93, 151, 166], .73],
     sending: [[177, 147, 111], .89], responding: [[96, 192, 176], 1],
@@ -291,8 +291,8 @@ function createLensStudy() {
     paintField(angle, hub.point, weight ? { x: x / weight, y: y / weight } : null, light, mix)
     if (backgroundMotion.paint) {
       const gain = pool.strength.toFixed(3)
-      if (optics.style.getPropertyValue('--background-state-gain') !== gain) optics.style.setProperty('--background-state-gain',gain)
-    } else if (optics.style.getPropertyValue('--background-state-gain')) optics.style.removeProperty('--background-state-gain')
+      if (backdrop.style.getPropertyValue('--background-state-gain') !== gain) backdrop.style.setProperty('--background-state-gain',gain)
+    } else if (backdrop.style.getPropertyValue('--background-state-gain')) backdrop.style.removeProperty('--background-state-gain')
     const brightness = state.effectBrightness ?? 100
     if (brightness < 100) {
       field.globalCompositeOperation = 'destination-out'

@@ -8,6 +8,7 @@ import { activity, archive, summary, supportedWindow, trace, providerCatalog } f
 import { createConfiguration, flatOptions } from './configuration/data.mjs';
 import { createToolController } from './configuration/tools.mjs';
 import { settingsEndpoint } from './configuration/browser.mjs';
+import { createWebDAV } from './configuration/webdav.mjs';
 import { backupLimit, validateState } from './configuration/backup.mjs';
 import manifest from './package.json' with { type: 'json' };
 
@@ -132,7 +133,8 @@ function start(base, { storage, legacy, tools }, input) {
     throw Error('ledger changed during pagination');
   }
 
-  return Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: backupLimit, async fetch(req, server) {
+  let webdav;
+  const listener = Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: backupLimit, async fetch(req, server) {
     const url = new URL(req.url), key = url.pathname.slice(1), reqOrigin = req.headers.get('Origin');
     if (req.headers.get('Host') !== `127.0.0.1:${port}` || (reqOrigin && reqOrigin !== 'null' && reqOrigin !== origin)) {
       return new Response(null, { status: 403 });
@@ -154,6 +156,21 @@ function start(base, { storage, legacy, tools }, input) {
       lastOpen = Date.now();
       const opener = Bun.spawn(['/usr/bin/open', origin + '/'], { stdout: 'ignore', stderr: 'ignore' });
       return new Response(null, { status: (await opener.exited) === 0 ? 204 : 503, headers: cors });
+    }
+    if (key === 'api/webdav') {
+      try {
+        server.timeout(req, 0);
+        const sync = await webdav;
+        if (req.method === 'GET') return Response.json(sync.status(), { headers: cors });
+        if (req.method !== 'POST') return new Response(null, { status: 405, headers: cors });
+        const text = await req.text();
+        if (text.length > 16384) return new Response(null, { status: 413, headers: cors });
+        const { action, ...input } = JSON.parse(text);
+        const result = await sync.action(action, input);
+        return Response.json({ ...result, status: sync.status() }, { headers: cors });
+      } catch (error) {
+        return Response.json({ error: error.status ? error.message : '无法读取同步配置。' }, { status: error.status || 500, headers: cors });
+      }
     }
     if (['api/config','api/backup','api/restore','api/icon-change','api/appearance-export'].includes(key)) {
       try { return await settingsEndpoint({ key, req, url, headers: cors, storage, tools, nonce }); }
@@ -201,6 +218,9 @@ function start(base, { storage, legacy, tools }, input) {
       return new Response(null, { status: 503, headers: cors });
     }
   } });
+  webdav = createWebDAV(storage);
+  void webdav.catch(() => {});
+  return listener;
 }
 
 export default {

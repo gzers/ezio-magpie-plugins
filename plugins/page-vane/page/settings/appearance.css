@@ -20,6 +20,19 @@
   @keyframes vane-preview-orbit { to {transform:rotate(1turn)} }
   @keyframes vane-preview-drift { 12.5% {transform:translate(2%,1%)} 25% {transform:translateY(1.5%)} 37.5% {transform:translate(-2%,1%)} 62.5% {transform:translate(2%,-1%)} 75% {transform:translateY(-1.5%)} 87.5% {transform:translate(-2%,-1%)} }
 }
+/* Keep decorative media separate from the inset topology and ledger. */
+#vane-effect-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+  opacity: .94;
+}
+[data-theme='light'] #vane-effect-backdrop { opacity: .91; }
+body:has(#chart:not([data-inspect='overview'])) #vane-effect-backdrop { opacity: .78; }
+[data-ambient='soft'] body #vane-effect-backdrop { opacity: .48; }
+[data-ambient='off'] #vane-effect-backdrop { visibility: hidden; }
 .look-timeline[hidden] {display:none;}
 .vane-look-image { position:absolute;inset:0;pointer-events:none; }
 .vane-look-image[data-silk=true] { object-fit:fill; mask-image:linear-gradient(to right,transparent 0%,#000 22%,#000 75%,transparent 100%); }

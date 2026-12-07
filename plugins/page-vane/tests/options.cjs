@@ -61,14 +61,17 @@ async function verify(engine, viewport, colorScheme) {
     assert.deepEqual(await page.evaluate(() => preferences.nodeDisplay.pins.provider), ['quiet']);
     assert.deepEqual(await page.evaluate(() => preferences.overrides), [{ role: 'provider', id: 'quiet', source: 'library', value: 'generic:cube' }]);
     await start();
+    await tab('备份同步');
     const download = page.waitForEvent('download');
     await button('导出 ZIP').click();
     const zip = readFileSync(await (await download).path());
     assert.equal(zip.subarray(0, 2).toString(), 'PK');
+    await tab('常规');
     await button('恢复默认').click();
     await button('应用').click();
     await settings.waitFor({ state: 'hidden' });
     await start();
+    await tab('备份同步');
     await settings.locator('[data-restore-file]').setInputFiles({ name: 'test.zip', mimeType: 'application/zip', buffer: zip });
     const restore = settings.getByRole('dialog').filter({ hasText: '恢复 Vane 设置' });
     await restore.getByRole('button', { name: '应用' }).click();
@@ -87,6 +90,36 @@ async function verify(engine, viewport, colorScheme) {
     await button('返回看板').click();
     await settings.waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => preferences.window), 'all');
+    await start();
+    await tab('外观方案');
+    assert.match(await settings.locator('#vane-scope-note').textContent(), /共用方案和版本历史/);
+    await settings.locator('[data-look-id]').filter({hasText:'测试外观'}).click();
+    await settings.getByRole('spinbutton', { name: '动画速度倍率' }).fill('1.25');
+    const savedRevision = page.waitForResponse(response => response.url().includes('/api/config') && response.request().method() === 'POST');
+    await button('保存新版本').click();
+    const revisionResponse = await savedRevision;
+    assert.equal(revisionResponse.status(), 200, revisionResponse.ok() ? '' : JSON.stringify({
+      error: await revisionResponse.text(),
+      revisions: revisionResponse.request().postDataJSON().appearance.versions.map(({name,revision,profileId})=>({name,revision,profileId})),
+    }));
+    assert.equal((await revisionResponse.json()).options.motionScale, 1.25);
+    await settings.locator('[data-look-status]').getByText(/已保存/).waitFor({state:'attached'});
+    await page.reload();
+    await page.waitForFunction(() => preferences.motionScale === 1.25);
+    await start();
+    await tab('节点图标');
+    await settings.getByRole('tab', { name: '批量配置', exact: true }).click();
+    assert.equal(await settings.locator('#vil-bulk').evaluate(el => getComputedStyle(el).paddingTop), '20px');
+    assert.equal(await settings.locator('.vil-prompt-box').evaluate(el => getComputedStyle(el).paddingTop), '14px');
+    await tab('外观方案');
+    await settings.getByRole('button', { name: /星空/ }).first().click();
+    await button('应用').click();
+    await settings.waitFor({ state: 'hidden' });
+    assert.deepEqual(await page.locator('#vane-effect-backdrop .look-timeline').evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return [r.x, r.y, r.width, r.height];
+    }), [0, 0, viewport.width, viewport.height]);
+
     assert.deepEqual(errors, []);
     console.log(engine.name(), 'scenes, appearance revisions, fixed order, icon picker, backup/restore, save failure and retry');
   } finally { await browser.close(); fixture.stop(); }

@@ -85,12 +85,14 @@ const vaneLooks = (() => {
       <div class="vane-look-actions"><button type="button" data-look="save">保存新版本</button><button type="button" data-look="export">导出当前方案</button></div></section></aside>`
     const list = input('[data-look-list]'), title = input('[data-look-name]'), file = input('[data-look-file]'), sampleBox = input('.vane-look-sample'), sampleImg = sampleBox.querySelector('img'), status = input('[role=status]')
     input('.vane-look-tokens').before(document.querySelector('[data-look-controls]'))
-    const optics = document.querySelector('.stage-optics'), image = document.createElement('img')
-    image.className = 'vane-look-image'; image.alt = ''; image.hidden = true; optics.prepend(image)
+    const optics = document.querySelector('.stage-optics')
+    const backdrop = document.getElementById('vane-effect-backdrop')
+    const image = document.createElement('img')
+    image.className = 'vane-look-image'; image.alt = ''; image.hidden = true
     const timelineLayer = document.createElement('div')
     timelineLayer.className = 'vane-look-image look-timeline'
     timelineLayer.hidden = true
-    optics.prepend(timelineLayer)
+    backdrop.append(timelineLayer, image)
     const timeline = timelineLayer.attachShadow({mode:'open'})
     let timedSvg, timedSource
     function bindClock(preset, response) {
@@ -198,7 +200,7 @@ const vaneLooks = (() => {
     function draft() { return {name:title.value.trim() || active().name,settings:values(controls.read()),tokens:{...tokens},effect} }
     function save() {
       const next = draft(), previous = active()
-      if ((!importedId || importedId === previous.profileId) && previous.name === next.name && JSON.stringify(previous.settings) === JSON.stringify(next.settings) && JSON.stringify(previous.effect) === JSON.stringify(effect) && JSON.stringify(previous.tokens || {}) === JSON.stringify(tokens)) return previous
+      if ((!importedId || importedId === previous.profileId) && previous.name === next.name && fields.every(key => previous.settings[key] === next.settings[key]) && JSON.stringify(previous.effect) === JSON.stringify(effect) && JSON.stringify(previous.tokens || {}) === JSON.stringify(tokens)) return previous
       const requested = importedId || (previous.name === next.name ? previous.profileId : null)
       const profileId = requested && !presetIds.has(requested) ? requested : crypto.randomUUID()
       if (!importedId && presetIds.has(previous.id) && next.name === previous.name) next.name += ' 副本'
@@ -277,7 +279,9 @@ const vaneLooks = (() => {
       if(action==='browse') gallery.dismiss()
       if(action==='import') file.click()
       if(action==='clear') { effect=null;draw();status.textContent='' }
-      if(action==='save') { const v=save();status.textContent=`已保存 ${v.name} · v${v.revision}。` }
+      if (action === 'save') {
+        if (await controls.persist()) status.textContent = `已保存 ${active().name} · v${active().revision}。`;
+      }
       if(action==='export') {
         const v=save(), payload={format:'vane-appearance',schemaVersion:1,id:v.profileId,name:v.name,revision:v.revision,settings:v.settings,tokens:v.tokens,effect:v.effect}
         if (controls.exportFile) {
@@ -299,7 +303,7 @@ const vaneLooks = (() => {
     window.addEventListener('vane-viewchange',draw);motionPreference.addEventListener('change',draw)
     setTokens(); list.replaceChildren(); mountVaneSelects(host)
     load()
-    return {load,save,draw,openNew,openDetail:gallery.edit,dismiss:gallery.dismiss,activateDefault:()=>activate('default'),setVisible(value){browsing=value;gallery.setVisible(value);if(value)gallery.show();draw()},snapshot:()=>structuredClone(data)}
+    return {load,save,draw,openNew,openDetail:gallery.edit,dismiss:gallery.dismiss,activateDefault:()=>activate('default'),setVisible(value){browsing=value;gallery.setVisible(value);if(value)gallery.show();draw()},snapshot:()=>structuredClone(data),draft}
   }
   return {mount}
 })()

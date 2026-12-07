@@ -25,15 +25,19 @@ function saveBrowser(storage, payload, scope) {
     if (appearance) {
       exactFields(appearance, ['active','versions'], '外观草稿字段无效。');
       const changed = new Map();
+      const draftRevisions = new Map();
       for (const version of appearance.versions) {
         if (builtin(version.id)) continue;
         const { profileId, revision } = version;
         const profile = state.appearance.profiles.find(row => row.id === profileId);
         const latest = profile?.revisions.at(-1);
-        if (latest && revision <= latest.revision) continue;
-        if (revision !== (latest?.revision || 0) + 1) throw Error('外观修订顺序无效。');
+        const previousDraft = draftRevisions.get(profileId) ?? latest?.revision ?? 0;
+        if (!draftRevisions.has(profileId) && revision <= previousDraft) continue;
+        if (revision !== previousDraft + 1) throw Error('外观修订顺序无效。');
         const patch = { name: version.name, settings: version.settings, tokens: version.tokens, ...(version.builtinEffect ? {} : { effect: version.effect }) };
         const row = saveAppearance(state, { blob }, addBlob, { id: profileId, base_revision: latest?.revision, patch, scope, replaceEffect: true });
+        // The persisted revision may be reused if a draft normalizes to the same content.
+        draftRevisions.set(profileId, revision);
         changed.set(version.id, { profileId, revision: row.revision });
       }
       const active = appearance.active;
@@ -46,7 +50,7 @@ function saveBrowser(storage, payload, scope) {
     }
     if (options) {
       if (!Array.isArray(options.overrides)) throw Error('节点覆盖格式无效。');
-      const bindings = legacyBindings(options);
+      const bindings = legacyBindings(options).filter(row => row.iconId || row.url || row.color);
       const seen = new Set();
       for (const binding of bindings) {
         validateBinding(binding);

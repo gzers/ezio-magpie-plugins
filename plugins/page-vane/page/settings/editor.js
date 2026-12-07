@@ -35,7 +35,14 @@ function mountVaneSettings() {
   }
   const defaults = unpack(vaneOptions.defaultOptions)
   const maxNodePadding = 12
-  const settingsTabs = ['general', 'appearance', 'nodes', 'icons', 'about']
+  const settingsTabs = ['general', 'appearance', 'nodes', 'icons', 'backup', 'about']
+  const scopeNotes = {
+    general: '默认时段按场景保存。网页快捷入口仅内嵌可设，独立底色仅副屏可设。',
+    appearance: '两端共用方案和版本历史，各自选用一个版本。主题、材质和动效随所选版本生效。',
+    nodes: '直显数量、排序、空闲供应商和固定节点顺序按场景保存。',
+    icons: 'Agent 和供应商图库、图标绑定、图片地址和节点配色由内嵌与副屏共用。',
+    backup: '备份和同步同时包含内嵌、副屏的设置及两端共用的外观和图库。',
+  }
   const localIcons = { agent: new Map(), provider: new Map() }
   const defaultBackdrop = { enabled: true, light: '#dce7e9', dark: '#121b26' }
   let configuration, motionScale = 1, scope
@@ -54,7 +61,7 @@ function mountVaneSettings() {
   const pageScope = embedded ? 'embedded' : 'standalone'
   scope = pageScope
   const writable = document.querySelector('meta[name="vane-options-writable"]')?.content === 'true'
-  const version = document.querySelector('meta[name="vane-version"]')?.content || '0.3.1'
+  const version = document.querySelector('meta[name="vane-version"]')?.content || '0.4.0'
   const address = $('standalone-address')
   const apiURL = document.querySelector('meta[name="vane-service"]')?.content
   let settingsKey = apiKey
@@ -100,14 +107,16 @@ function mountVaneSettings() {
   dialog.setAttribute('aria-labelledby', 'vane-options-title')
   dialog.innerHTML = `
     <header class="vane-options-head vane-settings-width">
-      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板">${icon('back')}</button><h2 id="vane-options-title">设置</h2><div class="vane-setting-choices vane-scope" role="group" aria-label="显示配置适用场景"><label><input type="radio" name="displayScope" value="embedded"><span>内嵌</span></label><label><input type="radio" name="displayScope" value="standalone"><span>副屏</span></label></div></div>
+      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板" title="保存并返回看板">${icon('back')}</button><h2 id="vane-options-title">设置</h2><div class="vane-scope"><span id="vane-edit-scope">编辑场景</span><div class="vane-setting-choices" role="group" aria-labelledby="vane-edit-scope" aria-describedby="vane-scope-note"><label><input type="radio" name="displayScope" value="embedded"><span>内嵌</span></label><label><input type="radio" name="displayScope" value="standalone"><span>副屏</span></label></div></div></div>
       <div class="vane-options-tabs" role="tablist" aria-label="设置分类">
         <button type="button" id="vane-tab-general" role="tab" data-tab="general" aria-controls="vane-general">常规</button>
         <button type="button" id="vane-tab-appearance" role="tab" data-tab="appearance" aria-controls="vane-appearance">外观方案</button>
         <button type="button" id="vane-tab-nodes" role="tab" data-tab="nodes" aria-controls="vane-nodes">节点展示</button>
         <button type="button" id="vane-tab-icons" role="tab" data-tab="icons" aria-controls="vane-icons">节点图标</button>
+        <button type="button" id="vane-tab-backup" role="tab" data-tab="backup" aria-controls="vane-backup">备份同步</button>
         <button type="button" id="vane-tab-about" role="tab" data-tab="about" aria-controls="vane-about">关于</button>
       </div>
+      <p class="vane-scope-note" id="vane-scope-note"></p>
     </header>
     <div class="vane-options-content">
       <div class="vane-settings-stack vane-settings-width" id="vane-general" role="tabpanel" aria-labelledby="vane-tab-general">
@@ -120,9 +129,6 @@ function mountVaneSettings() {
           <label class="vane-setting-row"><span><strong>显示底色</strong></span><input name="baseEnabled" type="checkbox" role="switch" aria-label="显示底色"></label>
           <label class="vane-setting-row"><strong>浅色底色</strong><input name="baseLight" type="color" aria-label="浅色底色"></label>
           <label class="vane-setting-row"><strong>深色底色</strong><input name="baseDark" type="color" aria-label="深色底色"></label>
-        </section>
-        <section class="vane-settings-section"><h3>备份与恢复</h3>
-          <div class="vane-setting-row vane-backup-row"><span><strong>Vane 完整备份</strong><small>包含两端显示设置、外观修订、图标及绑定。可恢复旧版 JSON。</small></span><div><button type="button" data-action="export">导出 ZIP</button><button type="button" data-action="import">恢复</button><input type="file" accept=".zip,.json" data-restore-file hidden></div></div>
         </section>
       </div>
       <section id="vane-appearance" role="tabpanel" aria-labelledby="vane-tab-appearance" hidden><div id="vane-looks"></div><div data-look-controls>        <section class="vane-settings-section">
@@ -189,6 +195,46 @@ function mountVaneSettings() {
       </div>
       <div class="vane-settings-width" id="vane-icons" role="tabpanel" aria-labelledby="vane-tab-icons" hidden>
       </div>
+      <div class="vane-settings-stack vane-settings-width" id="vane-backup" role="tabpanel" aria-labelledby="vane-tab-backup" hidden>
+        <section class="vane-settings-section" id="vane-sync" aria-labelledby="vane-dav-title">
+          <div class="vane-sync-heading"><h3 id="vane-dav-title">WebDAV 同步</h3><span class="vane-sync-badge" data-sync-connection></span></div>
+          <p class="vane-sync-description">用 Vane 专用目录同步两端设置、外观和图库。</p>
+          <div class="vane-sync-actions vane-sync-primary" data-sync-primary><button type="button" class="vane-apply" data-sync-action="now">立即同步</button><button type="button" data-sync-action="preview">预览同步</button></div>
+          <p class="vane-sync-note" data-sync-message role="status"></p>
+          <section class="vane-sync-review" data-sync-review aria-labelledby="vane-sync-review-title" hidden>
+            <h4 id="vane-sync-review-title" tabindex="-1"></h4>
+            <p class="vane-sync-description" data-sync-explanation></p>
+            <dl><div><dt>本机</dt><dd data-sync-local></dd></div><div><dt>远端</dt><dd data-sync-remote></dd></div></dl>
+            <p class="vane-sync-description" data-sync-changes></p>
+            <fieldset data-sync-directions hidden><legend>同步方向</legend>
+              <label><input type="radio" name="syncDirection" value="push">上传本机</label>
+              <label><input type="radio" name="syncDirection" value="pull">恢复远端</label>
+            </fieldset>
+            <div class="vane-sync-actions"><button type="button" data-sync-action="cancel">取消</button><button type="button" class="vane-apply" data-sync-action="confirm">确认同步</button></div>
+          </section>
+          <details class="vane-sync-connection" open>
+            <summary>连接设置</summary>
+            <form autocomplete="off">
+              <div class="vane-sync-fields">
+                <label class="vane-sync-wide">目录地址<input name="davUrl" type="url" placeholder="https://dav.example.com/backups/vane/" required spellcheck="false"></label>
+                <label>账号<input name="davAccount" type="text" placeholder="WebDAV 账号" spellcheck="false"></label>
+                <label>应用密码<input name="davPassword" type="password" placeholder="WebDAV 应用密码"></label>
+                <label class="vane-sync-wide">同步口令<input name="davPhrase" type="password" placeholder="用于加密同步快照" minlength="8"><small>其他设备使用同一个口令。</small></label>
+              </div>
+              <div class="vane-sync-actions"><button type="submit">测试连接</button><button type="button" data-sync-action="pause" hidden>停用同步</button></div>
+            </form>
+          </details>
+          <div class="vane-sync-policy">
+            <label class="vane-setting-row"><span><strong>自动同步</strong><small>Vane 服务运行时按所选间隔检查</small></span><select name="davInterval" aria-label="自动同步"><option value="0">仅手动</option><option value="3">3 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">1 小时</option></select></label>
+            <label class="vane-setting-row"><span><strong>同步方向</strong><small data-sync-mode-note></small></span><select name="davMode" aria-label="同步方向"><option value="both">双向同步</option><option value="follow">跟随服务器</option></select></label>
+          </div>
+          <div class="vane-sync-foot"><div class="vane-sync-status"><p>最近同步 <span data-sync-recent></span></p><p>下次检查 <span data-sync-next></span></p></div><div class="vane-sync-actions"><button type="button" data-sync-action="restore">从服务器恢复</button><button type="button" data-sync-action="undo" hidden>还原同步前配置</button></div></div>
+        </section>
+        <section class="vane-settings-section" aria-labelledby="vane-backup-title">
+          <h3 id="vane-backup-title">本地备份</h3>
+          <div class="vane-setting-row vane-backup-row"><span><strong>完整备份 ZIP</strong><small>包含内嵌与副屏设置、全部外观版本、效果原件、图标和绑定。恢复时也可读取旧版配置 JSON。</small></span><div class="vane-sync-actions"><button type="button" data-action="export">导出 ZIP</button><button type="button" data-action="import">恢复</button><input type="file" accept=".zip,.json" data-restore-file hidden></div></div>
+        </section>
+      </div>
       <section class="vane-settings-width" id="vane-about" role="tabpanel" aria-labelledby="vane-tab-about" hidden>
         <div class="vane-settings-section vane-about-card">
           <span class="vane-about-mark" aria-hidden="true"></span>
@@ -204,7 +250,7 @@ function mountVaneSettings() {
   document.body.append(dialog)
   const message = text => { dialog.querySelector('.vane-settings-status').textContent = text }
   vaneCli.mount(dialog.querySelector('[data-cli-reference]'))
-  for (const id of ['vane-general', 'vane-nodes']) mountVaneSelects(dialog.querySelector(`#${id}`))
+  for (const id of ['vane-general', 'vane-nodes', 'vane-backup']) mountVaneSelects(dialog.querySelector(`#${id}`))
   const field = name => dialog.querySelector(`[name="${name}"]`)
   const selectedValue = name => dialog.querySelector(`input[name="${name}"]:checked`).value
   const paddingSlider = field('nodePadding'), paddingNumber = field('nodePaddingNumber')
@@ -450,11 +496,16 @@ function mountVaneSettings() {
     if (activeTab !== id) content.scrollTop = 0
     if (id !== 'icons') library.close()
     looks.setVisible(id === 'appearance' && dialog.open)
-    dialog.querySelector('.vane-scope').hidden = ['icons', 'about'].includes(id)
+    dialog.querySelector('.vane-scope').hidden = ['icons', 'backup', 'about'].includes(id)
+    const note = dialog.querySelector('#vane-scope-note')
+    note.textContent = scopeNotes[id] || ''
+    note.hidden = !scopeNotes[id]
+    if (id === 'backup') void sync.open()
+    else if (activeTab === 'backup') sync.stop()
     if (id !== 'nodes') for (const picker of Object.values(pinPickers)) picker.close()
     content.dataset.panel = id
     activeTab = id
-    dialog.querySelector('.vane-options-actions').hidden = id === 'about'
+    dialog.querySelector('.vane-options-actions').hidden = ['backup', 'about'].includes(id)
     if (dialog.open) updateMotionSample(read())
     for (const tab of dialog.querySelectorAll('[data-tab]')) {
       const selected = id === tab.dataset.tab
@@ -475,6 +526,8 @@ function mountVaneSettings() {
       vaneLocalIconSources.set(`${roleFor(entry.role)}:${key}`, src)
     }
   }
+  let savedDraft
+  const fingerprint = () => JSON.stringify([read(), looks.draft(), looks.snapshot().active])
   function acceptSettings(next) {
     const { options: canonical } = next
     const settings = { ...unpack(canonical), backdrop: next.backdrop }
@@ -496,6 +549,7 @@ function mountVaneSettings() {
       standalone.hidden = !embedded || !settings.showStandaloneShortcut
     }
     saved = settings
+    savedDraft = fingerprint()
   }
   async function reloadSaved() {
     acceptSettings(await readPersisted())
@@ -572,6 +626,7 @@ function mountVaneSettings() {
   dialog.addEventListener('cancel', event => { if (event.target === dialog) { event.preventDefault(); void saveSettings() } })
   dialog.addEventListener('close', event => {
     if (event.target !== dialog) return
+    sync.stop()
     for (const picker of Object.values(pinPickers)) picker.close()
     looks.setVisible(false)
     sampleMotion.pause()
@@ -626,12 +681,20 @@ function mountVaneSettings() {
     if (!writable) { if (close) dialog.close(); return false }
     if (!configuration) { message('无法读取当前配置，草稿已保留。'); return false }
     commitPaddingNumber()
+    if (close && fingerprint() === savedDraft) {
+      saving = true
+      try { scope = pageScope; await reloadSaved(); dialog.close(); return true }
+      catch (error) { message(error.message); return false }
+      finally { saving = false }
+    }
     looks.save()
     const settings = read(), { client, provider } = settings.nodeDisplay.pins
     const appearance = looks.snapshot()
     const existing = new Set(configuration.appearance.versions.map(row => row.id))
     appearance.versions = appearance.versions.filter(row => !existing.has(row.id) && !['default','builtin-reflection','builtin-wave','builtin-halo','builtin-stars'].includes(row.id))
-    const payload = { generation: configuration.generation, options: pack(settings), appearance,
+    const options = pack(settings)
+    const bindingsChanged = JSON.stringify(options.overrides) !== JSON.stringify(configuration.options.overrides)
+    const payload = { generation: configuration.generation, ...(bindingsChanged && {options}), appearance,
       display: { general: { window: settings.period, ...(scope === 'embedded' && { showStandaloneShortcut: settings.showStandaloneShortcut }) },
         nodeDisplay: { ...settings.nodeDisplay, pins: { agent: client, provider } }, ...(scope === 'standalone' && { backdrop: settings.backdrop }) } }
     const content = dialog.querySelector('.vane-options-content')
@@ -693,11 +756,12 @@ function mountVaneSettings() {
     const token = `generation=${configuration.generation}`
     try {
       const { result } = await (await configurationRequest(`restore?${token}&preview=1`, { method: 'POST', body: file })).json()
-      confirmTransfer('恢复 Vane 设置', `${file.name} · ${result.profiles} 个方案、${result.icons} 张图标、${result.bindings} 条节点关系。`, async () => {
+      const detail = result.legacy ? `${file.name} · 只导入文件给出的字段。` : `${file.name} · 将替换两端配置、${result.profiles} 个方案、${result.icons} 张图标和 ${result.bindings} 条节点关系。`
+      confirmTransfer('恢复 Vane 设置', detail, async () => {
         await configurationRequest(`restore?${token}`, { method: 'POST', body: file })
         await reloadSaved()
         message('已恢复并读回设置。')
-      })
+      }, result.legacy && !result.changes.length ? ['无需更改。'] : result.changes)
     } catch (error) { message(`无法导入配置。${error.message}`) }
   })
   async function exportSettings() {
@@ -745,7 +809,7 @@ function mountVaneSettings() {
     },
     rename: (role, key, name) => updateLibrary('icon_rename', { role, icon_id: key.slice(6), name }),
     remove: (role, key) => updateLibrary('icon_remove', { role, icon_id: key.slice(6), unbind: true }),
-    sync: () => { selectTab('general'); dialog.querySelector('[data-action="export"]').focus() },
+    sync: () => { selectTab('backup'); dialog.querySelector('[data-action="export"]').focus() },
     say: text => { dialog.querySelector('.vane-icon-io-status').textContent = text },
     open(mode, role) {
       const input = document.createElement('input')
@@ -770,7 +834,7 @@ function mountVaneSettings() {
     },
   })
   const looks = vaneLooks.mount(dialog.querySelector('#vane-looks'), defaults, {
-    read, exportFile: embedded ? async doc => {
+    read, persist: () => saveSettings(false), exportFile: embedded ? async doc => {
       const info = await (await configurationRequest('appearance-export', { method: 'POST', body: doc })).json()
       return `方案已保存到 ${info.file}`
     } : null, speed: () => motionScale, editorChanged: () => { if (dialog.open) updateMotionSample(read()) },
@@ -779,6 +843,27 @@ function mountVaneSettings() {
     apply(appearance) {
       const settings = { ...read(), ...appearance }
       populate(settings); preview(settings)
+    },
+  })
+  const sync = mountVaneWebDAV(dialog.querySelector('#vane-sync'), {
+    writable,
+    async request(action, input) {
+      const response = await configurationRequest('webdav', action ? {
+        method: 'POST', body: { action, ...input }, signal: AbortSignal.timeout(120_000),
+      } : {});
+      return response.json();
+    },
+    async refresh(generation) {
+      if (Number.isInteger(generation) && generation === configuration?.generation) return ''
+      if (saving || !dialog.open) return ''
+      const next = await readPersisted()
+      if (saving || !dialog.open || next.generation === configuration?.generation) return ''
+      if (savedDraft !== undefined && fingerprint() !== savedDraft) {
+        dialog.querySelector('[data-action="refresh"]').hidden = false
+        return '已保存的配置有更新。当前草稿已保留。可返回原设置页，点击「读取已保存设置」。'
+      }
+      acceptSettings(next)
+      return ''
     },
   })
   function loadProviders() {

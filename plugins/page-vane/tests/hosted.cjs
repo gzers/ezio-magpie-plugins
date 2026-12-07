@@ -32,6 +32,7 @@ async function verify(engine) {
     await settings.getByRole('tab', { name: '常规' }).click();
     await settings.getByRole('button', { name: /^默认时间范围/ }).click();
     await settings.getByRole('option', { name: '近 7 天', exact: true }).click();
+    await settings.getByRole('tab', { name: '备份同步', exact: true }).click();
     await settings.getByRole('button', { name: '导出 ZIP', exact: true }).click();
     await settings.getByText(/ZIP 已保存到/).waitFor();
     await settings.getByRole('button', { name: '返回看板', exact: true }).click();

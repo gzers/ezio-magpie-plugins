@@ -27,11 +27,14 @@ async function run() {
       async function connect() {
         await tab('备份同步');
         for (const [field,value] of Object.entries({davUrl:config.url,davAccount:config.account,davPassword:config.password,davPhrase:config.phrase})) {
-          await sync.locator(`[name=${field}]`).fill(value);
+          if (field === 'davPhrase') await sync.locator(`[name=${field}]`).pressSequentially(value);
+          else await sync.locator(`[name=${field}]`).fill(value);
         }
         await button('测试连接').click();
         await outcome('连接成功。');
         assert.equal(await sync.locator('[name=davPassword]').inputValue(),'');
+        await sync.locator('[data-sync-interval-note]').getByText(/未返回可用的强 ETag.*双向仅手动/).waitFor();
+        assert.equal(await sync.locator('[name=davInterval]').isDisabled(),true);
       }
       return {page,settings,tab,button,outcome,api,connect};
     }
@@ -45,6 +48,7 @@ async function run() {
     await a.connect();
     await a.button('预览同步').click();
     await a.button('确认上传').waitFor();
+    await a.settings.getByText(/同时上传时可能互相覆盖/).waitFor();
     assert.equal(await a.button('立即同步').isVisible(),false);
     await a.button('取消').click();
     await a.button('立即同步').click();

@@ -219,13 +219,13 @@ function mountVaneSettings() {
                 <label class="vane-sync-wide">目录地址<input name="davUrl" type="url" placeholder="https://dav.example.com/backups/vane/" required spellcheck="false"></label>
                 <label>账号<input name="davAccount" type="text" placeholder="WebDAV 账号" spellcheck="false"></label>
                 <label>应用密码<input name="davPassword" type="password" placeholder="WebDAV 应用密码"></label>
-                <label class="vane-sync-wide">同步口令<input name="davPhrase" type="password" placeholder="用于加密同步快照" minlength="8"><small>其他设备使用同一个口令。</small></label>
+                <label class="vane-sync-wide">同步口令<input name="davPhrase" type="password" placeholder="用于加密同步快照"><small>使用与应用密码不同的口令。其他设备使用同一个口令。</small></label>
               </div>
               <div class="vane-sync-actions"><button type="submit">测试连接</button><button type="button" data-sync-action="pause" hidden>停用同步</button></div>
             </form>
           </details>
           <div class="vane-sync-policy">
-            <label class="vane-setting-row"><span><strong>自动同步</strong><small>Vane 服务运行时按所选间隔检查</small></span><select name="davInterval" aria-label="自动同步"><option value="0">仅手动</option><option value="3">3 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">1 小时</option></select></label>
+            <label class="vane-setting-row"><span><strong>自动同步</strong><small data-sync-interval-note>Vane 服务运行时按所选间隔检查</small></span><select name="davInterval" aria-label="自动同步"><option value="0">仅手动</option><option value="3">3 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">1 小时</option></select></label>
             <label class="vane-setting-row"><span><strong>同步方向</strong><small data-sync-mode-note></small></span><select name="davMode" aria-label="同步方向"><option value="both">双向同步</option><option value="follow">跟随服务器</option></select></label>
           </div>
           <div class="vane-sync-foot"><div class="vane-sync-status"><p>最近同步 <span data-sync-recent></span></p><p>下次检查 <span data-sync-next></span></p></div><div class="vane-sync-actions"><button type="button" data-sync-action="restore">从服务器恢复</button><button type="button" data-sync-action="undo" hidden>还原同步前配置</button></div></div>

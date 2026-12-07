@@ -20,7 +20,7 @@ async function fixture(run) {
   if (!command.success) throw Error(command.stderr.toString());
   const ca = await readFile(cert);
   const resources = new Map();
-  const controls = { puts: 0, omitETag: false, deny: false, ignoreConditions: false, readonly: false, breakUpload: false };
+  const controls = { puts: 0, probePuts: 0, omitETag: false, deny: false, conditionalFailure: '', readonly: false, breakUpload: false, writes: [] };
   const root = '/vane/';
   const file = root + 'vane-sync.v1';
   const etag = data => `"${hash(data)}"`;
@@ -35,10 +35,15 @@ async function fixture(run) {
     if (request.method === 'DELETE') { resources.delete(path); return new Response(null,{status:204}); }
     if (request.method !== 'PUT') return new Response(null,{status:405});
     const headers = request.headers;
-    if (!controls.ignoreConditions && (headers.get('If-None-Match') === '*' && previous || headers.has('If-Match') && (!previous || headers.get('If-Match') !== etag(previous)))) return new Response(null,{status:412});
+    const create = headers.get('If-None-Match') === '*';
+    const match = headers.get('If-Match');
+    const stale = match && (!previous || match !== etag(previous));
+    if (create && previous && controls.conditionalFailure !== 'create' || stale && controls.conditionalFailure !== 'stale') return new Response(null,{status:412});
+    if (match && !stale && controls.conditionalFailure === 'write') return new Response(null,{status:405});
     if (path === file && controls.breakUpload) { controls.breakUpload = false; return new Response(null,{status:503}); }
     resources.set(path,incoming);
-    if (path === file) controls.puts++;
+    if (path === file) { controls.puts++; controls.writes.push({create,match}); }
+    else controls.probePuts++;
     return new Response(null,{status:previous?204:201});
   }});
   const peers=[];
@@ -116,6 +121,7 @@ test('two installed Vane profiles exchange all portable config, preserve conflic
 test.skipIf(!process.env.PLAYWRIGHT_MODULE)('browser synchronizes between two isolated Vane services', async()=>fixture(async({folder,cert,config,controls})=>{
   const workers=[];
   try {
+    controls.omitETag=true;
     const origins=[];
     for (const name of ['A','B']) {
       const socket=createServer().listen(0,'127.0.0.1');
@@ -143,7 +149,7 @@ test.skipIf(!process.env.PLAYWRIGHT_MODULE)('browser synchronizes between two is
       origins.push(origin);
     }
     const browser=Bun.spawn(['node',fileURLToPath(new URL('./webdav-browser.cjs',import.meta.url))],{env:{...process.env,
-      VANE_SYNC_FIXTURE:JSON.stringify({origins,config}),
+      VANE_SYNC_FIXTURE:JSON.stringify({origins,config:{...config,phrase:'p7'}}),
     },stdout:'inherit',stderr:'inherit'});
     workers.push(browser);
     expect(await browser.exited).toBe(0);
@@ -177,12 +183,6 @@ test('read-only following, scheduling, transport failure and corrupt or missing 
   await expect(open(b,{...config,mode:'follow'})).rejects.toThrow('暂无');
   await expect(open(a,config)).rejects.toThrow('拒绝');
   controls.readonly=false;
-  controls.ignoreConditions=true;
-  await expect(open(a,config)).rejects.toThrow('条件写入');
-  controls.ignoreConditions=false;
-  controls.omitETag=true;
-  await expect(open(a,config)).rejects.toThrow('条件写入');
-  controls.omitETag=false;
   await open(a,config);
   const first=await a.sync.action('preview',{});
   controls.breakUpload=true;
@@ -220,4 +220,82 @@ test('read-only following, scheduling, transport failure and corrupt or missing 
   expect(b.storage.read()).toEqual(baseline);
   resources.set(file,good);
   expect((await b.sync.action('now',{})).unchanged).toBe(true);
+}), 60_000);
+
+test('ordinary read-write directories allow manual sync and retain the replaced snapshot', async()=>fixture(async({peer,config,controls,resources,file})=>{
+  const a=await peer('A',20), b=await peer('B',20);
+  const short={...config,phrase:'短 词',minutes:3};
+  await expect(open(a,{...short,phrase:''})).rejects.toThrow('请输入同步口令');
+  await expect(open(a,{...short,phrase:config.password})).rejects.toThrow('不同的同步口令');
+  await expect(open(a,{...short,url:config.url+'missing/'})).rejects.toThrow('目录不存在');
+  controls.deny=true;
+  await expect(open(a,short)).rejects.toThrow('拒绝访问');
+  controls.deny=false;
+  const cases=[['create','重复创建'],['stale','过期版本'],['write','当前版本'],['etag','强 ETag']];
+  for (const [reason,note] of cases) {
+    controls.conditionalFailure=reason;
+    controls.omitETag=reason==='etag';
+    await open(a,short);
+    expect(a.sync.status()).toMatchObject({enabled:true,canSchedule:false,minutes:0,next:null});
+    expect(a.sync.status().capabilityNote).toContain(note);
+    expect(resources.size).toBe(0);
+  }
+  await expect(a.sync.action('policy',{minutes:3,mode:'both'})).rejects.toThrow('仅支持手动');
+  await set(a,'embedded',{window:'1'});
+  const first=await a.sync.action('now',{});
+  expect(first.preview).toMatchObject({manual:true,directions:['push'],remote:null});
+  await set(a,'embedded',{window:'6'});
+  await expect(confirm(a,first,'push')).rejects.toThrow('重新预览');
+  expect(controls.puts).toBe(0);
+  await confirm(a,await a.sync.action('now',{}),'push');
+  const previous=resources.get(file);
+  await open(a,{...short,password:'',phrase:''});
+  await expect(open(b,{...short,phrase:'短词'})).rejects.toThrow('解密');
+  await open(b,short);
+  await confirm(b,await b.sync.action('restore',{}),'pull');
+  expect(b.storage.read().displays.embedded.general.window).toBe('6');
+  await set(b,'embedded',{window:'1'});
+  const stale=await b.sync.action('now',{});
+  expect(stale.preview).toMatchObject({manual:true,directions:['push','pull']});
+  await set(a,'embedded',{window:'7d'});
+  const second=await a.sync.action('now',{});
+  expect(controls.puts).toBe(1);
+  await confirm(a,second,'push');
+  expect(await readFile(join(a.storage.folder,'sync/replaced-remote.v1'))).toEqual(previous);
+  await expect(confirm(b,stale,'push')).rejects.toThrow('重新预览');
+  expect(controls.writes).toEqual([{create:false,match:null},{create:false,match:null}]);
+  const beforeFollow=controls.probePuts;
+  controls.readonly=true;
+  await b.sync.action('policy',{minutes:3,mode:'follow'});
+  expect(b.sync.status()).toMatchObject({mode:'follow',canSchedule:true,minutes:3});
+  const deadline=Date.now()+5000;
+  while (!b.sync.status().pending && Date.now()<deadline) await Bun.sleep(20);
+  const pending=b.sync.status().pending;
+  expect(pending).toMatchObject({directions:['pull'],conflict:true});
+  await confirm(b,{preview:pending},'pull');
+  expect(b.storage.read().displays.embedded.general.window).toBe('7d');
+  expect(controls.probePuts).toBe(beforeFollow);
+  expect(controls.puts).toBe(2);
+}), 60_000);
+
+test('0.4.0 device settings are rechecked before automatic writes', async()=>fixture(async({peer,config,controls,folder})=>{
+  for (const [name,compatible] of [['manual',false],['conditional',true]]) {
+    controls.omitETag=!compatible;
+    const profile=await peer(name);
+    profile.sync.stop();
+    const path=join(folder,name,'vane/sync/device.json');
+    const legacy={...config,enabled:true,minutes:15,last:{at:1,result:'push'}};
+    await Bun.write(path,JSON.stringify(legacy),{createPath:true});
+    const upgraded=await peer(name);
+    const deadline=Date.now()+5000;
+    while (upgraded.sync.status().running && Date.now()<deadline) await Bun.sleep(20);
+    const state=upgraded.sync.status();
+    expect(state).toMatchObject({enabled:true,canSchedule:compatible,minutes:compatible?15:0,last:legacy.last,phraseSaved:true,passwordSaved:true});
+    expect(Boolean(state.next)).toBe(compatible);
+    const saved=JSON.parse(await readFile(path,'utf8'));
+    expect(saved.phrase).toBe(legacy.phrase);
+    expect(saved.password).toBe(legacy.password);
+    upgraded.sync.stop();
+  }
+  expect(controls.puts).toBe(0);
 }), 60_000);

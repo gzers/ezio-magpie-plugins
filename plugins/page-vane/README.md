@@ -6,7 +6,11 @@ Vane 在 Magpie 里实时显示请求从 Agent 到供应商的流向。点击请
 
 在 Magpie 的「插件」中添加 `npm:magpie-vane`，然后打开侧栏「Vane概览」。
 
-打开画板右上角的设置可分别配置内嵌和副屏。外观方案支持修订与回退。供应商默认使用通用图标，可在「节点图标」导入个人图片并绑定；「关于」列出可由 `magpie tools` 发现的命令。在「备份同步」导出或恢复完整 ZIP，或连接专用 WebDAV 目录。同步快照在本机加密，包含两端设置、外观修订、图库和绑定。可仅手动同步，或为当前设备设定频率和方向。
+打开画板右上角的设置可分别配置内嵌和副屏。外观方案支持修订与回退。供应商默认使用通用图标，可在「节点图标」导入个人图片并绑定。「关于」列出可由 `magpie tools` 发现的命令。
+
+在「备份同步」导出或恢复完整 ZIP，或连接专用 HTTPS WebDAV 目录。同步快照在本机加密，包含两端设置、外观修订、图库和绑定。首次设置请使用与 WebDAV 应用密码不同的同步口令。各设备使用相同的同步口令。
+
+支持条件写入的目录可按间隔双向同步。普通读写目录可手动确认上传或恢复，适合一台设备上传，其他设备用「跟随服务器」定时接收。
 
 Vane shows live request flow from agents to providers in Magpie. Expand a request in place to see routing attempts, timings, models and token usage. You can also open the dashboard in your browser for a second display.
 

@@ -10,7 +10,14 @@ const magic = Buffer.from('VANE-DAV\x01');
 const envelopeLimit = backupLimit + magic.length + 44;
 const frequencies = [0, 3, 15, 30, 60];
 const fileName = 'vane-sync.v1';
-const strongETag = value => /^"[!\x23-\x7e]{1,256}"$/.test(value || '');
+const strongETag = value => /^"[!\x23-\x7e\x80-\xff]*"$/.test(value || '');
+const putOK = status => [200,201,204].includes(status);
+const conditionNotes = {
+  etag: '服务器未返回可用的强 ETag。',
+  create: '服务器未按预期拒绝重复创建。',
+  stale: '服务器未按预期拒绝过期版本写入。',
+  write: '服务器未能按当前版本完成条件写入。',
+};
 const authError = '服务器拒绝访问，请检查账号、应用密码和目录权限。';
 const staleError = '预览后配置已变化，请重新预览。';
 const sha = /^[a-f0-9]{64}$/;
@@ -34,8 +41,12 @@ function connection(input, previous) {
   const phrase = input.phrase || (same ? previous.phrase : '');
   const { minutes, mode } = input;
   if (typeof account !== 'string' || account.length > 512 || /[\r\n:]/.test(account) ||
-      typeof password !== 'string' || password.length > 2048 || typeof phrase !== 'string' || phrase.trim().length < 8 || phrase.length > 1024 ||
-      !frequencies.includes(minutes) || !['both','follow'].includes(mode)) throw fail('请检查账号、至少 8 字符的同步口令和同步选项。');
+      typeof password !== 'string' || password.length > 2048 || !frequencies.includes(minutes) || !['both','follow'].includes(mode)) {
+    throw fail('请检查账号、应用密码和同步选项。');
+  }
+  if (typeof phrase !== 'string' || phrase.length > 1024) throw fail('同步口令格式无效。');
+  if (!phrase) throw fail('请输入同步口令，用于加密快照。');
+  if (password && phrase === password) throw fail('请使用与 WebDAV 应用密码不同的同步口令。');
   return { url, account, password, phrase, minutes, mode };
 }
 
@@ -110,41 +121,45 @@ function client(config, fetcher) {
       throw fail(`无法读取 WebDAV 快照（HTTP ${response.status}）。`, 502);
     }
     const etag = response.headers.get('etag');
-    if (config.mode === 'both' && !strongETag(etag)) {
-      await response.body?.cancel();
-      throw fail('服务器没有提供可用于条件写入的 ETag。');
-    }
     let bytes;
     try { bytes = await limitedBody(response); }
     catch (error) { throw error.status ? error : fail('同步下载中断，请重试。', 502); }
     return { etag, bytes, version: hash(bytes) };
   }
-  async function put(bytes, etag) {
-    const status = await code(fileName, 'PUT', { body: bytes, headers: {
-      'Content-Type':'application/octet-stream', ...(etag ? { 'If-Match': etag } : { 'If-None-Match':'*' }),
-    } });
+  async function put(bytes, remote, conditional) {
+    if (conditional && remote && !strongETag(remote.etag)) throw fail('远端快照缺少可用的强 ETag，请重新测试连接。');
+    const conditions = !conditional ? {} : remote ? { 'If-Match':remote.etag } : { 'If-None-Match':'*' };
+    const status = await code(fileName, 'PUT', { body: bytes, headers: { 'Content-Type':'application/octet-stream', ...conditions } });
     if (status === 412 || status === 409) throw fail(staleError, 409);
-    if (![200,201,204].includes(status)) throw fail(`无法上传 WebDAV 快照（HTTP ${status}）。`, 502);
+    if (!putOK(status)) throw fail(`无法上传 WebDAV 快照（HTTP ${status}）。`, 502);
+  }
+  async function versionProbe(name, etag, options) {
+    if (!strongETag(etag)) return 'etag';
+    for (const [condition, accepted, reason] of [
+      [{ 'If-None-Match':'*' }, status => status === 412, 'create'],
+      [{ 'If-Match':`"${randomUUID()}"` }, status => status === 412, 'stale'],
+      [{ 'If-Match':etag }, putOK, 'write'],
+    ]) {
+      const status = await code(name, 'PUT', { ...options, headers: { ...options.headers, ...condition } }).catch(() => 0);
+      if (!accepted(status)) return reason;
+    }
+    return 'supported';
   }
   async function test() {
     const status = await code('', 'PROPFIND', { headers: { Depth:'0' } });
     if (![200,207].includes(status)) throw fail(status === 404 ? 'WebDAV 目录不存在，请先创建目录。' : `无法检查 WebDAV 目录（HTTP ${status}）。`, 502);
-    if (config.mode === 'follow') return;
+    if (config.mode === 'follow') return 'read-only';
     const probe = `.vane-check-${randomUUID()}`;
     const body = Buffer.from('Vane WebDAV connection check');
-    const headers = { 'If-None-Match':'*', 'Content-Type':'application/octet-stream' };
+    const headers = { 'Content-Type':'application/octet-stream' };
     const made = await code(probe, 'PUT', { body, headers });
-    if (![200,201,204].includes(made)) throw fail('WebDAV 目录不允许写入。');
+    if (!putOK(made)) throw fail(`无法写入 WebDAV 测试文件（HTTP ${made}）。`, 502);
     try {
       const response = await call(probe, 'GET');
       const etag = response.headers.get('etag');
       await response.body?.cancel();
-      if (response.status !== 200 || !strongETag(etag) ||
-          await code(probe, 'PUT', { body, headers }) !== 412 ||
-          await code(probe, 'PUT', { body, headers: { 'If-Match': `"${randomUUID()}"` } }) !== 412 ||
-          ![200,201,204].includes(await code(probe, 'PUT', { body, headers: { 'If-Match': etag } }))) {
-        throw fail('此 WebDAV 目录不支持安全的版本条件写入。');
-      }
+      if (response.status !== 200) throw fail(`无法读回 WebDAV 测试文件（HTTP ${response.status}）。`, 502);
+      return await versionProbe(probe, etag, { body:Buffer.from('Vane WebDAV version check'), headers });
     } finally { await code(probe, 'DELETE').catch(() => {}); }
   }
   return { get, put, test };
@@ -183,12 +198,27 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
   let config;
   try { config = JSON.parse(await readFile(settings, 'utf8')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
-  let plan, running = false, timer, next = 0, error = '';
+  let plan, running = false, timer, next = 0, error = '', stopped = false;
   const undoPath = hash => join(folder, `undo-${hash}.zip`);
   const save = async updated => { await replace(settings, JSON.stringify(updated)); config = updated; };
+  const canSchedule = current => current?.mode === 'follow' || current?.capability === 'supported';
+  const onlyManual = '此目录的双向同步仅支持手动执行。';
+  async function checkConnection(candidate) {
+    const remote = client(candidate, fetcher);
+    let capability = await remote.test();
+    const current = await remote.get();
+    if (current) {
+      await decrypt(current.bytes, candidate.phrase);
+      if (capability === 'supported' && !strongETag(current.etag)) capability = 'etag';
+    } else if (candidate.mode === 'follow') throw fail('远端暂无可恢复的快照，请先在另一台设备初始化。');
+    const checked = { ...candidate, capability };
+    return canSchedule(checked) ? checked : { ...checked, minutes: 0 };
+  }
   const status = () => ({
     enabled: !!config?.enabled, configured: !!config, url: config?.url || '', account: config?.account || '',
     passwordSaved: !!config?.password, phraseSaved: !!config?.phrase, minutes: config?.minutes ?? 0, mode: config?.mode || 'both',
+    canSchedule: !config?.enabled || canSchedule(config),
+    capabilityNote: conditionNotes[config?.capability] || (config?.enabled && !config.capability && config.mode === 'both' ? '请重新测试连接，检查自动双向同步能力。' : ''),
     pending: plan?.view ?? null, running, next: next || null, last: config?.last || null,
     undo: Boolean(config?.undo && storage.read().generation >= config.undo.generation), error,
     generation: storage.read().generation,
@@ -196,7 +226,7 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
   function schedule() {
     clearTimeout(timer);
     next = 0;
-    if (!config?.enabled || !config.minutes || plan) return;
+    if (stopped || !config?.enabled || !canSchedule(config) || !config.minutes || plan) return;
     const delay = config.minutes * millisecondsPerMinute;
     next = Date.now() + delay;
     timer = setTimeout(() => { void run(() => prepare('automatic')).catch(() => {}); }, delay);
@@ -214,44 +244,49 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
   }
   async function prepare(intent) {
     requireEnabled();
+    if (!config.capability && config.mode === 'both') await save(await checkConnection(config));
+    const automatic = intent === 'automatic';
+    const manual = config.mode === 'both' && !canSchedule(config);
+    if (automatic && manual) throw fail(onlyManual);
     plan = null;
     const local = storage.read(), remote = await client(config, fetcher).get();
     const source = remote ? await decrypt(remote.bytes, config.phrase) : null;
     const localKey = contentKey(local), remoteKey = source ? contentKey(source.state) : null;
     const base = config.base ?? null, first = !base, following = config.mode === 'follow';
     const localChanged = !first && localKey !== base, remoteChanged = !first && remoteKey !== base;
-    if (!remote && (following || intent === 'restore' || !first)) throw fail('远端暂无可恢复的快照，请检查目录。');
+    if (!remote && (following || intent === 'restore' || !first && !manual)) throw fail('远端暂无可恢复的快照，请检查目录。');
     if (localKey === remoteKey) {
       if (intent === 'now' || intent === 'automatic') await save({ ...config, base: localKey, last: { at: Date.now(), result: 'equal' } });
       return { unchanged: true };
     }
     const conflict = localChanged && remoteChanged;
-    const directions = following || intent === 'restore' ? ['pull'] : remote && (first || conflict) ? ['push','pull'] : [remoteChanged ? 'pull' : 'push'];
+    const directions = following || intent === 'restore' ? ['pull'] : !remote ? ['push']
+      : first || conflict || manual ? ['push','pull'] : [remoteChanged ? 'pull' : 'push'];
     const changes = source ? [
       [local.displays.embedded, source.state.displays.embedded, '内嵌设置'], [local.displays.standalone, source.state.displays.standalone, '副屏设置'],
       [local.appearance, source.state.appearance, '外观方案与历史'], [local.iconLibrary, source.state.iconLibrary, '图标库'], [local.bindings, source.state.bindings, '节点绑定与配色'],
     ].filter(([left,right]) => JSON.stringify(canonical(left)) !== JSON.stringify(canonical(right))).map(([, ,label]) => label) : ['全部 Vane 配置'];
     plan = {
-      generation: local.generation, remoteVersion: remote?.version, source, remote, local, localKey, remoteKey,
-      view: { token: randomUUID(), directions, first, conflict, localChanged, remoteChanged, changes, local: summary(local), remote: summary(source?.state) },
+      generation: local.generation, source, remote, local, localKey, remoteKey,
+      view: { token: randomUUID(), directions, first, conflict, manual, localChanged, remoteChanged, changes, local: summary(local), remote: summary(source?.state) },
     };
-    if (['now','automatic'].includes(intent) && !first && !conflict) return commit(plan, directions[0], false);
+    if (['now','automatic'].includes(intent) && !manual && !first && !conflict) return commit(plan, directions[0], false);
     return { preview: plan.view };
   }
   async function commit(expected, direction, recheck = true) {
     const remoteClient = client(config, fetcher);
-    const current = recheck ? await remoteClient.get() : expected.remote;
-    if (storage.read().generation !== expected.generation || current?.version !== expected.remoteVersion || current?.etag !== expected.remote?.etag) {
-      plan = null;
-      throw fail(staleError, 409);
-    }
+    const conditional = config.capability === 'supported' && config.mode === 'both';
     plan = null;
+    const matches = current => current?.version === expected.remote?.version && (!conditional || current?.etag === expected.remote?.etag);
+    const current = recheck ? await remoteClient.get() : expected.remote;
+    if (storage.read().generation !== expected.generation || !matches(current)) throw fail(staleError, 409);
     validateState(expected.local, storage.blob);
     if (direction === 'push') {
       const bytes = await encrypt(createBackup(storage, { ...expected.local, generation: 0 }), config.phrase);
       if (current) await replace(oldRemoteFile, current.bytes);
+      if (!conditional && !matches(await remoteClient.get())) throw fail(staleError, 409);
       if (storage.read().generation !== expected.generation) throw fail(staleError, 409);
-      await remoteClient.put(bytes, current?.etag);
+      await remoteClient.put(bytes, current, conditional);
       await save({ ...config, base: expected.localKey, last: { at: Date.now(), result: 'push' } });
     } else {
       const before = createBackup(storage, expected.local);
@@ -271,24 +306,19 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
       if (command === 'connect') {
         const nextConfig = connection(input, config);
         const same = config?.url === nextConfig.url && config.account === nextConfig.account && config.phrase === nextConfig.phrase;
-        const remote = client(nextConfig, fetcher);
-        await remote.test();
-        const current = await remote.get();
-        if (current) await decrypt(current.bytes, nextConfig.phrase);
-        if (!current && nextConfig.mode === 'follow') throw fail('远端暂无可恢复的快照，请先在另一台设备初始化。');
-        await save({ ...(same ? config : {}), ...nextConfig, enabled: true });
+        await save({ ...(same ? config : {}), ...await checkConnection(nextConfig), enabled: true });
         plan = null;
       } else if (command === 'policy') {
         exactFields(input, ['minutes','mode'], '同步选项无效。');
         const { minutes, mode } = input;
         requireEnabled();
         if (!frequencies.includes(minutes) || !['both','follow'].includes(mode)) throw fail('同步选项无效。');
-        if (mode !== config.mode) {
-          const remote = client({ ...config, mode }, fetcher);
-          await remote.test();
-          if (mode === 'follow' && !await remote.get()) throw fail('远端暂无可恢复的快照。');
+        const updated = { ...config, minutes, mode };
+        if (mode !== config.mode || !config.capability) await save(await checkConnection(updated));
+        else {
+          if (minutes && !canSchedule(updated)) throw fail(onlyManual);
+          await save(updated);
         }
-        await save({ ...config, minutes, mode });
         plan = null;
       } else if (command === 'pause') {
         requireEnabled();
@@ -320,5 +350,8 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
     });
   }
   schedule();
-  return { status, action, stop() { clearTimeout(timer); } };
+  if (config?.enabled && config.mode === 'both' && !config.capability) {
+    void run(async () => save(await checkConnection(config))).catch(() => {});
+  }
+  return { status, action, stop() { stopped = true; clearTimeout(timer); } };
 }

@@ -28,6 +28,9 @@ function mountVaneWebDAV(panel, { request, refresh, writable }) {
     const direction = selected()
     confirm.disabled = busy || !!last?.running || !direction
     confirm.textContent = direction === 'pull' ? '确认恢复' : direction === 'push' ? '确认上传' : '确认同步'
+    const explanation = find('[data-sync-explanation]')
+    const risk = last?.pending?.manual && direction === 'push' ? ' 两台设备同时上传时可能互相覆盖。请固定由一台设备上传。' : ''
+    explanation.textContent = `${explanation.dataset.summary || ''}${risk}`
   }
   function describe(value, changed) {
     if (!value) return '暂无配置快照'
@@ -47,11 +50,15 @@ function mountVaneWebDAV(panel, { request, refresh, writable }) {
     test.disabled = disabled
     for (const field of [server, account, password, phrase]) field.disabled = disabled
     test.textContent = configured && !enabled ? '重新连接' : '测试连接'
-    for (const field of [interval,mode]) field.disabled = disabled || !!plan
     if (enabled && !dirty) {
-      interval.value = String(status.minutes)
+      interval.value = status.canSchedule === false ? '0' : String(status.minutes)
       mode.value = status.mode
     }
+    const manual = enabled && !dirty && status.canSchedule === false
+    mode.disabled = disabled || !!plan
+    interval.disabled = disabled || !!plan || manual
+    find('[data-sync-interval-note]').textContent = manual
+      ? `${status.capabilityNote}双向仅手动，跟随服务器可定时接收。` : 'Vane 服务运行时按所选间隔检查'
     syncVaneSelects(panel)
     find('[data-sync-mode-note]').textContent = mode.value === 'follow' ? '只接收远端配置。覆盖前保留本机副本。' : '本机与远端互相更新，双端都有修改时先确认。'
     for (const name of ['now','preview','restore']) action(name).disabled = disabled || !enabled || dirty
@@ -65,13 +72,13 @@ function mountVaneWebDAV(panel, { request, refresh, writable }) {
     find('[data-sync-primary]').hidden = !!plan
     review.hidden = !plan
     find('[data-sync-recent]').textContent = recent ? `${times.format(recent.at)} · ${results[recent.result]}` : '尚未同步'
-    find('[data-sync-next]').textContent = plan ? '等待确认' : next ? times.format(next) : enabled && !status.minutes ? '仅手动' : '—'
+    find('[data-sync-next]').textContent = plan ? '等待确认' : next ? times.format(next) : enabled && (manual || !status.minutes) ? '仅手动' : '—'
     if (!plan) { pending = null; return }
     if (pending !== plan.token) {
       pending = plan.token
       const choose = plan.directions.length > 1, pull = plan.directions[0] === 'pull'
-      title.textContent = plan.conflict ? '两端都有修改' : choose ? '选择首次同步方向' : pull ? '恢复远端配置' : '上传本机配置'
-      find('[data-sync-explanation]').textContent = choose ? '选择要保留的一端，执行前会保留即将被替换的快照。' : pull ? '将使用远端快照恢复本机，执行前会保留当前配置。' : plan.remote ? '将上传本机快照，执行前会保留远端旧快照。' : '远端目录为空，可以创建第一份快照。'
+      title.textContent = plan.conflict ? '两端都有修改' : choose ? (plan.first ? '选择首次同步方向' : '选择同步方向') : pull ? '恢复远端配置' : '上传本机配置'
+      find('[data-sync-explanation]').dataset.summary = choose ? '选择要保留的一端，执行前会保留即将被替换的快照。' : pull ? '将使用远端快照恢复本机，执行前会保留当前配置。' : plan.remote ? '将上传本机快照，执行前会保留远端旧快照。' : '远端目录为空，可以创建第一份快照。'
       find('[data-sync-local]').textContent = describe(plan.local, plan.localChanged)
       find('[data-sync-remote]').textContent = describe(plan.remote, plan.remoteChanged)
       find('[data-sync-changes]').textContent = `影响范围 · ${plan.changes.join('、')}`
@@ -88,7 +95,7 @@ function mountVaneWebDAV(panel, { request, refresh, writable }) {
     account.value = status.account
     password.value = phrase.value = ''
     password.placeholder = status.passwordSaved ? '已保存 · 输入新值可替换' : 'WebDAV 应用密码'
-    phrase.placeholder = status.phraseSaved ? '已保存 · 输入新值可替换' : '至少 8 字符'
+    phrase.placeholder = status.phraseSaved ? '已保存 · 输入新值可替换' : '用于加密同步快照'
     connection.open = !status.enabled
   }
   async function poll(opening = false) {

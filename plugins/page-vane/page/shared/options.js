@@ -1,5 +1,5 @@
 (() => {
-  // code/plugins/page-vane/options/index.mjs
+  // plugins/page-vane/options/index.mjs
   var windows = ["1", "6", "24", "today", "yesterday", "7d", "30d", "all"];
   var materials = ["solid", "translucent", "glass"];
   var legacyIcons = { unidentified: "generic:unknown", prism: "generic:cube", shared: "generic:shared" };
@@ -113,6 +113,6 @@
     return validateOptions(value);
   }
 
-  // code/plugins/page-vane/options/browser.js
+  // plugins/page-vane/options/browser.js
   window.vaneOptions = Object.freeze({ defaultOptions, normalizeOptions, validateOptions, importOptions, validImageUrl });
 })();

@@ -47,6 +47,8 @@ try {
   await mkdir(shared);
   await Promise.all(Object.entries(resources).map(([input, output]) => cp(join(root, 'packages', input), join(shared, output), { recursive: true })));
   if (target.browserOptions) {
+    // Bun's section comments use paths relative to the process directory.
+    process.chdir(root);
     const bundle = await Bun.build({ entrypoints: [join(plugin, 'options', 'browser.js')], target: 'browser', format: 'iife' });
     await writeFile(join(shared, 'options.js'), await bundle.outputs[0].text());
   }

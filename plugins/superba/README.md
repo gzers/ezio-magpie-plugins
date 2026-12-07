@@ -4,7 +4,7 @@ Superba 把 Codex 的原生历史和笔记请求送往线程实际使用的 Kril
 
 ## 本机安装与试用
 
-在 Magpie 添加 `npm:ezio-magpie-superba`。也可从 [GitHub 预发行](https://github.com/gzers/ezio-magpie-plugins/releases/tag/superba-v0.1.1) 下载 ZIP，使用随附的 `superba-SHA256SUMS.txt` 校验，解压到固定目录，再添加该目录。ZIP 下载需要私有仓库访问权限。升级固定目录安装时，先停用旧版本，在原路径替换文件，再启用。各安装来源共用本机网关和设置服务端口，请保持一个活动条目。
+在 Magpie 添加 `npm:magpie-superba`。也可从 [GitHub 预发行](https://github.com/gzers/ezio-magpie-plugins/releases/tag/magpie-superba-v0.1.1) 下载 ZIP，使用随附的 `superba-SHA256SUMS.txt` 校验，解压到固定目录，再添加该目录。ZIP 下载需要私有仓库访问权限。升级固定目录安装时，先停用旧版本，在原路径替换文件，再启用。若已安装早期 npm 包 `ezio-magpie-superba`，先停用该条目，再添加 `npm:magpie-superba`。各安装来源共用本机网关和设置服务端口，请保持一个活动条目。
 
 在 Magpie 侧栏打开「Superba 设置」。Magpie 插件宿主直接运行本地网关，安装本插件即可使用。三个页签分别管理以下设置。
 

@@ -1,5 +1,5 @@
 {
-  "name": "ezio-magpie-superba",
+  "name": "magpie-superba",
   "version": "0.1.1",
   "type": "module",
   "main": "./index.mjs",

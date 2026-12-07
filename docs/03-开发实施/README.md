@@ -4,6 +4,10 @@
 复杂变化按需建立 `IMP-*`；`REL-*` 与 `RUN-*` 只记录需要长期查阅的人类结论。
 <!-- project-governance:managed-end -->
 
+- [Vane 0.3.0 发行记录](REL-EMP-20261207-03-Vane-0.3.0.md)
+- [Vane 0.3.0 单页路由详情实施](IMP-EMP-20261207-01-Vane-0.3.0单页路由详情.md)
+
+- [Superba for Magpie 0.1.1 发行记录](REL-EMP-20261207-02-Superba-0.1.1.md)
 - [插件发布与上架](RUN-EMP-20261207-01-插件发布与上架.md)
 - [Vane 0.2.4 发行记录](REL-EMP-20261207-01-Vane-0.2.4.md)
 - [Vane 0.2.3 发行记录](REL-EMP-20261206-04-Vane-0.2.3.md)

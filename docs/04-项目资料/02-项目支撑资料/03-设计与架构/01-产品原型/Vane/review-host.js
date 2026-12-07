@@ -1,14 +1,18 @@
 'use strict'
 
 // Only the review document loads this adapter. The board also opens independently.
-const boardUrl = new URL('board.html?v=0.2.1-web-fullscreen', location.href)
+const boardUrl = new URL('board.html', location.href)
 const query = new URLSearchParams(location.search)
-for (const key of ['design', 'scene', 'step', 'request', 'window', 'from', 'to', 'theme', 'options']) {
+for (const key of ['scene', 'step', 'request', 'node', 'window', 'from', 'to', 'theme', 'options']) {
   if (query.has(key)) boardUrl.searchParams.set(key, query.get(key))
 }
-if (!boardUrl.searchParams.has('scene')) boardUrl.searchParams.set('scene', 'model-compare')
+const legacyRouting = ['routing-inline', 'routing-workspace', 'routing-detail'].includes(query.get('review'))
+if (!query.has('scene') && !query.has('request') && !query.has('node')) {
+  boardUrl.searchParams.set('scene', legacyRouting || !query.size ? 'normal' : 'model-compare')
+  if ((legacyRouting || !query.size) && !query.has('options')) boardUrl.searchParams.set('request', 'fallback')
+}
 const pages = [
-  { id: 'routing', frame: 'board', group: 'Vane', title: '请求流向与设置', url: boardUrl, kind: 'functional' },
+  { id: 'routing', frame: 'board', group: 'Vane', title: 'Vane 概览', url: boardUrl, kind: 'functional' },
   { id: 'superba', group: 'Superba for Magpie', title: '插件设置', path: 'superba/settings.html', kind: 'functional' },
   { id: 'components', group: '公共资源', title: '公共组件', path: 'components.html?v=unified-live-toolbar', kind: 'nonfunctional' },
   { id: 'icons', group: '公共资源', title: '图标库', path: 'library.html', kind: 'nonfunctional' },
@@ -75,6 +79,26 @@ function mountReview() {
   function renderParameters(slot, context) {
     const view = context.doc.defaultView, board = view.vanePreview
     if (!board) return
+    let reopen
+    if (view.vaneRouteDetail) {
+      const picker = document.createElement('label')
+      picker.className = 'prototype-field rd-review-examples'
+      picker.textContent = '请求样例'
+      const select = document.createElement('select')
+      select.setAttribute('aria-label', '请求样例')
+      select.add(new Option('选择请求', ''))
+      for (const [id, name] of [['single','首次答复'],['fallback','429 后改道'],['partial','仅有账本'],['reported','厂商回报差异与上下文']]) select.add(new Option(name,id))
+      select.onchange = () => view.vaneRouteDetail.showExample(select.value)
+      picker.append(select)
+      slot.append(picker)
+      if (view.vaneRouteDetail.reopen) {
+        reopen = document.createElement('button')
+        reopen.type = 'button'
+        reopen.textContent = '重新打开上次请求'
+        reopen.onclick = () => view.vaneRouteDetail.reopen()
+        slot.append(reopen)
+      }
+    }
     slot.append(document.getElementById('route-parameters').content.cloneNode(true))
     const control = id => slot.querySelector(`#${id}`)
     const scene = control('scenario'), phase = control('phase-step'), route = control('speed-route')
@@ -109,23 +133,26 @@ function mountReview() {
       route.replaceChildren(...model.replies.map(flow => new Option(flow.name, flow.key)))
       if (model.replies.some(flow => flow.key === key)) route.value = key
       updateRate()
-      const url = new URL(boardUrl)
+      const url = new URL(view.location.href)
+      const example = slot.querySelector('.rd-review-examples select')
+      if (example) example.value = model.request || ''
+      if (reopen) reopen.hidden = !view.vaneRouteDetail.reopenableRequest()
       url.searchParams.delete('options')
-      for (const [key, value] of Object.entries({scene: model.scene, step: model.phase, window: model.period, from: model.from, to: model.to, request: model.request, theme: model.themeMode})) {
-        if (value) url.searchParams.set(key, value)
-        else url.searchParams.delete(key)
+      const reviewUrl = new URL(location.href)
+      reviewUrl.searchParams.set('review', context.page)
+      for (const [key, value] of Object.entries({scene: model.scene, step: model.phase, window: model.period, from: model.from, to: model.to, request: model.request, node: model.node, theme: model.themeMode})) {
+        for (const address of [url, reviewUrl]) {
+          if (value) address.searchParams.set(key, value)
+          else address.searchParams.delete(key)
+        }
       }
+      if (reviewUrl.href !== location.href) history.replaceState(null, '', reviewUrl)
       const link = review?.getSlots().navigation.querySelector('a')
       if (link) link.href = url.href
       view.document.getElementById('open-standalone').href = url.href
     }
     function selectScene(value) {
       board.resetScene(value)
-      const url = new URL(location.href)
-      url.searchParams.set('scene', value)
-      url.searchParams.delete('request')
-      url.searchParams.delete('step')
-      history.replaceState(null, '', url)
     }
     scene.onchange = () => selectScene(scene.value)
     control('compare-models').onclick = () => selectScene('model-compare')
@@ -209,8 +236,11 @@ function mountReview() {
     presentationGroup.hidden = active !== frame
     slots.parameters.closest('details').hidden = !['routing', 'superba', 'diagnostics'].includes(id)
     const url = new URL(location.href)
-    if (id === 'routing') url.searchParams.delete('review')
-    else url.searchParams.set('review', id)
+    url.searchParams.set('review', id)
+    if (id === 'routing') {
+      url.searchParams.delete('detail')
+      url.searchParams.delete('design')
+    }
     history.replaceState(null, '', url)
   }
   const canvas = review.getSlots().canvas

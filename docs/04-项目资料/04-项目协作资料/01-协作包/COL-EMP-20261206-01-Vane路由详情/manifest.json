@@ -1,0 +1,46 @@
+{
+  "files": [
+    {
+      "path": "03-迭代资料/2026-12-06/02-路由详情原型评审.md",
+      "role": "discussion",
+      "sha256": "33ce745ac42acbb79c465470d155ac8d4bd3a985108a89ef333382a4b1d1967e",
+      "size_bytes": 1599,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-06/03-路由信息覆盖与详情工作台.md",
+      "role": "discussion",
+      "sha256": "4c4d73ca57131966f2cfc508cbeee057861d4b2b01cad30e5c5a0a8184fb11a1",
+      "size_bytes": 5504,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-06/04-完整请求详情-R3评审.md",
+      "role": "discussion",
+      "sha256": "db04d97d699ace7fd4667e5e25f8c1c292e8d0b01c7b72acb715861920f02b66",
+      "size_bytes": 1794,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-06/05-单页请求详情-R4评审.md",
+      "role": "discussion",
+      "media_type": "text/markdown",
+      "sha256": "e52331dfb9989b263768ed79ca69741650e1e3bf8478d2ac8b1947871bb2417e",
+      "size_bytes": 5670
+    },
+    {
+      "path": "03-迭代资料/2026-12-06/README.md",
+      "role": "discussion",
+      "sha256": "6c886a90ab3d599d83010a06ffbe793d833f483e15cd8c68e05b3c95000d26cd",
+      "size_bytes": 7626,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "README.md",
+      "role": "navigation",
+      "sha256": "e88a573565b56386d206d0fc5fc93113cf6b02b27307b5fb90ce1c63fdfbdda8",
+      "size_bytes": 1687,
+      "media_type": "text/markdown"
+    }
+  ]
+}

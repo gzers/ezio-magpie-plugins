@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="dark" data-route-layout="inline">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,12 +9,12 @@
       content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <link rel="stylesheet" href="icon-catalog.css?v=library-2">
-    <link rel="stylesheet" href="vane-tokens.css?v=1">
-    <link rel="stylesheet" href="vane-select.css?v=1">
-    <link rel="stylesheet" href="settings-preview.css?v=3b5bc2f1">
+    <link rel="stylesheet" href="vane-tokens.css?v=shared-ui">
+    <link rel="stylesheet" href="vane-select.css?v=shared-ui">
+    <link rel="stylesheet" href="settings-preview.css?v=shared-ui">
     <title>Vane · 请求流向</title>
     <link rel="icon" href="icons/vane.svg?v=wings" type="image/svg+xml" />
-    <link rel="stylesheet" href="board.css?v=unified-live-toolbar" />
+    <link rel="stylesheet" href="board.css?v=r4-reopen" />
     <link rel="stylesheet" href="nodes.css?v=hub-flight-intro" />
     <link rel="stylesheet" href="flight.css?v=hub-flight-intro" />
     <link rel="stylesheet" href="currents.css?v=c1b32779" />
@@ -23,18 +23,20 @@
     <link rel="stylesheet" href="readouts.css?v=0.2.1-web-fullscreen" />
     <link rel="stylesheet" href="lens.css?v=hub-flight-intro" />
     <link rel="stylesheet" href="lens-interface.css?v=standalone-toolbar" />
-    <link rel="stylesheet" href="vane-surfaces.css?v=81497cfa">
-    <script src="vane-materials.js?v=cd63768f" defer></script>
+    <link rel="stylesheet" href="vane-surfaces.css?v=shared-ui">
+    <script src="vane-materials.js?v=shared-ui" defer></script>
     <script src="plumage.js?v=76b4658c" defer></script>
-    <script src="lens.js?v=hub-flight-intro" defer></script>
+    <script src="lens.js?v=single-prototype" defer></script>
     <script src="signals.js?v=4082fc7c" defer></script>
     <script src="periods.js?v=965ce51e" defer></script>
     <script src="icon-catalog.js?v=6e292c32" defer></script>
     <link rel="stylesheet" href="model-readings.css?v=0.2.1-web-fullscreen">
-    <script src="board.js?v=0.2.1-web-fullscreen" defer></script>
-    <script src="vane-select.js?v=1" defer></script>
-    <script src="vane-node-picker.js?v=a0026940" defer></script>
-    <script src="settings-preview.js?v=0.2.1-web-fullscreen" defer></script>
+    <link rel="stylesheet" href="route-detail.css?v=accordion">
+    <script src="route-detail.js?v=accordion" defer></script>
+    <script src="board.js?v=accordion" defer></script>
+    <script src="vane-select.js?v=shared-ui" defer></script>
+    <script src="vane-node-picker.js?v=shared-ui" defer></script>
+    <script src="settings-preview.js?v=shared-ui" defer></script>
   </head>
   <body>
     <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -350,8 +352,10 @@
                 <button type="button" id="node-records" class="dock-link" aria-controls="requests" hidden></button>
                 <button type="button" id="close-detail" class="inspect-close" title="关闭详情，返回全图" aria-label="关闭详情，返回全图" hidden><svg aria-hidden="true"><use href="#i-close"/></svg></button>
               </header>
-              <section id="provider-models" aria-label="供应商实时模型" hidden></section>
-              <div class="focus-breakdown" id="focus-breakdown" hidden></div>
+              <div id="ir-node-detail" hidden>
+                <section id="provider-models" aria-label="供应商实时模型" hidden></section>
+                <div class="focus-breakdown" id="focus-breakdown" hidden></div>
+              </div>
               <div id="trace-detail"></div>
             </div>
           </aside>
@@ -371,6 +375,7 @@
         </div>
         <section class="history-panel" id="history" aria-label="最近请求">
           <header class="panel-head">
+            <h4 class="ir-related-title" id="ir-related-title" hidden>相关请求</h4>
             <button type="button" id="back-distribution" class="dock-link" title="返回节点分布" aria-label="返回节点分布" hidden><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
             <div class="ledger-switch" aria-label="查看记录或路径" role="group">
               <button type="button" data-ledger="recent" title="近期记录" aria-label="近期记录" aria-pressed="true"><svg class="ledger-icon" aria-hidden="true"><use href="#i-list"/></svg></button>

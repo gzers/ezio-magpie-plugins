@@ -69,4 +69,4 @@
 [data-vane-components] .spec section[data-spec-group] { background: var(--tool-glass); border-color: var(--tool-rim); }
 [data-vane-components] .spec button:not([role='option'],[role='tab'],.vane-apply,.vane-node-picker-chip) { background: var(--tool-glass); }
 [data-vane-components] .spec :is(.spec-tabs button[aria-selected='true'],.spec-motion-modes [aria-pressed='true']) { background: var(--tool-selected); }
-:root :is(#node-overflow-toggle,.vane-setting-row [role='switch']:not(:checked),.vane-setting-row select,.select-wrap select) { background: var(--tool-glass); }
+:root :is(#node-overflow-toggle,.vane-setting-row select,.select-wrap select) { background: var(--tool-glass); }

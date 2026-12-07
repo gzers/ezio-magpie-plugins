@@ -257,6 +257,8 @@ const traceIds = {
   empty: [],
 }
 const query = new URLSearchParams(location.search)
+const inlineRouteLayout = document.documentElement.dataset.routeLayout === 'inline'
+const initialFocus = inlineRouteLayout && Object.hasOwn(nodes, query.get('node')) ? query.get('node') : null
 let standaloneView = window.self === window.top
 const themeNames = { system: '跟随系统', light: '浅色', dark: '深色' }
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
@@ -265,15 +267,16 @@ const resolveTheme = mode => mode === 'system' ? (systemDark.matches ? 'dark' : 
 const scene = Object.hasOwn(traceIds, query.get('scene')) ? query.get('scene') : 'normal'
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const portraitViewport = matchMedia('(orientation: portrait)')
+const narrowInlineViewport = matchMedia('(max-width: 599px)')
 const portraitDock = () => Boolean(lensStudy && portraitViewport.matches)
 const state = {
   scene,
   phaseStep: Math.max(0, phaseExamples.findIndex(s => s.id === query.get('step'))),
   period: readPeriod(query.get('window'), query.get('from'), query.get('to')),
-  inspect: traceIds[scene].includes(query.get('request')) ? 'record' : 'overview',
+  inspect: traceIds[scene].includes(query.get('request')) ? 'record' : initialFocus ? 'node' : 'overview',
   ledgerView: 'recent',
   detailView: 'route',
-  focus: null,
+  focus: initialFocus,
   focusPair: null,
   relatedOpen: false,
   selected: traceIds[scene].includes(query.get('request'))
@@ -1001,10 +1004,11 @@ function renderModelReadings(force = false) {
     card.querySelector('.node-value').hidden = Boolean(markup)
     updateModelMarkup(card.querySelector('.node-models'), markup)
   }
-  const models = state.inspect === 'node' && groups.get(state.focus)
+  const models = (state.inspect === 'node' || inlineRouteLayout) && groups.get(state.focus)
   const detail = $('provider-models')
   const markup = models?.length ? `<div class="model-detail-head"><span>活动模型 · ${models.length}</span><strong>${totalModelRate(models)}</strong></div><div class="model-detail-list">${models.map(modelRow).join('')}</div>` : ''
   updateModelMarkup(detail, markup)
+  window.vaneRouteDetail?.updateSpeed?.()
 }
 
 function showFlowRate(route) {
@@ -1638,8 +1642,11 @@ function drawWires() {
   }
   paintCurrent(performance.now())
 }
-function filteredIds() {
-  return traceIds[state.scene].filter((id) => {
+function filteredIds(holdOpenRequest = false) {
+  const recent = traceIds[state.scene]
+  const opened = holdOpenRequest && inlineRouteLayout && state.focus && state.inspect === 'record' && traces[state.selected]
+  const candidates = opened && !recent.includes(state.selected) ? [...recent, state.selected] : recent
+  return candidates.filter((id) => {
     const item = traces[id]
     if (!inPeriod(traceTime(item))) return false
     return (
@@ -1656,50 +1663,49 @@ function emptyCard(title, text) {
   return `<div class="list-empty">${icon('branch')}<h3>${title}</h3><p>${text}</p></div>`
 }
 function renderTraces() {
-  const ids = filteredIds(), active = new Map(liveFlows().map(flow => [flow.id, flow]))
+  const ids = filteredIds(true), active = new Map(liveFlows().map(flow => [flow.id, flow]))
   if (!ids.includes(state.selected)) {
     state.selected = ids[0] || null
     state.attempt = null
   }
-  $('requests').innerHTML = ids.length
-    ? ids
-        .map((id) => {
-          const item = traces[id],
-            status = traceStatus(item)
-          const duration =
-            item.duration === null
-              ? status === 'active'
-                ? item.phase === 'attempt' ? '待首内容' : '正在应答'
-                : status === 'stale'
-                  ? '终态未知'
-                  : '总耗时未记录'
-              : `${item.duration.toFixed(2)} s`
-          const activeFlow = active.get(id)
-          const back = activeFlow?.phase === 'responding'
-          const arrow = back ? '<b aria-label="回传至客户端">←</b>' : '<b aria-label="发往渠道">→</b>'
-          const routeLabel = lensStudy
-            ? `<img src="${glyphSrc(nodes[item.client].file)}" alt="">${nameOf(item.client)} ${arrow} <img src="${glyphSrc(nodes[item.target].file)}" alt="">${nameOf(item.target)}`
-            : `<i style="--node-color:${nodeAccent(item.client)}" aria-hidden="true"></i>${nameOf(item.client)} ${arrow} ${nameOf(item.target)}`
-          return `<button type="button" class="request" data-record="${id}" aria-pressed="${state.inspect === 'record' && state.selected === id}" aria-controls="inspector"><time class="time" title="${item.date || fixtureDay} ${item.time}">${item.date ? item.date.slice(5).replace('-', '.') + ' ' + item.time.slice(0, 5) : item.time}</time><span class="request-route">${routeLabel}</span><span class="request-model">${item.model || '模型未记录'}</span><span class="request-duration">${duration}</span><span class="status ${status}"${activeFlow ? ` data-phase="${activeFlow.phase}"` : ''}>${activeFlow ? directionLabel(activeFlow) : statusLabels[status]}</span>${icon('arrow')}</button>`
-        })
-        .join('')
-    : emptyCard(
-        '没有保留的请求记录',
-        state.focus ? '当前节点没有对应的近期跟踪。' : '有近期跟踪时，可以在这里查看路由尝试。',
-      )
+  const requestRows = ids.map((id) => {
+    const item = traces[id],
+      status = traceStatus(item)
+    const duration =
+      item.duration === null
+        ? status === 'active'
+          ? item.phase === 'attempt' ? '待首内容' : '正在应答'
+          : status === 'stale'
+            ? '终态未知'
+            : '总耗时未记录'
+        : `${item.duration.toFixed(2)} s`
+    const activeFlow = active.get(id)
+    const back = activeFlow?.phase === 'responding'
+    const arrow = back ? '<b aria-label="回传至客户端">←</b>' : '<b aria-label="发往渠道">→</b>'
+    const routeLabel = lensStudy
+      ? `<img src="${glyphSrc(nodes[item.client].file)}" alt="">${nameOf(item.client)} ${arrow} <img src="${glyphSrc(nodes[item.target].file)}" alt="">${nameOf(item.target)}`
+      : `<i style="--node-color:${nodeAccent(item.client)}" aria-hidden="true"></i>${nameOf(item.client)} ${arrow} ${nameOf(item.target)}`
+    return `<button type="button" class="request" data-record="${id}" aria-pressed="${state.inspect === 'record' && state.selected === id}" aria-controls="inspector"><time class="time" title="${item.date || fixtureDay} ${item.time}">${item.date ? item.date.slice(5).replace('-', '.') + ' ' + item.time.slice(0, 5) : item.time}</time><span class="request-route">${routeLabel}</span><span class="request-model">${item.model || '模型未记录'}</span><span class="request-duration">${duration}</span><span class="status ${status}"${activeFlow ? ` data-phase="${activeFlow.phase}"` : ''}>${activeFlow ? directionLabel(activeFlow) : statusLabels[status]}</span>${icon('arrow')}</button>`
+  })
+  const empty = emptyCard(
+    '没有保留的请求记录',
+    state.focus ? '当前节点没有对应的近期跟踪。' : '有近期跟踪时，可以在这里查看路由尝试。',
+  )
+  if (window.vaneRouteDetail?.renderRequests) window.vaneRouteDetail.renderRequests(ids, requestRows, empty)
+  else $('requests').innerHTML = ids.length ? requestRows.join('') : empty
   $('trace-note').textContent =
     state.scene === 'offline' && state.period.live
       ? '实时连接已断开。这里保留 17:42:10 的最近快照。'
       : ''
 }
 function renderLedgerView() {
-  const paths = state.ledgerView === 'paths' && !$('plot').hidden
+  const paths = state.ledgerView === 'paths' && !$('plot').hidden && !(inlineRouteLayout && state.inspect !== 'overview')
   $('requests').hidden = paths
   $('mobile-map').hidden = !paths
   const dock = $('history')
   const title = paths ? '路径明细' : '最近请求'
-  const related = portraitDock() && state.inspect === 'node' && state.relatedOpen
-  dock.setAttribute('aria-label', related ? `${nameOf(state.focus)} · ${title}` : title)
+  const related = state.focus && (inlineRouteLayout || (portraitDock() && state.inspect === 'node' && state.relatedOpen))
+  dock.setAttribute('aria-label', related ? `${nameOf(state.focus)} · 相关请求` : title)
   dock.dataset.view = paths ? 'paths' : 'recent'
   dock.querySelector('.panel-head').hidden = $('plot').hidden
   if (paths) {
@@ -1717,6 +1723,7 @@ function contextPane(prompt) {
   return `<section class="context-pane"><div class="context-title"><strong>${share}%</strong><span>${Math.round(prompt.tokens / 1000)}K / ${prompt.window / 1000}K · 总量${prompt.counted ? '已计数' : '估算'}</span></div><div class="context-strip" aria-hidden="true">${segments}</div><div class="context-legend" aria-label="分类估算与剩余空间">${legend}</div><small class="context-item">分类为估算 · 最大项 ${prompt.largest}</small></section>`
 }
 function renderDetail() {
+  if (window.vaneRouteDetail && traces[state.selected]) return window.vaneRouteDetail.render(traces[state.selected])
   const item = traces[state.selected]
   if (!item) {
     $('detail-meta').textContent = ''
@@ -1842,19 +1849,23 @@ function animateInspector(key, departing) {
 function renderInspector(departing) {
   const overview = state.inspect === 'overview',
     record = state.inspect === 'record',
-    item = traces[state.selected]
+    item = traces[state.selected],
+    accordion = inlineRouteLayout && record && Boolean(state.focus),
+    nodePanel = state.inspect === 'node' || accordion
   $('chart').dataset.inspect = state.inspect
+  $('chart').toggleAttribute('data-accordion', accordion)
+  window.vaneRouteDetail?.layout?.()
   if (lensStudy) {
     const portrait = portraitDock(), node = state.inspect === 'node'
-    const related = portrait && node && state.relatedOpen
+    const related = !inlineRouteLayout && portrait && node && state.relatedOpen
     const showHistory = overview || related
     $('chart').dataset.dock = showHistory ? 'history' : 'detail'
     $('chart').dataset.dockMotion = state.motion && !reducedMotion.matches ? 'on' : 'off'
-    $('history').inert = portrait && !showHistory
+    $('history').inert = inlineRouteLayout ? record && !accordion && (portrait || narrowInlineViewport.matches) : portrait && !showHistory
     const backToNode = $('back-distribution')
     backToNode.hidden = !related
-    $('node-records').hidden = !portrait || !node
-    if (portrait && node) {
+    $('node-records').hidden = inlineRouteLayout || !portrait || !node
+    if (!inlineRouteLayout && portrait && node) {
       $('node-records').innerHTML = `${icon('list')}相关请求 ${filteredIds().length}`
       if (related) {
         const nodeName = nameOf(state.focus)
@@ -1862,9 +1873,16 @@ function renderInspector(departing) {
         backToNode.setAttribute('aria-label', `返回节点分布 · ${nodeName}`)
       }
     }
-    animateInspector(showHistory ? '' : `${state.inspect}-${record ? state.selected : state.focus}`, departing)
+    animateInspector(showHistory ? '' : (nodePanel ? `node-${state.focus}` : `record-${state.selected}`), departing)
     $('inspector').inert = showHistory
-    $('close-detail').hidden = false
+    const close = $('close-detail')
+    close.hidden = false
+    if (inlineRouteLayout) {
+      const label = '关闭详情，返回全图'
+      if (close.getAttribute('aria-label') !== label) close.innerHTML = icon('close')
+      close.title = label
+      close.setAttribute('aria-label', label)
+    }
   }
   $('inspector').hidden = overview
   $('reset-focus').hidden = overview
@@ -1874,12 +1892,12 @@ function renderInspector(departing) {
     return
   }
   $('trace-detail').hidden = !record
-  $('focus-breakdown').hidden = state.inspect !== 'node'
+  $('focus-breakdown').hidden = !nodePanel
   const parent = record && state.focus ? nameOf(state.focus) : '全图'
   const backLabel = portraitDock() && state.relatedOpen && state.focus ? `返回${record ? '相关请求' : '节点分布'}` : `返回${parent}`
   $('reset-focus').innerHTML = `${icon('back')}<span>${backLabel}</span>`
   $('reset-focus').title = backLabel
-  if (record && item) {
+  if (record && item && !accordion) {
     $('detail-kind').textContent = '单次请求 · 路由解释'
     const flow = visibleFlows().find(f => f.id === state.selected)
     const arrow = flow?.phase === 'responding' ? '←' : '→'
@@ -1894,7 +1912,7 @@ function renderInspector(departing) {
     renderDetail()
   } else if (state.focus) {
     const coverage = state.focus === 'gateway' ? '计量覆盖' : '流量分布'
-    $('detail-kind').textContent = `${coverage} · ${state.period.label}`
+    $('detail-kind').textContent = inlineRouteLayout ? coverage : `${coverage} · ${state.period.label}`
     $('detail-title').textContent = nameOf(state.focus)
     if (lensStudy) {
       const mark = document.createElement('img')
@@ -1903,7 +1921,8 @@ function renderInspector(departing) {
       mark.src = state.focus === 'gateway' ? 'magpie.svg' : glyphSrc(nodes[state.focus].file)
       $('detail-title').prepend(mark)
     }
-    $('detail-meta').textContent = ''
+    $('detail-meta').textContent = inlineRouteLayout ? state.period.label : ''
+    if (accordion && item) renderDetail()
   }
 }
 function renderMotion() {
@@ -1956,12 +1975,13 @@ function restoreFocus(prior) {
   ;(el || fallback)?.focus({ preventScroll: true })
 }
 function render() {
+  window.vaneRouteDetail?.capture?.()
   const departing = lensStudy && !portraitDock() && state.inspect === 'overview' && !$('inspector').hidden
     ? $('inspector').firstElementChild.getBoundingClientRect() : null
   const before = captureFocus(),
     rows = ledger()
   if ($('metric-detail').matches(':popover-open')) $('metric-detail').hidePopover()
-  if (state.inspect === 'record' && !filteredIds().includes(state.selected)) state.inspect = state.focus ? 'node' : 'overview'
+  if (state.inspect === 'record' && !filteredIds(true).includes(state.selected)) state.inspect = state.focus ? 'node' : 'overview'
   renderMetrics(rows)
   renderTraces()
   renderMap(rows)
@@ -1981,6 +2001,17 @@ function changeFocus(id, pair, focusDetail) {
   render()
   if (state.focus && focusDetail) $('detail-title').focus({ preventScroll: true })
   say(state.focus ? `聚焦${nameOf(state.focus)}，已显示窗口分布。` : '已回到全部路径。')
+}
+function openRecord(id) {
+  stopPlayback(false)
+  state.attempt = window.vaneRouteDetail?.lastAttempt?.(id) ?? null
+  state.selected = id
+  state.inspect = 'record'
+  state.detailView = 'route'
+  render()
+  if (inlineRouteLayout && state.focus) window.vaneRouteDetail.revealRequest(id)
+  else $('detail-title').focus({ preventScroll: true })
+  say('已展开这次请求。')
 }
 function returnLevel(toOverview = false) {
   const record = state.inspect === 'record', previous = record ? state.selected : state.focus
@@ -2002,7 +2033,8 @@ function returnLevel(toOverview = false) {
   if (target) {
     target.focus({ preventScroll: true })
     const rect = target.getBoundingClientRect()
-    if (!portraitDock() && (rect.bottom <= 0 || rect.top >= innerHeight)) target.scrollIntoView({ block: 'nearest' })
+    if (inlineRouteLayout && record && state.focus) window.vaneRouteDetail.revealRequest(previous, false)
+    else if (!portraitDock() && (rect.bottom <= 0 || rect.top >= innerHeight)) target.scrollIntoView({ block: 'nearest' })
   }
   const destination = portraitDock() && state.relatedOpen ? '相关请求' : '分布'
   say(state.focus ? `已返回${nameOf(state.focus)}的${destination}。` : '已回到全部路径。')
@@ -2075,6 +2107,7 @@ window.vanePreview = Object.freeze({
     return { scene: state.scene, theme: state.theme, themeMode: state.themeMode, phase: !state.playback && selectedExample()?.id,
       period: state.period.key, from: state.period.from, to: state.period.to,
       request: state.inspect === 'record' ? state.selected : null,
+      node: inlineRouteLayout ? state.focus : null,
       concurrent: modelScenes.has(state.scene) && state.period.live && !state.playback,
       replies: visibleReplies().map(flow => ({ key: reviewRateKey(flow), name: `${nameOf(flow.provider)} → ${nameOf(flow.client)} · ${flow.model || '模型未知'}` })) }
   },
@@ -2215,7 +2248,7 @@ function backFromDetail() {
 $('node-records').addEventListener('click', () => showRelated(true))
 $('back-distribution').addEventListener('click', () => showRelated(false))
 $('reset-focus').addEventListener('click', backFromDetail)
-$('close-detail').addEventListener('click', () => returnLevel(true))
+$('close-detail').addEventListener('click', () => returnLevel(!inlineRouteLayout || Boolean(state.focus)))
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button')
   if (!button) return
@@ -2247,17 +2280,10 @@ document.addEventListener('click', (event) => {
   }
   if (button.dataset.record) {
     if (lensStudy && state.inspect === 'record' && state.selected === button.dataset.record) {
-      returnLevel(true)
+      returnLevel(!inlineRouteLayout)
       return
     }
-    stopPlayback(false)
-    state.attempt = null
-    state.selected = button.dataset.record
-    state.inspect = 'record'
-    state.detailView = 'route'
-    render()
-    $('detail-title').focus({ preventScroll: true })
-    say('已在流向图中展开这次请求。')
+    openRecord(button.dataset.record)
     return
   }
   if (button.dataset.replay === 'start') startPlayback()
@@ -2309,6 +2335,7 @@ document.addEventListener('visibilitychange', () => {
 })
 const layoutObserver = new ResizeObserver(() => requestAnimationFrame(drawWires))
 if (lensStudy) portraitViewport.addEventListener('change', render)
+if (inlineRouteLayout) narrowInlineViewport.addEventListener('change', render)
 layoutObserver.observe($('plot'))
 if (lensStudy) layoutObserver.observe(document.body)
 prepareReadouts()

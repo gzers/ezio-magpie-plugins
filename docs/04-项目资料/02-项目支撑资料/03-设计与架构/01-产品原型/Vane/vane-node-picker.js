@@ -1,23 +1,22 @@
 'use strict'
 
 // A role supplies the statuses, eligible nodes and metrics. The picker only manages the selection UI.
-function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, getIcon, onChange, mode = 'multiple', selectedLabel = '已固定' }) {
+let vanePickerCount = 0
+function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, getIcon, onChange, sortOptions = { name: '名称升序', requests: '请求数最多', tokens: 'Token 最多' }, mode = 'multiple', selectedLabel = '已固定', emptyMessage }) {
+  const instance = ++vanePickerCount
   const multiple = mode === 'multiple'
   host.innerHTML = `
-    <button type="button" class="vane-node-picker-trigger" data-mode="${mode}" aria-haspopup="dialog" aria-controls="vane-pick-${role}">
+    <button type="button" class="vane-node-picker-trigger" data-mode="${mode}" aria-haspopup="dialog" aria-controls="vane-pick-${instance}">
       <span class="vane-node-picker-label"></span>
       <span class="vane-node-picker-summary"></span>
       ${multiple ? '<span class="vane-node-picker-count"></span>' : ''}
     </button>
-    <dialog class="vane-node-picker" data-mode="${mode}" id="vane-pick-${role}" aria-labelledby="vane-pick-title-${role}">
-      <header class="vane-node-picker-head"><h3 id="vane-pick-title-${role}"></h3>${multiple ? '' : '<button type="button" data-picker-close>关闭</button>'}</header>
+    <dialog class="vane-node-picker" data-mode="${mode}" id="vane-pick-${instance}" aria-labelledby="vane-pick-title-${instance}">
+      <header class="vane-node-picker-head"><h3 id="vane-pick-title-${instance}"></h3>${multiple ? '' : '<button type="button" data-picker-close>关闭</button>'}</header>
       <div class="vane-node-picker-controls">
         <input type="search" placeholder="搜索名称或 ID" autofocus>
         <select data-node-filter></select>
         <select data-node-sort aria-label="节点选择器排序">
-          <option value="name">名称升序</option>
-          <option value="requests">请求数最多</option>
-          <option value="tokens">Token 最多</option>
         </select>
       </div>
       <div role="status" class="vane-node-picker-results"></div>
@@ -51,10 +50,12 @@ function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, g
   filter.replaceChildren(new Option('全部状态', 'all'), ...(multiple ? [new Option(selectedLabel, 'fixed')] : []),
     ...Object.entries(statuses).map(([key, name]) => new Option(name, key)))
   filter.value = eligible
+  sort.replaceChildren(...Object.entries(sortOptions).map(([key, name]) => new Option(name, key)))
+  if (sort.length < 2) sort.remove()
   mountVaneSelects(picker)
   let state = { selected: [], limit: 4, tallies: new Map() }
   const byName = (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
-  const byId = new Map(entries.map(entry => [entry.key, entry]))
+  let byId = new Map(entries.map(entry => [entry.key, entry]))
   function itemIcon(entry) {
     const image = document.createElement('img')
     image.src = getIcon(entry)
@@ -109,7 +110,7 @@ function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, g
     const atLimit = multiple && selected.size >= state.limit
     const eligibleLabel = statuses[eligible]
     const matches = entries.filter(entry => (status === 'all' || (status === 'fixed' ? selected.has(entry.key) : entry.status === status)) &&
-      [entry.name, entry.id, entry.supplierName || '', ...entry.aliases].some(value => value.toLocaleLowerCase().includes(term)))
+      [entry.name, entry.id, entry.supplierName || '', ...(entry.aliases || [])].some(value => value.toLocaleLowerCase().includes(term)))
     matches.sort((a, b) => {
       if (metric === 'name') return byName(a, b)
       return (state.tallies.get(b.key)?.[metric] ?? 0) - (state.tallies.get(a.key)?.[metric] ?? 0) || byName(a, b)
@@ -131,7 +132,7 @@ function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, g
         text.append(id)
       }
       check.type = multiple ? 'checkbox' : 'radio'
-      if (!multiple) check.name = `vane-pick-value-${role}`
+      if (!multiple) check.name = `vane-pick-value-${instance}`
       check.value = entry.key
       check.checked = selected.has(entry.key)
       check.disabled = !check.checked && (entry.status !== eligible || atLimit)
@@ -141,7 +142,7 @@ function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, g
       row.append(itemIcon(entry), text, statusLabel, check)
       return row
     }))
-    results.textContent = matches.length ? `${matches.length} 个节点` : '没有符合条件的节点'
+    results.textContent = matches.length ? `${matches.length} 个节点` : emptyMessage?.(status, term) || '没有符合条件的节点'
     if (limitMessage) limitMessage.textContent = atLimit ? '固定名额已满' : ''
     if (focusKey) (focusTarget || search).focus({ preventScroll: true })
   }
@@ -235,6 +236,10 @@ function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, g
   return {
     update(next) {
       const focused = picker.open && list.contains(document.activeElement) ? document.activeElement.value : undefined
+      if (next.entries) {
+        entries = next.entries
+        byId = new Map(entries.map(entry => [entry.key, entry]))
+      }
       state = next
       drawSummary()
       if (picker.open) {
@@ -243,5 +248,9 @@ function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, g
       }
     },
     close() { if (picker.open) picker.close() },
+    destroy() {
+      if (picker.open) picker.close()
+      host.replaceChildren()
+    },
   }
 }

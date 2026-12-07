@@ -48,3 +48,5 @@ html, body, #review-layout { height: 100%; margin: 0; }
 .review-directory h2:first-child { margin-top: 0; }
 .review-directory button { width: 100%; text-align: start; }
 .review-directory button[aria-current='page'] { color: #c3f2e7; background: #253936; border-color: #527267; }
+
+.rd-review-examples { margin-bottom: 10px; }

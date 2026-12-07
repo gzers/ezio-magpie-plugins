@@ -63,8 +63,9 @@ function renderModelReadings() {
     card.querySelector('.node-value').hidden = Boolean(markup)
     updateModelMarkup(card.querySelector('.node-models'), markup)
   }
-  const models = state.inspect === 'node' && groups.get(state.focus)
+  const models = state.focus && groups.get(state.focus)
   const detail = $('provider-models')
   const markup = models?.length ? `<div class="model-detail-head"><span>活动模型 · ${models.length}</span><strong>${totalModelRate(models)}</strong></div><div class="model-detail-list">${models.map(modelRow).join('')}</div>` : ''
   updateModelMarkup(detail, markup)
+  updateRequestSpeed()
 }

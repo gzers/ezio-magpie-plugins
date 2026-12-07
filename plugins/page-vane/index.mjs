@@ -190,7 +190,9 @@ function start(base = gatewayURL(), options, input) {
       if (key === 'api/trace') {
         const after = url.searchParams.get('after');
         if (after !== null && !/^[0-9]{1,16}$/.test(after)) return new Response(null, { status: 400, headers: cors });
-        const data = await json(`/v1/magpie/trace?after=${after || '0'}`, signal);
+        const response = await localFetch(`/v1/magpie/trace?after=${after || '0'}`, AbortSignal.any([signal, AbortSignal.timeout(10000)]));
+        if (!response.ok) return new Response(null, { status: [401, 403].includes(response.status) ? 403 : 503, headers: cors });
+        const data = await response.json();
         return reply({ routes: data.routes.map(trace), ids: (data.ids || data.routes.map(r => r.id)).map(n => n.toString(36)), seq: data.seq || 0, pid: data.pid });
       }
       const window = url.searchParams.get('window');

@@ -12,13 +12,15 @@ async function gateway() {
     { route_id: 103, agent: 'codex', provider: 'brook', status: 499, canceled: true },
     { route_id: 104, agent: 'unknown-agent', provider: 'river', status: 200, in: 22, out: 6, ttft_ms: 1700 },
   ].map((r, i) => ({ t: new Date(Date.now() - (i + 1) * 60000).toISOString(), ms: 3100, model: 'fixture/model', ...r }));
-  let routes = [], seq = 0, online = true, active = [], rateSamples = null;
+  let routes = [], seq = 0, online = true, active = [], rateSamples = null, traceStatus = 200, keepTrace = true;
   const trace = {
-    id: 100, time: book[1].t, agent: 'codex', model: 'fixture/model', served: 'actual', swapped: true, provider: 'brook', done: true, status: 200, ms: 3100, ttft: 900,
-    tries: [{ id: 'secret1', model: 'fixture/model', status: 429, ms: 300, done: true, error: 'raw upstream body' },
-      { id: 'secret2', model: 'fixture/model', wire: 'outgoing', served: 'actual', status: 200, ms: 2800, ttft: 600, done: true, net: { own: 20, send: 40, wait: 500 } }],
+    id: 100, time: book[1].t, agent: 'codex', model: 'fixture/model', served: 'actual', swapped: true, provider: 'brook', done: true, status: 200, ms: 3100, ttft: 900, firstText: 1100, out: 220, effort: 'high',
+    group: { name: 'fixture-group', routing: 'order' }, rule: { n: 2, use: 'lake/model', folder: '/private/rule' },
+    left: [{ id: 'secret3', provider: 'river', kind: 'key', model: 'fixture/model', window: 8000 }],
+    tries: [{ id: 'secret1', model: 'fixture/model', start: book[1].t, status: 429, ms: 300, done: true, error: 'raw upstream body' },
+      { id: 'secret2', model: 'fixture/model', wire: 'outgoing', served: 'actual', swapped: true, start: new Date(Date.parse(book[1].t) + 300).toISOString(), status: 200, ms: 2800, ttft: 600, done: true, net: { own: 20, send: 40, wait: 500, head: 560 } }],
     order: [{ id: 'secret1', model: 'fixture/model', provider: 'brook', kind: 'key' }, { id: 'secret2', model: 'fixture/model', provider: 'lake', kind: 'key' }],
-    prompt: { tokens: 134, window: 256, counted: true, parts: [{ kind: 'chat', tokens: 55 }, { kind: 'results', tokens: 79, items: [{ label: 'raw file path' }] }] },
+    prompt: { tokens: 134, window: 256, counted: true, parts: [{ kind: 'chat', tokens: 55 }, { kind: 'results', tokens: 79, items: [{ name: 'raw file path', tokens: 79 }] }] },
   };
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://localhost');
@@ -34,13 +36,14 @@ async function gateway() {
       return;
     }
     if (u.pathname.endsWith('/trace')) {
+      if (traceStatus !== 200) return send({}, traceStatus);
       if (rateSamples) routes.forEach((route, i) => {
         const rate = rateSamples[i];
         if (rate === null) return;
         route.contentAt = (route.contentAt || 1000) + 1000;
         route.estTok = (route.estTok || 20) + rate;
       });
-      return send({ pid: 1, routes: [trace, ...routes] });
+      return send({ pid: 1, routes: keepTrace ? [trace, ...routes] : routes });
     }
     if (u.pathname.endsWith('/requests')) {
       const offset = +u.searchParams.get('offset'), limit = +u.searchParams.get('limit'), period = u.searchParams.get('period');
@@ -71,6 +74,16 @@ async function gateway() {
       active = fixtures.map(([provider, model, rate], i) => ({ id: (200 + i).toString(36), time: new Date().toISOString(), agent: ['codex', 'claude', 'opencode'][i % 3],
         provider, phase: rate === null ? 'attempt' : 'responding', model: `fixture/${model}`, attempt: 1 }));
       routes = active.map((r, i) => ({ id: parseInt(r.id, 36), time: r.time, agent: r.agent, provider: r.provider, model: r.model, tries: [{ model: fixtures[i][1] }] }));
+    },
+    traceStatus(value) { traceStatus = value; },
+    keepTrace(value) { keepTrace = value; },
+    finish(index) {
+      const record = routes[index];
+      if (record) {
+        Object.assign(record, { done: true, status: 200, ms: 1520, ttft: 350, out: 220 });
+        Object.assign(record.tries[0], { done: true, ms: 1480, ttft: 310, status: 200 });
+      }
+      this.event(index, 'done');
     },
     event(index, phase) {
       const route = { ...active[index], phase, status: phase === 'attempt_done' ? 429 : phase === 'done' ? 200 : undefined };

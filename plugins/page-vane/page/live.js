@@ -3,7 +3,8 @@
 const apiKey = document.querySelector('meta[name="vane-api"]').content
 const archiveRecords = new Map(), traceRecords = new Map(), eventRecords = new Map(), samples = new Map()
 let stream, windowRead, refreshTimer, completionTimer, sampleTimer, retryTimer, nextRender = 0, failures = 0, gatewayPID = null
-let traceRead = null, terminalTimer, traceSeq = 0
+let traceRead = null, terminalTimer, traceSeq = 0, traceAccess = 'loading'
+let traceRefreshQueued = false
 let reopening = false
 
 async function api(path, signal) {
@@ -16,7 +17,7 @@ async function api(path, signal) {
     next.searchParams.delete('_vane_retry')
     location.replace(next.href)
   }
-  if (!response.ok) throw Error(`Vane read ${response.status}`)
+  if (!response.ok) throw Object.assign(Error(`Vane read ${response.status}`), { status: response.status })
   return response
 }
 const json = async (path, signal) => (await api(path, signal)).json()
@@ -35,29 +36,52 @@ function scheduleRender() {
 function evidence(r, current) {
   const target = endpoint('provider', r.provider || current?.provider || '', r.providerName)
   const when = r.at ?? current?.at
-  const tries = (r.tries || []).map(t => ({ target: endpoint('provider', t.provider, t.providerName), seat: safeText(t.seat),
-    upstream: safeText(t.model) || '未记录', served: safeText(t.served), httpStatus: t.httpStatus,
-    ms: t.ms || null, first: t.first || null, net: t.net, state: t.state,
-    result: `${{ active: '等待上游', ok: '已答复', failure: '尝试失败', cancel: '已取消' }[t.state]}${t.httpStatus ? ` · HTTP ${t.httpStatus}` : ''}${t.served ? ` · 回报 ${safeText(t.served)}` : ''}`,
+  const tries = (r.tries || []).map(t => ({ ...t, target: endpoint('provider', t.provider, t.providerName), seat: safeText(t.seat),
+    selected: safeText(t.selected), actualProvider: safeText(t.upstream), upstream: safeText(t.wire || t.model || t.selected), served: safeText(t.served),
+    ms: t.ms || null, first: t.first || null,
+    result: `${{ active: '等待上游', ok: '已答复', failure: '尝试失败', cancel: '已取消' }[t.state] || '结果未留存'}${t.httpStatus ? ` · HTTP ${t.httpStatus}` : ''}`,
   }))
-  const candidates = (r.order || []).map(s => [nameOf(endpoint('provider', s.provider, s.providerName)), safeText(s.seat), safeText(s.model)].filter(Boolean).join(' '))
-  return { id: r.id, at: when, date: dateParts(when), time: clockStamp(when), client: endpoint('client', r.agent || current?.agent || ''),
-    target, tries, order: candidates.length ? `候选顺序 ${candidates.join(' → ')}` : '候选顺序未留存',
-    model: safeText(r.model || current?.model), served: safeText(r.served), swapped: r.swapped,
-    status: r.status, phase: current?.phase, duration: r.ms ? r.ms / 1000 : null, ttft: r.ttft ? r.ttft / 1000 : null,
-    usage: r.usage, prompt: r.prompt }
+  return { ...r, at: when, date: dateParts(when), time: clockStamp(when), client: endpoint('client', r.agent || current?.agent || ''),
+    target, tries, model: safeText(r.model || current?.model), served: safeText(r.served),
+    phase: current?.phase || r.phase, duration: r.ms ? r.ms / 1000 : null, ttft: r.ttft ? r.ttft / 1000 : null }
 }
 function syncRecords() {
   const merged = new Map(archiveRecords)
   for (const [id, event] of eventRecords) if (!merged.has(id)) merged.set(id, event)
   for (const [id, trace] of traceRecords) {
     const previous = merged.get(id)
-    if (trace.status === 'active' && previous && previous.status !== 'active') continue
-    merged.set(id, { ...trace, usage: trace.usage?.length ? trace.usage : previous?.usage })
+    const terminal = trace.status === 'active' && previous && previous.status !== 'active' ? previous : null
+    let record = { ...trace, usage: trace.usage?.length ? trace.usage : previous?.usage, cost: previous?.cost }
+    if (terminal) record = { ...record, status: terminal.status, phase: terminal.phase, duration: terminal.duration ?? record.duration,
+      ttft: terminal.ttft ?? record.ttft, target: terminal.target, httpStatus: terminal.httpStatus || record.httpStatus }
+    merged.set(id, record)
   }
   for (const row of activityRows.values()) {
     const previous = merged.get(row.id)
-    if (!previous) merged.set(row.id, evidence({ ...row, status: 'active' }, row))
+    if (previous && previous.status !== 'active') continue
+    const active = evidence({ ...row, status: 'active', source: 'activity' }, row)
+    const tries = previous?.tries.slice() ?? []
+    if (row.attempt === tries.length + 1 && row.provider && row.phase !== 'attempt_done') {
+      const target = active.target
+      tries.push({ target, upstream: '', state: 'active', ms: null, first: null, result: row.phase === 'responding' ? '正在接收上游输出' : '等待上游' })
+    }
+    const attempt = tries[row.attempt - 1]
+    if (attempt && row.phase === 'attempt_done' && attempt.state === 'active') {
+      tries[row.attempt - 1] = { ...attempt, state: row.status === 499 ? 'cancel' : row.failed || row.status >= 400 ? 'failure' : row.status > 0 ? 'ok' : '',
+        httpStatus: row.status, ms: row.ms || attempt.ms, result: row.status ? `尝试结束 · HTTP ${row.status}` : '尝试结束' }
+    }
+    const first = attempt?.offset != null && row.ttft ? (attempt.offset + row.ttft) / 1000 : null
+    merged.set(row.id, { ...(previous ?? active), target: row.provider ? active.target : previous?.target ?? active.target,
+      phase: row.phase, ttft: previous?.ttft ?? first, tries })
+  }
+  const opened = state.inspect === 'record' && traces[state.selected]
+  if (opened && inPeriod(opened.at)) {
+    const current = merged.get(opened.id)
+    if (!current || (opened.source === 'trace' && !traceRecords.has(opened.id))) {
+      const status = opened.status !== 'active' && opened.status !== 'stale' ? opened.status : current?.status ?? 'stale'
+      merged.set(opened.id, { ...opened, cost: current?.cost ?? opened.cost, status,
+        duration: opened.duration ?? current?.duration ?? null, ttft: opened.ttft ?? current?.ttft ?? null, heldSnapshot: true })
+    }
   }
   for (const key of Object.keys(traces)) if (!merged.has(key)) delete traces[key]
   for (const [id, item] of merged) traces[id] = item
@@ -146,6 +170,7 @@ async function readTrace(signal) {
         delta = await json('trace', signal)
         if (!sessionMatches(signal)) return
       }
+      traceAccess = 'ready'
       const { routes, ids, seq, pid } = delta
       gatewayPID = pid
       traceSeq = seq
@@ -165,12 +190,22 @@ async function readTrace(signal) {
       for (const key of samples.keys()) if (!liveSampleKeys.has(key)) samples.delete(key)
       syncRecords()
       scheduleRender()
-    } catch {
-      // Snapshot and ledger remain usable when the trace API is unavailable.
+    } catch (error) {
+      if (!sessionMatches(signal)) return
+      traceAccess = error.status === 403 ? 'denied' : 'unavailable'
+      scheduleRender()
     }
   })()
   traceRead = { signal, job }
-  try { await job } finally { if (traceRead?.job === job) traceRead = null }
+  try { await job } finally {
+    if (traceRead?.job === job) {
+      traceRead = null
+      if (traceRefreshQueued && sessionMatches(signal)) {
+        traceRefreshQueued = false
+        void readTrace(signal)
+      }
+    }
+  }
 }
 function sampleActive(signal) {
   if (sampleTimer || !sessionMatches(signal) || ![...activityRows.values()].some(r => r.phase === 'responding')) return
@@ -193,11 +228,14 @@ function receive(row, signal) {
     activityRows.delete(row.id)
     setTerminal(row)
     const status = row.phase === 'dropped' ? 'stale' : row.status === 499 ? 'cancel' : row.failed ? 'failure' : 'ok'
-    eventRecords.set(row.id, evidence({ ...row, status, ttft: 0 }))
+    eventRecords.set(row.id, evidence({ ...row, status, source: 'activity', ttft: 0, httpStatus: row.status }))
     if (eventRecords.size > 60) eventRecords.delete(eventRecords.keys().next().value)
     if (row.phase === 'done') queueArchive()
   } else rememberActivity(row)
-  if (terminal || row.phase === 'attempt_done' || row.phase === 'attempt') void readTrace(signal)
+  if (terminal || row.phase === 'attempt_done' || row.phase === 'attempt') {
+    if (traceRead?.signal === signal) traceRefreshQueued = true
+    else void readTrace(signal)
+  }
   sampleActive(signal)
   syncRecords()
   scheduleRender()
@@ -239,6 +277,8 @@ async function connect() {
     samples.clear()
     traceRecords.clear()
     traceSeq = 0
+    traceRefreshQueued = false
+    traceAccess = 'loading'
     for (const row of snapshot.routes) if (row.id && row.at !== null) rememberActivity(row)
     snapshotAt = Date.now()
     connection = 'online'

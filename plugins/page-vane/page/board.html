@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="dark" data-route-layout="inline">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -36,13 +36,15 @@
     <script src="lens.js?v=hub-spiral-facing" defer></script>
     <script src="signals.js?v=c03884dc" defer></script>
     <script src="periods.js?v=0.2.2" defer></script>
-    <script src="requests/render.js" defer></script>
+    <script src="requests/render.js?v=0.3.0" defer></script>
+    <script src="requests/detail.js?v=0.3.0" defer></script>
+    <link rel="stylesheet" href="requests/detail.css?v=0.3.0">
     <link rel="stylesheet" href="model-readings.css?v=0.2.1">
     <script src="topology/model-readings.js?v=0.2.1" defer></script>
-    <script src="board.js?v=hub-spiral-facing" defer></script>
-    <script src="live.js?v=0.2.4" defer></script>
+    <script src="board.js?v=0.3.0" defer></script>
+    <script src="live.js?v=0.3.0" defer></script>
     <script src="settings/host.js?v=0.2.4" defer></script>
-    <script src="settings/editor.js?v=0.2.5" defer></script>
+    <script src="settings/editor.js?v=0.3.0" defer></script>
   </head>
   <body>
     <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -357,11 +359,12 @@
                   <h3 id="detail-title" tabindex="-1"></h3>
                 </div>
                 <span class="panel-meta" id="detail-meta"></span>
-                <button type="button" id="node-records" class="dock-link" aria-controls="requests" hidden></button>
                 <button type="button" id="close-detail" class="inspect-close" title="关闭详情，返回全图" aria-label="关闭详情，返回全图" hidden><svg aria-hidden="true"><use href="#i-close"/></svg></button>
               </header>
-              <div id="provider-models" hidden></div>
-              <div class="focus-breakdown" id="focus-breakdown" hidden></div>
+              <div id="ir-node-detail" hidden>
+                <section id="provider-models" aria-label="供应商实时模型" hidden></section>
+                <div class="focus-breakdown" id="focus-breakdown" hidden></div>
+              </div>
               <div id="trace-detail"></div>
             </div>
           </aside>
@@ -377,7 +380,7 @@
         </div>
         <section class="history-panel" id="history" aria-label="最近请求">
           <header class="panel-head">
-            <button type="button" id="back-distribution" class="dock-link" title="返回节点分布" aria-label="返回节点分布" hidden><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
+            <h4 class="ir-related-title" id="ir-related-title" hidden>相关请求</h4>
           <div class="node-overflow-slot">
             <button id="node-overflow-toggle" type="button" popovertarget="node-overflow" hidden></button>
             <div id="node-overflow" popover="auto" role="region" aria-label="其他节点"></div>
@@ -387,6 +390,15 @@
               <button type="button" data-ledger="paths" title="路径明细" aria-label="路径明细" aria-pressed="false"><svg class="ledger-icon" aria-hidden="true"><use href="#i-branch"/></svg></button>
             </div>
           </header>
+          <div id="request-filters" role="group" aria-label="请求筛选">
+            <select id="request-model-filter" aria-label="按模型筛选"><option value="">全部模型</option></select>
+            <select id="request-status-filter" aria-label="按状态筛选">
+              <option value="">全部状态</option><option value="active">转发中</option><option value="ok">已答复</option>
+              <option value="fallback">改道成功</option><option value="retry">同渠道换席</option><option value="failure">最终错误</option>
+              <option value="cancel">已取消</option><option value="stale">待同步</option>
+            </select>
+            <small id="request-match-count" title="所选时间内插件已读到的近期轨迹与账本记录"></small>
+          </div>
           <div id="requests"></div>
           <div class="mobile-map" id="mobile-map" role="group" aria-label="各路径已计量的 Token" hidden></div>
           <p id="trace-note" class="trace-note"></p>

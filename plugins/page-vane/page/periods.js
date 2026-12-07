@@ -64,13 +64,12 @@ function applyPeriod(period, { updateURL = true } = {}) {
     try { history.replaceState(null, '', url) } catch { /* An opaque host can disallow history writes. */ }
   }
   selectArchive()
-  if (state.inspect === 'record' && !filteredIds().includes(state.selected)) {
+  if (state.inspect === 'record' && !scopedRequests().some(item => item.id === state.selected)) {
     state.inspect = state.focus ? 'node' : 'overview'
     state.attempt = null
   }
   if (state.focus) {
     state.focus = state.focusPair = null
-    state.relatedOpen = false
     state.inspect = 'overview'
   }
   const picker = $('period-picker')

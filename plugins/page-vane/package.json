@@ -1,6 +1,6 @@
 {
   "name": "magpie-vane",
-  "version": "0.2.5",
+  "version": "0.3.0",
   "type": "module",
   "main": "./index.mjs",
   "description": "Vane 实时画出 Magpie 的请求流向，从发起请求的 Agent 到接手的渠道，一眼就能看清。用快捷入口在外部浏览器打开看板，全屏放在副屏上，手头的事照常做，抬眼就能看到哪些请求还在跑。",

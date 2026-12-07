@@ -34,16 +34,15 @@ const themeMode = Object.hasOwn(themeNames, query.get('theme')) ? query.get('the
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
 let reducedMotion = motionPreference.matches
 const portraitViewport = matchMedia('(orientation: portrait)')
+const narrowInlineViewport = matchMedia('(max-width: 599px)')
 const portraitDock = () => Boolean(lensStudy && portraitViewport.matches)
 const state = {
   scene: 'live',
   period: readPeriod(query.get('window') || preferences.window, query.get('from'), query.get('to')),
   inspect: 'overview',
   ledgerView: 'recent',
-  detailView: 'route',
   focus: null,
   focusPair: null,
-  relatedOpen: false,
   selected: null,
   attempt: null,
   themeMode,
@@ -227,7 +226,7 @@ function liveFlows() {
     const provider = row.provider ? endpoint('provider', row.provider) : null
     return { id: row.id, client: endpoint('client', row.agent), provider, attempt: row.attempt, phase: row.phase,
       fromHub: row.phase === 'attempt' && row.attempt > 1, limited: row.status === 429, liveRate: outputRate(row),
-      model: latest?.target === provider && latest.upstream !== '未记录' ? latest.upstream : null,
+      model: latest?.target === provider ? latest.upstream || null : null,
       turn: Boolean(previous && previous.target !== provider),
       seatChange: Boolean(previous?.seat && latest?.seat && previous.target === provider && previous.seat !== latest.seat) }
   })
@@ -990,32 +989,18 @@ function animateInspector(key, departing) {
 }
 
 function renderInspector(departing) {
-  const overview = state.inspect === 'overview',
-    record = state.inspect === 'record',
-    item = traces[state.selected]
-  $('chart').dataset.inspect = state.inspect
-  if (lensStudy) {
-    const portrait = portraitDock(), node = state.inspect === 'node'
-    const related = portrait && node && state.relatedOpen
-    const showHistory = overview || related
-    $('chart').dataset.dock = showHistory ? 'history' : 'detail'
-    $('chart').dataset.dockMotion = state.motion && !reducedMotion ? 'on' : 'off'
-    $('history').inert = portrait && !showHistory
-    const backToNode = $('back-distribution')
-    backToNode.hidden = !related
-    $('node-records').hidden = !portrait || !node
-    if (portrait && node) {
-      $('node-records').innerHTML = `${icon('list')}相关请求 ${filteredIds().length}`
-      if (related) {
-        const nodeName = nameOf(state.focus)
-        backToNode.querySelector('span').textContent = nodeName
-        backToNode.setAttribute('aria-label', `返回节点分布 · ${nodeName}`)
-      }
-    }
-    animateInspector(showHistory ? '' : `${state.inspect}-${record ? state.selected : state.focus}`, departing)
-    $('inspector').inert = showHistory
-    $('close-detail').hidden = false
-  }
+  const overview = state.inspect === 'overview', record = state.inspect === 'record', item = traces[state.selected]
+  const nodePanel = Boolean(state.focus), accordion = record && nodePanel
+  const chart = $('chart')
+  chart.dataset.inspect = state.inspect
+  chart.toggleAttribute('data-accordion', accordion)
+  layoutRequestPanel()
+  chart.dataset.dock = overview ? 'history' : 'detail'
+  chart.dataset.dockMotion = state.motion && !reducedMotion ? 'on' : 'off'
+  $('history').inert = record && !accordion && (portraitDock() || narrowInlineViewport.matches)
+  animateInspector(overview ? '' : nodePanel ? `node-${state.focus}` : `record-${state.selected}`, departing)
+  $('inspector').inert = overview
+  $('close-detail').hidden = false
   $('inspector').hidden = overview
   $('reset-focus').hidden = overview
   $('record-key').hidden = !record || !item
@@ -1024,12 +1009,11 @@ function renderInspector(departing) {
     return
   }
   $('trace-detail').hidden = !record
-  $('focus-breakdown').hidden = state.inspect !== 'node'
-  const parent = record && state.focus ? nameOf(state.focus) : '全图'
-  const backLabel = portraitDock() && state.relatedOpen && state.focus ? `返回${record ? '相关请求' : '节点分布'}` : `返回${parent}`
+  $('focus-breakdown').hidden = !nodePanel
+  const backLabel = nodePanel && record ? `返回${nameOf(state.focus)}` : '返回全图'
   $('reset-focus').innerHTML = `${icon('back')}<span>${backLabel}</span>`
   $('reset-focus').title = backLabel
-  if (record && item) {
+  if (record && item && !accordion) {
     $('detail-kind').textContent = '单次请求 · 路由解释'
     const flow = visibleFlows().find(f => f.id === state.selected)
     const arrow = flow?.phase === 'responding' ? '←' : '→'
@@ -1044,7 +1028,7 @@ function renderInspector(departing) {
     renderDetail()
   } else if (state.focus) {
     const coverage = state.focus === 'gateway' ? '计量覆盖' : '流量分布'
-    $('detail-kind').textContent = `${coverage} · ${state.period.label}`
+    $('detail-kind').textContent = coverage
     $('detail-title').textContent = nameOf(state.focus)
     if (lensStudy) {
       const mark = document.createElement('img')
@@ -1053,7 +1037,8 @@ function renderInspector(departing) {
       else setNodeImage(mark, nodeAsset(state.focus))
       $('detail-title').prepend(mark)
     }
-    $('detail-meta').textContent = ''
+    $('detail-meta').textContent = state.period.label
+    if (accordion && item) renderDetail()
   }
 }
 function renderMotion() {
@@ -1086,7 +1071,7 @@ function renderMotion() {
 function captureFocus() {
   const el = document.activeElement
   if (!el || !el.dataset) return null
-  for (const attr of ['node', 'record', 'replay', 'attempt', 'detailView', 'timingAttempt'])
+  for (const attr of ['node', 'record', 'replay', 'timingAttempt'])
     if (el.dataset[attr]) return { attr, value: el.dataset[attr], pair: el.closest('[data-pair]')?.dataset.pair }
   return null
 }
@@ -1105,12 +1090,13 @@ function restoreFocus(prior) {
   ;(el || fallback)?.focus({ preventScroll: true })
 }
 function render() {
+  captureRequestReading()
   const departing = lensStudy && !portraitDock() && state.inspect === 'overview' && !$('inspector').hidden
     ? $('inspector').firstElementChild.getBoundingClientRect() : null
   const before = captureFocus(),
     rows = ledger()
   if ($('metric-detail').matches(':popover-open')) $('metric-detail').hidePopover()
-  if (state.inspect === 'record' && !filteredIds().includes(state.selected)) state.inspect = state.focus ? 'node' : 'overview'
+  if (state.inspect === 'record' && !scopedRequests().some(item => item.id === state.selected)) state.inspect = state.focus ? 'node' : 'overview'
   renderMetrics(rows)
   renderTraces()
   renderMap(rows)
@@ -1124,7 +1110,6 @@ function render() {
 function changeFocus(id, pair, focusDetail) {
   stopPlayback(false)
   state.focus = state.focus === id && state.inspect === 'node' ? null : id
-  state.relatedOpen = false
   state.focusPair = state.focus ? pair : null
   state.inspect = state.focus ? 'node' : 'overview'
   state.attempt = null
@@ -1139,7 +1124,6 @@ function returnLevel(toOverview = false) {
   const fromPair = returnToNodeButton ? state.focusPair : null
   stopPlayback(false)
   if (!record || toOverview) {
-    state.relatedOpen = false
     if (fromPair) state.ledgerView = 'paths'
     state.focus = null
     state.focusPair = null
@@ -1152,10 +1136,10 @@ function returnLevel(toOverview = false) {
   if (target) {
     target.focus({ preventScroll: true })
     const rect = target.getBoundingClientRect()
-    if (!portraitDock() && (rect.bottom <= 0 || rect.top >= innerHeight)) target.scrollIntoView({ block: 'nearest' })
+    if (record && state.focus) revealRequest(previous, false)
+    else if (!portraitDock() && (rect.bottom <= 0 || rect.top >= innerHeight)) target.scrollIntoView({ block: 'nearest' })
   }
-  const destination = portraitDock() && state.relatedOpen ? '相关请求' : '分布'
-  say(state.focus ? `已返回${nameOf(state.focus)}的${destination}。` : '已回到全部路径。')
+  say(state.focus ? `已返回${nameOf(state.focus)}的相关请求。` : '已回到全部路径。')
 }
 let playbackTimer = 0
 function stopPlayback(renderAfter = true) {
@@ -1269,30 +1253,20 @@ $('motion').addEventListener('click', () => {
   render()
   schedulePlayback()
 })
-function showRelated(open) {
-  state.relatedOpen = open
-  if (open) state.ledgerView = 'recent'
-  render()
-  $(open ? 'back-distribution' : 'node-records').focus({ preventScroll: true })
-}
-function backFromDetail() {
-  if (portraitDock() && state.inspect === 'node' && state.relatedOpen) showRelated(false)
-  else returnLevel()
-}
-$('node-records').addEventListener('click', () => showRelated(true))
-$('back-distribution').addEventListener('click', () => showRelated(false))
-$('reset-focus').addEventListener('click', backFromDetail)
+$('reset-focus').addEventListener('click', () => returnLevel())
+mountVaneSelects($('request-filters'))
+$('request-filters').addEventListener('change', () => {
+  requestFilters.model = $('request-model-filter').value
+  requestFilters.status = $('request-status-filter').value
+  if (state.inspect === 'record' && !(traces[state.selected] && matchesRequestFilters(traces[state.selected]))) returnLevel()
+  else render()
+})
 $('close-detail').addEventListener('click', () => returnLevel(true))
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button')
   if (!button) return
   if (button.dataset.ledger) {
     state.ledgerView = button.dataset.ledger
-    render()
-    return
-  }
-  if (button.dataset.detailView) {
-    state.detailView = button.dataset.detailView
     render()
     return
   }
@@ -1305,26 +1279,24 @@ document.addEventListener('click', (event) => {
     changeFocus(button.dataset.node, button.closest('[data-pair]')?.dataset.pair, lensStudy && event.detail === 0)
     return
   }
-  if (button.hasAttribute('data-attempt') || button.hasAttribute('data-timing-attempt')) {
-    if (portraitDock()) state.detailView = 'timing'
-    state.attempt = Number(button.dataset.attempt ?? button.dataset.timingAttempt)
+  if (button.hasAttribute('data-timing-attempt')) {
+    state.attempt = Number(button.dataset.timingAttempt)
     render()
-    if (portraitDock() && button.hasAttribute('data-attempt')) visibleButton('timingAttempt', String(state.attempt))?.focus({ preventScroll: true })
     return
   }
   if (button.dataset.record) {
     if (lensStudy && state.inspect === 'record' && state.selected === button.dataset.record) {
-      returnLevel(true)
+      returnLevel()
       return
     }
     stopPlayback(false)
-    state.attempt = null
+    state.attempt = requestReadings.get(button.dataset.record)?.attempt ?? null
     state.selected = button.dataset.record
     state.inspect = 'record'
-    state.detailView = 'route'
     render()
-    $('detail-title').focus({ preventScroll: true })
-    say('已在流向图中展开这次请求。')
+    if (state.focus) revealRequest(state.selected)
+    else $('detail-title').focus({ preventScroll: true })
+    say('已展开这次请求。')
     return
   }
   if (button.dataset.replay === 'start') startPlayback()
@@ -1358,7 +1330,7 @@ document.addEventListener('keydown', (event) => {
     stopPlayback()
     return
   }
-  if (state.inspect !== 'overview') backFromDetail()
+  if (state.inspect !== 'overview') returnLevel()
 })
 motionPreference.addEventListener('change', (event) => {
   reducedMotion = event.matches
@@ -1367,6 +1339,7 @@ motionPreference.addEventListener('change', (event) => {
 })
 const layoutObserver = new ResizeObserver(() => requestAnimationFrame(drawWires))
 if (lensStudy) portraitViewport.addEventListener('change', render)
+narrowInlineViewport.addEventListener('change', render)
 layoutObserver.observe($('plot'))
 if (lensStudy) layoutObserver.observe(document.body)
 prepareReadouts()

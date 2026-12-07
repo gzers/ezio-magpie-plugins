@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 const count = v => Number.isSafeInteger(v) && v > 0 ? v : 0;
 const text = v => typeof v === 'string' ? v.slice(0, 240) : '';
 const time = v => Number.isFinite(Date.parse(v)) ? Date.parse(v) : null;
@@ -6,7 +8,7 @@ export const supportedWindow = /^(?:all|today|yesterday|last:(?:1h|6h|24h)|7d|30
 const routeId = v => Number.isSafeInteger(v) && v > 0 ? v.toString(36) : '';
 const canceled = r => r.canceled === true || r.status === 499;
 const failed = r => !canceled(r) && (r.status >= 400 || Boolean(r.err || r.error));
-export const usage = r => ({ input: count(r.in), output: count(r.out), read: count(r.cache_read), write: count(r.cache_write) });
+export const usage = r => ({ input: count(r.in), output: count(r.out), read: count(r.cache_read), write: count(r.cache_write), cacheUnknown: r.cache_unknown === true });
 const measured = u => u.input + u.output + u.read + u.write;
 
 // Magpie persists its provider switch separately from account and key switches.
@@ -61,7 +63,7 @@ function median(samples) {
 }
 
 export function archive(pages) {
-  const pairs = new Map(), records = [], seen = new Set(), times = [], buckets = new Map();
+  const pairs = new Map(), records = [], seen = new Set(), times = [], buckets = new Map(), archiveIDs = new Map();
   let earliest = null;
   function add(row) {
     const at = time(row.t);
@@ -86,9 +88,19 @@ export function archive(pages) {
       if (!buckets.has(hour)) buckets.set(hour, []);
       buckets.get(hour).push(row.ttft_ms);
     }
-    if (records.length < 60) records.push({ id: id || `archive-${records.length}`, at, agent, provider, providerName: text(row.providerName),
+    if (records.length >= 60) return;
+    let recordId = id;
+    if (!recordId) {
+      const digest = createHash('sha256').update(JSON.stringify([row.t, agent, provider, row.model, row.served, row.ms, row.status, u])).digest('hex').slice(0, 20);
+      const occurrence = (archiveIDs.get(digest) || 0) + 1;
+      archiveIDs.set(digest, occurrence);
+      recordId = `archive-${digest}-${occurrence}`;
+    }
+    records.push({ id: recordId, at, agent, provider, providerName: text(row.providerName),
       model: text(row.model), served: text(row.served), ms: count(row.ms), ttft: count(row.ttft_ms),
-      status: canceled(row) ? 'cancel' : failed(row) ? 'failure' : 'ok', usage: measured(u) ? [u] : [], tries: [] });
+      status: canceled(row) ? 'cancel' : failed(row) ? 'failure' : 'ok', source: 'ledger',
+      cost: row.priced === true && Number.isFinite(row.cost) && row.cost >= 0 ? row.cost : null,
+      usage: measured(u) ? [u] : [], tries: [] });
   }
   return { add, finish() {
     const history = new Array(12).fill(null).map(() => []);
@@ -107,39 +119,102 @@ export function archive(pages) {
 const kinds = { system: ['系统提示词', 'purple'], tools: ['工具', 'teal'], skills: ['技能', 'blue'], memory: ['记忆', 'gold'], files: ['文件', 'teal'], results: ['工具结果', 'coral'], chat: ['会话内容', 'blue'] };
 function context(prompt) {
   if (!prompt || !count(prompt.tokens)) return null;
-  const parts = (prompt.parts || []).map(p => {
-    const [label, color] = kinds[p.kind] || ['其他内容', 'neutral'];
+  const kindsOf = p => Object.hasOwn(kinds, p.kind) ? kinds[p.kind] : ['其他内容', 'neutral'];
+  const groups = Array.isArray(prompt.parts) ? prompt.parts : [];
+  const parts = groups.map(p => {
+    const [label, color] = kindsOf(p);
     return [label, count(p.tokens), color];
   });
-  const largest = [...parts].sort((a, b) => b[1] - a[1])[0]?.[0];
-  return { tokens: count(prompt.tokens), window: count(prompt.window), counted: prompt.counted === true, parts, largest: largest || '未记录' };
+  // Item names can contain private filenames or tool arguments. Keep category
+  // and size, with an ordinal scoped to this snapshot.
+  const items = groups.flatMap(p => (p.items || []).map((item, index) => ({
+    kind: kindsOf(p)[0], label: `第 ${index + 1} 项${count(item.n) > 1 ? ` · ${count(item.n)} 条` : ''}`, tokens: count(item.tokens),
+  }))).filter(item => item.tokens).sort((a, b) => b.tokens - a.tokens).slice(0, 12);
+  return { tokens: count(prompt.tokens), window: count(prompt.window), counted: prompt.counted === true,
+    turns: count(prompt.turns), parts, items };
+}
+
+const positive = value => Number.isFinite(value) && value > 0 ? value : 0;
+function network(net) {
+  if (!net || typeof net !== 'object') return null;
+  return { gateway: positive(net.own), before: positive(net.before),
+    request: ['pool', 'dns', 'connect', 'tls', 'send'].reduce((sum, key) => sum + positive(net[key]), 0),
+    wait: positive(net.wait), head: positive(net.head) || null };
+}
+function exclusion(seat) {
+  const reasons = [];
+  if (count(seat.window)) reasons.push('上下文窗口不足');
+  if (seat.rest) reasons.push('席位暂在冷却');
+  if (seat.barred === true) reasons.push('席位配置排除了此模型');
+  if (seat.standIn === true) reasons.push('渠道限制接替其他模型');
+  if (seat.held === true) reasons.push('受路由组或席位权限限制');
+  if (positive(seat.capped) || seat.pastCap === true || seat.budget === true) reasons.push('已达用量或预算上限');
+  if (seat.noCredits === true) reasons.push('额度不足');
+  if (seat.unlisted === true) reasons.push('模型未列入渠道目录');
+  return reasons;
+}
+function recordedSpeed(r) {
+  if (!r.done || canceled(r) || failed(r)) return null;
+  const output = count(r.out), ms = count(r.ms), ttft = count(r.ttft), firstText = count(r.firstText);
+  const reasoning = count(r.reasoning ?? r.usage?.at(-1)?.reasoning), firstReasoning = count(r.firstReasoning);
+  let tokens = output, starts = ttft;
+  if (reasoning && !firstReasoning) { tokens -= reasoning; starts = firstText; }
+  else if (firstReasoning && firstReasoning < starts) starts = firstReasoning;
+  const interval = ms - starts;
+  const burst = r.flow > 0 && r.flow * 4 < ms - (reasoning && firstText ? firstText : ttft);
+  const ambiguousText = reasoning && firstText && (output - reasoning) * (firstText - ttft) > 20 * reasoning * (ms - firstText);
+  if (ttft && starts && reasoning <= output && tokens > 0 && interval >= 100 && tokens <= 10 * interval &&
+      !burst && !ambiguousText && !(interval < 1000 && starts > 4 * interval) &&
+      !(r.reasoningHidden && !firstText && !firstReasoning)) {
+    return { value: Math.round(tokens * 1000 / interval), lowerBound: false };
+  }
+  return output >= 1000 && ms >= 1000 && output <= 10 * ms ? { value: Math.round(output * 1000 / ms), lowerBound: true } : null;
 }
 
 export function trace(r) {
-  const id = routeId(r.id), seats = r.order || [], rawTries = r.tries || [];
+  const id = routeId(r.id), at = time(r.time), order = r.order || [], left = r.left || [], rawTries = r.tries || [];
+  const seats = [...order, ...left];
   const aliases = new Map();
   function label(seat) {
     if (!seat?.id || !['key', 'account'].includes(seat.kind)) return '';
     const key = JSON.stringify([seat.provider, seat.kind, seat.id]);
     if (!aliases.has(key)) {
-      const n = seats.filter(s => s.provider === seat.provider && s.kind === seat.kind);
-      const index = [...new Set(n.map(s => s.id))].indexOf(seat.id);
+      const group = seats.filter(s => s.provider === seat.provider && s.kind === seat.kind);
+      const index = [...new Set(group.map(s => s.id))].indexOf(seat.id);
       aliases.set(key, `${seat.kind === 'key' ? 'Key' : '账号'} ${index + 1}`);
     }
     return aliases.get(key);
   }
+  function matchedSeat(attempt) {
+    const same = seats.filter(seat => seat.id && seat.id === attempt.id);
+    const exact = same.filter(seat => seat.model === attempt.model);
+    const candidates = exact.length ? exact : same;
+    const first = candidates[0];
+    return first && candidates.every(seat => seat.provider === first.provider && seat.kind === first.kind) ? first : null;
+  }
   const tries = rawTries.map(t => {
-    const seat = seats.find(s => s.id === t.id && s.model === t.model) || seats.find(s => s.id === t.id);
+    const seat = matchedSeat(t), start = time(t.start);
+    const offset = start !== null && at !== null && start >= at ? start - at : null;
     return { provider: text(seat?.provider || (rawTries.length === 1 ? r.provider : '')), seat: label(seat),
-      providerName: text(seat?.name), model: text(t.wire || t.model), served: text(t.served), ms: count(t.ms), first: count(t.ttft),
-      httpStatus: count(t.status), state: !t.done ? 'active' : failed(t) ? 'failure' : canceled(t) ? 'cancel' : 'ok',
-      net: t.net ? [Math.round(t.net.own || 0), Math.round((t.net.pool || 0) + (t.net.dns || 0) + (t.net.connect || 0) + (t.net.tls || 0) + (t.net.send || 0)), Math.round(t.net.wait || 0)] : null };
+      providerName: text(seat?.name), selected: text(t.model), wire: text(t.wire), served: text(t.served),
+      swapped: t.swapped === true, routed: t.routed === true, upstream: text(t.upstream),
+      effort: text(t.effort), tier: text(t.tier), tierServed: text(t.tierServed),
+      offset, ms: count(t.ms), first: count(t.ttft), firstText: count(t.firstText),
+      httpStatus: count(t.status), state: !t.done ? 'active' : canceled(t) ? 'cancel' : failed(t) ? 'failure' : 'ok',
+      net: network(t.net), queued: count(t.queued), again: count(t.again) };
   });
-  const changed = tries.some((t, i) => i && t.provider && tries[i-1].provider && t.provider !== tries[i-1].provider);
-  const reseated = tries.some((t, i) => i && t.provider === tries[i-1].provider && t.seat && tries[i-1].seat && t.seat !== tries[i-1].seat);
-  return { id, at: time(r.time), agent: text(r.agent), provider: tries.at(-1)?.provider || text(r.provider), providerName: tries.at(-1)?.providerName || '',
-    model: text(r.model), served: text(r.served || tries.at(-1)?.served), swapped: r.swapped === true,
+  const changed = tries.some((t, i) => i && t.provider && tries[i - 1].provider && t.provider !== tries[i - 1].provider);
+  const reseated = tries.some((t, i) => i && t.provider && t.provider === tries[i - 1].provider && t.seat && tries[i - 1].seat && t.seat !== tries[i - 1].seat);
+  const rule = ruleHit => ruleHit ? { index: count(ruleHit.n), use: text(ruleHit.instead || ruleHit.use), unready: ruleHit.unready === true } : null;
+  const projectSeat = s => ({ provider: text(s.provider), providerName: text(s.name), seat: label(s), model: text(s.model), routing: text(s.routing) });
+  return { id, at, agent: text(r.agent), provider: tries.at(-1)?.provider || text(r.provider), providerName: tries.at(-1)?.providerName || '',
+    model: text(r.model), served: text(r.served || tries.at(-1)?.served), swapped: r.swapped === true, routed: r.routed === true, source: 'trace',
     status: !r.done ? 'active' : canceled(r) ? 'cancel' : failed(r) ? 'failure' : changed ? 'fallback' : reseated ? 'retry' : 'ok',
-    ms: count(r.ms), ttft: count(r.ttft), tries, order: seats.map(s => ({ provider: text(s.provider), providerName: text(s.name), seat: label(s), model: text(s.model) })),
+    httpStatus: count(r.status), ms: count(r.ms), ttft: count(r.ttft), firstText: count(r.firstText), masking: count(r.masking), tries,
+    group: r.group ? { name: text(r.group.name || r.group.ref), routing: text(r.group.routing) } : null,
+    rule: rule(r.rule), nested: (r.nested || []).map(entry => ({ name: text(entry.name), rule: rule(entry.rule) })),
+    pinned: Boolean(r.pinned), affinity: r.affinity ? { mode: text(r.affinity.mode), kept: r.affinity.kept === true } : null,
+    order: order.map(projectSeat), excluded: left.map(s => ({ ...projectSeat(s), reasons: exclusion(s) })),
+    effort: text(r.effort), tier: text(r.tier), speed: recordedSpeed(r),
     usage: (r.usage || []).map(usage), prompt: context(r.prompt), contentAt: count(r.contentAt), estTok: count(r.estTok) };
 }

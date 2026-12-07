@@ -1,10 +1,15 @@
 # Vane
 
-Vane 展示客户端请求经 Magpie 发往哪个渠道、应答如何回传，以及归档用量、路由尝试和上下文摘要。当前源码的 Magpie 简体中文菜单为「Vane概览」，繁体为「Vane概覽」，英文为「Vane」。
+Vane 实时画出 Magpie 的请求流向，从发起请求的 Agent 到接手的渠道，一眼就能看清。用快捷入口在外部浏览器打开看板，全屏放在副屏上，手头的事照常做，抬眼就能看到哪些请求还在跑。
 
-## 0.2.4 安装与升级
+## 0.2.5 变更
 
-在 Magpie 的插件安装入口添加 `npm:magpie-vane`，打开侧栏「Vane概览」。也可从有访问权限的 GitHub Release 下载 ZIP，按下方固定路径安装说明操作。从本地 ZIP 切换到 npm 安装时，先导出 Vane 配置 JSON 并停用旧条目，再安装 npm 包并导入配置。两个条目共用同一个本机服务端口。[npm](https://www.npmjs.com/package/magpie-vane/v/0.2.4) · [GitHub Release](https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.2.4)
+- 插件管理的 Vane 图标使用青蓝双色双翼。侧栏「Vane概览」使用随 Magpie 菜单着色的单色双翼。
+- 插件描述补充外部浏览器快捷入口、全屏展示和副屏使用方式。
+
+## 安装与升级
+
+在 Magpie 的插件安装入口添加 `npm:magpie-vane`，打开侧栏「Vane概览」。也可从有访问权限的 GitHub Release 下载 ZIP，按下方固定路径安装说明操作。从本地 ZIP 切换到 npm 安装时，先导出 Vane 配置 JSON 并停用旧条目，再安装 npm 包并导入配置。两个条目共用同一个本机服务端口。[npm](https://www.npmjs.com/package/magpie-vane) · [GitHub Release](https://github.com/gzers/ezio-magpie-plugins/releases)
 
 Magpie 内嵌看板和托管独立网页共用配置渠道目录。供应商启停按 Magpie 配置开关显示，固定节点选择器会在目录和 Agent 观测数据到达后更新。目录读取不完整时显示可确认的渠道及覆盖提示。
 

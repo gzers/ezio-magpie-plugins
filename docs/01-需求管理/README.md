@@ -5,3 +5,5 @@
 <!-- project-governance:managed-end -->
 
 - [Vane 0.3.0 单页路由详情](DMD-EMP-20261207-01-Vane单页路由详情.md)
+
+- [Vane 0.4.0 备份同步](DMD-EMP-20261208-01-Vane备份同步.md)

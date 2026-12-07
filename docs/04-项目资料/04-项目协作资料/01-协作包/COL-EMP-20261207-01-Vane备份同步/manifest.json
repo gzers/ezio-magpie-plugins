@@ -1,0 +1,25 @@
+{
+  "files": [
+    {
+      "path": "03-迭代资料/2026-12-07/01-Vane-0.3.1配置回读问题.md",
+      "role": "discussion",
+      "sha256": "2710cdb68da9d40109bfd58fcc7a051e68ff80245c0c9a70d532918928b5bcf4",
+      "size_bytes": 7243,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-07/README.md",
+      "role": "discussion",
+      "sha256": "47231f0202733de3463173d71b6808a1be1751b47c4b369ac98cbd50433bbba6",
+      "size_bytes": 9871,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "README.md",
+      "role": "navigation",
+      "sha256": "70d32ca899d66fafabab7095fa896770c76627c09271832aaf59044be1862218",
+      "size_bytes": 1202,
+      "media_type": "text/markdown"
+    }
+  ]
+}

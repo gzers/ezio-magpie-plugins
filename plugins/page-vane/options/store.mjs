@@ -50,10 +50,29 @@ export function createOptionsStore({ standalone, configuration, input, initial, 
       return fallback;
     }
   }
-  function writable() {
-    if (standalone) return true;
-    try { const entry = registration(); return Boolean(localProfile && cli && existsSync(cli) && entry && !entry.off); }
-    catch { return false; }
+  function migrationSource() {
+    if (standalone) {
+      try { return { source: configuration, value: JSON.parse(readFileSync(configuration, 'utf8')) }; }
+      catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+    }
+    try {
+      const entry = registration();
+      if (entry && entry.options && Object.keys(entry.options).length) return { source: entry.spec, value: entry.options };
+    } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    return null;
+  }
+  async function clearLegacy(source, value) {
+    const current = migrationSource();
+    if (!current || source !== current.source || JSON.stringify(value) !== JSON.stringify(current.value)) return;
+    if (standalone) {
+      const owned = join(directory, 'vane-standalone.json');
+      if (configuration !== owned) throw Error('显式指定的配置文件已保留。');
+      await rm(configuration);
+      return;
+    }
+    const oldKeys = new Set([...Object.keys(normalizeOptions({})), 'icons']);
+    const options = Object.fromEntries(Object.entries(current.value).filter(([key]) => !oldKeys.has(key)));
+    if (JSON.stringify(options) !== JSON.stringify(current.value)) await write(options);
   }
   async function write(settings) {
     if (standalone) {
@@ -99,5 +118,5 @@ export function createOptionsStore({ standalone, configuration, input, initial, 
     } catch { return generated; }
     finally { try { rmSync(temporary, { force: true }); } catch { /* The service can still start. */ } }
   }
-  return { read, writable, write, serviceKey };
+  return { read, migrationSource, clearLegacy, serviceKey };
 }

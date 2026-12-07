@@ -1,0 +1,57 @@
+# Vane 看板背景制作规范
+
+从 [可导入的方案模板](background-template.vane.json) 复制一份 `vane-appearance` v1 JSON，替换稳定 `id`、显示名称和 SVG 原件。可在「设置 → 外观方案 → 新增 → 选择文件」试用。[方案格式定义](appearance.schema.json)
+
+## 画什么，交给谁播放
+
+`effect.svg` 存放深色或两种主题共用的 SVG，`effect.lightSvg` 可提供浅色版本。两版使用相同的 `viewBox`、构图和视觉中心。为亮色单独选择暗缘或有色光晕，避免白光融入浅底。原件四周留出渐隐空间，画布透明。内嵌透出 Magpie 的底色，副屏底色由该场景的常规设置决定。命令参考页沿用设置页主题。
+
+在新模板中，提供静态图形，由 `effect.response` 指定 `movement`、`speedWeight`、`maxSpeed`。`drift` 使整张图沿两轴小幅漂移，`orbit` 绕图心旋转。看板以固定相位绘制系统减少动态时的画面。作者应检查任意相位下的裁切和明暗。图库默认静帧，一次仅播放正在悬停的一张；详情预览以参考速度演示，看板按实际状态播放。
+
+受控图片按静帧解码，内部 SMIL 与 CSS 动画停用。需要每根丝线扭转、每颗星独立闪烁等局部运动时，需提供能按看板时间采样的专门渲染器。内置霞纹和星空使用这种方式。旧版仅含 `effect.svg` 的文件仍走原有图片播放路径，导入兼容不代表其内部动画已经接入公共时钟。
+
+## 状态、亮度与速度
+
+| 看板状态 | 状态键 | 基准速度倍率 | 背景亮度权重 | 视觉意图 |
+| --- | --- | ---: | ---: | --- |
+| 空窗口 | `empty` | 0.22 | 0.62 | 保留微弱环境运动，等待请求 |
+| 有记录、无活动请求 | `idle` | 0.34 | 0.73 | 缓慢呼吸，保留拓扑 |
+| 发出、等待首内容 | `sending` | 0.64 | 0.89 | 从当前速度逐渐加快 |
+| 回传 | `responding` | 1.00 为参考 | 1.00 | 根据可见回传的输出速度调节 |
+| 历史窗口 | `history` | 0.21 | 0.56 | 降速，让记录优先 |
+| 实时断开 | `offline` | 0.13 | 0.44 | 进入最安静、最暗的状态 |
+| 回放 | `replay` | 0.54 | 0.84 | 使用回放节奏，保留原始事件时间 |
+
+优先级依次为回放、断开、历史、回传、发出、空窗口或空闲。同一画面多个模型同时回传时，从已接通且在当前关注范围内的回传链路取最高有效 tok/s。各链路仍保留各自的读数与光点。到达、等待首内容、429、改道、换席、成功、失败、取消、跟踪丢失由节点和链路呈现。个别请求结束时，如其他请求仍在回传，背景继续响应回传。
+
+52 tok/s 为参考。已测速时 `R = clamp(tok/s ÷ 52, 0.45, 2)`，有回传但缺速度时 `R = 2/3`。回传目标倍率为 `1 + speedWeight × (R − 1)`，其他状态取表中基准。再乘用户动画倍率 `settings.motionScale`，最后以 `maxSpeed` 封顶。`speedWeight` 范围为 0–1，`maxSpeed` 大于 0 且不超过 4。示例权重 0.6、上限 1.5、用户倍率 1，在 26、52、104 tok/s 时目标分别为 0.70、1.00、1.50。星空采用权重 0.5、上限 1.5；其他内置背景采用权重 1、上限 2。
+
+速度采用 440 ms 时间常数，从当前速度指数趋近新目标，积分得到连续相位。一圈参考时间为 12 秒。亮度同样从当前值趋近状态权重，叠加用户选择的背景亮度、柔和档与作品自身的透明度。状态变化和连续改速期间不重建随机星点、路径或相位。深浅色切换沿用当前时间位置。
+
+## 发布前逐项检查
+
+- 用透明内嵌与有底色副屏分别检查深浅两套，在横屏及竖屏观察标签、节点、线条和画布四边。
+- 从空闲进入发出、回传，连续切换 26 → 104 → 52 tok/s，未完成过渡时再改速。检查无跳帧复位，缺速或并发不会把背景倍率相加。
+- 回传中断开，再进入历史、回放并返回实时。检查旧轨迹与显示数据，确认动画倍率只改变视觉时间。
+- 暂停和隐藏时冻结相位，恢复时接着走；系统减少动态允许静态状态更新。关闭背景光时隐藏背景，节点数据仍可读。
+- 同一方案在选择器、详情、看板验证两套配色。导出完整方案、重导并回退修订，读回浅色原件、运动方式、权重和上限。旧文件缺省时检查兼容路径。
+
+## 通过 Magpie CLI 配置
+
+以下为 0.3.1 的拟注册接口。运行 `magpie tools` 核对安装实例暴露的工具名。`appearance_schema` 应提供字段定义、上表和可直接使用的示例。`appearance_save` 应校验每个主题原件、有限数值、范围、文件大小和修订冲突，预检返回合并后的有效配置及兼容播放方式。省略 `lightSvg` 时，两种主题共用 `svg`。
+
+```sh
+magpie tools
+magpie tool magpie-vane_appearance_schema
+magpie tool magpie-vane_appearance_save --id mist-study --file ./background-template.vane.json --dry_run true
+magpie tool magpie-vane_appearance_save --id mist-study --file ./background-template.vane.json
+magpie tool magpie-vane_appearance_get --id mist-study --revision 1
+magpie tool magpie-vane_appearance_activate --id mist-study --revision 1 --scope standalone
+```
+
+示例的修订 1 对应新建方案，操作已有方案时使用实际读回的修订号。修改权重用 `--base_revision` 做并发校验，再局部更新对象。导出 `profile` 携带两种主题、状态响应和外观参数；单独导出 SVG 用于分享画稿。
+
+```sh
+magpie tool magpie-vane_appearance_save --id mist-study --base_revision 1 --patch '{"effect":{"response":{"speedWeight":0.4,"maxSpeed":1.2}}}' --dry_run true
+magpie tool magpie-vane_appearance_export --id mist-study --format profile
+```

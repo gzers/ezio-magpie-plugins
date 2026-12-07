@@ -7,8 +7,9 @@
 [data-design='lens'] body:has(#plot[hidden]) .glass-field { visibility: hidden; }
 [data-design='lens'] .stage-optics { overflow: visible; mask-image: none; }
 [data-design='lens'] .plot #wires { overflow: visible; }
-[data-design='lens'] #orbital-field { opacity: .20; }
+[data-design='lens'] #orbital-field { opacity: calc(.20 * var(--effect-gain,1)); }
 [data-design='lens'] .optic-grain { opacity: .4; }
+[data-design='lens'] .stage-optics:not([data-custom-effect], [data-live-effect='reflection'], [data-live-effect='halo']) :is(.optic-grain, #orbital-field) { display: none; }
 [data-design='lens'] #chart { --bank-reflection: .035; --active-reflection: .26; --near-cast: .56; --far-cast: .14; }
 [data-design='lens'] .plot :is(.node-symbol,.hub-lens) {
   --glass-ink: var(--rim-ink, var(--teal));

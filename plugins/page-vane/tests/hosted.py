@@ -1,5 +1,7 @@
 """Install Vane in an isolated macOS Magpie profile and exercise both Web engines."""
 from contextlib import ExitStack
+import base64
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
@@ -19,13 +21,26 @@ from urllib.request import urlopen
 
 
 class Vendor(BaseHTTPRequestHandler):
+    package = None
+    tarball = None
     def log_message(self, *args):
         pass
 
     def do_GET(self):
+        if self.package and self.path == '/magpie-vane':
+            version = self.package['version']
+            artifact = f'http://127.0.0.1:{self.server.server_port}/magpie-vane/-/magpie-vane-{version}.tgz'
+            integrity = 'sha512-' + base64.b64encode(hashlib.sha512(self.tarball).digest()).decode()
+            return self.reply(json.dumps({'name': 'magpie-vane', 'dist-tags': {'latest': version},
+                'versions': {version: {**self.package, 'dist': {'tarball': artifact, 'integrity': integrity}}}}).encode(), 'application/json')
+        if self.tarball and self.path.endswith('.tgz'):
+            return self.reply(self.tarball, 'application/octet-stream')
         body = b'{"object":"list","data":[{"id":"m","object":"model"}]}'
+        self.reply(body, 'application/json')
+
+    def reply(self, body, mime):
         self.send_response(200)
-        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -61,12 +76,20 @@ def run():
         stack.callback(vendor.server_close)
         stack.callback(vendor.shutdown)
         package = tmp / 'vane'
-        shutil.copytree(source, package, ignore=shutil.ignore_patterns('tests'))
+        npm_install = source.name.endswith('.tgz')
+        if npm_install or source.suffix == '.zip':
+            staging = tmp / 'archive'
+            shutil.unpack_archive(source, staging, 'gztar' if npm_install else 'zip')
+            shutil.move(staging / ('package' if npm_install else 'vane'), package)
+        else:
+            shutil.copytree(source, package, ignore=shutil.ignore_patterns('tests'))
         manifest = package / 'package.json'
         data = json.loads(manifest.read_text())
         assert data['magpie']['page']['titles']['zh'] == 'Vane概览'
         data['magpie']['page']['service']['port'] = svc_port  # Keep the user's desktop plugin on its own port.
         manifest.write_text(json.dumps(data))
+        boot = package / 'page/boot.js'
+        boot.write_text(boot.read_text().replace('127.0.0.1:43691', f'127.0.0.1:{svc_port}'))
         env = {name: str(tmp / name) for name in ['HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_STATE_HOME', 'TMPDIR']}
         for path in env.values():
             Path(path).mkdir()
@@ -80,12 +103,20 @@ def run():
         magpie = os.environ.get('MAGPIE_BIN', '/Applications/magpie.app/Contents/MacOS/magpie')
         env['VANE_MAGPIE_BIN'] = magpie
         cmd = ['/usr/bin/sandbox-exec', '-p', policy, magpie]
-        for args in [['provider', 'add', 'fixture', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture', 'models=m'],
+        prefix = []
+        if npm_install:
+            # Keep the user's own service port isolated. Repack only the harness copy.
+            packed = subprocess.check_output(['npm', 'pack', str(package), '--ignore-scripts', '--pack-destination', str(tmp), '--silent'], cwd=tmp, text=True)
+            Vendor.package = data
+            Vendor.tarball = (tmp / packed.strip()).read_bytes()
+            prefix.append(['plugin', 'registry', f'http://127.0.0.1:{vendor.server_port}'])
+        spec = 'npm:magpie-vane' if npm_install else str(package)
+        for args in prefix + [['provider', 'add', 'fixture', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture', 'models=m'],
                      ['provider', 'add', 'quiet', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture-quiet', 'models=m'],
                      ['provider', 'add', 'stopped', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture-stopped', 'models=m'],
                      ['provider', 'add', 'keyless', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'models=m'],
                      ['provider', 'off', 'stopped'],
-                     ['plugin', 'add', str(package)]]:
+                     ['plugin', 'builtin', 'on', 'tools'], ['plugin', 'add', spec]]:
             installed = subprocess.run(cmd + args, cwd=tmp, env=env, timeout=18, text=True, capture_output=True)
             if installed.returncode:
                 raise RuntimeError(installed.stderr)
@@ -115,34 +146,37 @@ def run():
         close = launch()
         fixture = json.dumps(dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key,
                                   service=service))
-        subprocess.run(['node', str(Path(__file__).with_suffix('.cjs'))],
-                       env={**os.environ, 'VANE_HOST_FIXTURE': fixture}, check=True, timeout=160)
-        def service_state():
-            with urlopen(service, timeout=.5) as response:
-                html = response.read().decode()
-            key = re.search(r'name="vane-api" content="([^"]+)"', html)[1]
-            options = json.loads(unquote(re.search(r'name="vane-options" content="([^"]+)"', html)[1]))
-            return key, options
-        before_key, _ = service_state()
+        tool_env = dict(env, MAGPIE_GATEWAY=gateway)
+        def tool(*args):
+            proc = subprocess.run(cmd + list(args), cwd=tmp, env=tool_env, timeout=30, capture_output=True, text=True)
+            if proc.returncode:
+                raise RuntimeError(proc.stderr or proc.stdout)
+            return proc.stdout
+        tool_prefix = 'magpie-vane_' if npm_install else 'vane_'
+        tools = tool('tools')
+        print('Host CLI found tools', len(re.findall(re.escape(tool_prefix), tools)))
+        for name in ['nodes_list', 'icons_list', 'bindings_list', 'icons_apply', 'icon_rename', 'icon_remove', 'binding_set',
+                     'activity_get','summary_get','requests_list','request_get','appearance_schema','appearance_list','appearance_get','appearance_save',
+                     'appearance_activate','appearance_export','settings_get','settings_update','settings_reset','backup_export','backup_restore']:
+            assert tool_prefix + name in tools, name
+        manifest_path = tmp / 'test-icons.json'
+        drawing = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGOIOrD2PwgzwBgAYDILGbSTeagAAAAASUVORK5CYII='
+        manifest_path.write_text(json.dumps({'format': 'vane-icon-library', 'version': 1, 'assets': [
+            {'id': 'test-icon', 'role': 'provider', 'name': 'Test icon', 'dataUrl': 'data:image/png;base64,' + drawing},
+        ]}))
+        assert 'test-icon' in tool('tool', tool_prefix + 'icons_apply', '--file', str(manifest_path), '--dry_run', 'true')
+        assert 'test-icon' not in tool('tool', tool_prefix + 'icons_list', '--source', 'custom')
+        tool('tool', tool_prefix + 'icons_apply', '--file', str(manifest_path))
+        assert 'test-icon' in tool('tool', tool_prefix + 'icons_list', '--source', 'custom')
+        tool('tool', tool_prefix + 'appearance_save', '--id', 'test-look', '--patch', '{"name":"Host theme","settings":{"motionScale":1.2}}')
+        assert 'Host theme' in tool('tool', tool_prefix + 'appearance_get', '--id', 'test-look')
+        tool('tool',tool_prefix + 'binding_set','--role','provider','--node_id','fixture','--patch','{"iconId":"generic:cube","color":"#123456"}')
+        assert '#123456' in tool('tool',tool_prefix + 'bindings_list','--role','provider')
+        subprocess.run(['node', str(Path(__file__).with_suffix('.cjs'))], env={**os.environ, 'VANE_HOST_FIXTURE': fixture}, check=True, timeout=100)
         close()
         launch()
-        registry = Path(env['XDG_CONFIG_HOME']) / 'magpie' / 'plugins.json'
-        registrations = [entry for entry in json.loads(registry.read_text())['plugins'] if entry['spec'] == str(package)]
-        assert len(registrations) == 1
-        options = registrations[0]['options']
-        assert options['theme'] == 'dark' and options['window'] == '7d' and options['nodePadding'] == 8
-        for attempt in range(100):
-            try:
-                key, persisted = service_state()
-                assert key == before_key
-                assert persisted == options
-                print('Magpie process restart: service key retained and all registered options match')
-                break
-            except (OSError, URLError):
-                if attempt == 99:
-                    raise
-                time.sleep(.1)
-
+        assert '#123456' in tool('tool',tool_prefix + 'bindings_list','--role','provider')
+        print('CLI binding persisted after isolated Magpie restart:', 'npm package' if npm_install else 'ZIP or directory')
 
 if __name__ == '__main__':
     run()

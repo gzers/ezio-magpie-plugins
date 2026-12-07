@@ -16,7 +16,7 @@ async function serve(names = ['brook', 'lake', 'river'], fieldSide = 900) {
     });
   });
   const source = path.join(__dirname, '..');
-  for (const name of ['index.mjs', 'projection.mjs', 'options', 'page']) fs.cpSync(path.join(source, name), path.join(sandbox, name), { recursive: true });
+  for (const name of ['index.mjs', 'projection.mjs', 'options', 'configuration', 'page']) fs.cpSync(path.join(source, name), path.join(sandbox, name), { recursive: true });
   if (fieldSide !== 900) {
     const lens = path.join(sandbox, 'page', 'lens.js');
     fs.writeFileSync(lens, fs.readFileSync(lens, 'utf8').replace('900 / Math.max(width, height)', `${fieldSide} / Math.max(width, height)`));

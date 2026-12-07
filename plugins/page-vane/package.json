@@ -1,6 +1,6 @@
 {
   "name": "magpie-vane",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "main": "./index.mjs",
   "repository": {
@@ -18,16 +18,11 @@
     "index.mjs",
     "projection.mjs",
     "options/",
+    "configuration/",
     "page/"
   ],
   "magpie": {
     "name": "Vane",
-    "options": {
-      "theme": "system",
-      "window": "24",
-      "motion": true,
-      "icons": {}
-    },
     "permissions": [
       "providers:list"
     ],

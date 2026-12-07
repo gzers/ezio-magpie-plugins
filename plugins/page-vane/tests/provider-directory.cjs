@@ -39,8 +39,9 @@ async function verify(engine) {
     assert.equal(await codex.isChecked(), true);
     await agent.getByRole('button', { name: '完成' }).click();
     await settings.getByRole('tab', { name: '节点图标', exact: true }).click();
-    await settings.getByRole('tab', { name: '供应商', exact: true }).click();
-    const row = id => settings.locator(`[data-icon-key="provider:${id}"]`);
+    await settings.getByRole('tab', { name: '节点绑定', exact: true }).click();
+    await settings.getByRole('button', { name: '供应商', exact: true }).click();
+    const row = id => settings.locator(`[data-bind-key="provider:${id}"]`);
     await row('quiet').getByText('已启用', { exact: true }).waitFor();
     await row('off').getByText('已停用', { exact: true }).waitFor();
     await row('lake').getByText('状态未知', { exact: true }).waitFor();
@@ -61,18 +62,21 @@ async function verify(engine) {
       writeDirectory([brook, provider('off', 'Renamed channel', false), provider('new', 'New channel', true)]);
       await open();
       await settings.getByRole('tab', { name: '节点图标', exact: true }).click();
-      await settings.getByRole('tab', { name: '供应商', exact: true }).click();
-      await row('quiet').locator('summary').click();
-      await row('quiet').getByRole('button', { name: '图片地址', exact: true }).click();
-      const draft = row('quiet').locator('input[type="url"]');
+      await settings.getByRole('tab', { name: '节点绑定', exact: true }).click();
+    await settings.getByRole('button', { name: '供应商', exact: true }).click();
+      await row('quiet').click();
+      const icons = settings.getByRole('dialog', { name: '选择图标' });
+      await icons.getByText('图片地址与节点配色', { exact: true }).click();
+      const draft = icons.getByRole('textbox', { name: 'HTTPS 图片地址' });
       await draft.fill('https://example.test/unsaved.png');
       releaseDirectory();
       await row('new').getByText('已停用', { exact: true }).waitFor();
       await row('off').getByText('Renamed channel', { exact: true }).waitFor();
       await row('off').getByText('已启用', { exact: true }).waitFor();
       assert.equal(await row('removed').count(), 0);
-      await row('quiet').getByText('状态未知', { exact: true }).waitFor();
       assert.equal(await draft.inputValue(), 'https://example.test/unsaved.png');
+      await icons.getByRole('button', { name: '应用到节点' }).click();
+      await row('quiet').getByText('图片地址', { exact: true }).waitFor();
       await settings.getByRole('tab', { name: '节点展示', exact: true }).click();
       assert.match(await settings.locator('[data-pin-picker="client"] .vane-node-picker-trigger').textContent(), /Codex/);
     } finally { releaseDirectory(); }

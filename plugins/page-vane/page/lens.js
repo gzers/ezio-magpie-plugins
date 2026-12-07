@@ -5,15 +5,16 @@ function createLensStudy() {
   document.documentElement.dataset.design = 'lens'
   const stage = document.createElement('canvas')
   stage.className = 'glass-field'
-  const field = stage.getContext('2d', { alpha: false })
+  const field = stage.getContext('2d')
   stage.setAttribute('aria-hidden', 'true')
   document.body.prepend(stage)
   const plumage = createPlumage(document.querySelector('.flight-bird'))
   let surfaces = new Map()
   let width, height, scaleX, scaleY, plotLeft, plotTop, span
   const washes = new Map()
-  let ambientElapsed = 0
+  let opticalElapsed = 0
   const pool = { x: 0, y: 0, level: 0, tint: null, strength: null }
+  const optics = document.querySelector('.stage-optics')
   const fieldMoods = {
     empty: [[96, 139, 178], .62], idle: [[93, 151, 166], .73],
     sending: [[177, 147, 111], .89], responding: [[96, 192, 176], 1],
@@ -21,47 +22,6 @@ function createLensStudy() {
     replay: [[195, 150, 106], .84],
   }
   const glassState = new WeakMap()
-  const textures = new Map()
-
-  // A folded band with a softer second reflection. Only the angle changes in playback.
-  function waterTexture(light) {
-    if (textures.has(light)) return textures.get(light)
-    const tile = document.createElement('canvas')
-    tile.width = tile.height = 384
-    const ctx = tile.getContext('2d'), pixels = ctx.createImageData(tile.width, tile.height)
-    for (let y = 0; y < tile.height; y++) {
-      for (let x = 0; x < tile.width; x++) {
-        const u = (x + .5) / 192 - 1, v = (y + .5) / 192 - 1
-        const angle = Math.atan2(v, u), radius = Math.hypot(u, v)
-        const bend = .49 + .11 * Math.cos(2 * angle + .7) + .075 * Math.sin(3 * angle - .5)
-        const d = radius - bend
-        const strand = Math.exp(-Math.abs(d) * 13) * (.55 + .45 * Math.cos(4 * angle + 2))
-        const ripple = Math.cos(d * (62 + 28 * Math.cos(3 * angle)) + 1.2 * Math.sin(4 * angle) + 3 * Math.sin(2 * angle))
-        const caustic = Math.max(0, ripple) ** 5 * strand
-        const wash = Math.exp(-(d * d) * 30) * (.56 + .44 * Math.cos(3 * angle - 1))
-        const warm = .5 + .5 * Math.sin(angle + .8), violet = .5 + .5 * Math.cos(2 * angle + .2)
-        const i = (y * tile.width + x) * 4
-        if (light) {
-          // The fold beside each crest carries colour. The crest itself catches the light.
-          const gleam = Math.min(1, caustic * 3)
-          const red = 106 + 104 * warm, green = 151 + 64 * (1 - warm), blue = 164 + 68 * violet
-          pixels.data[i] = red + (250 - red) * gleam
-          pixels.data[i + 1] = green + (255 - green) * gleam
-          pixels.data[i + 2] = blue + (255 - blue) * gleam
-          pixels.data[i + 3] = 255 * Math.min(.76, wash * .08 + strand * .24 + caustic * .54)
-        } else {
-          pixels.data[i] = 53 + 155 * warm + 32 * caustic
-          pixels.data[i + 1] = 105 + 103 * (1 - warm) + 36 * caustic
-          pixels.data[i + 2] = 135 + 81 * violet + 30 * caustic
-          pixels.data[i + 3] = 255 * Math.min(.80, wash * .41 + strand * .30 + caustic * .43)
-        }
-      }
-    }
-    ctx.putImageData(pixels, 0, 0)
-    textures.set(light, tile)
-    return tile
-  }
-
   function surface(element, diameter) {
     let canvas = element.querySelector('.glass-sample')
     if (!canvas) {
@@ -125,6 +85,50 @@ function createLensStudy() {
     return tile
   }
 
+  let effectKind = ''
+  // Each lobe keeps its own phase for the lifetime of the board.
+  const seeds = Array.from({length: 8}, () => Math.random() * 2 * Math.PI)
+  function tide(phase, i) {
+    return .62 * Math.sin(phase * (1.13 + i*.043) + seeds[i]) + .38 * Math.sin(phase*.71 + seeds[(i+3)%8])
+  }
+  function paintClouds(x, y, angle, light) {
+    for (let i=0; i<3; i++) {
+      const tile = vaneCloudArt.texture(i,light)
+      if (!tile) continue
+      const turn = angle + i * Math.PI * 2/3
+      const size = span * (.92 + .20*tide(angle,i))
+      field.save()
+      field.translate(x + Math.cos(turn)*span*.20, y + Math.sin(turn)*span*.14)
+      field.rotate(turn * [1.4,-.91,1.72][i])
+      field.globalAlpha *= light ? .53 : .72
+      field.drawImage(tile,-size/2,-size/2,size,size)
+      field.restore()
+    }
+  }
+
+  const halos = new Map()
+  function haloTexture(light) {
+    if (halos.has(light)) return halos.get(light)
+    const tile = document.createElement('canvas')
+    tile.width = tile.height = 512
+    const ctx = tile.getContext('2d')
+    const ring = ctx.createRadialGradient(256,256,0,256,256,256)
+    const stops = light
+      ? [[0,0],[.68,0],[.80,.09],[.86,.32],[.89,.57],[.902,.82],[.918,.52],[.955,.13],[1,0]]
+      : [[0,0],[.70,0],[.82,.07],[.875,.29],[.90,.91],[.92,.40],[.956,.11],[1,0]]
+    for (const [offset,alpha] of stops) {
+      const color = light ? (offset === .902 ? '245,250,251' : offset < .90 ? '97,135,156' : '126,141,174') : '178,207,225'
+      ring.addColorStop(offset,`rgba(${color},${alpha})`)
+    }
+    ctx.fillStyle = ring;ctx.fillRect(0,0,512,512)
+    ctx.globalCompositeOperation = 'destination-in'
+    const shade = ctx.createLinearGradient(45,45,467,467)
+    for (const [offset,alpha] of [[0,1],[.48,.68],[.77,.19],[1,.46]]) shade.addColorStop(offset,`rgba(0,0,0,${alpha})`)
+    ctx.fillStyle = shade;ctx.fillRect(0,0,512,512)
+    halos.set(light,tile)
+    return tile
+  }
+
   function paintField(angle, hub, focus, light, mix) {
     // Lighting follows the actual responding channel. Inactive scenes return to ambient light.
     const targetX = focus ? (focus.x - hub.x) * .52 : 0
@@ -132,29 +136,41 @@ function createLensStudy() {
     pool.x += (targetX - pool.x) * mix
     pool.y += (targetY - pool.y) * mix
     pool.level += (Number(Boolean(focus)) - pool.level) * mix
-    const base = light ? '223,233,234' : '10,15,24'
     const x = hub.x + plotLeft, y = hub.y + plotTop
     field.setTransform(scaleX, 0, 0, scaleY, 0, 0)
-    field.fillStyle = `rgb(${base})`
-    field.fillRect(0, 0, width, height)
+    field.clearRect(0, 0, width, height)
     const [moodTint, strength] = fieldMoods[document.getElementById('chart').dataset.mood] || fieldMoods.idle
     pool.tint ??= [...moodTint]
     pool.strength ??= strength
     pool.strength += (strength - pool.strength) * mix
     for (let i = 0; i < 3; i++) pool.tint[i] += (moodTint[i] - pool.tint[i]) * mix
+    if (effectKind) {
+      field.save()
+      field.globalAlpha = pool.strength
+      field.drawImage(ambientWash(light),0,0,width,height)
+      if (effectKind === 'reflection') paintClouds(x,y,angle,light)
+      if (effectKind === 'halo') {
+        const r=span*.30
+        field.save()
+        field.globalAlpha *= .72+.22*Math.cos(angle)
+        field.drawImage(haloTexture(light),x-r,y-r,2*r,2*r)
+        field.restore()
+      }
+      field.restore()
+      return
+    }
     // In light mode the broad atmosphere sits behind the moving highlights.
-    if (light) paintAtmosphere(x, y, angle, base, light)
+    if (light) paintAtmosphere(x, y, angle, light)
     field.save()
     field.translate(x, y)
     field.scale(1, .82)
-    field.rotate(angle)
     field.globalAlpha = pool.strength * (light ? .72 + .24 * pool.level : 1)
-    field.drawImage(waterTexture(light), -span / 2, -span / 2, span, span)
+    vaneTide.paint(field,span,angle,light)
     field.restore()
-    if (!light) paintAtmosphere(x, y, angle, base, light)
+    if (!light) paintAtmosphere(x, y, angle, light)
   }
 
-  function paintAtmosphere(x, y, angle, base, light) {
+  function paintAtmosphere(x, y, angle, light) {
     const cx = x + pool.x, cy = y + pool.y
     const shade = field.createRadialGradient(cx, cy, 0, cx, cy, span * .49)
     if (light) {
@@ -162,12 +178,15 @@ function createLensStudy() {
       shade.addColorStop(.57, 'rgba(242,249,247,.16)')
       shade.addColorStop(1, 'rgba(242,249,247,0)')
     } else {
-      shade.addColorStop(0, `rgba(${base},${.78 - .47 * pool.level})`)
-      shade.addColorStop(.57, `rgba(${base},${.8 - .22 * pool.level})`)
-      shade.addColorStop(1, `rgba(${base},.85)`)
+      shade.addColorStop(0, `rgba(0,0,0,${.78 - .47 * pool.level})`)
+      shade.addColorStop(.57, `rgba(0,0,0,${.8 - .22 * pool.level})`)
+      shade.addColorStop(1, `rgba(0,0,0,.85)`)
     }
+    // Attenuate the light itself so the surface beneath remains visible.
+    if (!light) field.globalCompositeOperation = 'destination-out'
     field.fillStyle = shade
     field.fillRect(0, 0, width, height)
+    field.globalCompositeOperation = 'source-over'
     field.drawImage(ambientWash(light), 0, 0, width, height)
     // A much wider reflection shares the orbit and fades through the header and ledger.
     const reach = Math.max(width, height) * .75
@@ -248,12 +267,12 @@ function createLensStudy() {
     if (!stage.width || !stage.height) return
     // The route clock stops during pause and while hidden. The material never
     // has to catch up with wall time, even on a high-refresh secondary display.
-    const mood = document.getElementById('chart').dataset.mood
-    const ambient = ['empty', 'idle', 'history', 'offline'].includes(mood)
-    ambientElapsed += elapsedMs
-    if (ambient && !staticPose && elapsedMs > 0 && ambientElapsed < 32) return
-    elapsedMs = ambientElapsed
-    ambientElapsed = 0
+    // Keep the paths and light points on the main frame clock. The softer
+    // optical layer needs at most one paint per 30 ms, even on a 120 Hz screen.
+    opticalElapsed += elapsedMs
+    if (!staticPose && elapsedMs > 0 && opticalElapsed < 32) return
+    elapsedMs = opticalElapsed
+    opticalElapsed = 0
     const mix = staticPose ? 1 : -Math.expm1(-elapsedMs / 115)
     const lights = []
     let weight = 0, x = 0, y = 0
@@ -270,6 +289,17 @@ function createLensStudy() {
     }
     const light = theme === 'light'
     paintField(angle, hub.point, weight ? { x: x / weight, y: y / weight } : null, light, mix)
+    if (backgroundMotion.paint) {
+      const gain = pool.strength.toFixed(3)
+      if (optics.style.getPropertyValue('--background-state-gain') !== gain) optics.style.setProperty('--background-state-gain',gain)
+    } else if (optics.style.getPropertyValue('--background-state-gain')) optics.style.removeProperty('--background-state-gain')
+    const brightness = state.effectBrightness ?? 100
+    if (brightness < 100) {
+      field.globalCompositeOperation = 'destination-out'
+      field.fillStyle = `rgba(0,0,0,${1-brightness/100})`
+      field.fillRect(0,0,width,height)
+      field.globalCompositeOperation = 'source-over'
+    }
     for (const edge of edges) {
       paintLens(surfaces.get(edge.id), edge.port.x + edge.centerOffset, edge.port.y, lights, mix, edge.light.firstElementChild, light)
     }
@@ -277,5 +307,12 @@ function createLensStudy() {
     const incident = plumage.paint(hub.point, glass.diameter / 2, lights, routes.some(route => route.replay), elapsedMs, staticPose, flightBlend.current[0])
     paintLens(glass, hub.point.x, hub.point.y, incident, mix, hub.light.firstElementChild, light)
   }
-  return { layout, paint, signal: plumage.signal }
+  return { layout, paint, signal: plumage.signal,
+    setEffect(kind,light) {
+      if (kind === effectKind && (kind !== 'reflection' || vaneCloudArt.texture(0,light))) return
+      effectKind = kind
+      if (kind === 'reflection') vaneCloudArt.prepare(light).then(() => {
+        if (effectKind === kind && !flowFrame) requestAnimationFrame(drawWires)
+      })
+    } }
 }

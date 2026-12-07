@@ -1,0 +1,120 @@
+import { test, expect } from 'bun:test';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createConfiguration, flatOptions, hash } from '../configuration/data.mjs';
+import { createToolController } from '../configuration/tools.mjs';
+import { createBackup, loadBackup, restoreBackup, validateState } from '../configuration/backup.mjs';
+import { browserConfig } from '../configuration/browser.mjs';
+import { zipSync } from '../configuration/vendor/zip.mjs';
+
+const png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGOIOrD2PwgzwBgAYDILGbSTeagAAAAASUVORK5CYII=';
+const pixel = 'data:image/png;base64,' + png;
+const sample = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/></svg>';
+const faded = sample.replace('r="6"', 'r="3"');
+const inline = { format: 'vane-icon-library', version: 1, assets: [
+  { role: 'agent', id: 'my-icon', name: 'Agent artwork', dataUrl: pixel },
+  { role: 'provider', id: 'my-icon', name: 'Provider artwork', dataUrl: pixel },
+], bindings: [
+  { role: 'agent', nodeId: 'codex', iconId: 'my-icon' },
+  { role: 'provider', nodeId: 'codex', iconId: 'my-icon' },
+  { role: 'provider', nodeId: 'demo-2', iconId: 'my-icon' },
+] };
+
+async function fixture(run) {
+  const root = mkdtempSync(join(tmpdir(), 'vane-config-test-'));
+  const gateway = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch(req) {
+    const path = new URL(req.url).pathname;
+    if (path.endsWith('/accounts')) return Response.json({ data: [] });
+    if (path.endsWith('/snapshot')) return Response.json({ cursor: 'demo:1', routes: [] });
+    if (path.endsWith('/requests')) return Response.json({ total: 0, rows: [], calls: 0 });
+    return new Response(null, { status: 404 });
+  } });
+  try {
+    const directory = join(root, 'one');
+    mkdirSync(directory);
+    writeFileSync(join(directory, 'providers.json'), JSON.stringify({ providers: [
+      { id: 'codex', chat: 'https://example.invalid' }, { id: 'demo-2', chat: 'https://example.invalid' },
+    ] }));
+    const storage = createConfiguration(directory);
+    const tools = createToolController({ storage, directory, gateway: gateway.url });
+    await run({ root, storage, call: (name, args = {}) => tools[name].execute(args, {}) });
+  } finally { gateway.stop(true); rmSync(root, { recursive: true, force: true }); }
+}
+
+test('imports shared images by role, keeps conflicts, removes bindings with colour retained', () => fixture(async ({ storage, call }) => {
+  const before = storage.read();
+  const preview = await call('icons_apply', { manifest: inline, dry_run: true });
+  expect(preview.result).toMatchObject({ added: 2, bound: 3 });
+  expect(storage.read()).toEqual(before);
+  const first = await call('icons_apply', { manifest: inline });
+  expect(first.result).toMatchObject({ added: 2, bound: 3 });
+  expect(storage.read().iconLibrary[0].digest).toBe(storage.read().iconLibrary[1].digest);
+  const again = await call('icons_apply', { manifest: inline });
+  expect(again.result).toMatchObject({ reused: 2, bound: 0, kept: 3 });
+  expect(again.generation).toBe(first.generation);
+  await call('binding_set', { role: 'provider', node_id: 'codex', patch: { url: 'https://example.invalid/fixture.png', color: '#123456' } });
+  expect((await call('icons_apply', { manifest: inline })).result.bindings[1].status).toBe('conflict');
+  expect((await call('icons_apply', { manifest: inline, overwrite: true })).result.bindings[1].status).toBe('bound');
+  await call('icon_rename', { role: 'provider', icon_id: 'my-icon', name: 'Renamed' });
+  expect((await call('icon_remove', { role: 'provider', icon_id: 'my-icon' })).result.removed).toBe(false);
+  await call('icon_remove', { role: 'provider', icon_id: 'my-icon', unbind: true });
+  expect(await call('bindings_list')).toEqual([
+    { role: 'agent', nodeId: 'codex', iconId: 'local:my-icon' }, { role: 'provider', nodeId: 'codex', color: '#123456' },
+  ]);
+}));
+
+test('rejects corrupt images, traversal, conflicting revisions and damaged ZIP without mutating files', () => fixture(async ({ storage, root, call }) => {
+  const initial = storage.read();
+  const damaged = Buffer.from(png, 'base64'); damaged[48] ^= 1;
+  await expect(call('icons_apply', { manifest: { ...inline, assets: [{ ...inline.assets[0], dataUrl: `data:image/png;base64,${damaged.toString('base64')}` }] } })).rejects.toThrow();
+  const file = join(root, 'manifest.json');
+  writeFileSync(file, JSON.stringify({ ...inline, assets: [{ ...inline.assets[0], dataUrl: undefined, path: '../fixture.png' }] }));
+  await expect(call('icons_apply', { file })).rejects.toThrow();
+  expect(() => loadBackup(zipSync({ '../bad': new Uint8Array([1]) }))).toThrow();
+  expect(() => call('appearance_save', { id: 'look', patch: { effect: { name: 'broken.svg', svg: '<svg>' } } })).toThrow();
+  expect(storage.read()).toEqual(initial);
+  call('appearance_save', { id: 'look', patch: { name: 'One' } });
+  expect(() => call('appearance_save', { id: 'look', base_revision: 2, patch: { name: 'Two' } })).toThrow('最新修订');
+  expect(() => storage.update(0, () => { throw Error('not called'); })).toThrow('其他入口');
+}));
+
+test('round trips two themes, version history, independent displays and an unbound icon through a full ZIP', () => fixture(async ({ storage, root, call }) => {
+  await call('icons_apply', { manifest: { ...inline, bindings: [inline.bindings[1]] } });
+  const template = { name: 'test.svg', svg: sample, lightSvg: faded, response: { movement: 'drift', speedWeight: .6, maxSpeed: 1.5 } };
+  call('appearance_save', { id: 'look', patch: { settings: { theme: 'light', motionScale: 2.75 }, effect: template } });
+  call('appearance_save', { id: 'look', base_revision: 1, patch: { settings: { theme: 'dark' }, effect: { svg: faded } } });
+  call('appearance_activate', { scope: 'embedded', id: 'look', revision: 1 });
+  call('appearance_activate', { scope: 'standalone', id: 'look', revision: 2 });
+  call('settings_update', { scope: 'standalone', patch: { window: 'all', backdrop: { enabled: false } } });
+  const expected = storage.read();
+  const zip = createBackup(storage);
+  const unpacked = loadBackup(zip);
+  expect(unpacked.resources.size).toBe(3);
+  const target = createConfiguration(join(root, 'two'));
+  target.update(0, (state, addBlob) => restoreBackup(state, addBlob, unpacked));
+  const reopened = createConfiguration(join(root, 'two'));
+  expect(reopened.read()).toEqual({ ...expected, generation: 1 });
+  expect(flatOptions(reopened.read(), 'embedded')).toMatchObject({ theme: 'light', motionScale: 2.75, window: '24' });
+  expect(flatOptions(reopened.read(), 'standalone')).toMatchObject({ theme: 'dark', window: 'all' });
+  expect(browserConfig(reopened, 'standalone').appearance.versions[0].effect).toEqual(template);
+  const info = call('backup_export');
+  expect(hash(readFileSync(info.file))).toBe(info.sha256);
+  expect(call('backup_restore', { file: info.file, dry_run: true }).result).toMatchObject({ profiles: 1, icons: 2, bindings: 1 });
+}));
+
+test('migrates legacy options and pins before considering cleanup on restart', () => fixture(async ({ root }) => {
+  const dir = join(root, 'migration');
+  const old = { theme: 'dark', window: '7d', nodeDisplay: { pins: { client: ['codex'], provider: [] } },
+    overrides: [{ role: 'provider', id: 'demo-2', source: 'url', value: 'https://example.invalid/icon', color: '#123456' }] };
+  let cleaned = false;
+  const storage = createConfiguration(dir, { source: () => ({ source: 'previous', value: old }), clear: () => { cleaned = true; } });
+  expect(flatOptions(storage.read(), 'embedded')).toMatchObject({ theme: 'dark', window: '7d', nodeDisplay: { pins: { client: ['codex'] } } });
+  await storage.cleanupMigration(validateState);
+  expect(cleaned).toBe(false);
+  const marker = join(storage.folder, 'migration.json');
+  const original = JSON.parse(readFileSync(marker, 'utf8'));
+  writeFileSync(marker, JSON.stringify({ ...original, process: -1 }));
+  await storage.cleanupMigration(validateState);
+  expect(cleaned).toBe(true);
+}));

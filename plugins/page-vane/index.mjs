@@ -1,24 +1,26 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateOptions } from './options/index.mjs';
 import { createOptionsStore, magpieDirectory, profileDirectory } from './options/store.mjs';
 import { activity, archive, summary, supportedWindow, trace, providerCatalog } from './projection.mjs';
+import { createConfiguration, flatOptions } from './configuration/data.mjs';
+import { createToolController } from './configuration/tools.mjs';
+import { settingsEndpoint } from './configuration/browser.mjs';
+import { backupLimit, validateState } from './configuration/backup.mjs';
 import manifest from './package.json' with { type: 'json' };
 
 const port = manifest.magpie.page.service.port;
 const page = fileURLToPath(new URL('./page/', import.meta.url));
-const assets = new Set(readdirSync(page, { recursive: true }).filter(path => /\.(?:js|css|svg)$/.test(path)));
+const assets = new Set(readdirSync(page, { recursive: true }).filter(path => /\.(?:js|css|svg|json|md)$/.test(path)));
 const origin = `http://127.0.0.1:${port}`;
 const snapshotPath = '/v1/magpie/route-events/snapshot';
 const recoveryScript = readFileSync(`${page}recover.js`, 'utf8');
 const recoveryHash = createHash('sha256').update(recoveryScript).digest('base64');
 const contentPolicy = `default-src 'none'; script-src 'self' http://127.0.0.1:${port} 'sha256-${recoveryHash}'; style-src 'self' http://127.0.0.1:${port} 'unsafe-inline'; img-src 'self' http://127.0.0.1:${port} data: https:; connect-src 'self' http://127.0.0.1:${port}; object-src 'none'; base-uri 'none'; form-action 'none'`;
 const standalone = import.meta.main;
-const configuration = process.env.VANE_CONFIG_FILE || join(homedir(), '.config', 'magpie', 'vane-standalone.json');
+const configuration = process.env.VANE_CONFIG_FILE || join(magpieDirectory(), 'vane-standalone.json');
 function localGatewayPort() {
   const config = join(magpieDirectory(), 'settings.json');
   try {
@@ -69,36 +71,27 @@ function instanceFor(base) {
   return createHash('sha256').update(`${manifest.name}:${manifest.version}:${base.origin}`).digest('hex');
 }
 
-function start(base = gatewayURL(), options, input) {
+function runtime(base, options, input) {
+  const directory = standalone && process.env.VANE_CONFIG_FILE ? join(configuration, '..') : profileDirectory(input);
+  const legacy = createOptionsStore({ standalone, configuration, input, initial: options,
+    packageDirectory: fileURLToPath(new URL('.', import.meta.url)), packageName: manifest.name });
+  const storage = createConfiguration(directory, { fallback: legacy.read, source: legacy.migrationSource, clear: legacy.clearLegacy });
+  return { storage, legacy, tools: createToolController({ storage, directory: profileDirectory(input), gateway: base }) };
+}
+
+function start(base, { storage, legacy, tools }, input) {
   const closedWindows = new Map();
   const instance = instanceFor(base);
-  const store = createOptionsStore({ standalone, configuration, input, initial: options,
-    packageDirectory: fileURLToPath(new URL('.', import.meta.url)), packageName: manifest.name });
-  const nonce = store.serviceKey(instance);
+  const nonce = legacy.serviceKey(instance);
+  storage.read();
+  const maintenance = setTimeout(() => {
+    storage.cleanupMigration(validateState).catch(error => console.warn(`Vane: ${error.message}`));
+  }, 1500);
+  maintenance.unref();
   const board = Bun.file(`${page}board.html`).text();
-  const html = async () => (await board).replace('<!--VANE_API-->',
-    `<meta name="vane-api" content="${nonce}"><meta name="vane-options" content="${encodeURIComponent(JSON.stringify(store.read())).replaceAll("'", '%27')}"><meta name="vane-service" content="${origin}"><meta name="vane-standalone" content="${standalone}"><meta name="vane-options-writable" content="${store.writable()}"><script>${recoveryScript}</script>`);
-  let saving = false, lastOpen = 0;
-  async function saveOptions(req, headers) {
-    if (req.headers.get('Origin') !== origin || !store.writable()) return new Response(null, { status: 403, headers });
-    if (saving) return new Response(null, { status: 409, headers });
-    saving = true;
-    try {
-      let settings, revision;
-      try {
-        ({ settings, revision } = await req.json());
-        settings = validateOptions(settings);
-        if (typeof revision !== 'string' || !/^[a-f0-9]{64}$/.test(revision)) throw Error('Invalid revision');
-      } catch { return new Response(null, { status: 400, headers }); }
-      const current = store.read();
-      if (JSON.stringify(current) === JSON.stringify(settings)) return Response.json(current, { headers });
-      if (createHash('sha256').update(JSON.stringify(current)).digest('hex') !== revision) return new Response(null, { status: 409, headers });
-      const persisted = await store.write(settings);
-      if (JSON.stringify(persisted) !== JSON.stringify(settings)) return new Response(null, { status: 409, headers });
-      return Response.json(persisted, { headers });
-    } catch { return new Response(null, { status: 503, headers }); }
-    finally { saving = false; }
-  }
+  const html = async scope => (await board).replace('<!--VANE_API-->',
+    `<meta name="vane-api" content="${nonce}"><meta name="vane-options" content="${encodeURIComponent(JSON.stringify(flatOptions(storage.read(), scope)))}"><meta name="vane-service" content="${origin}"><meta name="vane-version" content="${manifest.version}"><meta name="vane-options-writable" content="true"><script>${recoveryScript}</script>`);
+  let lastOpen = 0;
   const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
   const localFetch = (path, signal) => fetch(new URL(path, base), { redirect: 'error', signal });
   async function json(path, signal) {
@@ -139,31 +132,35 @@ function start(base = gatewayURL(), options, input) {
     throw Error('ledger changed during pagination');
   }
 
-  return Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: 65536, async fetch(req, server) {
+  return Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: backupLimit, async fetch(req, server) {
     const url = new URL(req.url), key = url.pathname.slice(1), reqOrigin = req.headers.get('Origin');
     if (req.headers.get('Host') !== `127.0.0.1:${port}` || (reqOrigin && reqOrigin !== 'null' && reqOrigin !== origin)) {
       return new Response(null, { status: 403 });
     }
-    if (!key) return new Response(await html(), { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8',
+    if (!key) return new Response(await html(url.searchParams.get('presentation') === 'embedded' ? 'embedded' : 'standalone'), { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': contentPolicy, 'X-Vane-Instance': instance } });
     if (req.method === 'GET' && assets.has(key)) return new Response(Bun.file(`${page}${key}`), { headers });
     if (!key.startsWith('api/')) return new Response(null, { status: 404 });
     const cors = { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, Vary: 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors,
       'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Vane-Key, Content-Type' } });
+    if (key === 'api/icon-image') return settingsEndpoint({ key, req, url, headers: cors, storage, tools, nonce });
     const pageKey = req.headers.get('X-Vane-Key');
     if (!pageKey) return new Response(null, { status: 403, headers: cors });
     if (pageKey !== nonce) return new Response(null, { status: 401, headers: cors });
     if (key === 'api/open-browser' && req.method === 'POST' && reqOrigin === 'null') {
-      if (standalone || !store.read().showStandaloneShortcut || process.platform !== 'darwin') return new Response(null, { status: 403, headers: cors });
+      if (standalone || !flatOptions(storage.read(), 'embedded').showStandaloneShortcut || process.platform !== 'darwin') return new Response(null, { status: 403, headers: cors });
       if (Date.now() - lastOpen < 1000) return new Response(null, { status: 429, headers: cors });
       lastOpen = Date.now();
       const opener = Bun.spawn(['/usr/bin/open', origin + '/'], { stdout: 'ignore', stderr: 'ignore' });
       return new Response(null, { status: (await opener.exited) === 0 ? 204 : 503, headers: cors });
     }
-    if (key === 'api/options' && req.method === 'POST') return saveOptions(req, cors);
+    if (['api/config','api/backup','api/restore','api/icon-change','api/appearance-export'].includes(key)) {
+      try { return await settingsEndpoint({ key, req, url, headers: cors, storage, tools, nonce }); }
+      catch (error) { return Response.json({ error: error.message }, { status: error.status || 400, headers: cors }); }
+    }
     if (req.method !== 'GET') return new Response(null, { status: 405, headers: cors });
-    if (key === 'api/options') return Response.json(store.read(), { headers: cors });
+    if (key === 'api/options') return Response.json(flatOptions(storage.read(), url.searchParams.get('scope') === 'embedded' ? 'embedded' : 'standalone'), { headers: cors });
     const reply = value => Response.json(value, { headers: cors });
     const { signal } = req;
     try {
@@ -209,10 +206,11 @@ function start(base = gatewayURL(), options, input) {
 export default {
   id: 'ezio-magpie-page-vane',
   async server(input, options) {
-    if (service || takeover) return {};
     const base = gatewayURL();
+    const profile = runtime(base, options, input);
+    if (service || takeover) return { tool: profile.tools };
     try {
-      service = start(base, options, input);
+      service = start(base, profile, input);
     } catch (error) {
       if (error.code !== 'EADDRINUSE') throw error;
       const response = await fetch(origin, { redirect: 'error', signal: AbortSignal.timeout(1500) });
@@ -222,7 +220,7 @@ export default {
       // was first, the longer-lived desktop host takes over when it exits.
       takeover = setInterval(() => {
         try {
-          service = start(base, options, input);
+          service = start(base, profile, input);
           clearInterval(takeover);
           takeover = null;
         } catch (again) {
@@ -235,11 +233,12 @@ export default {
       }, 1000);
       takeover.unref();
     }
-    return {};
+    return { tool: profile.tools };
   },
 };
 
 if (import.meta.main) {
-  service = start();
+  const base = gatewayURL();
+  service = start(base, runtime(base));
   console.log(`Vane · http://127.0.0.1:${service.port}/`);
 }

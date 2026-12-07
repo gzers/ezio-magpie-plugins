@@ -9,7 +9,7 @@ const choice = (value, values, fallback) => values.includes(value) ? value : fal
 const bool = (value, fallback) => typeof value === 'boolean' ? value : fallback;
 const bounded = (value, min, max, fallback) => Number.isInteger(value) && value >= min && value <= max ? value : fallback;
 export const defaultOptions = {
-  schemaVersion: 1, theme: 'system', window: '24', motion: true, ambient: 'standard', motionScale: 1,
+  schemaVersion: 1, theme: 'system', window: '24', motion: true, ambient: 'standard', motionScale: 1, effectBrightness: 100,
   canvasMaterial: 'glass', controlMaterial: 'glass', textColor: '', nodePadding: 0, showStandaloneShortcut: true,
   nodeDisplay: { limit: 4, sort: 'requests', showIdle: false, pins: { client: [], provider: [] } },
   overrides: [],
@@ -45,6 +45,8 @@ export function normalizeOptions(input) {
     const item = { role, id };
     if (row.source === 'library' && typeof row.value === 'string' && /^(agent|provider|generic):[\w.-]{1,140}$/.test(row.value)) {
       Object.assign(item, { source: 'library', value: row.value });
+    } else if (row.source === 'local' && typeof row.value === 'string' && /^local:[\w.-]{1,128}$/.test(row.value)) {
+      Object.assign(item, { source: 'local', value: row.value });
     } else if (row.source === 'url' && validImageUrl(row.value)) {
       Object.assign(item, { source: 'url', value: row.value });
     }
@@ -57,7 +59,8 @@ export function normalizeOptions(input) {
     window: choice(options.window, windows, '24'),
     motion: bool(options.motion, true),
     ambient: choice(options.ambient, ['standard', 'soft', 'off'], 'standard'),
-    motionScale: choice(options.motionScale, [.5, .75, 1, 1.25, 1.5, 2], 1),
+    motionScale: Number.isFinite(options.motionScale) && options.motionScale > 0 ? options.motionScale : 1,
+    effectBrightness: bounded(options.effectBrightness, 0, 100, 100),
     canvasMaterial: choice(options.canvasMaterial, materials, 'glass'),
     controlMaterial: choice(options.controlMaterial, materials, 'glass'),
     textColor: typeof options.textColor === 'string' && hex.test(options.textColor) ? options.textColor : '',
@@ -84,10 +87,16 @@ export function validateOptions(input) {
 export function importOptions(text) {
   if (new TextEncoder().encode(text).length > 65536) throw Error('配置文件超过 64 KiB。');
   const value = JSON.parse(text);
-  if (object(value) && value.plugin === 'ezio-magpie-page-vane') return validateOptions(value.options);
+  const readOld = source => {
+    if (object(source) && source.schemaVersion === 1 && !Object.hasOwn(source, 'effectBrightness')) {
+      return validateOptions({ ...source, effectBrightness: 100 });
+    }
+    return validateOptions(source);
+  };
+  if (object(value) && value.plugin === 'ezio-magpie-page-vane') return readOld(value.options);
   if (object(value) && (value.plugin !== undefined || Object.keys(value).length === 0)) throw Error('请选择 Vane 的配置文件。');
   if (object(value) && !Object.hasOwn(value, 'schemaVersion') && Object.keys(value).some(key => ['theme', 'window', 'motion', 'icons'].includes(key))) {
     return normalizeOptions(value);
   }
-  return validateOptions(value);
+  return readOld(value);
 }

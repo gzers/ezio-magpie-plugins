@@ -3,13 +3,9 @@
 mountVaneSettings()
 
 function mountVaneSettings() {
-  const filters = {
-    agent: { all: '全部', observed: '已接入', custom: '已自定义' },
-    provider: { all: '全部', enabled: '已启用', disabled: '已停用', unknown: '状态未知', custom: '已自定义' },
-  }
   const endpointStatus = { observed: '已接入', enabled: '已启用', disabled: '已停用', unknown: '状态未知' }
   const endpoints = { agent: [], provider: [] }
-  const endpointByKey = new Map(), automatic = Object.create(null)
+  const automatic = Object.create(null)
   let draftIcons = {}, draftColors = {}
   let directoryState = 'loading', directoryRead, lastEndpoints = ''
   const directoryMessages = {
@@ -39,9 +35,12 @@ function mountVaneSettings() {
   }
   const defaults = unpack(vaneOptions.defaultOptions)
   const maxNodePadding = 12
-  const settingsTabs = ['general', 'nodes', 'icons', 'about']
+  const settingsTabs = ['general', 'appearance', 'nodes', 'icons', 'about']
+  const localIcons = { agent: new Map(), provider: new Map() }
+  const defaultBackdrop = { enabled: true, light: '#dce7e9', dark: '#121b26' }
+  let configuration, motionScale = 1, scope
   const view = () => ({ themeMode: state.themeMode, motion: state.motion, period: state.period })
-  let saved = unpack(preferences), before, activeTab = 'general', activeRole = 'agent'
+  let saved = unpack(preferences), before, activeTab = 'general'
   const trigger = document.createElement('button')
   trigger.type = 'button'
   trigger.id = 'vane-settings-button'
@@ -51,52 +50,41 @@ function mountVaneSettings() {
   trigger.setAttribute('aria-haspopup', 'dialog')
   trigger.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 3-.6 2.4-2 .9-2.2-1.1-2 2 1.1 2.2-.9 2L1 12v2l2.4.6.9 2-1.1 2.2 2 2 2.2-1.1 2 .9L10 23h3l.6-2.4 2-.9 2.2 1.1 2-2-1.1-2.2.9-2L22 14v-2l-2.4-.6-.9-2 1.1-2.2-2-2-2.2 1.1-2-.9L13 3Z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="2.9"/></svg>'
   const standalone = $('open-standalone')
-  const embedded = Boolean(vaneHost)
-  const writable = embedded || document.querySelector('meta[name="vane-options-writable"]')?.content === 'true'
+  const embedded = window.parent !== window
+  const pageScope = embedded ? 'embedded' : 'standalone'
+  scope = pageScope
+  const writable = document.querySelector('meta[name="vane-options-writable"]')?.content === 'true'
+  const version = document.querySelector('meta[name="vane-version"]')?.content || '0.3.1'
   const address = $('standalone-address')
   const apiURL = document.querySelector('meta[name="vane-service"]')?.content
   let settingsKey = apiKey
-  const serviceRequest = (path, options = {}, key = settingsKey) => fetch(`api/${path}`, {
+  const serviceRequest = (path, options = {}, key = settingsKey) => fetch(path, {
     cache: 'no-store', signal: AbortSignal.timeout(8000), ...options, headers: { 'X-Vane-Key': key, 'Content-Type': 'application/json' },
   })
-  const sameOptions = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-  async function readPersisted(signal) {
-    if (embedded) return vaneOptions.normalizeOptions(await vaneHost.options())
-    const response = await serviceRequest('options', signal ? { signal } : {})
-    if (response.ok) return vaneOptions.validateOptions(await response.json())
-    if (response.status !== 401) throw Error('无法读取已保存的配置。')
-    // A host restart replaces the service token. Read the new bootstrap without losing the draft.
-    const url = new URL(location.href)
-    url.search = url.hash = ''
-    const page = await fetch(url, { cache: 'no-store', signal: signal || AbortSignal.timeout(4000) })
-    if (!page.ok) throw Error('无法读取已保存的配置。')
-    const bootstrap = new DOMParser().parseFromString(await page.text(), 'text/html')
-    const key = bootstrap.querySelector('meta[name="vane-api"]')?.content
-    if (!key) throw Error('无法读取已保存的配置。')
-    const refreshed = await serviceRequest('options', signal ? { signal } : {}, key)
-    if (!refreshed.ok) throw Error('无法读取已保存的配置。')
-    const persisted = vaneOptions.validateOptions(await refreshed.json())
-    settingsKey = key
-    return persisted
-  }
-  async function confirmPersisted(canonical) {
-    let lastError
-    const signal = AbortSignal.timeout(5500)
-    for (const delay of [0, 200, 450, 800, 1200, 1600]) {
-      if (delay) await new Promise(resolve => setTimeout(resolve, delay))
-      if (signal.aborted) break
-      try {
-        const value = await readPersisted(signal)
-        if (sameOptions(value, canonical)) return value
-        lastError = Error('保存后回读的配置不一致。')
-      } catch (error) { lastError = error }
+  async function configurationRequest(path, { method = 'GET', body, ...request } = {}) {
+    const url = new URL(`api/${path}`, location.href)
+    url.searchParams.set('scope', scope)
+    const options = { method, ...request, ...(body !== undefined && { body: body instanceof Blob ? body : JSON.stringify(body) }) }
+    let response = await serviceRequest(url, options)
+    if (response.status === 401 && method === 'GET') {
+      const page = await fetch(location.href, { cache: 'no-store', signal: AbortSignal.timeout(4000) })
+      const html = new DOMParser().parseFromString(await page.text(), 'text/html')
+      const key = html.querySelector('meta[name="vane-api"]')?.content
+      if (key) { settingsKey = key; response = await serviceRequest(url, options) }
     }
-    throw lastError
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}))
+      const error = Error(detail.error || 'Vane 暂时无法保存或读取设置。')
+      error.status = response.status
+      throw error
+    }
+    return response
   }
+  const readPersisted = async () => (await configurationRequest('config')).json()
   standalone.addEventListener('click', async () => {
     try {
       if (location.origin !== apiURL) throw Error('Remote Magpie')
-      const response = await serviceRequest('open-browser', { method: 'POST' })
+      const response = await serviceRequest('api/open-browser', { method: 'POST' })
       if (!response.ok) throw Error('Unavailable')
     } catch {
       const field = address.querySelector('input')
@@ -110,64 +98,12 @@ function mountVaneSettings() {
   const dialog = document.createElement('dialog')
   dialog.id = 'vane-options'
   dialog.setAttribute('aria-labelledby', 'vane-options-title')
-  const iconRow = (role, { id, name, supplierName, status }) => `
-    <details class="vane-icon-row" name="vane-icon-picker-${role}" data-icon="${imageAttr(id)}" data-icon-key="${role}:${imageAttr(id)}">
-      <summary class="vane-setting-row">
-        <span class="vane-icon-label"><img alt="" loading="lazy"><span><strong>${imageAttr(name)}</strong>${supplierName && supplierName !== name ? `<small>${imageAttr(supplierName)}</small>` : ''}</span></span>
-        <span class="vane-endpoint-status" data-status="${status}">${endpointStatus[status] || ''}</span>
-        <span class="vane-icon-mode"></span>
-      </summary>
-      <div class="vane-icon-editor">
-        <div class="vane-icon-modes" role="group" aria-label="图标来源">
-          <button type="button" data-source="auto">自动</button>
-          <button type="button" data-source="library">图标库</button>
-          <button type="button" data-source="url">图片地址</button>
-        </div>
-        <div class="vane-icon-auto"></div>
-        <div class="vane-icon-library" hidden>
-          <div class="catalog-controls">
-            <select aria-label="图标库分类"><option value="agent">Agent</option><option value="provider">供应商图标</option><option value="generic">通用图标</option></select>
-            <input type="search" aria-label="搜索图标" placeholder="搜索图标">
-          </div>
-          <div class="catalog-grid"></div>
-        </div>
-        <div class="vane-icon-url" hidden>
-          <label>HTTPS 图片地址 <input type="url" placeholder="https://…" spellcheck="false" autocomplete="off"></label>
-          <div class="vane-url-actions"><button type="button" data-action="preview-url">预览</button></div>
-          <p class="vane-url-status" role="status"></p>
-        </div>
-        <div class="vane-setting-row vane-color-row">
-          <span><strong>节点配色</strong><small>默认取图标色，用于节点光环、连线和反光</small></span>
-          <div class="vane-color-tools">
-            <input type="color" data-node-color aria-label="${imageAttr(name)} 节点配色">
-            <button type="button" data-action="auto-color">跟随图标</button>
-          </div>
-        </div>
-      </div>
-    </details>`
-  const rolePanel = (role, label) => `
-    <section id="vane-icon-pane-${role}" class="vane-icon-pane" role="tabpanel" aria-labelledby="vane-icon-tab-${role}" hidden>
-      <div class="vane-icon-controls">
-        <div class="vane-icon-filters" role="group" aria-label="筛选${label}">
-          ${Object.entries(filters[role]).map(([id, name]) => `<button type="button" data-filter="${id}" aria-pressed="${id === 'all'}">${name}</button>`).join('')}
-        </div>
-        <label class="catalog-controls vane-endpoint-search">
-          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="4.75"/><path d="m11.5 11.5 4 4"/></svg>
-          <input type="search" aria-label="搜索${label}" placeholder="搜索${label}或 ID">
-        </label>
-      </div>
-      <div class="vane-endpoint-results" tabindex="0" role="region" aria-label="${label}列表">
-        ${role === 'provider' ? '<p class="vane-directory-status" role="status" hidden></p>' : ''}
-        <div class="vane-endpoint-list-head"><span>${role === 'provider' ? '渠道' : '客户端'}</span><span class="vane-endpoint-count" role="status"></span></div>
-        <div class="vane-endpoint-rows">${endpoints[role].map(entry => iconRow(role, entry)).join('')}</div>
-        <p class="vane-endpoint-empty" hidden>没有符合条件的条目</p>
-      </div>
-    </section>`
   dialog.innerHTML = `
     <header class="vane-options-head vane-settings-width">
-      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板">${icon('back')}</button><h2 id="vane-options-title">设置</h2></div>
+      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板">${icon('back')}</button><h2 id="vane-options-title">设置</h2><div class="vane-setting-choices vane-scope" role="group" aria-label="显示配置适用场景"><label><input type="radio" name="displayScope" value="embedded"><span>内嵌</span></label><label><input type="radio" name="displayScope" value="standalone"><span>副屏</span></label></div></div>
       <div class="vane-options-tabs" role="tablist" aria-label="设置分类">
         <button type="button" id="vane-tab-general" role="tab" data-tab="general" aria-controls="vane-general">常规</button>
+        <button type="button" id="vane-tab-appearance" role="tab" data-tab="appearance" aria-controls="vane-appearance">外观方案</button>
         <button type="button" id="vane-tab-nodes" role="tab" data-tab="nodes" aria-controls="vane-nodes">节点展示</button>
         <button type="button" id="vane-tab-icons" role="tab" data-tab="icons" aria-controls="vane-icons">节点图标</button>
         <button type="button" id="vane-tab-about" role="tab" data-tab="about" aria-controls="vane-about">关于</button>
@@ -176,6 +112,20 @@ function mountVaneSettings() {
     <div class="vane-options-content">
       <div class="vane-settings-stack vane-settings-width" id="vane-general" role="tabpanel" aria-labelledby="vane-tab-general">
         <section class="vane-settings-section">
+          <h3>看板</h3>
+          <label class="vane-setting-row"><span><strong>默认时间范围</strong><small>打开看板时使用</small></span><select name="period"><option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24">近 24 小时</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option><option value="all">全部</option></select></label>
+          <label class="vane-setting-row" data-scope-only="embedded"><span><strong>显示独立网页快捷入口</strong><small>从看板右上角打开独立网页</small></span><input name="showStandaloneShortcut" type="checkbox" role="switch" aria-label="显示独立网页快捷入口"></label>
+        </section>
+        <section class="vane-settings-section" data-scope-only="standalone"><h3>副屏底色</h3>
+          <label class="vane-setting-row"><span><strong>显示底色</strong></span><input name="baseEnabled" type="checkbox" role="switch" aria-label="显示底色"></label>
+          <label class="vane-setting-row"><strong>浅色底色</strong><input name="baseLight" type="color" aria-label="浅色底色"></label>
+          <label class="vane-setting-row"><strong>深色底色</strong><input name="baseDark" type="color" aria-label="深色底色"></label>
+        </section>
+        <section class="vane-settings-section"><h3>备份与恢复</h3>
+          <div class="vane-setting-row vane-backup-row"><span><strong>Vane 完整备份</strong><small>包含两端显示设置、外观修订、图标及绑定。可恢复旧版 JSON。</small></span><div><button type="button" data-action="export">导出 ZIP</button><button type="button" data-action="import">恢复</button><input type="file" accept=".zip,.json" data-restore-file hidden></div></div>
+        </section>
+      </div>
+      <section id="vane-appearance" role="tabpanel" aria-labelledby="vane-tab-appearance" hidden><div id="vane-looks"></div><div data-look-controls>        <section class="vane-settings-section">
           <h3>外观</h3>
           <div class="vane-setting-row vane-choice-row" role="group" aria-labelledby="vane-theme-label">
             <strong id="vane-theme-label">主题</strong>
@@ -211,17 +161,15 @@ function mountVaneSettings() {
         <section class="vane-settings-section">
           <h3>动效</h3>
           <label class="vane-setting-row"><span><strong>播放动效</strong><small>遵循系统的减少动态设置</small></span><input name="motion" type="checkbox" role="switch"></label>
-          <label class="vane-setting-row"><span><strong>动画倍率</strong><small>调节流光、漂移和背景光的速度</small></span><select name="motionScale"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+          <div class="vane-setting-row vane-padding-row" role="group" aria-labelledby="motion-speed-label">
+            <span><strong id="motion-speed-label">动画速度</strong><small>调节流光、漂移和背景光的速度</small></span>
+            <div class="vane-padding-controls"><input type="range" name="motionScaleRange" min="0.05" max="2" step="any" value="1" aria-label="动画速度滑块">
+              <label class="vane-padding-number"><input type="number" name="motionScale" min="0" step="any" inputmode="decimal" value="1" aria-label="动画速度倍率"><span aria-hidden="true">×</span></label></div>
+          </div>
+          <label class="vane-setting-row vane-limit-row"><span><strong>背景亮度</strong><small>只调节光效，文字与图标保持清晰</small></span><span class="vane-limit-controls"><input type="range" name="effectBrightness" min="0" max="100" step="1" value="100" aria-label="背景亮度"><output data-brightness>100%</output></span></label>
           <div class="vane-motion-sample" aria-hidden="true"><i></i></div>
         </section>
-        <section class="vane-settings-section">
-          <h3>看板</h3>
-          <label class="vane-setting-row"><span><strong>默认时间范围</strong><small>打开看板时使用</small></span><select name="period"><option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24">近 24 小时</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option><option value="all">全部</option></select></label>
-          <div class="vane-setting-row"><span><strong>配置文件</strong><small>${writable ? '导入后应用，导出已保存的设置' : '在 Magpie 中应用配置，或在此导出已保存的设置'}</small></span><div class="vane-transfer"><button type="button" data-action="export">导出</button>${writable ? '<button type="button" data-action="import">导入</button>' : ''}<input type="file" accept=".json,application/json" hidden></div></div>
-
-          <label class="vane-setting-row"${embedded ? '' : ' hidden'}><span><strong>显示独立网页快捷入口</strong><small>从看板右上角打开独立网页</small></span><input name="showStandaloneShortcut" type="checkbox" role="switch" aria-label="显示独立网页快捷入口"></label>
-        </section>
-      </div>
+</div></section>
       <div class="vane-settings-stack vane-settings-width" id="vane-nodes" role="tabpanel" aria-labelledby="vane-tab-nodes" hidden>
         <section class="vane-settings-section">
           <h3>节点数量与排序</h3>
@@ -240,24 +188,22 @@ function mountVaneSettings() {
         </section>
       </div>
       <div class="vane-settings-width" id="vane-icons" role="tabpanel" aria-labelledby="vane-tab-icons" hidden>
-        <div class="vane-icon-tabs" role="tablist" aria-label="节点类型">
-          <button type="button" id="vane-icon-tab-agent" role="tab" data-role-tab="agent" aria-controls="vane-icon-pane-agent">Agent</button>
-          <button type="button" id="vane-icon-tab-provider" role="tab" data-role-tab="provider" aria-controls="vane-icon-pane-provider">供应商</button>
-        </div>
-        ${rolePanel('agent', 'Agent')}
-        ${rolePanel('provider', '供应商')}
       </div>
       <section class="vane-settings-width" id="vane-about" role="tabpanel" aria-labelledby="vane-tab-about" hidden>
         <div class="vane-settings-section vane-about-card">
           <span class="vane-about-mark" aria-hidden="true"></span>
-          <div><h3>Vane</h3><p>当前版本 <span>0.3.0</span></p></div>
-          <details><summary>发行说明</summary><p>在请求原行展开路由尝试、耗时、模型和用量，实时更新时保留阅读位置。</p>${embedded ? '' : '<a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v0.3.0" target="_blank" rel="noopener">Vane 0.3.0 ↗</a>'}</details>
+          <div><h3>Vane</h3><p>当前版本 <span>${version}</span></p></div>
+          <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v${version}" target="_blank" rel="noopener noreferrer">发行说明 ↗</a>
         </div>
+        <div class="vane-cli-intro"><h3>Magpie CLI 命令清单</h3><p>运行 <code>magpie tools</code> 查询本机工具名称。直接安装 npm 包时使用下列名称。</p></div>
+        <div data-cli-reference></div>
       </section>
     </div>
     <div class="vane-settings-footer"><p class="vane-settings-status vane-settings-width" role="status"></p>
     <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="refresh" hidden>读取已保存设置</button><button type="button" class="vane-apply" data-action="save"${writable ? '' : ' hidden'}>应用</button></div></footer></div>`
   document.body.append(dialog)
+  const message = text => { dialog.querySelector('.vane-settings-status').textContent = text }
+  vaneCli.mount(dialog.querySelector('[data-cli-reference]'))
   for (const id of ['vane-general', 'vane-nodes']) mountVaneSelects(dialog.querySelector(`#${id}`))
   const field = name => dialog.querySelector(`[name="${name}"]`)
   const selectedValue = name => dialog.querySelector(`input[name="${name}"]:checked`).value
@@ -306,43 +252,8 @@ function mountVaneSettings() {
     field('motionScale').disabled = !available
     syncVaneSelects(dialog)
     sampleMotion.updatePlaybackRate(settings.motionScale)
-    if (available && dialog.open && activeTab === 'general') sampleMotion.play()
+    if (available && dialog.open && activeTab === 'appearance') sampleMotion.play()
     else sampleMotion.pause()
-  }
-  let iconRows = []
-  const panes = Object.fromEntries(Object.keys(endpoints).map(role => [role, dialog.querySelector(`#vane-icon-pane-${role}`)]))
-  function filterEndpoints(role, scrollToTop = false) {
-    const pane = panes[role], search = pane.querySelector('input[type="search"]')
-    const term = search.value.trim().toLowerCase()
-    const filter = pane.querySelector('[data-filter][aria-pressed="true"]').dataset.filter
-    let visible = 0
-    for (const row of pane.querySelectorAll('.vane-icon-row')) {
-      const key = row.dataset.iconKey, entry = endpointByKey.get(key)
-      const matchesStatus = filter === 'all' || (filter === 'custom' ? Boolean(draftIcons[key] || draftColors[key]) : entry.status === filter)
-      const matchesSearch = [entry.name, entry.id, entry.supplierName || '', ...entry.aliases]
-        .some(value => value.toLowerCase().includes(term))
-      row.hidden = !matchesStatus || !matchesSearch
-      if (!row.hidden) visible++
-    }
-    pane.querySelector('.vane-endpoint-count').textContent = `${visible} 项`
-    pane.querySelector('.vane-endpoint-empty').hidden = visible > 0
-    if (scrollToTop) pane.querySelector('.vane-endpoint-results').scrollTop = 0
-  }
-  function selectFilter(role, id) {
-    for (const button of panes[role].querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button.dataset.filter === id))
-    filterEndpoints(role, true)
-  }
-  function selectRole(role) {
-    activeRole = role
-    for (const tab of dialog.querySelectorAll('[data-role-tab]')) {
-      const selected = tab.dataset.roleTab === role
-      tab.setAttribute('aria-selected', String(selected))
-      tab.tabIndex = selected ? 0 : -1
-      panes[tab.dataset.roleTab].hidden = !selected
-    }
-  }
-  for (const [role, pane] of Object.entries(panes)) {
-    pane.querySelector('.vane-endpoint-search input').addEventListener('input', () => filterEndpoints(role, true))
   }
   let draftPins = structuredClone(defaults.nodeDisplay.pins)
   const pinRoles = {
@@ -378,13 +289,22 @@ function mountVaneSettings() {
   const nodeDisplay = () => ({ limit: Number(field('limit').value), sort: field('nodeSort').value,
     showIdle: field('showIdle').checked, pins: structuredClone(draftPins) })
   const read = () => ({ canvasMaterial: selectedValue('canvasMaterial'), controlMaterial: selectedValue('controlMaterial'), period: field('period').value, theme: selectedValue('theme'), ambient: selectedValue('ambient'),
-    motion: field('motion').checked, motionScale: Number(field('motionScale').value),
+    motion: field('motion').checked, motionScale, effectBrightness: Number(field('effectBrightness').value),
+    backdrop: { enabled: field('baseEnabled').checked, light: field('baseLight').value, dark: field('baseDark').value },
     showStandaloneShortcut: field('showStandaloneShortcut').checked,
     nodeDisplay: nodeDisplay(),
     icons: structuredClone(draftIcons), colors: structuredClone(draftColors),
     textColor: field('textColor').dataset.custom || '', nodePadding: Number(paddingSlider.value) })
   function populate(settings) {
-    for (const key of ['period', 'motionScale']) field(key).value = settings[key]
+    field('period').value = settings.period
+    syncSpeed(settings.motionScale)
+    field('effectBrightness').value = settings.effectBrightness
+    const backdrop = settings.backdrop || defaultBackdrop
+    field('baseEnabled').checked = backdrop.enabled
+    field('baseLight').value = backdrop.light
+    field('baseDark').value = backdrop.dark
+    dialog.querySelector(`[name=displayScope][value=${scope}]`).checked = true
+    for (const group of dialog.querySelectorAll('[data-scope-only]')) group.hidden = group.dataset.scopeOnly !== scope
     const display = settings.nodeDisplay
     field('limit').min = '1'
     field('limit').value = display.limit
@@ -400,106 +320,15 @@ function mountVaneSettings() {
     draftColors = structuredClone(settings.colors)
     field('textColor').dataset.custom = settings.textColor
     updateAppearance(settings)
-    for (const row of iconRows) {
-      const choice = draftIcons[row.dataset.iconKey]
-      const url = row.querySelector('input[type="url"]')
-      url.value = choice?.mode === 'url' ? choice.value : ''
-      url.removeAttribute('aria-invalid')
-      row.querySelector('.vane-url-status').textContent = ''
-      row.querySelector('.vane-icon-library select').value = automatic[row.dataset.iconKey].group === 'generic'
-        ? 'generic' : automatic[row.dataset.iconKey].group
-      setIconMode(row, choice?.mode || 'auto')
-    }
     applyIcons(draftIcons)
-    for (const role of Object.keys(panes)) filterEndpoints(role)
-  }
-  function setIconMode(row, mode) {
-    row.dataset.mode = mode
-    for (const button of row.querySelectorAll('[data-source]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.source === mode))
-    }
-    for (const source of ['auto', 'library', 'url']) row.querySelector(`.vane-icon-${source}`).hidden = source !== mode
-    if (mode === 'library' && row.open) updateLibrary(row)
-  }
-  function updateLibrary(row) {
-    const library = row.querySelector('.vane-icon-library')
-    mountVaneSelects(library)
-    syncVaneSelects(library)
-    const list = library.querySelector('.catalog-grid')
-    const group = library.querySelector('select').value, search = library.querySelector('input').value
-    const entries = findNodeIcons(group, search)
-    const defaultEntry = automatic[row.dataset.iconKey]
-    if (!search.trim() && entries.includes(defaultEntry)) {
-      entries.splice(entries.indexOf(defaultEntry), 1)
-      entries.unshift(defaultEntry)
-    }
-    list.replaceChildren(...entries.map(entry => {
-      const button = document.createElement('button')
-      button.type = 'button'
-      button.dataset.chooseIcon = entry.key
-      button.title = entry.name
-      button.setAttribute('aria-pressed', String(draftIcons[row.dataset.iconKey]?.value === entry.key))
-      button.append(nodeIconTile(entry))
-      return button
-    }))
-    if (!entries.length) list.textContent = '没有匹配图标'
-    list.scrollTop = 0
+    library.refresh()
   }
   function setNodeIcon(id, choice) {
     if (choice) draftIcons[id] = choice
     else delete draftIcons[id]
+    refreshEndpoints(read())
     applyIcons(draftIcons)
-    filterEndpoints(activeRole)
     render()
-  }
-  function readNodeUrl(row) {
-    const field = row.querySelector('input[type="url"]'), status = row.querySelector('.vane-url-status')
-    const value = field.value.trim()
-    const valid = vaneOptions.validImageUrl(value)
-    field.setAttribute('aria-invalid', String(!valid))
-    if (!valid) { status.textContent = '请输入不含用户名或密码的 HTTPS 图片地址。'; return }
-    const url = new URL(value).href
-    return url
-  }
-  function previewNodeUrl(row) {
-    const url = readNodeUrl(row)
-    if (!url) return
-    setNodeIcon(row.dataset.iconKey, { mode: 'url', value: url })
-    const status = row.querySelector('.vane-url-status')
-    const probe = new Image()
-    probe.referrerPolicy = 'no-referrer'
-    probe.src = url
-    status.textContent = '正在加载图片…'
-    probe.decode().then(
-      () => { if (draftIcons[row.dataset.iconKey]?.value === url) status.textContent = '图片已加载。' },
-      () => { if (draftIcons[row.dataset.iconKey]?.value === url) status.textContent = '图片不可用，已显示默认图标。' },
-    )
-  }
-  function readIconChoices() {
-    const icons = structuredClone(draftIcons)
-    for (const row of iconRows) {
-      if (row.dataset.mode !== 'url') continue
-      const field = row.querySelector('input[type="url"]'), id = row.dataset.iconKey
-      if (!field.value.trim()) {
-        if (icons[id]?.mode === 'url') delete icons[id]
-        continue
-      }
-      const url = readNodeUrl(row)
-      if (!url) {
-        const role = id.split(':')[0]
-        selectTab('icons')
-        selectRole(role)
-        if (row.hidden) {
-          panes[role].querySelector('.vane-endpoint-search input').value = ''
-          selectFilter(role, 'all')
-        }
-        row.open = true
-        field.focus()
-        return null
-      }
-      icons[id] = { mode: 'url', value: url }
-    }
-    return icons
   }
   function syncNodeDisplayControls(display) {
     const limit = field('limit')
@@ -517,26 +346,17 @@ function mountVaneSettings() {
     }
   }
   function effectiveIcon(key, icons) {
-    const choice = icons[key], fallback = automatic[key]
-    const entry = choice?.mode === 'library' ? iconsByKey.get(choice.value) || fallback : fallback
-    const file = iconFile(entry)
-    return { choice, entry, file, fallback: glyphSrc(file), src: choice?.mode === 'url' ? choice.value : glyphSrc(file) }
+    const group = key.slice(0, key.indexOf(':')), choice = icons[key]
+    const entry = choice?.mode === 'library' ? iconsByKey.get(choice.value) || automatic[key] : automatic[key]
+    const file = iconFile(entry || defaultNodeIcon(group, ''))
+    const fallback = glyphSrc(file)
+    return { choice, entry, file, fallback, src: choice?.mode === 'url' ? choice.value
+      : choice?.mode === 'local' ? localIcons[group].get(choice.value)?.src || fallback : fallback }
   }
   function applyIcons(icons) {
-    const palette = getComputedStyle(document.documentElement)
     setIconOverrides(pack({ ...defaults, icons, colors: draftColors }).overrides)
-    for (const row of iconRows) {
-      const key = row.dataset.iconKey
-      const image = effectiveIcon(key, icons)
-      setNodeImage(row.querySelector('summary img'), image)
-      row.querySelector('.vane-icon-mode').textContent = image.choice?.mode === 'url' ? '图片地址' : image.choice ? image.entry.name : '自动'
-      const color = draftColors[key]
-      const picker = row.querySelector('[data-node-color]')
-      if (document.activeElement !== picker) picker.value = color || palette.getPropertyValue(`--${nodeIconAccent(image.file)}`).trim()
-      row.querySelector('[data-action="auto-color"]').disabled = !color
-    }
   }
-  function refreshEndpoints(settings, keepEditing = false) {
+  function refreshEndpoints(settings) {
     const agents = new Map(findNodeIcons('agent', '').map(entry => [entry.id, entry.name]))
     agents.set('shared', '共用入口')
     agents.set('unknown', '来源未识别')
@@ -553,86 +373,30 @@ function mountVaneSettings() {
         if (role === 'provider' && !providers.has(id)) providers.set(id, { name: id, status: 'unknown' })
       }
     }
-    // A directory refresh can remove the channel whose URL is still being entered.
-    if (keepEditing) for (const row of iconRows) {
-      const key = row.dataset.iconKey
-      const entry = endpointByKey.get(key)
-      if (!key.startsWith('provider:') || !entry || providers.has(entry.id) || row.dataset.mode !== 'url') continue
-      if (row.querySelector('input[type="url"]').value !== (draftIcons[key]?.value || '')) {
-        providers.set(entry.id, { name: entry.name, status: 'unknown' })
-      }
-    }
+    const editing = library.editing()
+    if (editing?.group === 'provider' && !providers.has(editing.id)) providers.set(editing.id, { name: editing.name, status: 'unknown' })
     endpoints.agent = [...agents].map(([id, name]) => ({ id, name, status: observedAgents.has(id) ? 'observed' : '', group: ['shared', 'unknown'].includes(id) ? 'generic' : 'agent' }))
     endpoints.provider = [...providers].map(([id, row]) => ({ id, ...row, group: 'provider' }))
     const order = { observed: 0, enabled: 0, disabled: 1, unknown: 2, '': 2 }
-    endpointByKey.clear()
     for (const [group, entries] of Object.entries(endpoints)) {
-      const container = panes[group].querySelector('.vane-endpoint-rows')
-      const previous = new Map([...container.children].map(row => [row.dataset.iconKey, row]))
       for (const entry of entries) {
         const entryIcon = entryFor(roleFor(group), entry.id, entry.name)
         const key = `${group}:${entry.id}`
         entry.aliases = entryIcon.aliases
         entry.supplierName = group === 'provider' && entryIcon.group === 'provider' ? entryIcon.name : ''
         automatic[key] = entryIcon
-        endpointByKey.set(key, entry)
       }
       entries.sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name))
-      for (const row of previous.values()) if (!endpointByKey.has(row.dataset.iconKey)) row.remove()
-      const focused = document.activeElement
-      entries.forEach((entry, index) => {
-        const key = `${group}:${entry.id}`
-        let row = previous.get(key)
-        const stamp = JSON.stringify([entry.name, entry.supplierName, entry.status, automatic[key].key])
-        if (row?.dataset.endpoint !== stamp) {
-          const template = document.createElement('template')
-          template.innerHTML = iconRow(group, entry)
-          const fresh = template.content.firstElementChild
-          const hint = document.createElement('small')
-          hint.textContent = automatic[key].file ? '默认匹配' : '默认字标'
-          if (row) {
-            row.querySelector('.vane-icon-label > span').replaceChildren(...fresh.querySelector('.vane-icon-label > span').childNodes)
-            const status = row.querySelector('.vane-endpoint-status')
-            status.textContent = endpointStatus[entry.status] || ''
-            status.dataset.status = entry.status
-            row.querySelector('[data-node-color]').setAttribute('aria-label', `${entry.name} 节点配色`)
-          } else {
-            row = fresh
-            bindIconRow(row)
-            const choice = settings.icons[key]
-            row.querySelector('input[type="url"]').value = choice?.mode === 'url' ? choice.value : ''
-            setIconMode(row, choice?.mode || 'auto')
-          }
-          row.querySelector('.vane-icon-auto').replaceChildren(nodeIconTile(automatic[key]), hint)
-          row.dataset.endpoint = stamp
-        }
-        if (container.children[index] !== row) container.insertBefore(row, container.children[index] || null)
-      })
-      if (container.contains(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true })
     }
-    iconRows = [...dialog.querySelectorAll('[data-icon]')]
-  }
-  function bindIconRow(row) {
-    row.addEventListener('toggle', () => { if (row.open && row.dataset.mode === 'library') updateLibrary(row) })
-    row.querySelector('.vane-icon-library input').addEventListener('input', () => updateLibrary(row))
-    row.querySelector('.vane-icon-library select').addEventListener('change', () => updateLibrary(row))
-    const url = row.querySelector('input[type="url"]')
-    url.addEventListener('input', () => {
-      url.removeAttribute('aria-invalid')
-      row.querySelector('.vane-url-status').textContent = ''
-    })
-    url.addEventListener('keydown', event => {
-      if (event.key === 'Enter') { event.preventDefault(); previewNodeUrl(row) }
-    })
+    library.refresh()
   }
   function refreshOpenEndpoints(force = false) {
     const version = `${endpointRevision}:${archiveState}:${directoryState}`
     if (!dialog.open || (!force && version === lastEndpoints)) return
     lastEndpoints = version
     const settings = read()
-    refreshEndpoints(settings, true)
+    refreshEndpoints(settings)
     applyIcons(draftIcons)
-    for (const role of Object.keys(panes)) filterEndpoints(role)
     syncNodeDisplayControls(settings.nodeDisplay)
     for (const status of dialog.querySelectorAll('.vane-directory-status')) {
       status.textContent = directoryMessages[directoryState] || ''
@@ -644,7 +408,16 @@ function mountVaneSettings() {
   }
   function updateAppearance(settings) {
     applyVaneMaterials(settings)
-    document.documentElement.dataset.ambient = settings.ambient
+    const root = document.documentElement
+    root.dataset.ambient = settings.ambient
+    root.dataset.presentation = pageScope
+    const backdrop = settings.backdrop || defaultBackdrop
+    root.dataset.base = pageScope === 'standalone' && backdrop.enabled ? 'on' : 'off'
+    root.style.setProperty('--board-base-light', backdrop.light)
+    root.style.setProperty('--board-base-dark', backdrop.dark)
+    root.style.setProperty('--effect-gain', settings.effectBrightness / 100)
+    dialog.querySelector('[data-brightness]').textContent = `${settings.effectBrightness}%`
+    state.effectBrightness = settings.effectBrightness
     updateNodePadding(settings.nodePadding)
     const color = settings.textColor
     shell.style.color = color
@@ -669,11 +442,15 @@ function mountVaneSettings() {
     if (period !== state.period) applyPeriod(period, { updateURL: false })
     else render()
     schedulePlayback()
+    looks.draw()
     syncNodeDisplayControls(settings.nodeDisplay)
   }
   function selectTab(id) {
     const content = dialog.querySelector('.vane-options-content')
     if (activeTab !== id) content.scrollTop = 0
+    if (id !== 'icons') library.close()
+    looks.setVisible(id === 'appearance' && dialog.open)
+    dialog.querySelector('.vane-scope').hidden = ['icons', 'about'].includes(id)
     if (id !== 'nodes') for (const picker of Object.values(pinPickers)) picker.close()
     content.dataset.panel = id
     activeTab = id
@@ -687,27 +464,41 @@ function mountVaneSettings() {
     }
   }
   let opening = false
-  function acceptSettings(canonical) {
-    const settings = unpack(canonical)
-    preview(settings)
-    // A new default takes precedence over a carried-over temporary URL override.
-    if (settings.theme !== saved.theme || settings.period !== saved.period) {
-      const url = new URL(location.href)
-      if (settings.theme !== saved.theme) url.searchParams.delete('theme')
-      if (settings.period !== saved.period) for (const name of ['window', 'from', 'to']) url.searchParams.delete(name)
-      try { history.replaceState(null, '', url) } catch { /* The host can forbid history updates. */ }
+  function loadLibrary(index) {
+    vaneLocalIconSources.clear()
+    for (const map of Object.values(localIcons)) map.clear()
+    for (const entry of index) {
+      const key = `local:${entry.id}`
+      const params = new URLSearchParams({ digest: entry.digest, key: settingsKey })
+      const src = `api/icon-image?${params}`
+      localIcons[entry.role].set(key, { ...entry, key, src })
+      vaneLocalIconSources.set(`${roleFor(entry.role)}:${key}`, src)
     }
-    preferences = canonical
+  }
+  function acceptSettings(next) {
+    const { options: canonical } = next
+    const settings = { ...unpack(canonical), backdrop: next.backdrop }
+    before = view()
+    configuration = next
+    loadLibrary(next.icons)
+    refreshEndpoints(settings)
+    populate(settings)
+    looks.load(next.appearance)
+    preview(settings)
+    if (scope === pageScope) {
+      if (settings.theme !== saved.theme || settings.period !== saved.period) {
+        const url = new URL(location.href)
+        if (settings.theme !== saved.theme) url.searchParams.delete('theme')
+        if (settings.period !== saved.period) for (const name of ['window', 'from', 'to']) url.searchParams.delete(name)
+        try { history.replaceState(null, '', url) } catch { /* Sandboxed host frames can disallow history changes. */ }
+      }
+      preferences = canonical
+      standalone.hidden = !embedded || !settings.showStandaloneShortcut
+    }
     saved = settings
-    standalone.hidden = !embedded || !saved.showStandaloneShortcut
   }
   async function reloadSaved() {
-    const canonical = await readPersisted()
-    if (!sameOptions(canonical, preferences)) acceptSettings(canonical)
-    before = view()
-    refreshEndpoints(saved)
-    populate(saved)
-    syncNodeDisplayControls(nodeDisplay())
+    acceptSettings(await readPersisted())
     dialog.querySelector('[data-action="refresh"]').hidden = true
   }
   trigger.addEventListener('click', async () => {
@@ -735,48 +526,66 @@ function mountVaneSettings() {
     render()
     syncNodeDisplayControls(state.nodeDisplay)
   }
-  dialog.addEventListener('change', event => {
-    if (event.target === field('showStandaloneShortcut')) return
-    if (event.target === paddingSlider || event.target === paddingNumber || event.target === field('limit') || event.target.closest('.vane-node-picker')) return
-    if (event.target.closest('#vane-nodes')) previewNodeDisplay()
-    else if (event.target.closest('#vane-general')) preview(read())
+  function syncSpeed(value) {
+    motionScale = value
+    const slider = field('motionScaleRange')
+    slider.min = String(Math.min(.05, value))
+    slider.max = String(Math.max(2, value))
+    slider.value = field('motionScale').value = String(value)
+  }
+  field('motionScale').addEventListener('blur', () => syncSpeed(motionScale))
+  dialog.addEventListener('change', async event => {
+    const control = event.target
+    if (control.name === 'displayScope') {
+      const next = control.value
+      if (next === scope) return
+      if (await saveSettings(false)) {
+        scope = next
+        try { await reloadSaved() }
+        catch (error) { scope = next === 'embedded' ? 'standalone' : 'embedded'; message(error.message) }
+      }
+      dialog.querySelector(`[name=displayScope][value=${scope}]`).checked = true
+      return
+    }
+    if (control === paddingSlider || control === paddingNumber || control === field('limit') || control.closest('.vane-node-picker')) return
+    if (control.closest('#vane-nodes')) previewNodeDisplay()
+    else if (control.closest('#vane-general, [data-look-controls]')) preview(read())
   })
   dialog.addEventListener('input', event => {
     const control = event.target
-    if (control === field('limit')) {
-      previewNodeDisplay()
-    } else if (control === field('textColor')) {
+    if (control === field('limit')) previewNodeDisplay()
+    else if (control === field('textColor')) {
       control.dataset.custom = control.value
       updateAppearance(read())
-    } else if (control.matches('[data-node-color]')) {
-      const key = control.closest('.vane-icon-row').dataset.iconKey
-      draftColors[key] = control.value
-      setNodeIcon(key, draftIcons[key])
-    }
+    } else if (['motionScale', 'motionScaleRange'].includes(control.name)) {
+      const speed = Number(control.value)
+      if (!Number.isFinite(speed) || speed <= 0) return
+      if (control.name === 'motionScaleRange') syncSpeed(speed)
+      else {
+        const typed = control.value
+        syncSpeed(speed)
+        control.value = typed
+      }
+      preview(read())
+    } else if (control.name === 'effectBrightness') preview(read())
   })
-  dialog.addEventListener('cancel', event => { event.preventDefault(); saveSettings() })
-  dialog.addEventListener('close', () => {
+  dialog.addEventListener('cancel', event => { if (event.target === dialog) { event.preventDefault(); void saveSettings() } })
+  dialog.addEventListener('close', event => {
+    if (event.target !== dialog) return
     for (const picker of Object.values(pinPickers)) picker.close()
+    looks.setVisible(false)
     sampleMotion.pause()
     trigger.focus({ preventScroll: true })
   })
   motionPreference.addEventListener('change', () => { if (dialog.open) updateMotionSample(read()) })
-  systemDark.addEventListener('change', () => {
-    if (dialog.open && state.themeMode === 'system') {
-      updateAppearance(read())
-      applyIcons(draftIcons)
-    }
-  })
+  systemDark.addEventListener('change', () => { if (dialog.open && state.themeMode === 'system') updateAppearance(read()) })
   dialog.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.stopPropagation(); return }
-    if (!event.target.matches('[data-tab], [data-role-tab]') || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-    if (event.target.matches('[data-role-tab]')) {
-      event.preventDefault()
-      const next = event.key === 'Home' ? 'agent' : event.key === 'End' ? 'provider' : activeRole === 'agent' ? 'provider' : 'agent'
-      selectRole(next)
-      dialog.querySelector(`[data-role-tab="${next}"]`).focus()
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      if (activeTab === 'appearance' && !dialog.querySelector(':popover-open') && looks.dismiss()) event.preventDefault()
       return
     }
+    if (!event.target.matches('[data-tab]') || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
     const index = settingsTabs.indexOf(activeTab)
     const offset = event.key === 'ArrowLeft' ? -1 : 1
@@ -786,147 +595,197 @@ function mountVaneSettings() {
     dialog.querySelector(`[data-tab="${next}"]`).focus()
   })
   dialog.addEventListener('click', async event => {
-    const roleTab = event.target.closest('[data-role-tab]')
-    if (roleTab) return selectRole(roleTab.dataset.roleTab)
-    const filter = event.target.closest('[data-filter]')
-    if (filter) return selectFilter(activeRole, filter.dataset.filter)
-    const row = event.target.closest('.vane-icon-row')
-    const source = event.target.closest('[data-source]')?.dataset.source
-    if (row && source) {
-      setIconMode(row, source)
-      if (source === 'auto') setNodeIcon(row.dataset.iconKey, null)
-      return
-    }
-    const glyph = event.target.closest('[data-choose-icon]')
-    if (row && glyph) {
-      setNodeIcon(row.dataset.iconKey, { mode: 'library', value: glyph.dataset.chooseIcon })
-      for (const button of row.querySelectorAll('[data-choose-icon]')) button.setAttribute('aria-pressed', String(button === glyph))
-      return
-    }
     const tab = event.target.closest('[data-tab]')
     if (tab) selectTab(tab.dataset.tab)
     switch (event.target.closest('[data-action]')?.dataset.action) {
-      case 'preview-url': previewNodeUrl(row); break
-      case 'auto-color': {
-        const key = row.dataset.iconKey
-        delete draftColors[key]
-        setNodeIcon(key, draftIcons[key])
-        break
-      }
       case 'auto-text':
         field('textColor').dataset.custom = ''
         updateAppearance(read())
         break
-      case 'dismiss': await saveSettings(); break
-      case 'reset': if (writable) { populate(defaults); preview(read()) } break
+      case 'dismiss':
+      case 'save': await saveSettings(); break
+      case 'reset': {
+        if (!writable) break
+        if (activeTab === 'appearance') { looks.activateDefault(); break }
+        const settings = read()
+        if (activeTab === 'nodes') settings.nodeDisplay = structuredClone(defaults.nodeDisplay)
+        if (activeTab === 'general') Object.assign(settings, { period: defaults.period, showStandaloneShortcut: true, backdrop: defaultBackdrop })
+        populate(settings); preview(read()); break
+      }
       case 'refresh':
         try { await reloadSaved(); message('已读取保存的设置。') }
-        catch { message('暂时无法读取已保存的设置，草稿已保留。') }
+        catch (error) { message(error.message) }
         break
-      case 'import': fileInput.click(); break
-      case 'export': exportSettings(); break
-      case 'save': await saveSettings(); break
+      case 'import': restoreFile.click(); break
+      case 'export': await exportSettings(); break
     }
   })
   let saving = false
-  async function saveSettings() {
-    if (saving) return
-    if (!writable) { dialog.close(); return }
+  async function saveSettings(close = true) {
+    if (saving) return false
+    if (!writable) { if (close) dialog.close(); return false }
+    if (!configuration) { message('无法读取当前配置，草稿已保留。'); return false }
     commitPaddingNumber()
-    const icons = readIconChoices()
-    if (!icons) return
-    const apply = dialog.querySelector('[data-action="save"]')
-    const refresh = dialog.querySelector('[data-action="refresh"]')
+    looks.save()
+    const settings = read(), { client, provider } = settings.nodeDisplay.pins
+    const appearance = looks.snapshot()
+    const existing = new Set(configuration.appearance.versions.map(row => row.id))
+    appearance.versions = appearance.versions.filter(row => !existing.has(row.id) && !['default','builtin-reflection','builtin-wave','builtin-halo','builtin-stars'].includes(row.id))
+    const payload = { generation: configuration.generation, options: pack(settings), appearance,
+      display: { general: { window: settings.period, ...(scope === 'embedded' && { showStandaloneShortcut: settings.showStandaloneShortcut }) },
+        nodeDisplay: { ...settings.nodeDisplay, pins: { agent: client, provider } }, ...(scope === 'standalone' && { backdrop: settings.backdrop }) } }
     const content = dialog.querySelector('.vane-options-content')
-    const reset = dialog.querySelector('[data-action="reset"]')
-    saving = apply.disabled = reset.disabled = refresh.disabled = content.inert = true
+    const refresh = dialog.querySelector('[data-action="refresh"]')
+    saving = content.inert = true
     message('正在保存设置…')
     try {
-      const canonical = vaneOptions.validateOptions(pack({ ...read(), icons }))
-      const current = await readPersisted()
-      if (!sameOptions(current, preferences) && !sameOptions(current, canonical)) {
-        refresh.hidden = false
-        throw Error('其他入口已更新设置。可读取最新配置后重新修改。')
+      const next = await (await configurationRequest('config', { method: 'POST', body: payload })).json()
+      acceptSettings(next)
+      if (close) {
+        if (pageScope !== scope) { scope = pageScope; await reloadSaved() }
+        dialog.close()
+        say('设置已应用。')
       }
-      let persisted = current
-      if (!sameOptions(current, canonical)) {
-        savingHostSettings = true
-        visibilityChanged()
-        try {
-          if (embedded) {
-            const ack = await vaneHost.save(canonical)
-            if (!sameOptions(vaneOptions.normalizeOptions(ack), canonical)) throw Error('Magpie 保存回执不一致。')
-          } else {
-            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(current)))
-            const revision = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
-            const response = await serviceRequest('options', { method: 'POST', body: JSON.stringify({ settings: canonical, revision }) })
-            if (response.status === 409) { refresh.hidden = false; throw Error('其他入口正在保存或已更新设置。') }
-            if (!response.ok) {
-              const error = Error('服务未能保存配置。')
-              error.rejected = true
-              throw error
-            }
-          }
-        } catch (error) {
-          // A host restart can interrupt the reply after the write has committed.
-          if (!refresh.hidden || error.rejected) throw error
-          persisted = await confirmPersisted(canonical).catch(() => { throw error })
-        }
-        if (!sameOptions(persisted, canonical)) persisted = await confirmPersisted(canonical)
-      }
-      acceptSettings(persisted)
       refresh.hidden = true
-      dialog.close()
-      say('设置已应用。')
-    } catch (error) { message(`保存失败，草稿已保留。${error.message}`) }
-    finally {
-      saving = apply.disabled = reset.disabled = refresh.disabled = content.inert = false
-      if (savingHostSettings) { savingHostSettings = false; visibilityChanged() }
-    }
+      message('')
+      return true
+    } catch (error) {
+      if (error.status === 409) refresh.hidden = false
+      message(`保存失败，草稿已保留。${error.message}`)
+      return false
+    } finally { saving = content.inert = false }
   }
-  const fileInput = dialog.querySelector('input[type="file"]')
-  const message = text => { dialog.querySelector('.vane-settings-status').textContent = text }
-  if (!writable) for (const panel of dialog.querySelectorAll('[role=tabpanel]:not(#vane-about)')) panel.inert = true
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files[0]
-    fileInput.value = ''
-    if (!file || !writable || saving) return
+
+  const restoreFile = dialog.querySelector('[data-restore-file]')
+  const transfer = document.createElement('dialog')
+  transfer.className = 'vil-dialog vane-transfer-dialog'
+  transfer.innerHTML = '<header class="vil-modal-head"><h3></h3><button type="button" class="vil-dismiss" aria-label="关闭">×</button></header><div class="vane-transfer-content"></div><p role="status"></p><footer class="vil-modal-foot"><button type="button" class="vane-apply">应用</button></footer>'
+  dialog.append(transfer)
+  transfer.querySelector('.vil-dismiss').onclick = () => transfer.close()
+  function confirmTransfer(title, details, apply, rows = []) {
+    const copy = transfer.querySelector('.vane-transfer-content')
+    const status = transfer.querySelector('[role=status]')
+    const button = transfer.querySelector('.vane-apply')
+    transfer.querySelector('h3').textContent = title
+    copy.textContent = details
+    if (rows.length) {
+      const list = document.createElement('ul')
+      for (const row of rows) {
+        const item = document.createElement('li')
+        item.textContent = row
+        list.append(item)
+      }
+      copy.append(list)
+    }
+    status.textContent = ''
+    button.onclick = async () => {
+      button.disabled = true
+      try { await apply(); transfer.close() }
+      catch (error) { status.textContent = error.message }
+      finally { button.disabled = false }
+    }
+    transfer.showModal()
+  }
+  restoreFile.addEventListener('change', async () => {
+    const file = restoreFile.files[0]
+    restoreFile.value = ''
+    if (!file || !configuration) return
+    const token = `generation=${configuration.generation}`
     try {
-      if (file.size > 65536) throw Error('配置文件超过 64 KiB。')
-      const incoming = unpack(vaneOptions.importOptions(await file.text()))
-      refreshEndpoints(incoming)
-      populate(incoming)
-      preview(read())
-      message('已读取配置，点「应用」保存。')
+      const { result } = await (await configurationRequest(`restore?${token}&preview=1`, { method: 'POST', body: file })).json()
+      confirmTransfer('恢复 Vane 设置', `${file.name} · ${result.profiles} 个方案、${result.icons} 张图标、${result.bindings} 条节点关系。`, async () => {
+        await configurationRequest(`restore?${token}`, { method: 'POST', body: file })
+        await reloadSaved()
+        message('已恢复并读回设置。')
+      })
     } catch (error) { message(`无法导入配置。${error.message}`) }
   })
-  function exportSettings() {
-    const text = JSON.stringify({ plugin: 'ezio-magpie-page-vane', options: preferences }, null, 2)
-    if (!embedded) {
-      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-      const download = document.createElement('a')
-      download.href = url
-      download.download = 'vane-settings.json'
-      download.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-      return
-    }
-    const exportDialog = document.createElement('dialog')
-    exportDialog.className = 'vane-export'
-    exportDialog.innerHTML = '<h3>Vane 配置</h3><textarea aria-label="Vane 配置 JSON" readonly></textarea><button type="button">关闭</button>'
-    const data = exportDialog.querySelector('textarea')
-    data.value = text
-    exportDialog.querySelector('button').onclick = () => exportDialog.close()
-    exportDialog.addEventListener('close', () => exportDialog.remove(), { once: true })
-    dialog.append(exportDialog)
-    exportDialog.showModal()
-    data.select()
+  async function exportSettings() {
+    try {
+      if (embedded) {
+        const info = await (await configurationRequest('backup', { method: 'POST' })).json()
+        message(`ZIP 已保存到 ${info.file}`)
+        return
+      }
+      const response = await configurationRequest('backup')
+      const href = URL.createObjectURL(await response.blob()), link = document.createElement('a')
+      link.href = href; link.download = 'vane-backup.zip'; link.click()
+      setTimeout(() => URL.revokeObjectURL(href), 1000)
+    } catch (error) { message(error.message) }
   }
+  async function updateLibrary(action, args, preview = false) {
+    if (!configuration) throw Error('暂时无法读取图库。')
+    const response = await configurationRequest('icon-change', { method: 'POST', body: { action, ...args, generation: configuration.generation, dry_run: preview } })
+    const { result, generation } = await response.json()
+    if (!preview) {
+      const latest = await readPersisted()
+      if (latest.generation !== generation) {
+        dialog.querySelector('[data-action=refresh]').hidden = false
+        throw Error('图库已更新，其他入口随后修改了设置。请读取最新配置。')
+      }
+      configuration = latest
+      loadLibrary(latest.icons)
+      for (const key of Object.keys(draftIcons)) {
+        const role = key.slice(0, key.indexOf(':')), choice = draftIcons[key]
+        if (choice.mode === 'local' && !localIcons[role].has(choice.value)) delete draftIcons[key]
+      }
+      applyIcons(draftIcons); library.refresh(); render()
+    }
+    return result
+  }
+  const library = mountVaneIconLibrary(dialog.querySelector('#vane-icons'), {
+    dialog, endpoints, localIcons, automatic, retired: key => !iconsByKey.has(key), statuses: { ...endpointStatus, unobserved: '未接入' },
+    binding: key => draftIcons[key], color: key => draftColors[key],
+    defaultColor: key => paletteColor(`--${nodeIconAccent(effectiveIcon(key, draftIcons).file)}`),
+    image: key => effectiveIcon(key, draftIcons).src,
+    applyChoice(key, choice, color) {
+      if (color) draftColors[key] = color
+      else delete draftColors[key]
+      setNodeIcon(key, choice)
+    },
+    rename: (role, key, name) => updateLibrary('icon_rename', { role, icon_id: key.slice(6), name }),
+    remove: (role, key) => updateLibrary('icon_remove', { role, icon_id: key.slice(6), unbind: true }),
+    sync: () => { selectTab('general'); dialog.querySelector('[data-action="export"]').focus() },
+    say: text => { dialog.querySelector('.vane-icon-io-status').textContent = text },
+    open(mode, role) {
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = 'image/png,image/jpeg,image/webp'
+      if (mode === 'folder') { input.webkitdirectory = true; input.multiple = true }
+      input.onchange = async () => {
+        try {
+          const { manifest, errors } = await VaneIconLibrary.files(input.files, role)
+          if (!manifest.assets.length) throw Error(errors.map(entry => `${entry.sourcePath} · ${entry.message}`).join('；'))
+          const preview = await updateLibrary('icons_apply', { manifest }, true)
+          const rows = [...preview.assets.map(entry => `${entry.sourcePath || entry.name} · ${entry.status === 'add' ? '新增' : '复用'}`),
+            ...errors.map(entry => `${entry.sourcePath} · ${entry.message}`)]
+          confirmTransfer('导入图标', `${preview.added} 张新图标，复用 ${preview.reused} 张，${errors.length} 项失败。`, async () => {
+            const result = await updateLibrary('icons_apply', { manifest })
+            library.show(role, 'library')
+            message(`已导入 ${result.added} 张图标，复用 ${result.reused} 张。`)
+          }, rows)
+        } catch (error) { message(`导入失败。${error.message}`) }
+      }
+      input.click()
+    },
+  })
+  const looks = vaneLooks.mount(dialog.querySelector('#vane-looks'), defaults, {
+    read, exportFile: embedded ? async doc => {
+      const info = await (await configurationRequest('appearance-export', { method: 'POST', body: doc })).json()
+      return `方案已保存到 ${info.file}`
+    } : null, speed: () => motionScale, editorChanged: () => { if (dialog.open) updateMotionSample(read()) },
+    motion: () => dialog.open ? field('motion').checked : state.motion,
+    ambient: () => dialog.querySelector('input[name="ambient"]:checked')?.value || state.ambient,
+    apply(appearance) {
+      const settings = { ...read(), ...appearance }
+      populate(settings); preview(settings)
+    },
+  })
   function loadProviders() {
     if (directoryRead) return directoryRead
     directoryRead = (async () => {
       try {
-        const response = await serviceRequest('providers')
+        const response = await serviceRequest('api/providers')
         if (!response.ok) throw Error('Provider directory unavailable')
         const data = await response.json()
         if (!Array.isArray(data.providers)) throw Error('Invalid provider directory')
@@ -949,11 +808,8 @@ function mountVaneSettings() {
   async function refreshViewSettings() {
     if (dialog.open || saving || opening) return
     try {
-      const canonical = await readPersisted()
-      if (!dialog.open && !saving && !opening && !sameOptions(canonical, preferences)) {
-        before = view()
-        acceptSettings(canonical)
-      }
+      const next = await readPersisted()
+      if (!dialog.open && !saving && !opening && next.generation !== configuration?.generation) acceptSettings(next)
     } catch { /* The next settings opening retries the authoritative read. */ }
   }
   window.addEventListener('focus', refreshViewSettings)
@@ -965,6 +821,9 @@ function mountVaneSettings() {
   setIconOverrides(preferences.overrides)
   updateAppearance(saved)
   render()
-  selectRole('agent')
   selectTab('general')
+  if (new URLSearchParams(location.search).get('settings') === '1') {
+    if (embedded) parent.postMessage({ magpie: 1, method: 'size', params: { height: 660 } }, '*')
+    trigger.click()
+  } else void refreshViewSettings()
 }

@@ -29,7 +29,8 @@ let preferences = vaneOptions.normalizeOptions(JSON.parse(decodeURIComponent(doc
 setIconOverrides(preferences.overrides)
 const themeNames = { system: '跟随系统', light: '浅色', dark: '深色' }
 const systemDark = matchMedia('(prefers-color-scheme: dark)')
-const resolveTheme = mode => mode === 'system' ? (systemDark.matches ? 'dark' : 'light') : mode
+let hostDark
+const resolveTheme = mode => mode === 'system' ? ((hostDark ?? systemDark.matches) ? 'dark' : 'light') : mode
 const themeMode = Object.hasOwn(themeNames, query.get('theme')) ? query.get('theme') : preferences.theme || 'system'
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
 let reducedMotion = motionPreference.matches
@@ -458,6 +459,7 @@ function smoothDrift(dt, target) {
 }
 const orbitalField = $('orbital-field')
 const orbitClock = { angle: 0, speed: null }
+const backgroundMotion = { speedWeight: 1, maxSpeed: 2, paint: null }
 const nodeLights = new Map()
 const hubMotion = { x: 0, y: 0, style: '', gate: null, point: null, centerX: 0, centerY: 0, range: 1 }
 const lastPortOffset = new WeakMap()
@@ -484,8 +486,11 @@ function lightForNode(id, diameter, dimmed, active) {
 function paintOrbit(elapsedMs, responding, rate) {
   // Desktop's twelve-second turn is the reference at 52 tok/s. Integrate angular
   // speed so a new sample, an interrupted ramp or a pause never resets the angle.
-  const scale = !responding ? (moodMotion[$('chart').dataset.mood] || moodMotion.idle).orbit : rate == null ? 2 / 3 : Math.min(2, Math.max(.45, rate / 52))
-  const target = scale * Math.PI / 6
+  const measured = rate == null ? 2 / 3 : Math.min(2, Math.max(.45, rate / 52))
+  const mood = $('chart').dataset.mood
+  const scale = responding && mood === 'responding' ? 1 + backgroundMotion.speedWeight * (measured - 1)
+    : (moodMotion[mood] || moodMotion.idle).orbit
+  const target = Math.min(backgroundMotion.maxSpeed, scale * state.motionScale) * Math.PI / 6
   if (orbitClock.speed === null) orbitClock.speed = target
   const seconds = elapsedMs / 1000
   const tau = .44
@@ -493,6 +498,7 @@ function paintOrbit(elapsedMs, responding, rate) {
   orbitClock.angle += target * seconds + (orbitClock.speed - target) * tau * mix
   orbitClock.speed += (target - orbitClock.speed) * mix
   orbitalField.style.setProperty('--orbit-phase', `${orbitClock.angle.toFixed(5)}rad`)
+  backgroundMotion.paint?.(orbitClock.angle * 6 / Math.PI)
 }
 
 function paintHub(seconds, now) {
@@ -737,8 +743,8 @@ function paintCurrent(now) {
   showFlowRate(replying.length === 1 ? replying[0] : null)
   setFlightRate(rate)
   if (hubMotion.point) {
-    paintOrbit(hubReady ? visualDt : 0, replying.length > 0, rate)
-    lensStudy?.paint(orbitClock.angle, hubMotion, wireEdges, paintedFlows, state.theme, visualDt, reducedMotion)
+    paintOrbit(hubReady && state.ambient !== 'off' ? sample : 0, replying.length > 0, rate)
+    lensStudy?.paint(orbitClock.angle, hubMotion, wireEdges, paintedFlows, state.theme, sample, reducedMotion)
   }
   if (floating) flowFrame = requestAnimationFrame(paintCurrent)
 }
@@ -1247,6 +1253,11 @@ themePicker.addEventListener('click', event => {
   $('theme').focus({ preventScroll: true })
 })
 systemDark.addEventListener('change', () => { if (state.themeMode === 'system') applyTheme() })
+addEventListener('message', event => {
+  if (parent === window || event.source !== parent || event.data?.magpie !== 1 || event.data.event !== 'theme' || typeof event.data.data?.dark !== 'boolean') return
+  hostDark = event.data.data.dark
+  if (state.themeMode === 'system') applyTheme()
+})
 window.addEventListener('resize', () => { if (themePicker.matches(':popover-open')) alignThemePicker() })
 $('motion').addEventListener('click', () => {
   state.motion = !state.motion

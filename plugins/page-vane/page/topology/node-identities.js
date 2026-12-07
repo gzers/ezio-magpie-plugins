@@ -6,6 +6,7 @@ const observedAgents = new Set()
 let endpointRevision = 0
 const agentIcons = { codex: 'codex', claude: 'claude', 'claude-code': 'claude', opencode: 'opencode' }
 let iconOverrides = new Map()
+const vaneLocalIconSources = new Map()
 
 function setIconOverrides(rows) {
   iconOverrides = new Map(rows.map(row => [`${row.role}:${row.id}`, row]))
@@ -20,7 +21,8 @@ function appearanceFor(role, id, name) {
   const override = iconOverrides.get(`${role}:${id}`)
   const entry = override?.source === 'library' ? iconsByKey.get(override.value) || automatic : automatic
   const file = iconFile(entry)
-  return { fallback: glyphSrc(file), src: override?.source === 'url' ? override.value : glyphSrc(file),
+  return { fallback: glyphSrc(file), src: override?.source === 'url' ? override.value : override?.source === 'local'
+      ? vaneLocalIconSources.get(`${role}:${override.value}`) || glyphSrc(file) : glyphSrc(file),
     color: override?.color || `var(--${nodeIconAccent(file)})` }
 }
 function safeText(value) {

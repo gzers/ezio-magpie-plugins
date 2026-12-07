@@ -3,48 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="shared/tokens.css">
-  <link rel="stylesheet" href="settings.css">
-  <link rel="stylesheet" href="shared/select.css">
-  <script defer src="_magpie/bridge.js"></script>
-  <script defer src="shared/select.js"></script>
-  <script defer src="shared/options.js"></script>
-  <script defer src="settings.js"></script>
+  <title>Vane 设置</title>
+  <script src="_magpie/bridge.js" defer></script>
+  <script src="boot.js" defer></script>
 </head>
-<body>
-  <form aria-label="Vane 设置" hidden>
-    <fieldset class="theme">
-      <legend>主题</legend>
-      <label><input type="radio" name="theme" value="system" checked><span>跟随系统</span></label>
-      <label><input type="radio" name="theme" value="light"><span>浅色</span></label>
-      <label><input type="radio" name="theme" value="dark"><span>深色</span></label>
-    </fieldset>
-    <label class="row"><span>默认时间范围</span><select name="window">
-      <option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24" selected>近 24 小时</option>
-      <option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option>
-      <option value="30d">近 30 天</option><option value="all">全部</option>
-    </select></label>
-    <label class="row"><span>播放动效</span><input name="motion" type="checkbox" role="switch" checked></label>
-    <label class="row"><span>显示独立网页快捷入口</span><input name="showStandaloneShortcut" type="checkbox" role="switch" checked></label>
-    <details>
-      <summary>节点图标</summary>
-      <div class="icon-settings">
-        <label class="row"><span>节点</span><select id="endpoint">
-          <optgroup label="Agent"><option value="client:codex">Codex</option><option value="client:claude">Claude Code</option>
-            <option value="client:opencode">OpenCode</option><option value="client:shared">共用入口</option><option value="client:unknown">来源未识别</option></optgroup>
-          <optgroup id="providers" label="供应渠道" hidden></optgroup>
-        </select></label>
-        <p id="provider-status" hidden>暂时无法读取供应渠道。</p>
-        <fieldset aria-label="图标样式" class="glyphs">
-          <label><input type="radio" name="glyph" value="" checked><span><b aria-hidden="true">↻</b>自动</span></label>
-          <label><input type="radio" name="glyph" value="unidentified"><span><img src="shared/icons/unidentified.svg" alt="">通用链路</span></label>
-          <label><input type="radio" name="glyph" value="prism"><span><img src="shared/icons/prism.svg" alt="">立方体</span></label>
-          <label><input type="radio" name="glyph" value="shared"><span><img src="shared/icons/shared.svg" alt="">共用入口</span></label>
-        </fieldset>
-      </div>
-    </details>
-    <footer><button id="defaults" type="button">恢复默认</button><button id="apply" type="button" disabled>应用</button></footer>
-  </form>
-  <p id="status" role="status">正在读取设置…</p>
-</body>
+<body data-settings-panel><p role="status" id="status">正在打开 Vane 设置…</p></body>
 </html>

@@ -1,11 +1,12 @@
 import { cp, mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const [name = 'page-vane', mode] = Bun.argv.slice(2);
 const targets = {
-  'page-vane': { directory: 'vane', files: ['projection.mjs', 'options'], browserOptions: true },
+  'page-vane': { directory: 'vane', files: ['projection.mjs', 'options', 'configuration'], browserOptions: true },
   superba: { directory: 'superba', files: ['gateway.mjs', 'rules.mjs', 'runtime.mjs', 'state.mjs', 'page-service.mjs', 'request-log.mjs'] },
 };
 if (!Object.hasOwn(targets, name) || (mode && !['--check', '--package'].includes(mode))) {
@@ -47,6 +48,41 @@ try {
   await mkdir(shared);
   await Promise.all(Object.entries(resources).map(([input, output]) => cp(join(root, 'packages', input), join(shared, output), { recursive: true })));
   if (target.browserOptions) {
+    const catalogPath = join(shared, 'catalog.js');
+    const source = await readFile(catalogPath, 'utf8');
+    const { agent, provider } = JSON.parse(runInNewContext(source + '\nJSON.stringify(nodeIconRows)'));
+    const products = new Set(['openai','anthropic','deepseek','qwen','moonshot','mistral','minimax','xai','zai','zhipu','stepfun','baidu-qianfan','longcat','nvidia','azure','bedrock','google-vertex','huaweicloud','tencent-cloud','volcengine','lmstudio','ollama','omlx','remote-magpie']);
+    const choices = [
+      ['codex', 'Codex', 'codex-cloud.svg'],
+      ['agy-cli', 'Antigravity', 'library/antigravity-color.svg'],
+      ['google', 'Google Gemini', 'library/gemini-color.svg'],
+      ...provider.filter(([id]) => products.has(id)),
+    ];
+    const publicCatalog = source.slice(source.indexOf('const genericNodeIcons ='))
+      .replace(/provider: \[\.\.\.supplierBrands[^\n]+?\], generic:/, 'generic:')
+      .replace(/  \['channels\/[^\n]+\n/g, '')
+      .replace(/\/\/ A sequence of whole words[\s\S]*?(?=function iconFile)/, '')
+      .replace(/function defaultNodeIcon[\s\S]*?(?=function findNodeIcons)/, `function defaultNodeIcon(group, id, name = id) {
+  if (group === 'provider') return iconsByKey.get('generic:gateway')
+  return iconsByKey.get(\`agent:\${id}\`) || iconIdentities.get(\`agent:\${normalizeIconName(id)}\`) ||
+    iconIdentities.get(\`agent:\${normalizeIconName(name)}\`) || iconsByKey.get('generic:terminal')
+}
+
+`);
+    if (/supplierBrands|supplierIconMatch|channels\//.test(publicCatalog)) throw Error('Review the public Vane catalog');
+    const rows = list => `\n${list.map(entry => `    ${JSON.stringify(entry)},`).join('\n')}\n  `;
+    await writeFile(catalogPath, `'use strict'\n\nconst nodeIconRows = {\n  agent: [${rows(agent)}],\n  provider: [${rows(choices)}],\n}\n\n${publicCatalog}`);
+    const notice = join(shared, 'icons', 'NOTICE.txt');
+    const licenses = (await readFile(notice, 'utf8')).split('\nchannels/*-brand.svg')[0]
+      .replace('、newapi-color.svg', '').replace('以上四个文件', '以上三个文件').trimEnd();
+    await writeFile(notice, `${licenses}\n`);
+    const icons = join(shared, 'icons');
+    const generic = JSON.parse(runInNewContext(source + '\nJSON.stringify(genericNodeIcons)'));
+    const used = new Set(['NOTICE.txt', 'codex-color.svg', ...[...agent, ...choices, ...generic].map(row => row[2]).filter(Boolean)]);
+    const shipped = await readdir(icons, { recursive: true, withFileTypes: true });
+    await Promise.all(shipped.filter(entry => entry.isFile()).map(entry => join(entry.parentPath || entry.path, entry.name))
+      .filter(path => !used.has(path.slice(icons.length + 1).replaceAll('\\', '/'))).map(path => rm(path)));
+    await rm(join(icons, 'channels'), { recursive: true, force: true });
     // Bun's section comments use paths relative to the process directory.
     process.chdir(root);
     const bundle = await Bun.build({ entrypoints: [join(plugin, 'options', 'browser.js')], target: 'browser', format: 'iife' });

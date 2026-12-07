@@ -213,23 +213,12 @@
 .symbol-opencode {
   --figure-size: 76%;
 }
-.symbol-krill-1 {
-  --figure-size: 78%;
-}
-.symbol-newapi {
-  --figure-size: 66%;
-}
-.symbol-a6api {
-  --figure-size: 74%;
-}
 .symbol-shared {
   --figure-size: 78%;
 }
 .symbol-unknown {
   --figure-size: 77%;
 }
-[data-theme='light'] .symbol-krill-1 { --figure-tone: saturate(1.05) brightness(.88); }
-[data-theme='light'] .symbol-a6api { --figure-tone: saturate(1.18) brightness(.78); }
 [data-theme='light'] .symbol-unknown { --figure-tone: brightness(.66); }
 [data-theme='light'] .symbol-shared { --figure-tone: brightness(.82); }
 .node-card.record-end .node-symbol,

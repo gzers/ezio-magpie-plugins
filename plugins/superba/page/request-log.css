@@ -1,0 +1,43 @@
+.request-log {
+  border: 1px solid var(--soft-stroke);
+  border-radius: var(--vane-radius-panel);
+  background: var(--panel);
+}
+.request-log .section-bar { flex-wrap: wrap; padding-block: 8px; }
+.request-log-toolbar { display: flex; align-items: center; gap: var(--vane-gap-xs); }
+.request-log-toolbar [aria-pressed='true'] { color: var(--accent); }
+.request-scroll {
+  height: 218px; padding-inline: 14px; overflow: auto;
+  overscroll-behavior: contain; overflow-anchor: none; scrollbar-gutter: stable;
+  border-block: 1px solid var(--soft-stroke);
+}
+.request-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#request-empty { padding-block: 8px; }
+#request-rows { list-style: none; padding: 0; margin: 0; }
+.request-row {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; gap: 8px;
+  align-items: baseline; padding-block: 7px; font-size: var(--vane-type-caption);
+}
+.request-row + .request-row { border-top: 1px solid var(--soft-stroke); }
+.request-row time, .request-result small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.request-operation { min-width: 0; overflow-wrap: anywhere; }
+.request-operation small, .request-result small { display: block; }
+.request-operation small { color: var(--soft); }
+.request-result { text-align: end; color: var(--soft); }
+.request-result[data-failed] { color: var(--status-bad); }
+.request-log-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; padding: 7px 14px; min-height: 44px; color: var(--muted); font-size: var(--vane-type-caption); }
+@media (max-width: 440px) {
+  .request-row { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
+  .request-row time { grid-column: 1 / -1; }
+  .request-log .section-bar, .request-log-footer, .request-scroll { padding-inline: 10px; }
+}
+
+.request-log-title { display: flex; align-items: baseline; gap: var(--vane-gap-sm); }
+.request-log-title small { color: var(--muted); font-weight: 400; }
+@media (prefers-reduced-motion: no-preference) {
+  .request-arrival { animation: request-arrival 240ms ease-out both; }
+  @keyframes request-arrival {
+    from { opacity: .4; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+    to { opacity: 1; background: transparent; }
+  }
+}

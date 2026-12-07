@@ -1,0 +1,51 @@
+import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const page = fileURLToPath(new URL('./page/', import.meta.url));
+const assets = new Set(readdirSync(page, { recursive: true }).filter(path => /\.(?:css|js|svg)$/.test(path)));
+const errors = new Set(['configuration_changed', 'invalid_port', 'port_in_use', 'listen_failed', 'invalid_autostart', 'invalid_command']);
+
+export function servePage(port, runtime, readProviders) {
+  const origin = `http://127.0.0.1:${port}`;
+  const nonce = randomUUID();
+  const policy = `default-src 'none'; script-src 'self' ${origin}; style-src 'self' ${origin} 'unsafe-inline'; img-src 'self' ${origin} data:; connect-src 'self' ${origin}; object-src 'none'; base-uri 'none'; form-action 'none'`;
+  const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
+  const html = Bun.file(`${page}settings.html`).text();
+  return Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: 65536, async fetch(req) {
+    const url = new URL(req.url);
+    const source = req.headers.get('origin');
+    if (req.headers.get('host') !== `127.0.0.1:${port}` || (source && source !== origin && source !== 'null')) return new Response(null, { status: 403, headers });
+    const path = url.pathname.slice(1);
+    if (!path && req.method === 'GET') return new Response((await html).replace('<!--SUPERBA_CONTROL-->', `<meta name="superba-control" content="${nonce}">`), {
+      headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': policy },
+    });
+    if (assets.has(path) && req.method === 'GET') return new Response(Bun.file(`${page}${path}`), { headers });
+    if (!path.startsWith('api/')) return new Response(null, { status: 404, headers });
+    const cors = { ...headers, 'Access-Control-Allow-Origin': source || origin, Vary: 'Origin' };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors,
+      'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Superba-Control, Content-Type',
+    } });
+    const token = Buffer.from(req.headers.get('x-superba-control') || '');
+    if (token.length !== nonce.length || !timingSafeEqual(token, Buffer.from(nonce))) return new Response(null, { status: 403, headers: cors });
+    const json = (data, status = 200) => Response.json(data, { status, headers: cors });
+    if (path === 'api/status' && req.method === 'GET') return json(runtime.status());
+    if (path === 'api/health' && req.method === 'GET') return json(await runtime.check());
+    if (path === 'api/logs' && req.method === 'GET') return json(runtime.logs());
+    if (path === 'api/providers' && req.method === 'GET') {
+      try { return json([...await readProviders()].map(([id, provider]) => ({ id, name: typeof provider.name === 'string' ? provider.name : id }))); }
+      catch { return json({ error: 'providers_unavailable' }, 503); }
+    }
+    if (path === 'api/command' && req.method === 'POST') {
+      if (!source) return json({ error: 'invalid_origin' }, 403);
+      try {
+        const command = await req.json();
+        return json(await runtime.command(command));
+      } catch (error) {
+        const code = errors.has(error.message) ? error.message : 'invalid_configuration';
+        return json({ error: code, status: runtime.status() }, code === 'configuration_changed' || code === 'port_in_use' ? 409 : 400);
+      }
+    }
+    return json({ error: 'not_found' }, 404);
+  } });
+}

@@ -4,9 +4,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [name = 'page-vane', mode] = Bun.argv.slice(2);
-if (name !== 'page-vane' || (mode && !['--check', '--package'].includes(mode))) {
-  throw Error('Usage: bun tools/build-plugin.mjs page-vane [--check|--package]');
+const targets = {
+  'page-vane': { directory: 'vane', files: ['projection.mjs', 'options'], browserOptions: true },
+  superba: { directory: 'superba', files: ['gateway.mjs', 'rules.mjs', 'runtime.mjs', 'state.mjs', 'page-service.mjs', 'request-log.mjs'] },
+};
+if (!Object.hasOwn(targets, name) || (mode && !['--check', '--package'].includes(mode))) {
+  throw Error('Usage: bun tools/build-plugin.mjs <page-vane|superba> [--check|--package]');
 }
+const target = targets[name];
 const root = fileURLToPath(new URL('../', import.meta.url));
 const plugin = join(root, 'plugins', name);
 const installed = join(plugin, 'page', 'shared');
@@ -15,16 +20,18 @@ const shared = join(temporary, 'shared');
 const resources = {
   'ui/styles/theme.css': 'theme.css',
   'ui/styles/tokens.css': 'tokens.css',
-  'ui/styles/surfaces.css': 'surfaces.css',
-  'ui/styles/materials.js': 'materials.js',
   'ui/controls/select/select.js': 'select.js',
   'ui/controls/select/select.css': 'select.css',
   'ui/patterns/node-picker/node-picker.js': 'node-picker.js',
   'ui/patterns/node-picker/node-picker.css': 'node-picker.css',
   'ui/patterns/settings/settings.css': 'settings.css',
-  'ui/patterns/settings/catalog.css': 'catalog.css',
   'icons/catalog/catalog.js': 'catalog.js',
   'icons/assets': 'icons',
+  ...(target.browserOptions && {
+    'ui/styles/surfaces.css': 'surfaces.css',
+    'ui/styles/materials.js': 'materials.js',
+    'ui/patterns/settings/catalog.css': 'catalog.css',
+  }),
 };
 async function checkFiles() {
   const list = async directory => (await readdir(directory, { recursive: true, withFileTypes: true }))
@@ -39,8 +46,10 @@ async function checkFiles() {
 try {
   await mkdir(shared);
   await Promise.all(Object.entries(resources).map(([input, output]) => cp(join(root, 'packages', input), join(shared, output), { recursive: true })));
-  const bundle = await Bun.build({ entrypoints: [join(plugin, 'options', 'browser.js')], target: 'browser', format: 'iife' });
-  await writeFile(join(shared, 'options.js'), await bundle.outputs[0].text());
+  if (target.browserOptions) {
+    const bundle = await Bun.build({ entrypoints: [join(plugin, 'options', 'browser.js')], target: 'browser', format: 'iife' });
+    await writeFile(join(shared, 'options.js'), await bundle.outputs[0].text());
+  }
   if (mode === '--check' || mode === '--package') await checkFiles();
   else {
     await rm(installed, { recursive: true, force: true });
@@ -48,21 +57,21 @@ try {
   }
   if (mode === '--package') {
     const { version } = await Bun.file(join(plugin, 'package.json')).json();
-    const directory = 'vane';
+    const { directory } = target;
     const stage = join(temporary, directory);
     const dist = join(root, 'dist');
     await mkdir(stage);
     await mkdir(dist, { recursive: true });
-    for (const item of ['package.json', 'README.md', 'index.mjs', 'projection.mjs', 'options', 'page']) {
+    for (const item of ['package.json', 'README.md', 'index.mjs', ...target.files, 'page']) {
       await cp(join(plugin, item), join(stage, item), { recursive: true });
     }
-    const filename = `vane-${version}.zip`;
+    const filename = `${directory}-${version}.zip`;
     const artifact = join(dist, filename);
     await rm(artifact, { force: true });
     const zip = Bun.spawn(['zip', '-q', '-r', artifact, directory], { cwd: temporary, stderr: 'inherit' });
     if (await zip.exited !== 0) throw Error('Failed to create ZIP');
     const checksum = new Bun.CryptoHasher('sha256').update(await readFile(artifact)).digest('hex');
-    await writeFile(join(dist, 'SHA256SUMS.txt'), `${checksum}  ${filename}\n`);
+    await writeFile(join(dist, name === 'superba' ? 'superba-SHA256SUMS.txt' : 'SHA256SUMS.txt'), `${checksum}  ${filename}\n`);
     console.log(artifact);
   }
 } finally {

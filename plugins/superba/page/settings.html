@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--SUPERBA_CONTROL-->
+  <title>Superba for Magpie · 插件设置</title>
+  <link rel="icon" href="icons/krill.svg">
+  <link rel="stylesheet" href="shared/theme.css">
+  <link rel="stylesheet" href="shared/tokens.css">
+  <link rel="stylesheet" href="shared/select.css">
+  <link rel="stylesheet" href="shared/settings.css">
+  <link rel="stylesheet" href="shared/node-picker.css">
+  <link rel="stylesheet" href="profiles.css">
+  <link rel="stylesheet" href="gateway-status.css">
+  <link rel="stylesheet" href="configuration-cards.css">
+  <link rel="stylesheet" href="theme-picker.css">
+  <link rel="stylesheet" href="request-log.css">
+  <script src="shared/select.js" defer></script>
+  <script src="shared/catalog.js" defer></script>
+  <script src="shared/node-picker.js" defer></script>
+  <script src="theme.js" defer></script>
+  <script src="request-log.js" defer></script>
+  <script src="settings.js" defer></script>
+</head>
+<body data-vane-components>
+  <svg width="0" height="0" aria-hidden="true" class="theme-symbols">
+    <symbol id="i-system" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></g></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3.8" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M4.8 4.8l1.4 1.4m11.6 11.6 1.4 1.4M4.8 19.2l1.4-1.4M17.8 6.2l1.4-1.4"
+          />
+        </g>
+      </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          d="M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z"
+        />
+      </symbol>
+  </svg>
+  <header class="appbar">
+    <div class="appbrand"><img src="icons/krill.svg" alt="">Superba <span>for Magpie</span></div>
+    <div class="appbar-actions">
+      <span class="mode">0.1.1</span>
+      <button id="theme" type="button" class="icon-button" aria-label="本页主题" popovertarget="theme-picker"><svg aria-hidden="true"><use href="#i-system" /></svg></button>
+      <div id="theme-picker" popover="auto" role="group" aria-label="本页主题">
+        <button type="button" data-theme-choice="system"><svg aria-hidden="true"><use href="#i-system" /></svg>跟随系统</button>
+        <button type="button" data-theme-choice="light"><svg aria-hidden="true"><use href="#i-sun" /></svg>浅色</button>
+        <button type="button" data-theme-choice="dark"><svg aria-hidden="true"><use href="#i-moon" /></svg>深色</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <header class="intro"><h1>插件设置</h1></header>
+    <p id="load-status" role="status">正在读取 Superba 设置…</p>
+    <div class="vane-options-tabs settings-tabs" role="tablist" aria-label="插件设置分类">
+      <button type="button" role="tab" id="tab-gateway" aria-selected="true" aria-controls="panel-gateway">网关</button>
+      <button type="button" role="tab" id="tab-profiles" aria-selected="false" aria-controls="panel-profiles" tabindex="-1">配置</button>
+      <button type="button" role="tab" id="tab-log" aria-selected="false" aria-controls="panel-log" tabindex="-1">日志</button>
+    </div>
+    <section class="gateway-card" id="panel-gateway" role="tabpanel" aria-labelledby="tab-gateway">
+      <header class="section-bar"><h2 id="gateway-title">本地网关</h2><button id="check-gateway" type="button">检查状态</button></header>
+      <div class="gateway-details">
+        <label class="vane-setting-row"><span><strong>启用本地网关</strong><small>开启即启动。关闭会中断经此入口的请求，并保留供应商规则。</small></span><input id="gateway-enabled" type="checkbox" role="switch"></label>
+      </div>
+      <div class="gateway-details" aria-live="polite">
+        <div class="vane-setting-row"><span><strong>网关运行</strong><small>由 Magpie 的插件宿主启动。</small></span><span class="connection-state" id="gateway-state">检查中</span></div>
+        <div class="vane-setting-row"><span><strong>Codex 接入</strong><small id="connection-detail"></small></span><span class="connection-state" id="connection-state"></span></div>
+      </div>
+      <p id="gateway-feedback" class="gateway-details helper" role="status"></p>
+      <div class="gateway-entry">
+        <label for="gateway-url"><strong>Codex 接入地址</strong></label>
+        <div class="gateway-url-row">
+          <input id="gateway-url" class="gateway-input" type="text" readonly spellcheck="false">
+          <button class="gateway-button" id="copy-gateway-url" type="button">复制地址</button>
+        </div>
+        <p id="gateway-url-feedback" class="helper" role="status" hidden></p>
+        <p class="helper">Codex 配好此地址后，网关一启动，后续请求就会走此入口。仍使用 3425 的 Codex 会继续走 Magpie。</p>
+      </div>
+      <details class="gateway-advanced">
+        <summary>高级</summary>
+        <label class="vane-setting-row"><span><strong>随 Magpie 自动启动</strong><small>下次打开 Magpie 时启动网关。手动关闭网关后，此选项仍保留。</small></span><input id="gateway-autostart" type="checkbox" role="switch"></label>
+        <div class="gateway-port-settings">
+          <div class="vane-setting-row"><label for="gateway-port"><strong>监听端口</strong><small>默认 43692。所有规则共用此端口。</small></label><input id="gateway-port" class="gateway-input" type="text" inputmode="numeric" value="43692" aria-describedby="gateway-port-feedback" autocomplete="off"></div>
+          <div class="gateway-port-actions">
+            <p id="gateway-port-feedback" class="helper" role="status"></p>
+            <button class="gateway-button" id="apply-gateway-port" type="button" disabled>应用端口</button>
+          </div>
+        </div>
+      </details>
+    </section>
+    <section id="panel-profiles" role="tabpanel" aria-labelledby="tab-profiles" hidden>
+      <form id="profiles">
+        <header class="section-bar profile-list-header">
+          <h2>原生历史与笔记</h2>
+          <button id="add" class="gateway-button" type="button"><span aria-hidden="true">＋</span> 添加配置</button>
+        </header>
+        <p id="empty">暂无配置。添加一条配置，可选择一个或多个供应商。</p>
+        <div id="entries" aria-label="配置列表"></div>
+        <section id="editor" hidden aria-label="编辑配置">
+          <div class="section-bar"><h2 id="editor-title">新配置</h2><button id="remove" type="button">移除配置</button></div>
+          <div id="provider"></div>
+          <p class="helper">选择应用历史与笔记规则的供应商。账号、模型和推理路由沿用 Magpie 设置。</p>
+          <label class="field vane-setting-row"><span><strong>启用原生历史与笔记</strong><small>为经本地网关接入的新线程，按实际供应商账号转发 history/* 和 notes/*。停用后保留本组参数。</small></span><input id="enabled" type="checkbox" role="switch"></label>
+          <div class="field vane-setting-row"><label for="endpoint"><span><strong>历史与笔记后端</strong><small>此地址只用于原生工具请求。</small></span></label><select aria-label="历史与笔记后端" id="endpoint"><option value="inherit">源供应商地址</option><option value="custom">自定义地址</option></select></div>
+          <p class="helper" id="address-info"></p>
+          <label class="field vane-setting-row" id="custom-field" hidden><span>自定义后端基址</span><input id="address" type="url" placeholder="https://…/backend-api/codex" autocomplete="off"></label>
+          <p class="helper" id="client-info" hidden>客户端需使用 PAT，并开启实验性上下文管理、上下文预算和历史笔记扩展。启用后仍需取得上游写入和读回回执。</p>
+        </section>
+        <footer class="runbar"><span id="status" role="status"></span><div><button type="button" id="discard">撤销更改</button><button id="apply">应用</button></div></footer>
+      </form>
+      <details class="host-guide"><summary>在 Magpie 中设置</summary>
+        <dl>
+          <dt>账号、模型与推理地址</dt><dd>供应商 → 编辑对应供应商。自定义供应商的主协议使用 API 地址；其他协议在「更多端点」中设置。</dd>
+          <dt>压缩方式与阈值</dt><dd>供应商 → 编辑 → 高级 → 压缩。支持的渠道可勾选「Codex 在此服务商上原生压缩」；关闭时由 Magpie 生成摘要。「压缩阈值」和「上下文窗口」在同一区域。</dd>
+          <dt>账号调度与模型测试</dt><dd>供应商 → 编辑 → 高级 → 路由／会话保持，用于设置普通请求的账号调度。在供应商的模型列表使用「测试模型」检查推理连通性。</dd>
+        </dl>
+      </details>
+    </section>
+    <section class="request-log" id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+      <header class="section-bar">
+        <div class="request-log-title"><h2 id="request-log-title">最近请求</h2></div>
+        <div class="request-log-toolbar">
+          <select id="request-filter" aria-label="筛选最近请求"><option value="all">全部</option><option value="native">原生工具</option><option value="failed">失败</option></select>
+          <button id="request-follow" class="gateway-button" type="button" aria-pressed="true">跟随最新</button>
+        </div>
+      </header>
+      <div id="request-scroll" class="request-scroll" role="region" aria-label="请求记录列表" tabindex="0">
+        <p id="request-empty" class="helper"></p>
+        <ol id="request-rows"></ol>
+      </div>
+      <footer class="request-log-footer"><span>最近 100 条 · 仅记录经插件的请求和网关事件</span><button id="request-latest" class="gateway-button" type="button" hidden>回到最新</button></footer>
+    </section>
+  </main>
+</body></html>

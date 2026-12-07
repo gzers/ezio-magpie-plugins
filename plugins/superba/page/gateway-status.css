@@ -1,0 +1,50 @@
+.settings-tabs {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: var(--vane-gap-md);
+  --settings-control: 30px;
+}
+.settings-tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 560;
+}
+.settings-tabs button[aria-selected='true'] {
+  --tool-selected: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  color: var(--accent);
+}
+.gateway-card {
+  margin-bottom: var(--vane-gap-md);
+  border: 1px solid var(--soft-stroke);
+  border-radius: var(--vane-radius-panel);
+  background: var(--panel);
+}
+.gateway-card .section-bar { border-bottom: 1px solid var(--soft-stroke); }
+.gateway-details, .gateway-entry, .gateway-advanced { padding-inline: 14px; }
+.connection-state {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  color: var(--muted); font-size: var(--vane-type-caption); white-space: nowrap;
+}
+.connection-state::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.connection-state[data-tone='good'] { color: var(--status-good); }
+.connection-state[data-tone='warn'] { color: var(--status-warn); }
+.gateway-entry { padding-block: 9px 10px; }
+.gateway-entry strong { font-size: var(--vane-type-control); }
+.gateway-url-row { display: flex; align-items: center; gap: var(--vane-gap-sm); margin-top: 5px; }
+.gateway-button, .gateway-input {
+  min-height: 29px; padding: 4px 8px; border: 1px solid var(--soft-stroke); border-radius: 7px;
+  background: var(--panel2); color: var(--text); font: inherit;
+}
+.gateway-input { min-width: 0; font: var(--vane-type-caption)/1.5 var(--mono); }
+.gateway-url-row .gateway-input { flex: 1; }
+.gateway-url-row .gateway-button { flex: none; }
+.gateway-entry .helper { margin-bottom: 0; }
+.gateway-advanced { border-top: 1px solid var(--soft-stroke); padding-block: 7px; }
+.gateway-advanced summary { font-weight: 580; }
+.gateway-port-settings { margin-top: 5px; }
+#gateway-port { width: 9ch; text-align: end; }
+.gateway-port-actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--vane-gap-sm); padding-block: 7px 3px; }
+.gateway-port-actions .helper { flex: 1; margin: 0; }
+.gateway-port-actions .gateway-button { flex: none; }
+#gateway-port[aria-invalid='true'] { border-color: var(--status-warn); }

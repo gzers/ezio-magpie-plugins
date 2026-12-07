@@ -16,4 +16,6 @@ bun tools/build-plugin.mjs page-vane --check
 bun tools/build-plugin.mjs page-vane --package
 ```
 
+共同原型使用 `node tools/sync-prototype-ui.mjs /原型目录/Vane` 同步公共 UI，追加 `--check` 核对原型与源码的资源内容。Superba 配置布局也由该命令同步。
+
 打包输出位于 `dist/`，其中包含 Vane ZIP 与 SHA-256 校验文件。组件对照页可用 `bun tools/preview-components.mjs /原型目录/Vane` 生成，打开 `dist/vane-components/components.html`。

@@ -135,9 +135,10 @@ function mountVaneNodePicker(host, { role, label, entries, eligible, statuses, g
       if (!multiple) check.name = `vane-pick-value-${instance}`
       check.value = entry.key
       check.checked = selected.has(entry.key)
-      check.disabled = !check.checked && (entry.status !== eligible || atLimit)
+      const allowed = eligible === 'all' || entry.status === eligible
+      check.disabled = !check.checked && (!allowed || atLimit)
       check.setAttribute('aria-label', entry.name)
-      if (check.disabled) row.title = entry.status !== eligible ? (multiple && Number.isFinite(state.limit) ? `可固定${eligibleLabel}的${label}` : statuses[entry.status]) : '已达到这一侧的固定上限'
+      if (check.disabled) row.title = !allowed ? (multiple && Number.isFinite(state.limit) ? `可固定${eligibleLabel}的${label}` : statuses[entry.status]) : '已达到这一侧的固定上限'
       if (entry.key === focusKey) focusTarget = check
       row.append(itemIcon(entry), text, statusLabel, check)
       return row

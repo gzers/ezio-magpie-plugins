@@ -6,7 +6,13 @@ const time = v => Number.isFinite(Date.parse(v)) ? Date.parse(v) : null;
 export const supportedWindow = /^(?:all|today|yesterday|last:(?:1h|6h|24h)|7d|30d|\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2})$/;
 
 const routeId = v => Number.isSafeInteger(v) && v > 0 ? v.toString(36) : '';
-const canceled = r => r.canceled === true || r.status === 499;
+// Magpie also uses 499 for its own timeout. Older ledger rows and trace
+// attempts carry the cancellation reason instead of the normalized flag.
+function canceled(r) {
+  if (r.canceled === true) return true;
+  const reason = r.err || r.error;
+  return r.status === 499 && (r.err_type === 'agent_canceled' || reason === 'the agent canceled the request');
+}
 const failed = r => !canceled(r) && (r.status >= 400 || Boolean(r.err || r.error));
 export const usage = r => ({ input: count(r.in), output: count(r.out), read: count(r.cache_read), write: count(r.cache_write), cacheUnknown: r.cache_unknown === true });
 const measured = u => u.input + u.output + u.read + u.write;
@@ -48,11 +54,25 @@ export function activity(r) {
   };
 }
 
-export function summary(p) {
-  return { calls: count(p.calls), errors: count(p.errors), canceled: count(p.canceled), input: count(p.input), output: count(p.output),
-    earliest: time(p.series?.[0]?.time ?? p.rows?.[0]?.t), series: (p.series || []).slice(-120).map(point => ({
-      count: count(point.calls), tokens: count(point.input) + count(point.output), fail: count(point.errors), canceled: count(point.canceled),
-    })), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+export function summary(p, advisorTimes = []) {
+  const points = (p.series || []).slice(-120);
+  const series = points.map(point => ({
+    count: count(point.calls), tokens: count(point.input) + count(point.output), fail: count(point.errors), canceled: count(point.canceled),
+  }));
+  if (advisorTimes.length && points.length) {
+    const starts = points.map(point => time(point.time));
+    let i = starts.length - 1;
+    // The ledger arrives newest first. Each attached advisor is billed at
+    // its executor's instant, in the same host-supplied timeline bucket.
+    for (const at of advisorTimes) {
+      while (i >= 0 && (starts[i] === null || at < starts[i])) i--;
+      if (i < 0) break;
+      series[i].count = Math.max(0, series[i].count - 1);
+    }
+  }
+  return { calls: Math.max(0, count(p.calls) - advisorTimes.length), errors: count(p.errors), canceled: count(p.canceled),
+    input: count(p.input), output: count(p.output), earliest: time(p.series?.[0]?.time ?? p.rows?.[0]?.t), series,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
 }
 
 function median(samples) {
@@ -62,47 +82,96 @@ function median(samples) {
   return samples.length % 2 ? samples[mid] : (samples[mid - 1] + samples[mid]) / 2;
 }
 
-export function archive(pages) {
+// Vendor-run advisors are billed at the executor's exact instant with its
+// route, agent and provider. An advisor Magpie calls itself has its own route.
+export function advisorCharges(rows, candidates = rows) {
+  const parents = new Map(), charges = new Map();
+  const keyOf = row => `${row.route_id}@${row.t}`;
+  for (const row of rows) {
+    if (row.kind === 'advisor' || row.handed_on || !routeId(row.route_id)) continue;
+    const key = keyOf(row);
+    parents.set(key, parents.has(key) ? null : row);
+  }
+  for (const row of candidates) {
+    if (row.kind !== 'advisor' || row.handed_on || row.status !== 200 || failed(row) || canceled(row) || row.ms || row.ttft_ms) continue;
+    const parent = parents.get(keyOf(row));
+    if (parent?.agent && parent.provider && parent.agent === row.agent && parent.provider === row.provider && measured(usage(row))) charges.set(row, parent);
+  }
+  return charges;
+}
+
+export function archive(pages, pageCharges) {
   const pairs = new Map(), records = [], seen = new Set(), times = [], buckets = new Map(), archiveIDs = new Map();
+  const recordIds = new Set(), simultaneous = [], advisorTimes = [];
   let earliest = null;
-  function add(row) {
+  function addRow(row, advisorCharge = false, advisorUsage = []) {
     const at = time(row.t);
     if (at === null) return;
     const id = routeId(row.route_id), u = usage(row), agent = text(row.agent), provider = text(row.provider);
     earliest = earliest === null ? at : Math.min(at, earliest);
-    const terminal = !row.handed_on && (!id || !seen.has(id));
-    if (terminal && id) seen.add(id);
+    const terminal = !row.handed_on && !advisorCharge && (row.kind === 'advisor' || !id || !seen.has(id));
+    if (terminal && id && row.kind !== 'advisor') seen.add(id);
     const key = JSON.stringify([agent, provider]);
-    if (!pairs.has(key)) pairs.set(key, { agent, provider, providerName: text(row.providerName), at, count: 0, fail: 0, canceled: 0, tokens: 0, known: 0, missing: 0 });
+    if (!pairs.has(key)) pairs.set(key, { agent, provider, providerName: text(row.providerName), at, count: 0, fail: 0, canceled: 0, tokens: 0, hasMetering: false, known: 0, missing: 0 });
     const pair = pairs.get(key);
     pair.tokens += u.input + u.output;
+    if (measured(u)) pair.hasMetering = true;
+    if (advisorCharge) advisorTimes.push(at);
     if (!terminal) return;
+    const status = canceled(row) ? 'cancel' : failed(row) ? 'failure' : 'ok';
     pair.count++;
-    pair.fail += Number(failed(row));
-    pair.canceled += Number(canceled(row));
-    pair.known += Number(measured(u) > 0);
-    pair.missing += Number(!measured(u));
-    if (!failed(row) && !canceled(row) && count(row.ttft_ms)) {
+    pair.fail += Number(status === 'failure');
+    pair.canceled += Number(status === 'cancel');
+    const hasUsage = measured(u) > 0;
+    pair.known += Number(hasUsage);
+    pair.missing += Number(!hasUsage);
+    if (status === 'ok' && count(row.ttft_ms)) {
       times.push(row.ttft_ms);
       const hour = Math.floor(at / 3600000) * 3600000;
       if (!buckets.has(hour)) buckets.set(hour, []);
       buckets.get(hour).push(row.ttft_ms);
     }
     if (records.length >= 60) return;
-    let recordId = id;
+    let recordId = recordIds.has(id) ? '' : id;
     if (!recordId) {
       const digest = createHash('sha256').update(JSON.stringify([row.t, agent, provider, row.model, row.served, row.ms, row.status, u])).digest('hex').slice(0, 20);
       const occurrence = (archiveIDs.get(digest) || 0) + 1;
       archiveIDs.set(digest, occurrence);
       recordId = `archive-${digest}-${occurrence}`;
     }
+    recordIds.add(recordId);
     records.push({ id: recordId, at, agent, provider, providerName: text(row.providerName),
-      model: text(row.model), served: text(row.served), ms: count(row.ms), ttft: count(row.ttft_ms),
-      status: canceled(row) ? 'cancel' : failed(row) ? 'failure' : 'ok', source: 'ledger',
+      model: text(row.req || row.model), requested: text(row.req), selected: text(row.model), wire: text(row.wire), served: text(row.served),
+      upstream: text(row.upstream), swapped: row.swapped === true, routed: row.routed === true,
+      ms: count(row.ms), ttft: count(row.ttft_ms), firstText: count(row.first_text_ms), status, source: 'ledger',
+      speed: status === 'ok' ? recordedSpeed({ out: row.out, reasoning: row.reasoning, ms: row.ms, ttft: row.ttft_ms,
+        firstText: row.first_text_ms, firstReasoning: row.first_reasoning_ms, reasoningHidden: row.reasoning_hidden, flow: row.flow_ms }) : null,
       cost: row.priced === true && Number.isFinite(row.cost) && row.cost >= 0 ? row.cost : null,
-      usage: measured(u) ? [u] : [], tries: [] });
+      usage: measured(u) ? [...advisorUsage, u] : advisorUsage, tries: [] });
   }
-  return { add, finish() {
+  function flush() {
+    if ((simultaneous.length > 1 || pageCharges?.size) && simultaneous.some(row => row.kind === 'advisor')) {
+      const charges = pageCharges || advisorCharges(simultaneous), extra = new Map();
+      for (const row of simultaneous) {
+        const parent = charges.get(row);
+        if (!parent) continue;
+        if (!extra.has(parent)) extra.set(parent, []);
+        extra.get(parent).push(usage(row));
+      }
+      for (const row of simultaneous) addRow(row, charges.has(row), extra.get(row));
+    } else {
+      for (const row of simultaneous) addRow(row);
+    }
+    simultaneous.length = 0;
+  }
+  function add(row) {
+    // The ledger is newest first. Keep equal timestamps together even when
+    // an executor and its advisor straddle two offset pages.
+    if (simultaneous.length && simultaneous[0].t !== row.t) flush();
+    simultaneous.push(row);
+  }
+  return { add, finish(totals) {
+    flush();
     const history = new Array(12).fill(null).map(() => []);
     if (buckets.size) {
       const latest = Math.max(...buckets.keys());
@@ -112,7 +181,8 @@ export function archive(pages) {
         for (const ms of values) history[index].push(ms);
       }
     }
-    return { pairs: [...pairs.values()], records, earliest, timed: times.length, p50: median(times), p50Series: history.map(median), pages };
+    return { pairs: [...pairs.values()], records, earliest, timed: times.length, p50: median(times), p50Series: history.map(median), pages,
+      ...(totals && { summary: summary(totals, advisorTimes) }) };
   } };
 }
 
@@ -154,7 +224,6 @@ function exclusion(seat) {
   return reasons;
 }
 function recordedSpeed(r) {
-  if (!r.done || canceled(r) || failed(r)) return null;
   const output = count(r.out), ms = count(r.ms), ttft = count(r.ttft), firstText = count(r.firstText);
   const reasoning = count(r.reasoning ?? r.usage?.at(-1)?.reasoning), firstReasoning = count(r.firstReasoning);
   let tokens = output, starts = ttft;
@@ -167,6 +236,12 @@ function recordedSpeed(r) {
       !burst && !ambiguousText && !(interval < 1000 && starts > 4 * interval) &&
       !(r.reasoningHidden && !firstText && !firstReasoning)) {
     return { value: Math.round(tokens * 1000 / interval), lowerBound: false };
+  }
+  // With unobserved reasoning and no first text, Magpie can still bound the
+  // visible answer's speed using the entire interval after first content.
+  const answer = output - reasoning, tail = ms - ttft;
+  if (ttft && reasoning && !firstText && answer >= 100 && tail >= 1000 && answer <= 10 * tail && !burst) {
+    return { value: Math.round(answer * 1000 / tail), lowerBound: true };
   }
   return output >= 1000 && ms >= 1000 && output <= 10 * ms ? { value: Math.round(output * 1000 / ms), lowerBound: true } : null;
 }
@@ -215,6 +290,6 @@ export function trace(r) {
     rule: rule(r.rule), nested: (r.nested || []).map(entry => ({ name: text(entry.name), rule: rule(entry.rule) })),
     pinned: Boolean(r.pinned), affinity: r.affinity ? { mode: text(r.affinity.mode), kept: r.affinity.kept === true } : null,
     order: order.map(projectSeat), excluded: left.map(s => ({ ...projectSeat(s), reasons: exclusion(s) })),
-    effort: text(r.effort), tier: text(r.tier), speed: recordedSpeed(r),
+    effort: text(r.effort), tier: text(r.tier), speed: r.done && !failed(r) && !canceled(r) ? recordedSpeed(r) : null,
     usage: (r.usage || []).map(usage), prompt: context(r.prompt), contentAt: count(r.contentAt), estTok: count(r.estTok) };
 }

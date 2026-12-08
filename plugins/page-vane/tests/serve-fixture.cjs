@@ -5,7 +5,7 @@ const net = require('node:net');
 const { spawn } = require('node:child_process');
 const gateway = require('./gateway-fixture.cjs');
 
-async function serve(names = ['brook', 'lake', 'river'], fieldSide = 900) {
+async function serve(names = ['brook', 'lake', 'river'], fieldSide = 900, source = path.join(__dirname, '..')) {
   const fake = await gateway();
   fake.load(names);
   const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'vane-probe-'));
@@ -15,13 +15,12 @@ async function serve(names = ['brook', 'lake', 'river'], fieldSide = 900) {
       s.close(() => resolve(allocated));
     });
   });
-  const source = path.join(__dirname, '..');
   for (const name of ['index.mjs', 'projection.mjs', 'options', 'configuration', 'page']) fs.cpSync(path.join(source, name), path.join(sandbox, name), { recursive: true });
   if (fieldSide !== 900) {
     const lens = path.join(sandbox, 'page', 'lens.js');
     fs.writeFileSync(lens, fs.readFileSync(lens, 'utf8').replace('900 / Math.max(width, height)', `${fieldSide} / Math.max(width, height)`));
   }
-  const manifest = require('../package.json');
+  const manifest = JSON.parse(fs.readFileSync(path.join(source, 'package.json'), 'utf8'));
   manifest.magpie.page.service.port = port;
   fs.writeFileSync(path.join(sandbox, 'package.json'), JSON.stringify(manifest));
   const bun = spawn(process.env.VANE_BUN || 'bun', [path.join(sandbox, 'index.mjs')], {

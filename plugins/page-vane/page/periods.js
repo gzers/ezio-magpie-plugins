@@ -1,48 +1,71 @@
 'use strict'
 
 const dayMs = 86400000
-let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-const dateParts = at => new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short' }).format(at)
-const clockStamp = at => new Intl.DateTimeFormat('sv-SE', { timeZone: zone, timeStyle: 'medium' }).format(at)
+const hourMs = 3600000
+const systemZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+let zone, dateFormat, clockFormat, dayStart = 0, calendarReady = false
+function setDisplayZone(timeZone = systemZone, hour = 0) {
+  dayStart = Number.isInteger(hour) && hour >= 0 && hour <= 6 ? hour : 0
+  if (dateFormat && timeZone === zone) return false
+  try { dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short' }) }
+  catch { timeZone = systemZone; dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short' }) }
+  clockFormat = new Intl.DateTimeFormat('sv-SE', { timeZone, timeStyle: 'medium' })
+  zone = timeZone
+  return true
+}
+setDisplayZone(systemZone)
+const dateParts = at => dateFormat.format(at)
+const clockStamp = at => clockFormat.format(at)
 const shortStamp = at => `${dateParts(at).slice(5).replace('-', '.')} ${clockStamp(at).slice(0, 5)}`
 const periodNames = { '1': '近 1 小时', '6': '近 6 小时', '24': '近 24 小时', today: '今天', yesterday: '昨天', '7d': '近 7 天', '30d': '近 30 天', all: '全部', custom: '自定日期' }
 
 function shiftDay(day, amount) {
   return new Date(Date.parse(`${day}T00:00:00Z`) + amount * dayMs).toISOString().slice(0, 10)
 }
-function midnight(day) {
-  // Locate the first real instant of the local date, including at DST transitions.
-  const utc = Date.parse(`${day}T00:00:00Z`)
-  let lower = utc - dayMs, upper = utc + dayMs
-  while (upper - lower > 1) {
-    const at = Math.floor((lower + upper) / 2)
-    if (dateParts(at) < day) lower = at
-    else upper = at
-  }
-  return upper
+function ledgerDay(at) {
+  const civil = dateParts(at)
+  return dayStart && Number(clockStamp(at).slice(0, 2)) < dayStart ? shiftDay(civil, -1) : civil
+}
+function ledgerWallTime(at) {
+  return Date.parse(`${dateParts(at)}T${clockStamp(at)}Z`) - dayStart * hourMs
+}
+function ledgerInstant(wall) {
+  // Magpie uses Go's time.Date in a zone shifted by dayStart. Go checks the
+  // offset at its first estimate once more, including for a skipped or repeated hour.
+  const estimate = wall + (wall - ledgerWallTime(wall))
+  return wall + (estimate - ledgerWallTime(estimate))
+}
+function dayBoundary(day) {
+  return ledgerInstant(Date.parse(`${day}T00:00:00Z`))
+}
+function addLedgerDays(at, days) {
+  // AddDate preserves the actual local hour if a DST gap normalized midnight.
+  return ledgerInstant(ledgerWallTime(at) + days * dayMs)
 }
 function validDay(day) {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && shiftDay(day, 0) === day
 }
 function readPeriod(key, from, to) {
   if (!Object.hasOwn(periodNames, key)) key = '24'
-  const now = Date.now(), today = dateParts(now)
+  const now = Date.now(), today = ledgerDay(now)
   let start, end = Infinity, request = key
   if (key === 'custom') {
-    if (!validDay(from) || !validDay(to) || from > to || to > today) return readPeriod('24')
-    start = midnight(from)
-    end = midnight(shiftDay(to, 1))
+    // A deep link can be tomorrow on this device and already today in Magpie.
+    if (!validDay(from) || !validDay(to) || from > to || (calendarReady && to > today)) return readPeriod('24')
+    start = dayBoundary(from)
+    end = addLedgerDays(dayBoundary(to), 1)
     request = `${from}..${to}`
   } else if (key === 'all') start = -Infinity
   else if (key === 'yesterday') {
     const day = shiftDay(today, -1)
-    start = midnight(day)
-    end = midnight(today)
+    start = dayBoundary(day)
+    end = addLedgerDays(start, 1)
     request = `${day}..${day}`
   } else if (key === 'today' || key.endsWith('d')) {
-    start = midnight(shiftDay(today, key === 'today' ? 0 : 1 - parseInt(key, 10)))
+    start = dayBoundary(today)
+    if (key !== 'today') start = addLedgerDays(start, 1 - parseInt(key, 10))
   } else {
-    start = now - Number(key) * 3600000
+    start = now - Number(key) * hourMs
     request = `last:${key}h`
   }
   return { key, start, end, from, to, request, label: periodNames[key], live: end > now }
@@ -93,23 +116,28 @@ function preparePeriodPicker() {
     picker.style.left = `${Math.max(8, Math.min(innerWidth - picker.offsetWidth - 8, r.right - picker.offsetWidth))}px`
     picker.style.top = `${Math.max(8, Math.min(innerHeight - picker.offsetHeight - 8, r.bottom + 6))}px`
   }
-  for (const input of [from, to]) input.max = dateParts(Date.now())
+  for (const input of [from, to]) input.max = ledgerDay(Date.now())
   picker.addEventListener('beforetoggle', event => {
     const open = event.newState === 'open'
     trigger.setAttribute('aria-expanded', String(open))
     if (open) {
-      for (const input of [from, to]) input.max = dateParts(Date.now())
-      from.value = state.period.from || dateParts(Date.now())
-      to.value = state.period.to || dateParts(Date.now())
+      const today = ledgerDay(Date.now())
+      for (const input of [from, to]) input.max = today
+      from.value = state.period.from || today
+      to.value = state.period.to || today
       to.setCustomValidity('')
     }
   })
   picker.addEventListener('toggle', () => { if (picker.matches(':popover-open')) align() })
   form.addEventListener('input', () => to.setCustomValidity(''))
-  form.addEventListener('submit', (event) => {
+  const applyDates = event => {
     event.preventDefault()
     to.setCustomValidity(from.value > to.value ? '结束日期须等于或晚于开始日期' : '')
     if (form.reportValidity()) applyPeriod(readPeriod('custom', from.value, to.value))
-  })
+  }
+  // Magpie embeds pages with allow-scripts. Complete the local selection on
+  // button activation because the frame's sandbox blocks native form submission.
+  form.querySelector('[type="submit"]').addEventListener('click', applyDates)
+  form.addEventListener('submit', applyDates)
   window.addEventListener('resize', () => { if (picker.matches(':popover-open')) align() })
 }

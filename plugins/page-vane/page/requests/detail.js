@@ -72,16 +72,18 @@ function attemptTimes(t, step, next) {
   return `<div class="ir-timing"><p class="ir-attempt-note">${facts.filter(Boolean).map(detailEscape).join(' · ')}</p>${detailBar(measured, detailTime, '单次尝试分段耗时')}</div>`
 }
 function modelEvidence(item, t, step, selected) {
-  const sent = t?.upstream, choice = t?.selected
+  const ledger = item.source === 'ledger'
+  const sent = ledger ? item.wire : t?.upstream, choice = ledger ? item.selected : t?.selected
   const reported = step && !step.terminal ? '' : t?.served || (selected === item.tries.length - 1 ? item.served : '')
   const last = selected === item.tries.length - 1
   const swapped = reported && (t?.swapped || (last && item.swapped))
   const routed = reported && (t?.routed || (last && item.routed))
-  const fields = [['客户端请求', item.model]]
+  const fields = [['客户端请求', ledger ? item.requested : item.model]]
   if (choice && choice !== sent) fields.push(['选定模型', choice])
   if (sent) fields.push([choice === sent ? '选定并发出' : '发往上游', sent])
   if (t || reported) fields.push(['厂商回报', reported, swapped])
-  if (t?.actualProvider) fields.push(['上游归属', t.actualProvider])
+  const provider = ledger ? item.upstream : t?.actualProvider
+  if (provider) fields.push(['上游归属', provider])
   return `<section class="ir-section ir-model" aria-label="模型链路"><div class="ir-section-head"><h4>模型链路</h4>${swapped || routed ? `<span class="ir-warning">${routed ? '上游路由组回报' : '回报模型有差异'}</span>` : ''}</div>${detailFacts(fields)}</section>`
 }
 function usageEvidence(item, t) {
@@ -99,7 +101,8 @@ function usageEvidence(item, t) {
   if (t?.tierServed && t.tierServed !== t.tier) fields.push(['回报档位', t.tierServed]);
   if (item.cost != null) fields.push(['终态账本费用', `$${new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 }).format(item.cost)}`]);
   if (item.speed) fields.push([item.speed.lowerBound ? '输出速度下限' : '完成后速度', `${item.speed.lowerBound ? '≥ ' : ''}${item.speed.value} tok/s`]);
-  return fields.length ? disclosure('usage', '请求用量', `${tokens ? `${compact(tokens)} Token` : ''}${hit ? ` · 缓存 ${hit}` : ''}`, detailFacts(fields), true) : ''
+  const label = item.source === 'ledger' ? '终态账本用量' : '请求用量'
+  return fields.length ? disclosure('usage', label, `${tokens ? `${compact(tokens)} Token` : ''}${hit ? ` · 缓存 ${hit}` : ''}`, detailFacts(fields), true) : ''
 }
 function contextEvidence(prompt) {
   if (!prompt) return ''

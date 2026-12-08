@@ -8,9 +8,11 @@ function scopedRequests() {
       [item.client, item.target, ...item.tries.map(t => t.target)].includes(state.focus)
   }).sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active') || b.at - a.at)
 }
+function requestModels(item) {
+  return [item.model, item.selected, item.wire, item.served, ...item.tries.flatMap(t => [t.selected, t.wire, t.upstream, t.served])].filter(Boolean)
+}
 function matchesRequestFilters(item) {
-  const models = [item.model, item.served, ...item.tries.flatMap(t => [t.selected, t.upstream, t.served])]
-  return (!requestFilters.model || models.includes(requestFilters.model)) &&
+  return (!requestFilters.model || requestModels(item).includes(requestFilters.model)) &&
     (!requestFilters.status || traceStatus(item) === requestFilters.status)
 }
 function traceStatus(item) {
@@ -20,7 +22,7 @@ function emptyCard(title, text) {
   return `<div class="list-empty">${icon('branch')}<h3>${title}</h3><p>${text}</p></div>`
 }
 function updateRequestFilters(records) {
-  const models = new Set(records.flatMap(item => [item.model, item.served, ...item.tries.flatMap(t => [t.selected, t.upstream, t.served])]).filter(Boolean))
+  const models = new Set(records.flatMap(requestModels))
   if (requestFilters.model) models.add(requestFilters.model)
   const select = $('request-model-filter')
   const sorted = [...models].sort((a, b) => a.localeCompare(b))

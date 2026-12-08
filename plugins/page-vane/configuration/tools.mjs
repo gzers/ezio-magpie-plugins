@@ -1,10 +1,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { archive, activity, providerCatalog, summary, supportedWindow, trace } from '../projection.mjs';
+import { archive, activity, advisorCharges, providerCatalog, supportedWindow, trace } from '../projection.mjs';
 import { appearanceFile, appearanceHelp, getAppearance, listAppearance, saveAppearance } from './appearance.mjs';
 import { backupLimit, createBackup, loadBackup, restoreBackup } from './backup.mjs';
 import { displayDefaults, exactFields, findVersion, hash, mergeFields, roles, scopes, validateDisplay } from './data.mjs';
 import { applyIcons, commonIcons, prepareIcons, readLimited, removeIcon, renameIcon, setBinding } from './icons.mjs';
+import { hostCalendar } from './host-calendar.mjs';
 
 const string = { type: 'string' }, number = { type: 'integer', minimum: 1 };
 const object = { type: 'object' }, boolean = { type: 'boolean' };
@@ -35,13 +36,22 @@ export function saveExport(storage, name, extension, content) {
 }
 
 export function createToolController({ storage, directory, gateway }) {
+  const readCalendar = hostCalendar(directory);
   const json = async (path, signal) => {
     const timeout = signal ? AbortSignal.any([signal, AbortSignal.timeout(8000)]) : AbortSignal.timeout(8000);
     const response = await fetch(new URL(path, gateway), { signal: timeout, redirect: 'error' });
     if (!response.ok) throw Error(`Magpie 数据暂不可读（HTTP ${response.status}）。`);
     return response.json();
   };
-  const ledger = (window, limit, offset, signal) => json(`/v1/magpie/usage/requests?${new URLSearchParams({ period: window, via: 'through', computer: 'this', limit, offset })}`, signal);
+  const ledger = (window, limit, offset, signal, route) => json(`/v1/magpie/usage/requests?${new URLSearchParams({ period: window, via: 'through', computer: 'this', limit, offset, ...(route && { route }) })}`, signal);
+  async function routeRows(period, route, signal) {
+    const rows = [];
+    for (let offset = 0; ; offset += 500) {
+      const page = await ledger(period, 500, offset, signal, route);
+      for (const row of page.rows || []) if (row.route_id === route) rows.push(row);
+      if (!page.rows?.length || offset + 500 >= page.total) return rows;
+    }
+  }
   const routeSnapshot = signal => json('/v1/magpie/route-events/snapshot', signal);
   async function nodes(signal) {
     const [configured, accounts, active, recent] = await Promise.allSettled([
@@ -94,7 +104,8 @@ export function createToolController({ storage, directory, gateway }) {
     return { cursor: result.cursor, concurrent: routes.filter(row => !['done','dropped'].includes(row.phase)).length, routes };
   });
   define('summary_get', '读取时段指标及首内容 P50。', windowArg, [], async ({ window }, ctx) => {
-    const period = windowOf(window), initial = await ledger(period, 500, 0, ctx.abort);
+    const period = windowOf(window);
+    const [initial, calendar] = await Promise.all([ledger(period, 500, 0, ctx.abort), readCalendar()]);
     const total = initial.total || initial.rows?.length || 0, result = archive(Math.ceil(total / 500));
     initial.rows?.forEach(result.add);
     for (let offset = 500; offset < total; offset += 500) {
@@ -106,14 +117,29 @@ export function createToolController({ storage, directory, gateway }) {
       const latest = await ledger(period, 1, 0, ctx.abort);
       if (latest.total !== initial.total || latest.rows?.[0]?.t !== initial.rows?.[0]?.t) throw Error('时段正在刷新，请重试。');
     }
-    const metrics = summary(initial), { p50, timed } = result.finish();
-    return { ...metrics, noncachedTokens: metrics.input + metrics.output, successRate: metrics.calls ? (metrics.calls - metrics.errors - metrics.canceled) / metrics.calls : null, firstContentP50: p50, timed };
+    const { summary: metrics, p50, timed } = result.finish(initial);
+    const answeredOrFailed = metrics.calls - metrics.canceled;
+    return { ...metrics, ...calendar, noncachedTokens: metrics.input + metrics.output, successRate: answeredOrFailed > 0 ? (answeredOrFailed - metrics.errors) / answeredOrFailed : null, firstContentP50: p50, timed };
   });
   define('requests_list', '按时段及稳定节点 ID 列出归档请求。', { ...windowArg, role: roleArg, node_id: string, cursor: string }, [], async ({ window, role, node_id: id, cursor }, ctx) => {
     const offset = cursor === undefined ? 0 : /^\d{1,9}$/.test(cursor) ? Number(cursor) : NaN;
     if (!Number.isSafeInteger(offset) || Boolean(role) !== Boolean(id)) throw Error('游标或角色和节点参数无效。');
-    const p = await ledger(windowOf(window), 60, offset, ctx.abort), rows = archive(1);
-    for (const row of p.rows || []) {
+    const period = windowOf(window), p = await ledger(period, 60, offset, ctx.abort), page = p.rows || [];
+    const charges = advisorCharges(page);
+    // Fetch a complete route only when the page cuts through an advisor's
+    // timestamp. The cursor still addresses the host's original ledger rows.
+    const boundary = page.filter(row => row.kind === 'advisor' && Number.isSafeInteger(row.route_id) && row.route_id > 0 &&
+      ((offset > 0 && row.t === page[0].t) || (offset + page.length < p.total && row.t === page.at(-1).t)));
+    for (const route of new Set(boundary.map(row => row.route_id))) {
+      const candidates = boundary.filter(row => row.route_id === route);
+      const proven = advisorCharges(await routeRows(period, route, ctx.abort), candidates);
+      for (const row of candidates) {
+        if (proven.has(row)) charges.set(row, charges.get(row) || proven.get(row));
+        else charges.delete(row);
+      }
+    }
+    const rows = archive(1, charges);
+    for (const row of page) {
       if (!role || (role === 'agent' ? groupOf(row.agent) : lower(row.provider)) === id) rows.add(row);
     }
     return { requests: rows.finish().records.map(projectRequest), cursor: offset + (p.rows?.length || 0) < p.total ? String(offset + p.rows.length) : null };
@@ -123,12 +149,24 @@ export function createToolController({ storage, directory, gateway }) {
     const live = await json('/v1/magpie/trace?after=0', ctx.abort).catch(() => null);
     const seen = live?.routes?.map(trace).find(row => row.id === id);
     if (seen) return { ...seen, requestId: id, missing: [] };
-    for (let offset = 0; ; offset += 60) {
-      const p = await ledger('all', 60, offset, ctx.abort), result = archive(1);
-      p.rows?.forEach(result.add);
+    const unavailable = { requestId: id, status: 'unavailable', missing: ['ledger','trace'] };
+    // Reading a numeric route together preserves its advisor and executor
+    // even when they appear on opposite sides of an unfiltered ledger page.
+    function match(rows) {
+      const result = archive(1);
+      rows.forEach(result.add);
       const row = result.finish().records.find(item => item.id === id);
-      if (row) return { ...row, requestId: id, missing: ['route','attempts','context'] };
-      if (offset + 60 >= p.total || !p.rows?.length) return { requestId: id, status: 'unavailable', missing: ['ledger','trace'] };
+      return row && { ...row, requestId: id, missing: ['route','attempts','context'] };
+    }
+    if (!id.startsWith('archive-')) {
+      const route = parseInt(id, 36);
+      if (!Number.isSafeInteger(route) || route <= 0 || route.toString(36) !== id) return unavailable;
+      return match(await routeRows('all', route, ctx.abort)) || unavailable;
+    }
+    for (let offset = 0; ; offset += 60) {
+      const p = await ledger('all', 60, offset, ctx.abort), row = match(p.rows || []);
+      if (row) return row;
+      if (offset + 60 >= p.total || !p.rows?.length) return unavailable;
     }
   });
   define('appearance_schema', '读取外观 Schema、双主题 SVG 样例和看板状态约定。', {}, [], appearanceHelp);

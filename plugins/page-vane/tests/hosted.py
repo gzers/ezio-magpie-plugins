@@ -1,5 +1,6 @@
 """Install Vane in an isolated macOS Magpie profile and exercise both Web engines."""
 from contextlib import ExitStack
+from datetime import datetime, timedelta, timezone
 import base64
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -62,8 +63,34 @@ class Vendor(BaseHTTPRequestHandler):
         self.wfile.flush()
 
 
+def seed_ledger(folder, scenario):
+    rows = [
+        dict(route_id=101, provider='fixture', status=200, ms=1120, ttft_ms=120,
+             cache_read=40, cache_write=6, **{'in': 100, 'out': 20}),
+        dict(route_id=102, provider='quiet', status=429, ms=80, handed_on=True,
+             **{'in': 11, 'out': 2}),
+        dict(route_id=102, provider='fixture', status=200, ms=1480, ttft_ms=480, tries=2,
+             **{'in': 60, 'out': 40}),
+        dict(route_id=103, provider='quiet', status=503, err='fixture unavailable'),
+        dict(route_id=104, provider='quiet', status=499, err_type='agent_canceled', err='the agent canceled the request'),
+        dict(route_id=105, provider='quiet', status=499, err='magpie stopped waiting'),
+    ]
+    if scenario == 'advisor':
+        rows = [dict(route_id=601, provider='fixture', status=200, model='executor', ms=500, ttft_ms=100, **{'in': 20, 'out': 10}),
+                dict(route_id=601, provider='fixture', status=200, model='consultant', kind='advisor', **{'in': 4, 'out': 3})]
+    start = datetime.now(timezone.utc) - timedelta(minutes=2)
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / 'usage.jsonl').open('w') as ledger:
+        for offset, row in enumerate(rows):
+            stamp = (start if scenario == 'advisor' else start + timedelta(seconds=offset)).isoformat()
+            ledger.write(json.dumps({'agent': 'codex', 'model': 'm', 't': stamp, **row}) + '\n')
+
+
 def run():
     source = Path(os.environ.get('VANE_PACKAGE', Path(__file__).resolve().parent.parent))
+    scenario = os.environ.get('VANE_HOST_CASE', 'routes')
+    if scenario not in ('routes', 'advisor'):
+        raise ValueError('VANE_HOST_CASE must be routes or advisor')
     with ExitStack() as stack:
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir='/private/tmp', prefix='vane-host-')))
         with ExitStack() as sockets:
@@ -93,6 +120,7 @@ def run():
         env = {name: str(tmp / name) for name in ['HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_STATE_HOME', 'TMPDIR']}
         for path in env.values():
             Path(path).mkdir()
+        seed_ledger(Path(env['XDG_CONFIG_HOME']) / 'magpie', scenario)
         bun = shutil.copy2(os.environ['VANE_BUN'], tmp / 'bun')
         key = secrets.token_hex(20)
         env.update(PATH=f'{tmp}:/usr/bin:/bin', MAGPIE_NO_ACCOUNTS='1', MAGPIE_BUN=bun,
@@ -144,7 +172,7 @@ def run():
         gateway = f'http://127.0.0.1:{gw_port}'
         service = f'http://127.0.0.1:{svc_port}'
         close = launch()
-        fixture = json.dumps(dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key,
+        fixture = json.dumps(dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key, scenario=scenario,
                                   service=service))
         tool_env = dict(env, MAGPIE_GATEWAY=gateway)
         def tool(*args):

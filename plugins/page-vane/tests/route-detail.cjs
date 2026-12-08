@@ -76,6 +76,27 @@ async function check(engine) {
     await page.locator('[data-record="2s"]').click();
     await page.locator('#trace-detail').getByText(/宿主拒绝读取尝试轨迹/).waitFor();
     await page.close();
+    const time = Date.now();
+    const row = { agent: 'codex', provider: 'lake', status: 200, in: 10, out: 900, reasoning: 300, ms: 4000, ttft_ms: 1000 };
+    fixture.fake.setLedger([
+      { ...row, route_id: 301, t: new Date(time - 1000).toISOString(), req: 'group', model: 'chosen', wire: 'outbound', served: 'reported', upstream: 'relay', swapped: true },
+      { ...row, route_id: 302, t: new Date(time - 2000).toISOString(), model: 'legacy-selected' },
+    ], { calls: 2, input: 20, output: 1800 });
+    const ledgerPage = await browser.newPage();
+    try {
+      await ledgerPage.goto(fixture.url);
+      await ledgerPage.locator(`[data-record="${(301).toString(36)}"]`).first().click();
+      const detail = ledgerPage.locator('#trace-detail');
+      await detail.getByText('仅有账本', { exact: true }).waitFor();
+      await detail.locator('[data-pane=usage] summary').getByText('终态账本用量', { exact: true }).waitFor();
+      assert.match(await detail.locator('.ir-model').textContent(), /客户端请求group.*选定模型chosen.*发往上游outbound.*厂商回报reported.*上游归属relay/);
+      assert.match(await detail.locator('[data-pane=usage]').textContent(), /输出速度下限≥ 200 tok\/s/);
+      const filters = await ledgerPage.locator('#request-model-filter option').allTextContents();
+      for (const name of ['group', 'chosen', 'outbound', 'reported']) assert.ok(filters.includes(name));
+      await ledgerPage.keyboard.press('Escape');
+      await ledgerPage.locator(`[data-record="${(302).toString(36)}"]`).first().click();
+      assert.match(await detail.locator('.ir-model').textContent(), /客户端请求未记录.*选定模型legacy-selected/);
+    } finally { await ledgerPage.close(); }
   } finally { await browser.close(); fixture.stop(); }
 }
 

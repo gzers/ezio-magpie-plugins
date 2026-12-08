@@ -4,6 +4,7 @@ const http = require('node:http');
 async function gateway() {
   const streams = new Set();
   const metrics = { ledgers: [], streams: 0, closed: 0 };
+  let ledgerRows = null, ledgerTotals, ledgerDelay = 0;
   const book = [
     { route_id: 100, agent: 'codex', provider: 'brook', status: 429, handed_on: true, in: 3 },
     { route_id: 100, agent: 'codex', provider: 'lake', status: 200, in: 20, out: 12, ttft_ms: 900 },
@@ -48,16 +49,18 @@ async function gateway() {
     if (u.pathname.endsWith('/requests')) {
       const offset = +u.searchParams.get('offset'), limit = +u.searchParams.get('limit'), period = u.searchParams.get('period');
       metrics.ledgers.push({ period, limit });
-      const rows = period.includes('..') ? [] : book;
-      const reply = () => send({ total: rows.length, calls: rows.length ? 5 : 0, errors: rows.length ? 1 : 0,
-        canceled: rows.length ? 1 : 0, input: rows.length ? 95 : 0, output: rows.length ? 23 : 0, rows: rows.slice(offset, offset + limit) });
-      return setTimeout(reply, period === 'all' && limit > 1 ? 700 : 0);
+      const rows = ledgerRows ?? (period.includes('..') ? [] : book);
+      const totals = ledgerTotals ?? { calls: rows.length ? 5 : 0, errors: rows.length ? 1 : 0, canceled: rows.length ? 1 : 0,
+        input: rows.length ? 95 : 0, output: rows.length ? 23 : 0 };
+      const reply = () => send({ total: rows.length, ...totals, rows: rows.slice(offset, offset + limit) });
+      return setTimeout(reply, ledgerRows ? ledgerDelay : period === 'all' && limit > 1 ? 700 : 0);
     }
     return send({}, 404);
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   return {
     address: `127.0.0.1:${server.address().port}`, metrics, streamCount: () => streams.size,
+    setLedger(rows, totals, delay = 0) { ledgerRows = rows; ledgerTotals = totals; ledgerDelay = delay; },
     setOnline(value) { online = value; if (!online) streams.forEach(s => s.end()); },
     load(channelNames) {
       rateSamples = null;
@@ -89,6 +92,19 @@ async function gateway() {
       const route = { ...active[index], phase, status: phase === 'attempt_done' ? 429 : phase === 'done' ? 200 : undefined };
       seq++;
       for (const stream of streams) stream.write(`event: route\ndata: ${JSON.stringify({ route })}\n\n`);
+    },
+    publish(rows, records = []) {
+      for (const record of records) {
+        routes = routes.filter(previous => previous.id !== record.id);
+        routes.push(record);
+      }
+      const events = rows.map(route => {
+        active = active.filter(previous => previous.id !== route.id);
+        if (!['done', 'dropped'].includes(route.phase)) active.push(route);
+        const cursor = `fixture:${++seq}`;
+        return `id: ${cursor}\nevent: route\ndata: ${JSON.stringify({ route, cursor, active: active.length })}\n\n`;
+      });
+      for (const stream of streams) stream.write(events.join(''));
     },
     stop() { streams.forEach(s => s.end()); server.closeAllConnections(); server.close(); },
   };

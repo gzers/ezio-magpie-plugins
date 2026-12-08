@@ -68,11 +68,12 @@ function millis(n) {
 }
 function ledger() { return archiveRows }
 function totalRows(rows) {
-  const totals = { count: 0, fail: 0, tokens: 0, known: 0, missing: 0, canceled: 0 }
+  const totals = { count: 0, fail: 0, tokens: 0, hasMetering: false, known: 0, missing: 0, canceled: 0 }
   for (const row of rows) {
     totals.count += row.count
     totals.fail += row.fail
     totals.tokens += row.tokens
+    totals.hasMetering ||= row.hasMetering ?? Boolean(row.known || row.tokens)
     totals.known += row.known
     totals.missing += row.missing
     totals.canceled += row.canceled
@@ -83,7 +84,7 @@ function percent(a, b) {
   return b ? `${((a / b) * 100).toFixed(1)}%` : '—'
 }
 function quantToken(stats) {
-  return stats.known || stats.tokens ? compact(stats.tokens) : '—'
+  return stats.hasMetering ? compact(stats.tokens) : '—'
 }
 function nameOf(id) {
   return nodes[id].name
@@ -99,6 +100,8 @@ function renderMetrics(rows) {
   const canceled = archiveState === 'ready' ? total.canceled : archiveSummary?.canceled ?? 0
   const denominator = Math.max(0, n - canceled)
   const ok = Math.max(0, denominator - errors)
+  const pendingCount = archiveState !== 'ready' && archiveSummary?.requestCountPending
+  const pendingValue = archiveState === 'loading' ? '计算中' : '—'
   const hits = archiveP50 === null ? archiveState === 'loading' && received ? '计算中' : '—' : (archiveP50 / 1000).toFixed(2)
   const period = state.period
   const start = period.key === 'all' ? archiveSummary?.earliest : period.start
@@ -108,19 +111,20 @@ function renderMetrics(rows) {
   $('period-toggle').setAttribute('aria-label', `选择时间范围，当前${period.label}`)
   document.querySelectorAll('[data-window]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.window === period.key)))
   const series = archiveSummary?.series || []
+  const quickTokens = received && (archiveSummary.hasMetering || archiveSummary.input || archiveSummary.output) ? compact(archiveSummary.input + archiveSummary.output) : '—'
   const cards = [
     [
       '归档请求',
-      received ? number(n) : '—',
+      pendingCount ? pendingValue : received ? number(n) : '—',
       '',
-      `${number(ok)} 已答复 · ${number(errors)} 最终错误 · ${number(canceled)} 取消`,
+      pendingCount ? '等待完整账本核对客户端请求数' : `${number(ok)} 已答复 · ${number(errors)} 最终错误 · ${number(canceled)} 取消`,
       'purple',
       (x) => x.count,
       '按已去重、已有终态的客户端请求计数。',
     ],
     [
       'Token（不含缓存）',
-      received && (n || archiveSummary.input || archiveSummary.output) ? archiveState === 'ready' ? quantToken(total) : compact(archiveSummary.input + archiveSummary.output) : '—',
+      archiveState === 'ready' ? quantToken(total) : quickTokens,
       '',
       total.missing ? `${number(total.missing)} 个请求缺少计量` : '非缓存输入 + 输出',
       'teal',
@@ -129,8 +133,8 @@ function renderMetrics(rows) {
     ],
     [
       '终态成功率',
-      denominator ? ((ok / denominator) * 100).toFixed(1) : '—',
-      denominator ? '%' : '',
+      pendingCount ? pendingValue : denominator ? ((ok / denominator) * 100).toFixed(1) : '—',
+      denominator && !pendingCount ? '%' : '',
       '分母为已答复与最终错误',
       'gold',
       (x) => (x.count > x.canceled ? (x.count - x.canceled - x.fail) / (x.count - x.canceled) : null),
@@ -152,7 +156,7 @@ function renderMetrics(rows) {
     .map(([label, value, unit, note, color, get, title], index) => {
       const values = (index === 3 ? archiveP50Series : series.map(get)).filter(x => x !== null)
       let spark = ''
-      if (n && values.length > 1) {
+      if (n && values.length > 1 && !(pendingCount && (index === 0 || index === 2))) {
         const low = Math.min(...values),
           high = Math.max(...values),
           range = high - low
@@ -213,7 +217,7 @@ function paired(rows) {
     client: group[0].client,
     provider: group[0].provider,
     ...totalRows(group),
-  })).filter((p) => p.count || p.tokens)
+  })).filter((p) => p.count || p.hasMetering)
 }
 function relatedPairs(pairs) {
   return state.focus && state.focus !== 'gateway'
@@ -225,9 +229,10 @@ function liveFlows() {
   return [...activityRows.values()].map(row => {
     const item = traces[row.id], latest = item?.tries[row.attempt - 1], previous = item?.tries[row.attempt - 2]
     const provider = row.provider ? endpoint('provider', row.provider) : null
+    const tracedModel = latest?.target === provider ? latest.upstream : ''
     return { id: row.id, client: endpoint('client', row.agent), provider, attempt: row.attempt, phase: row.phase,
       fromHub: row.phase === 'attempt' && row.attempt > 1, limited: row.status === 429, liveRate: outputRate(row),
-      model: latest?.target === provider ? latest.upstream || null : null,
+      model: tracedModel || safeText(row.model) || null,
       turn: Boolean(previous && previous.target !== provider),
       seatChange: Boolean(previous?.seat && latest?.seat && previous.target === provider && previous.seat !== latest.seat) }
   })
@@ -287,11 +292,11 @@ function card(button, id, role, rows, peers, current, record, live) {
   const activeAttempt = record?.attempt === id
   const replaying = current && (role === 'client' ? record?.client === id : current.provider === id)
   const pending = !current && role === 'provider' && live.some(flow => flow.provider === id && ['attempt', 'attempt_done'].includes(flow.phase))
-  button.toggleAttribute('data-wired', stats.count > 0 || traffic.length > 0 || Boolean(record?.nodes.has(id)))
+  button.toggleAttribute('data-wired', stats.count > 0 || stats.hasMetering || traffic.length > 0 || Boolean(record?.nodes.has(id)))
   button.toggleAttribute('data-busy', traffic.length > 0)
   button.className = ['node-card', focus && 'is-focus', peers && !peers.has(id) && 'is-dim', recordedEnd && 'record-end', activeAttempt && 'active-attempt', replaying && 'replaying', pending && 'phase-port'].filter(Boolean).join(' ')
   button.setAttribute('aria-pressed', String(focus))
-  button.title = `聚焦${n.name}，${req}，${stats.known ? number(stats.tokens) + ' 已计量 Token' : 'Token 未知'}${coverage}${activeAttempt ? `，正查看尝试 ${record.index + 1}` : ''}`
+  button.title = `聚焦${n.name}，${req}，${stats.hasMetering ? number(stats.tokens) + ' 已计量 Token' : 'Token 未知'}${coverage}${activeAttempt ? `，正查看尝试 ${record.index + 1}` : ''}`
   if (traffic.length) button.title += `。${traffic.map(f => `${nameOf(f.client)} ${directionLabel(f)} ${f.provider ? nameOf(f.provider) : 'Magpie'}`).join('；')}`
   button.setAttribute('aria-label', button.title)
   button.querySelector('.node-symbol').toggleAttribute('data-snapshot', connection === 'offline')
@@ -365,9 +370,9 @@ function renderMap(rows) {
         const attempt = recorded && p.provider === record.attempt
         const dim = record ? !recorded : state.focus && state.focus !== 'gateway' && p.client !== state.focus && p.provider !== state.focus
         const routeState = [replaying && '正在回放', traffic.map(directionLabel).join('、'), recorded && '所选请求的路径', end && '记录归属渠道', attempt && `正查看尝试 ${record.index + 1}`].filter(Boolean).join(' · ') || '经 Magpie 转发'
-        const value = p.known ? quantToken(p) : '<span class="missing-meter">缺计量</span>'
+        const value = p.hasMetering ? quantToken(p) : '<span class="missing-meter">缺计量</span>'
         const visual = [dim && 'is-dim', active && 'active-row', replaying && 'replaying', recorded && 'record-row', end && 'record-end', attempt && 'active-attempt'].filter(Boolean).join(' ')
-        return `<div class="mob-row ${visual}" data-pair="${p.client}-${p.provider}">${mobileNode(p.client)}<span class="mob-arrow" data-direction="${direction}" role="img" title="${routeState}" aria-label="${routeState}"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h16${heads}"/></svg></span>${mobileNode(p.provider)}<span class="mono" title="${number(p.count)} 个请求${p.missing ? `，${number(p.missing)} 条缺计量` : ''}">${value}${p.known && p.missing ? '<small class="partial-flag">已知部分</small>' : ''}</span></div>`
+        return `<div class="mob-row ${visual}" data-pair="${p.client}-${p.provider}">${mobileNode(p.client)}<span class="mob-arrow" data-direction="${direction}" role="img" title="${routeState}" aria-label="${routeState}"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h16${heads}"/></svg></span>${mobileNode(p.provider)}<span class="mono" title="${number(p.count)} 个请求${p.missing ? `，${number(p.missing)} 条缺计量` : ''}">${value}${p.hasMetering && p.missing ? '<small class="partial-flag">已知部分</small>' : ''}</span></div>`
       })
       .join('')
   const status = $('live-state')
@@ -407,13 +412,13 @@ function renderMap(rows) {
   } else if (state.focus) {
     const total = relevant.reduce((sum, p) => sum + p.tokens, 0)
     const missing = relevant.reduce((sum, p) => sum + p.missing, 0)
-    const known = relevant.some((pair) => pair.known)
+    const known = relevant.some((pair) => pair.hasMetering)
     const breakdown = relevant.slice().sort((a, b) => b.tokens - a.tokens).map((p) => {
       const id = p.client === state.focus ? p.provider : p.client
-      const share = p.known ? percent(p.tokens, total) : '缺计量'
+      const share = p.hasMetering ? percent(p.tokens, total) : '缺计量'
       return `<div class="breakdown-row" style="--node-color:${nodeColor(id)}">
         ${nodeSymbol(id)}<div class="breakdown-name"><strong>${nameOf(id)}</strong><small>${number(p.count)} 个请求</small></div><span class="breakdown-quantity">${quantToken(p)}</span><span class="breakdown-share">${share}</span>
-        ${p.known && total ? `<span class="breakdown-track" aria-hidden="true"><i style="width:${share}"></i></span>` : ''}</div>`
+        ${p.hasMetering && total ? `<span class="breakdown-track" aria-hidden="true"><i style="width:${share}"></i></span>` : ''}</div>`
     }).join('')
     $('focus-breakdown').innerHTML = `<div class="coverage-total"><span>${missing && known ? '已计量 Token · 已知部分' : '已计量 Token'}</span><strong>${known ? compact(total) : '—'}</strong></div>${breakdown}${missing ? `<small class="coverage-note">${number(missing)} 个请求缺少 Token 计量${known ? '，占比按已知部分计算' : ''}。</small>` : ''}`
   }
@@ -609,6 +614,10 @@ function trainAppearance(route, rate, length) {
   for (let i = 0; i < blend.values.length; i++) blend.values[i] = blend.from[i] + (blend.target[i] - blend.from[i]) * eased
   return { tier, count, values: blend.values }
 }
+function updateOpacity(element, strength) {
+  const opacity = strength.toFixed(3)
+  if (element.getAttribute('opacity') !== opacity) element.setAttribute('opacity', opacity)
+}
 function paintTrain(route, first, distance, length, rate) {
   const { tier, count, values } = trainAppearance(route, rate, length)
   const lead = routePosition(route, first, distance, route.headPoint)
@@ -639,10 +648,9 @@ function paintTrain(route, first, distance, length, rate) {
       cluster.light.y = y
       cluster.light.strength = weight * portFade * route.emphasis
     }
-    const opacity = (weight * portFade).toFixed(3)
-    cluster.group.setAttribute('opacity', opacity)
+    updateOpacity(cluster.group, weight * portFade)
     cluster.pool.setAttribute('transform', `translate(${x} ${y})`)
-    cluster.pool.setAttribute('opacity', (weight * portFade * poolShare).toFixed(3))
+    updateOpacity(cluster.pool, weight * portFade * poolShare)
     for (let j = 0; j < cluster.particles.length; j++) {
       const particle = cluster.particles[j], intensity = values[4 + j], behind = values[7 + j]
       const present = intensity > .001 && at >= behind
@@ -651,7 +659,7 @@ function paintTrain(route, first, distance, length, rate) {
       if (present) {
         const point = routePosition(route, first, at - behind, route.trailPoint)
         particle.setAttribute('transform', `translate(${point.x - x} ${point.y - y})`)
-        particle.setAttribute('opacity', ((.9 - j * .2) * intensity * Math.min(1, (at - behind) / 4)).toFixed(3))
+        updateOpacity(particle, (.9 - j * .2) * intensity * Math.min(1, (at - behind) / 4))
       }
     }
     const reach = Math.min(at, values[10])
@@ -759,6 +767,13 @@ function frontCurrents(plot, size) {
   front.setAttribute('viewBox', size)
   return front
 }
+// Keep live particles and gradients attached when a trace sample only changes a readout.
+const wireMarkup = new WeakMap()
+function updateWireLayer(layer, markup) {
+  if (layer.firstChild && wireMarkup.get(layer) === markup) return
+  layer.innerHTML = markup
+  wireMarkup.set(layer, markup)
+}
 function drawWires() {
   const svg = $('wires'), plot = $('plot'), bounds = plot.getBoundingClientRect()
   const current = playbackStep(), live = liveFlows(), record = inspectedRoute()
@@ -844,17 +859,17 @@ function drawWires() {
     }
 
     const opacity = !focused || (current && !playbackEdge) ? '.16' : '.87'
-    const width = retiring ? previous.width : val.known ? 2.7 + 3.9 * val.tokens / max : 2.8
+    const width = retiring ? previous.width : val.hasMetering ? 2.7 + 3.9 * val.tokens / max : 2.8
     edge.width = width
-    edge.metered = retiring ? previous.metered : Boolean(val.known)
+    edge.metered = retiring ? previous.metered : val.hasMetering
     const dashed = !edge.metered ? ' stroke-dasharray="5 8"' : ''
     const color = `${nodeColor(id)}`, curve = `#branch-${id}`
     const innerColor = entry ? 'var(--confluence-in)' : 'var(--confluence-out)'
-    gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}" stop-opacity=".96"/><stop offset=".32" stop-color="${color}" stop-opacity=".83"/><stop offset=".73" stop-color="${innerColor}" stop-opacity=".94"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".78"/></linearGradient>`)
+    gradients.push(`<linearGradient id="wire-${id}" gradientUnits="userSpaceOnUse"><stop stop-color="${color}" stop-opacity=".96"/><stop offset=".32" stop-color="${color}" stop-opacity=".83"/><stop offset=".73" stop-color="${innerColor}" stop-opacity=".94"/><stop offset="1" stop-color="${innerColor}" stop-opacity=".78"/></linearGradient>`)
     const signalLight = liveEdge && (focused || record)
     const waitingEdge = lensStudy && focused && activeHere && activeHere.some(f => f.phase === 'attempt')
     if (signalLight) {
-      gradients.push(`<linearGradient id="light-${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${hub.x}" y2="${hub.y}"><stop stop-color="${color}"/><stop offset=".52" stop-color="var(--river-active-color)"/><stop offset="1" stop-color="var(--river-active-tip)"/></linearGradient>`)
+      gradients.push(`<linearGradient id="light-${id}" gradientUnits="userSpaceOnUse"><stop stop-color="${color}"/><stop offset=".52" stop-color="var(--river-active-color)"/><stop offset="1" stop-color="var(--river-active-tip)"/></linearGradient>`)
     }
     const glow = signalLight ? `url(#light-${id})` : color
     const cast = playbackEdge ? 'var(--gold)' : recordEdge ? 'var(--record-ink)' : signalLight ? glow : `url(#wire-${id})`
@@ -933,10 +948,16 @@ function drawWires() {
   const poolGradient = [['pool-paint', poolColor], ['dispatch-paint', 'var(--gold)']].map(([id, color]) =>
     `<radialGradient id="${id}">${stops.map(([offset, alpha]) => `<stop offset="${offset}" stop-color="${color}" stop-opacity="${alpha}"/>`).join('')}</radialGradient>`).join('')
   // A single soft pass for the whole network; moving pools use radial paints and need no blur filter.
-  svg.innerHTML = `<defs>${gradients.join('')}<filter id="river-diffusion" filterUnits="userSpaceOnUse" x="${-bleed}" y="${-bleed}" width="${bounds.width + 2 * bleed}" height="${bounds.height + 2 * bleed}" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${reflectionRadius}"/></filter>${poolGradient}</defs><g class="river-reflections" fill="none" stroke-linecap="round" filter="url(#river-diffusion)">${branchLights.join('')}</g>${travellingLights.join('')}${edges.join('')}${overlays.join('')}`
-  front.innerHTML = seams.join('')
+  updateWireLayer(svg, `<defs>${gradients.join('')}<filter id="river-diffusion" filterUnits="userSpaceOnUse" x="${-bleed}" y="${-bleed}" width="${bounds.width + 2 * bleed}" height="${bounds.height + 2 * bleed}" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${reflectionRadius}"/></filter>${poolGradient}</defs><g class="river-reflections" fill="none" stroke-linecap="round" filter="url(#river-diffusion)">${branchLights.join('')}</g>${travellingLights.join('')}${edges.join('')}${overlays.join('')}`)
+  updateWireLayer(front, seams.join(''))
   for (const edge of wireEdges) {
-    edge.pieces = [...svg.querySelectorAll(`[data-presence="${edge.id}"]`), ...front.querySelectorAll(`[data-presence="${edge.id}"]`)]
+    for (const gradient of [$(`wire-${edge.id}`), $(`light-${edge.id}`)]) {
+      if (!gradient) continue
+      gradient.setAttribute('x1', edge.x)
+      gradient.setAttribute('y1', edge.y)
+      gradient.setAttribute('x2', hub.x)
+      gradient.setAttribute('y2', hub.y)
+    }
     edge.wire = $(`branch-${edge.id}`)
     edge.livePort = front.querySelector(`[data-port="${edge.id}"]`)
   }

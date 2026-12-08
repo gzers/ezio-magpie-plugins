@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createOptionsStore, magpieDirectory, profileDirectory } from './options/store.mjs';
 import { activity, archive, summary, supportedWindow, trace, providerCatalog } from './projection.mjs';
 import { createConfiguration, flatOptions } from './configuration/data.mjs';
+import { hostCalendar } from './configuration/host-calendar.mjs';
 import { createToolController } from './configuration/tools.mjs';
 import { settingsEndpoint } from './configuration/browser.mjs';
 import { createWebDAV } from './configuration/webdav.mjs';
@@ -83,7 +84,8 @@ function runtime(base, options, input) {
 }
 
 function start(base, { storage, legacy, tools }, input) {
-  const closedWindows = new Map();
+  const pendingArchives = new Map();
+  const readCalendar = hostCalendar(profileDirectory(input));
   const instance = instanceFor(base, input);
   const nonce = legacy.serviceKey(instance.legacy);
   // These releases share the config API. Permit their existing settings page
@@ -103,10 +105,7 @@ function start(base, { storage, legacy, tools }, input) {
   }
   const ledger = (window, limit, offset, signal) => json(`/v1/magpie/usage/requests?${new URLSearchParams({ period: window, via: 'through', computer: 'this', limit, offset })}`, signal);
 
-  async function archiveWindow(window, signal) {
-    const cacheKey = `${window}:${new Date().toDateString()}`;
-    const historical = window === 'yesterday' || (window.includes('..') && window.slice(-10) < new Intl.DateTimeFormat('sv-SE').format(new Date()));
-    if (historical && closedWindows.has(cacheKey)) return closedWindows.get(cacheKey);
+  async function readArchive(window, signal) {
     const pageSize = 500;
     // Offset pagination is newest-first. Recheck the window before returning
     // an aggregate so newly arrived rows cannot silently shift its pages.
@@ -124,14 +123,32 @@ function start(base, { storage, legacy, tools }, input) {
       if (!complete) continue;
       const last = first.total > pageSize ? await ledger(window, 1, 0, signal) : first;
       if (first.total !== last.total || first.rows?.[0]?.t !== last.rows?.[0]?.t) continue;
-      const value = { ...result.finish(), summary: summary(last) };
-      if (historical) {
-        closedWindows.set(cacheKey, value);
-        if (closedWindows.size > 12) closedWindows.delete(closedWindows.keys().next().value);
-      }
-      return value;
+      return result.finish(last);
     }
     throw Error('ledger changed during pagination');
+  }
+
+  async function archiveWindow(window, signal) {
+    signal.throwIfAborted();
+    // A restored ledger can change a past day. Share only a read still in progress.
+    const key = `${window}:${new Date().toDateString()}`;
+    let read = pendingArchives.get(key);
+    if (!read) {
+      const controller = new AbortController();
+      read = { controller, readers: 0, result: readArchive(window, controller.signal) };
+      pendingArchives.set(key, read);
+    }
+    read.readers++;
+    function release() {
+      signal.removeEventListener('abort', release);
+      if (--read.readers === 0) {
+        pendingArchives.delete(key);
+        read.controller.abort();
+      }
+    }
+    signal.addEventListener('abort', release, { once: true });
+    try { return await read.result; }
+    finally { if (!signal.aborted) release(); }
   }
 
   let webdav;
@@ -213,8 +230,18 @@ function start(base, { storage, legacy, tools }, input) {
       }
       const window = url.searchParams.get('window');
       if (!supportedWindow.test(window || '')) return new Response(null, { status: 400, headers: cors });
-      if (key === 'api/summary') return reply(summary(await ledger(window, 1, 0, signal)));
-      if (key === 'api/archive') return reply(await archiveWindow(window, signal));
+      if (key === 'api/summary') {
+        const [first, calendar] = await Promise.all([ledger(window, 1, 0, signal), readCalendar()]);
+        // Magpie counts an executor's vendor advisor as another billed call.
+        // Its whole-period purpose list tells us when the full scan must group them.
+        const requestCountPending = first.total > 1 && (!Array.isArray(first.purposes) || first.purposes.includes('kind:advisor'));
+        const hasMetering = [first.input, first.output, first.cache_read, first.cache_write].some(value => value > 0);
+        return reply({ ...summary(first), ...calendar, hasMetering, requestCountPending });
+      }
+      if (key === 'api/archive') {
+        const [full, calendar] = await Promise.all([archiveWindow(window, signal), readCalendar()]);
+        return reply({ ...full, summary: { ...full.summary, ...calendar } });
+      }
       return new Response(null, { status: 404, headers: cors });
     } catch {
       return new Response(null, { status: 503, headers: cors });

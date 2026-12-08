@@ -3,6 +3,7 @@
 const apiKey = document.querySelector('meta[name="vane-api"]').content
 const archiveRecords = new Map(), traceRecords = new Map(), eventRecords = new Map(), samples = new Map()
 let stream, windowRead, refreshTimer, completionTimer, sampleTimer, retryTimer, nextRender = 0, failures = 0, gatewayPID = null
+let recordsChanged = false
 let traceRead = null, terminalTimer, traceSeq = 0, traceAccess = 'loading'
 let traceRefreshQueued = false
 let reopening = false, noticedRestart = false
@@ -36,7 +37,11 @@ function outputRate(route) {
 }
 function scheduleRender() {
   if (nextRender || !pageVisible()) return
-  nextRender = requestAnimationFrame(() => { nextRender = 0; render() })
+  nextRender = requestAnimationFrame(() => {
+    nextRender = 0
+    if (recordsChanged) syncRecords()
+    render()
+  })
 }
 function evidence(r, current) {
   const target = endpoint('provider', r.provider || current?.provider || '', r.providerName)
@@ -50,15 +55,34 @@ function evidence(r, current) {
     target, tries, model: safeText(r.model || current?.model), served: safeText(r.served),
     phase: current?.phase || r.phase, duration: r.ms ? r.ms / 1000 : null, ttft: r.ttft ? r.ttft / 1000 : null }
 }
+function activityOutcome(row) {
+  if (row.failed) return 'failure'
+  if (row.status === 499) return 'cancel'
+  return row.status >= 400 ? 'failure' : row.status ? 'ok' : ''
+}
+function applyAttemptEnd(tries, row) {
+  const index = row.attempt - 1, attempt = tries[index]
+  if (attempt?.state !== 'active' || (row.provider && attempt.target !== endpoint('provider', row.provider))) return
+  tries[index] = { ...attempt, state: activityOutcome(row), httpStatus: row.status, ms: row.ms || attempt.ms,
+    result: row.status ? `尝试结束 · HTTP ${row.status}` : '尝试结束' }
+}
 function syncRecords() {
+  recordsChanged = false
   const merged = new Map(archiveRecords)
   for (const [id, event] of eventRecords) if (!merged.has(id)) merged.set(id, event)
   for (const [id, trace] of traceRecords) {
     const previous = merged.get(id)
     const terminal = trace.status === 'active' && previous && previous.status !== 'active' ? previous : null
     let record = { ...trace, usage: trace.usage?.length ? trace.usage : previous?.usage, cost: previous?.cost }
-    if (terminal) record = { ...record, status: terminal.status, phase: terminal.phase, duration: terminal.duration ?? record.duration,
-      ttft: terminal.ttft ?? record.ttft, target: terminal.target, httpStatus: terminal.httpStatus || record.httpStatus }
+    if (terminal) {
+      record = { ...record, status: terminal.status, phase: terminal.phase, duration: terminal.duration ?? record.duration,
+        ttft: terminal.ttft ?? record.ttft, target: terminal.target, httpStatus: terminal.httpStatus || record.httpStatus }
+      const attemptEnd = eventRecords.get(id)?.attemptEnd
+      if (attemptEnd) {
+        record.tries = record.tries.slice()
+        applyAttemptEnd(record.tries, attemptEnd)
+      }
+    }
     merged.set(id, record)
   }
   for (const row of activityRows.values()) {
@@ -71,10 +95,7 @@ function syncRecords() {
       tries.push({ target, upstream: '', state: 'active', ms: null, first: null, result: row.phase === 'responding' ? '正在接收上游输出' : '等待上游' })
     }
     const attempt = tries[row.attempt - 1]
-    if (attempt && row.phase === 'attempt_done' && attempt.state === 'active') {
-      tries[row.attempt - 1] = { ...attempt, state: row.status === 499 ? 'cancel' : row.failed || row.status >= 400 ? 'failure' : row.status > 0 ? 'ok' : '',
-        httpStatus: row.status, ms: row.ms || attempt.ms, result: row.status ? `尝试结束 · HTTP ${row.status}` : '尝试结束' }
-    }
+    if (row.phase === 'attempt_done') applyAttemptEnd(tries, row)
     const first = attempt?.offset != null && row.ttft ? (attempt.offset + row.ttft) / 1000 : null
     merged.set(row.id, { ...(previous ?? active), target: row.provider ? active.target : previous?.target ?? active.target,
       phase: row.phase, ttft: previous?.ttft ?? first, tries })
@@ -117,7 +138,15 @@ async function refreshArchive() {
   try {
     const result = await json(`summary?window=${encodeURIComponent(selected.request)}`, signal)
     if (!readIsCurrent()) return
-    zone = result.timeZone
+    calendarReady = true
+    if (setDisplayZone(result.timeZone, result.dayStart)) {
+      for (const records of [archiveRecords, eventRecords, traceRecords]) {
+        for (const record of records.values()) {
+          record.date = dateParts(record.at)
+          record.time = clockStamp(record.at)
+        }
+      }
+    }
     selected = readPeriod(selected.key, selected.from, selected.to)
     if (selected.request !== state.period.request) {
       state.period = selected
@@ -125,8 +154,10 @@ async function refreshArchive() {
       return
     }
     state.period = selected
-    archiveSummary = result
-    scheduleRender()
+    if (archiveState !== 'ready') {
+      archiveSummary = result
+      scheduleRender()
+    }
     const full = await json(`archive?window=${encodeURIComponent(selected.request)}`, signal)
     if (!readIsCurrent()) return
     archiveSummary = { ...full.summary, earliest: full.earliest }
@@ -220,8 +251,8 @@ function sampleActive(signal) {
     sampleActive(signal)
   }, 750)
 }
-function setTerminal(row) {
-  terminalSignal = { phase: row.phase, id: row.id, result: row.failed ? 'failure' : row.status === 499 ? 'cancel' : row.phase === 'done' ? 'success' : null }
+function setTerminal(row, status) {
+  terminalSignal = { phase: row.phase, id: row.id, result: status === 'ok' ? 'success' : status === 'stale' ? null : status }
   clearTimeout(terminalTimer)
   terminalTimer = setTimeout(() => { terminalSignal = null; scheduleRender() }, 900)
 }
@@ -230,10 +261,12 @@ function receive(row, signal) {
   snapshotAt = Date.now()
   const terminal = row.phase === 'done' || row.phase === 'dropped'
   if (terminal) {
+    const last = activityRows.get(row.id)
+    const attemptEnd = last?.phase === 'attempt_done' && last.attempt === row.attempt ? last : null
     activityRows.delete(row.id)
-    setTerminal(row)
-    const status = row.phase === 'dropped' ? 'stale' : row.status === 499 ? 'cancel' : row.failed ? 'failure' : 'ok'
-    eventRecords.set(row.id, evidence({ ...row, status, source: 'activity', ttft: 0, httpStatus: row.status }))
+    const status = row.phase === 'dropped' ? 'stale' : activityOutcome(row) || 'ok'
+    setTerminal(row, status)
+    eventRecords.set(row.id, evidence({ ...row, status, source: 'activity', ttft: 0, httpStatus: row.status, attemptEnd }))
     if (eventRecords.size > 60) eventRecords.delete(eventRecords.keys().next().value)
     if (row.phase === 'done') queueArchive()
   } else rememberActivity(row)
@@ -242,7 +275,8 @@ function receive(row, signal) {
     else void readTrace(signal)
   }
   sampleActive(signal)
-  syncRecords()
+  // Keep every event in arrival order, but merge its records once for the next visible frame.
+  recordsChanged = true
   scheduleRender()
 }
 function rememberActivity(row) {

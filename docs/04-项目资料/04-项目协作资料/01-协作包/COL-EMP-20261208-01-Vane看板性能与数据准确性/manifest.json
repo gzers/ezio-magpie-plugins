@@ -1,6 +1,62 @@
 {
   "files": [
     {
+      "path": "01-附件/02-派生件/双页对照/Chromium.json",
+      "role": "derived",
+      "sha256": "85c19c72fb28cbf93435ffa4ad31ba624a5c5b0a2243d90029cb7f16bb2edbbd",
+      "size_bytes": 52243,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/双页对照/WebKit.json",
+      "role": "derived",
+      "sha256": "31c899b9238bb1a0f7f897a0eb7e3fb8d53086015b7c03c34393ac7c4882500e",
+      "size_bytes": 52679,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/双页对照/修正前-Chromium.json",
+      "role": "derived",
+      "sha256": "6c5af5e36355470973bad986753510fee22c413b58d9680f3bcdc86928d0254b",
+      "size_bytes": 52813,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/双页对照/修正前-WebKit用量展开.json",
+      "role": "derived",
+      "sha256": "873ee1f18d737e846fed24e7a678780c0f0965d40780394050f8a998d1f73218",
+      "size_bytes": 746,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/双页对照/回传-Magpie.png",
+      "role": "derived",
+      "sha256": "321b6935d1f781b206f50a61fb56e3e03189dee80a60a44171a70dd335cd752a",
+      "size_bytes": 106550,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/双页对照/回传-Vane.png",
+      "role": "derived",
+      "sha256": "45973d9e580f657d0690f3ee7d8b246ccd7b0735603609ca8ae7744b53db274a",
+      "size_bytes": 649604,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/双页对照/改道-Magpie.png",
+      "role": "derived",
+      "sha256": "447d33cb4703b4d920840f0b498771da7fe8922de6b975d1746ab5c836ffb62e",
+      "size_bytes": 167402,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/双页对照/改道-Vane.png",
+      "role": "derived",
+      "sha256": "46880af1f6f62a97a47a25c6dcf76e45210160408e41c0e85b7956522d535a49",
+      "size_bytes": 620085,
+      "media_type": "image/png"
+    },
+    {
       "path": "01-附件/02-派生件/回放测量.json",
       "role": "derived",
       "sha256": "63ec9fd84efee8d72ec53cf8773d218dc0a1604faa3938f99ea2a1ecfab7d376",
@@ -10,22 +66,29 @@
     {
       "path": "03-迭代资料/2026-12-08/01-Vane-0.4.4-候选清单.md",
       "role": "discussion",
-      "sha256": "9aeb1dc388e02e94cc56e3c7ce99d3865ec644bde7a703e26902e8040aef8957",
-      "size_bytes": 7439,
+      "sha256": "730545dfb8bd046cbd3ac6d3f3398b291129e56109dc84d1b8425e5335f382f6",
+      "size_bytes": 9101,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-08/02-隔离核验与复现方法.md",
       "role": "discussion",
-      "sha256": "5553ef9ab2d9683d36461ba0fcf0c6119746c30ea8a90b22862787988638c06a",
-      "size_bytes": 16131,
+      "sha256": "646f5256bb39e9fedd72c415bb9221ff671acfc4dd3fd767f155bc525ccedd68",
+      "size_bytes": 16265,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-08/03-Magpie原生路由与Vane逐请求对照.md",
+      "role": "discussion",
+      "sha256": "8ad9f9457a6c74d102792f4c43640d17f69479eadd415a135f342d4bc8b02944",
+      "size_bytes": 10448,
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "30b8090e3731b7e11966df8e8c363186c0755afef64368327813d4d16ec37071",
-      "size_bytes": 1016,
+      "sha256": "ce5c5ef97d971e9da244588b83904691f71e519683c609cdf49216fe8ffb2a32",
+      "size_bytes": 1173,
       "media_type": "text/markdown"
     }
   ]

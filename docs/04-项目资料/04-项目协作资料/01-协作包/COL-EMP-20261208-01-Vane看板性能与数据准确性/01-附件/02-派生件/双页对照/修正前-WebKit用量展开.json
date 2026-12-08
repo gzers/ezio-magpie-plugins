@@ -1,0 +1,29 @@
+{
+  "hostVersion": "magpie 0.1.5872",
+  "packageVersion": "0.4.3",
+  "sourceSha256": "a36c4ec0036f89f09606bfd5c1bf9dc1dfd44f62968e0e3e63cbe8bbf2af76db",
+  "browser": "webkit 27.2",
+  "routeId": 1796713120310,
+  "routeUsage": [
+    {
+      "in": 11,
+      "out": 310
+    }
+  ],
+  "embeddedUsage": {
+    "非缓存输入": "11",
+    "缓存读取": "0",
+    "缓存写入": "0",
+    "输出": "310",
+    "缓存命中": "0.00%",
+    "完成后速度": "40 tok/s"
+  },
+  "standaloneUsage": {
+    "null": null
+  },
+  "standaloneSummary": "请求用量\n321 Token · 缓存 0.00%",
+  "regressionBefore": {
+    "chromium": "New terminal usage opens by default: false !== true",
+    "webkit": "New terminal usage opens by default: false !== true"
+  }
+}

@@ -57,10 +57,6 @@
 .node-copy {
   display: contents;
 }
-/* The touch target stays still while the four visible pieces share a single position. */
-.node-card :is(.node-symbol, .node-title, .node-value, .node-sub) {
-  transform: var(--port-drift, translate(0, 0));
-}
 #chart[data-motion='on'] .node-card .node-symbol {
   will-change: transform;
 }

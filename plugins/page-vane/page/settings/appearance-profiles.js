@@ -149,20 +149,21 @@ const vaneLooks = (() => {
       const current = effect?.svg || ''
       const timed = !effect?.lightSvg && !effect?.response && timedArt.get(current)
       const response = effect?.response
+      const liveEffect = !effect?.lightSvg && !response ? liveEffects.get(current) || '' : ''
+      const usesImage = Boolean(current && !timed && !liveEffect)
       const renderKey = effect ? artwork(effect) : null
       if (lastRender?.source === current && lastRender.response === response && lastRender.art === renderKey && lastRender.lightPreview === lightPreview && lastRender.still === still && lastRender.editorOpen === editorOpen && lastRender.sampleStill === sampleStill && lastRender.speed === speed && lastRender.ambient === ambient && lastRender.filename === effect?.name) return
       const sourceChanged = lastRender?.art !== renderKey || lastRender.response !== response || lastRender.speed !== speed || lastRender.lightPreview !== lightPreview
       if (sourceChanged || lastRender.still !== still) {
-        if (current && !timed) image.src = imageUrl(renderKey, !!response || still, speed)
+        if (usesImage) image.src = imageUrl(renderKey, !!response || still, speed)
         else image.removeAttribute('src')
       }
       if (sourceChanged || lastRender.lightPreview !== lightPreview || lastRender.editorOpen !== editorOpen || lastRender.sampleStill !== sampleStill || lastRender.still !== still) {
-        if (current) sampleImg.src = !timed && !response && sampleStill === still ? image.src : imageUrl(renderKey, sampleStill || !!response, speed)
+        if (current && editorOpen) sampleImg.src = usesImage && (response || sampleStill === still) ? image.src : imageUrl(renderKey, sampleStill || !!response, speed)
         else if (editorOpen) sampleImg.src = imageUrl(vaneTide.preview(lightPreview),sampleStill,speed)
         else sampleImg.removeAttribute('src')
       }
       lastRender = {source:current,response,art:renderKey,lightPreview,still,editorOpen,sampleStill,speed,ambient,filename:effect?.name}
-      const liveEffect = !effect?.lightSvg && !response ? liveEffects.get(current) || '' : ''
       image.dataset.silk = String(current === presets.find(v=>v.id==='builtin-wave').effect.svg)
       optics.dataset.liveEffect = liveEffect
       bindClock(timed,response)
@@ -184,7 +185,8 @@ const vaneLooks = (() => {
     function listVersions() {
       input('[data-look-detail-title]').textContent=active().name
       list.replaceChildren(...snapshots().filter(v=>v.profileId===active().profileId).slice().reverse().map(v=>new Option(`${v.name} · v${v.revision}`, v.id)))
-      list.value = data.active; syncVaneSelects(host);gallery.render()
+      list.value = data.active; syncVaneSelects(host)
+      if (browsing) gallery.render()
     }
     function load(state) {
       ++fileTicket

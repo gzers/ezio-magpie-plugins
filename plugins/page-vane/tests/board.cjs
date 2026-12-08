@@ -43,9 +43,9 @@ async function idleLifecycle(browser, fixture) {
     await page.goto(fixture.url);
     const chart = page.locator('#chart');
     await page.waitForFunction(() => document.getElementById('chart').dataset.mood === 'idle');
-    const orbitPhase = () => document.getElementById('orbital-field').style.getPropertyValue('--orbit-phase');
+    const orbitPhase = () => orbitClock.angle;
     const before = await page.evaluate(orbitPhase);
-    await page.waitForFunction(phase => document.getElementById('orbital-field').style.getPropertyValue('--orbit-phase') !== phase, before);
+    await page.waitForFunction(phase => orbitClock.angle !== phase, before);
     assert.equal(await chart.getAttribute('data-motion'), 'on');
     assert.equal(await page.locator('.current-marker').count(), 0);
     fixture.fake.load(['lifecycle-fixture']);

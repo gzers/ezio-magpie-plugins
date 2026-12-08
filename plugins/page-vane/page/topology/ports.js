@@ -219,7 +219,8 @@ function paintPort(edge, t, now, hubReady) {
   shift.y = Math.round(y * 100) / 100
   const transform = `translate(${shift.x}px, ${shift.y}px)`
   if (edge.transform !== transform) {
-    edge.card.style.setProperty('--port-drift', transform)
+    // Keep the hit target fixed. Inherited per-frame CSS variables invalidate the whole card.
+    for (const part of edge.driftingParts) part.style.transform = transform
     edge.transform = transform
   }
   edge.port.x = edge.x + shift.x

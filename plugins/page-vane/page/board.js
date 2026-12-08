@@ -466,7 +466,7 @@ const orbitalField = $('orbital-field')
 const orbitClock = { angle: 0, speed: null }
 const backgroundMotion = { speedWeight: 1, maxSpeed: 2, paint: null }
 const nodeLights = new Map()
-const hubMotion = { x: 0, y: 0, style: '', gate: null, point: null, centerX: 0, centerY: 0, range: 1 }
+const hubMotion = { x: 0, y: 0, style: '', parts: [], point: null, centerX: 0, centerY: 0, range: 1 }
 const lastPortOffset = new WeakMap()
 const lastPortGeometry = new WeakMap()
 let wireEdges = []
@@ -502,7 +502,7 @@ function paintOrbit(elapsedMs, responding, rate) {
   const mix = -Math.expm1(-seconds / tau)
   orbitClock.angle += target * seconds + (orbitClock.speed - target) * tau * mix
   orbitClock.speed += (target - orbitClock.speed) * mix
-  orbitalField.style.setProperty('--orbit-phase', `${orbitClock.angle.toFixed(5)}rad`)
+  if (!lensStudy) orbitalField.style.setProperty('--orbit-phase', `${orbitClock.angle.toFixed(5)}rad`)
   backgroundMotion.paint?.(orbitClock.angle * 6 / Math.PI)
 }
 
@@ -515,7 +515,7 @@ function paintHub(seconds, now) {
   hubMotion.y = Math.round(y * 100) / 100
   const style = `${hubMotion.x}px ${hubMotion.y}px`
   if (hubMotion.style !== style) {
-    hubMotion.gate.style.setProperty('--hub-drift', style)
+    for (const part of hubMotion.parts) part.style.translate = style
     hubMotion.style = style
   }
   hubMotion.point.x = hubMotion.centerX + hubMotion.x
@@ -801,7 +801,7 @@ function drawWires() {
   const slots = cards.map(card => card.getBoundingClientRect())
   const gate = $('gateway'), bird = gate.querySelector('.hub-visual').getBoundingClientRect()
   const hub = { x: bird.left + bird.width * .5 - bounds.left, y: bird.top + bird.height * .5 - bounds.top }
-  hubMotion.gate = gate
+  hubMotion.parts = gate.querySelectorAll(':scope > .hub-visual, :scope > .hub-caption')
   hubMotion.point = hub
   hubMotion.centerX = hub.x - hubMotion.x
   hubMotion.centerY = hub.y - hubMotion.y
@@ -835,6 +835,7 @@ function drawWires() {
       arrival: arrivalOffset(x + (entry ? -radius : radius), y, slots[i], bounds, entry),
       depth: Math.min(25, Math.max(8, Math.abs(hub.x - x) * .073)),
       phase: order * 2.4, frequency: 1.08 + (order % 4) * .13, amplitude: Math.min(6.2, Math.max(3.0, rect.width * .097)) }
+    edge.driftingParts = card.querySelectorAll('.node-symbol, .node-title, .node-value, .node-sub, .model-speed, .model-caption')
     lastPortGeometry.set(card, edge)
     geometry.set(id, edge)
     wireEdges.push(edge)

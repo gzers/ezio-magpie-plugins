@@ -110,7 +110,7 @@
             },
             "svg": {
               "type": "string",
-              "description": "Self-contained SVG image, up to 256 KiB UTF-8.",
+              "description": "Self-contained SVG image, up to 256 KiB UTF-8. Size filter regions to the visible artwork and check animated filters at full display size and device pixel ratio.",
               "minLength": 1
             },
             "lightSvg": {
@@ -120,7 +120,7 @@
             },
             "response": {
               "type": "object",
-              "description": "Board-clock motion of static image artwork. Imported SVG stays isolated. Internal SMIL/CSS motion is suppressed on the board.",
+              "description": "Board-clock motion of static image artwork. With response, the board moves a still image. Omit response to play the SVG's own animation while the board is active, including idle periods.",
               "required": [
                 "movement",
                 "speedWeight",

@@ -26,14 +26,14 @@
 }
 .node-models:not([hidden]) { display: contents; }
 .plot .node-models .model-speed {
-  grid-area: value; align-self: center; transform: var(--port-drift, translate(0, 0));
+  grid-area: value; align-self: center;
   white-space: nowrap; color: var(--muted);
 }
 .plot .node-models .model-speed[data-measured] { color: var(--accent); }
 .plot .node-models .model-speed:not([data-measured]) { font: 400 11px/1.3 var(--sans); }
 .plot .model-caption {
   grid-area: sub; align-self: start; display: flex; align-items: baseline; gap: 4px; min-width: 0; max-width: 100%;
-  transform: var(--port-drift, translate(0, 0)); font: 400 var(--vane-type-caption, 11px)/1.35 var(--sans); color: var(--text);
+  font: 400 var(--vane-type-caption, 11px)/1.35 var(--sans); color: var(--text);
 }
 .plot .model-caption .model-more { flex-shrink: 0; white-space: nowrap; }
 .plot .model-caption .model-name { font-weight: 400; }

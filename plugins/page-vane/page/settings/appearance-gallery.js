@@ -130,11 +130,12 @@ function mountAppearanceGallery(root, options) {
   const compact=matchMedia('(max-width: 799px)'), status=root.querySelector('[data-look-status]')
   let restoreId, previousScroll=0, restoreTimer
   let filter = 'all', playing, visible = false
-  const cards = new WeakMap(), posters = { light:new WeakMap(), dark:new WeakMap() }
+  const cards = new WeakMap()
+  let posters
   function stop() { if (playing) { playing.remove(); playing = null } }
   function paint(card) {
     const v = cards.get(card), canvas = card.querySelector('canvas')
-    if (!v) return
+    if (!v || !visible || !card.isConnected) return
     const theme = document.documentElement.dataset.theme
     const cache = posters[theme]
     let poster = cache.get(v)
@@ -142,6 +143,7 @@ function mountAppearanceGallery(root, options) {
       poster = new Promise(resolve => {
         const image = new Image()
         image.onload = () => {
+          if (posters?.[theme] !== cache) { resolve(null); return }
           const frame = document.createElement('canvas');frame.width = 360;frame.height = 165
           const scale = Math.max(frame.width/(image.naturalWidth || 360),frame.height/(image.naturalHeight || 165))
           const width=image.naturalWidth*scale,height=image.naturalHeight*scale
@@ -261,5 +263,17 @@ function mountAppearanceGallery(root, options) {
   function edit(origin){page('editor',origin)}
   scrim.onclick=dismiss
   document.addEventListener('visibilitychange',stop);scroll.addEventListener('scroll',stop,{passive:true});motionPreference.addEventListener('change',stop)
-  return {show,edit,dismiss,newForm(){if(root.dataset.drawer==='editor')options.save();page('new')},render,refreshPalette,stop,setVisible(value){visible=value;if(!visible){stop();close(false)}}}
+  function setVisible(value) {
+    visible = value
+    if (visible) {
+      posters ??= { light: new WeakMap(), dark: new WeakMap() }
+      return
+    }
+    stop()
+    close(false)
+    observer.disconnect()
+    grid.replaceChildren()
+    posters = null
+  }
+  return {show,edit,dismiss,newForm(){if(root.dataset.drawer==='editor')options.save();page('new')},render,refreshPalette,stop,setVisible}
 }

@@ -1,0 +1,1651 @@
+{
+  "hostVersion": "magpie 0.1.5872",
+  "packageVersion": "0.4.4",
+  "sourceSha256": "d5f03a3cce85e54f839893f299b69cc4a521f4648c939b3f4ae6127044204faa",
+  "browser": "webkit 27.2",
+  "observations": [
+    {
+      "scenario": "first",
+      "phase": "terminal",
+      "observedFrom": "2026-12-08T07:21:33.161Z",
+      "observedTo": "2026-12-08T07:21:34.711Z",
+      "route": {
+        "id": 1796714492832,
+        "time": "2026-12-08T15:21:32.830431+08:00",
+        "agent": "codex",
+        "model": "primary/first-model",
+        "provider": "primary",
+        "done": true,
+        "status": 200,
+        "ms": 313,
+        "tokens": 48,
+        "out": 17,
+        "served": "first-served",
+        "swapped": true,
+        "contentAt": 1796714493145,
+        "bytes": 314,
+        "prompt": {
+          "tokens": 31,
+          "counted": true,
+          "turns": 1
+        },
+        "order": [
+          {
+            "provider": "primary",
+            "name": "primary",
+            "model": "first-model"
+          }
+        ],
+        "left": [],
+        "tries": [
+          {
+            "provider": "primary",
+            "model": "first-model",
+            "served": "first-served",
+            "swapped": true,
+            "done": true,
+            "status": 200,
+            "ms": 312,
+            "start": "2026-12-08T15:21:32.831262+08:00",
+            "net": {
+              "own": 5.2,
+              "connect": 2.6,
+              "send": 0.1,
+              "wait": 304.6,
+              "head": 312.5
+            }
+          }
+        ],
+        "usage": [
+          {
+            "in": 24,
+            "out": 17,
+            "cache_read": 7
+          }
+        ]
+      },
+      "active": {
+        "count": 0,
+        "routes": []
+      },
+      "ledger": {
+        "calls": 1,
+        "errors": 0,
+        "input": 24,
+        "output": 17,
+        "cache_read": 7,
+        "cache_write": 0,
+        "rows": [
+          {
+            "route_id": 1796714492832,
+            "t": "2026-12-08T15:21:32.830431+08:00",
+            "agent": "codex",
+            "provider": "primary",
+            "req": "primary/first-model",
+            "model": "first-model",
+            "served": "first-served",
+            "status": 200,
+            "ms": 313,
+            "in": 24,
+            "out": 17,
+            "cache_read": 7,
+            "cache_write": 0
+          }
+        ]
+      },
+      "native": {
+        "requestedId": 1796714492832,
+        "visibleId": 1796714492832,
+        "identity": {
+          "method": "Magpie Usage → openRoute(id, time)",
+          "trail": "Codex › magpie-53c00… › #1796714492832"
+        },
+        "row": {
+          "at": "15:21:32",
+          "model": "primary/first-model",
+          "destination": "primary\n · first-model",
+          "servedBadge": "实际 first-served",
+          "statusClass": "ok",
+          "hover": "Codex · primary/first-model → primary",
+          "retryCount": null,
+          "visibleText": "15:21:32\nprimary/first-model\nprimary\n · first-model\n实际 first-served\n313 毫秒\n48\ntoken\n缓存\n22.58%",
+          "metrics": {
+            "duration": {
+              "value": "313 毫秒",
+              "label": null,
+              "hover": "耗时"
+            },
+            "tokens": {
+              "value": "48",
+              "label": "token",
+              "hover": "Token 明细\n输入（未缓存）: 24\n输出: 17\n缓存读取: 7\n缓存写入: 0"
+            },
+            "cache": {
+              "value": "22.58%",
+              "label": "缓存",
+              "hover": "7 / 31 个提示词 token 从缓存读取：22.580645%\n缓存命中率: 提示词中从缓存读取的比例"
+            }
+          },
+          "live": []
+        },
+        "detail": {
+          "heading": "最近一个请求是怎么路由的",
+          "agents": [
+            "Codex\nprimary/first-model"
+          ],
+          "stage": "primary · 启用 1 个",
+          "mode": "这里只开了一个账号或 Key，路由没有可选的。在供应商的编辑页再开一个，路由方式就在下面的「多账号 / 多 Key」里设置。",
+          "steps": [
+            {
+              "kind": "",
+              "text": "Codex 请求 primary/first-model：由 primary 提供，向厂商请求的模型是 first-model"
+            },
+            {
+              "kind": "why",
+              "text": "primary 只启用了一个 Key，无需选择。"
+            },
+            {
+              "kind": "ok",
+              "text": "primary (first-model) 用 312 毫秒 完成回答 · 48 token · 请求缓存命中率 22.58%。"
+            },
+            {
+              "kind": "aside time",
+              "text": "时间花在哪里\nmagpie 5.2 毫秒\n网络 2.7 毫秒\n供应商 305 毫秒\nmagpie 内耗时\n5.2 毫秒\n建立连接\n2.6 毫秒\n发送请求\n0.1 毫秒\n供应商（首字节）\n305 毫秒",
+              "segments": [
+                {
+                  "label": "magpie 内耗时",
+                  "value": "5.2 毫秒"
+                },
+                {
+                  "label": "建立连接",
+                  "value": "2.6 毫秒"
+                },
+                {
+                  "label": "发送请求",
+                  "value": "0.1 毫秒"
+                },
+                {
+                  "label": "供应商（首字节）",
+                  "value": "305 毫秒"
+                }
+              ]
+            },
+            {
+              "kind": "swap",
+              "text": "请求 first-model · 实际 first-served 向服务商请求的是 first-model，但回复说是 first-served 作答，很可能换成了别的模型。（同一模型只是带了日期或写法不同，不会这样标出。）"
+            }
+          ],
+          "candidates": [
+            {
+              "kind": "nobar on",
+              "provider": "",
+              "who": "primary",
+              "model": "first-model",
+              "outcome": "回答了这个请求",
+              "text": "primary\nfirst-model\n一个 Key\n回答了这个请求"
+            }
+          ],
+          "context": "上下文窗口\nCodex\n›\nprimary/first-model\n已计数",
+          "contextLabel": "已用上下文",
+          "contextTokens": "31",
+          "contextTokensHover": "",
+          "contextState": "已计数",
+          "contextStateKey": "counted",
+          "requestListScope": "网关保留的最近 1 个"
+        },
+        "stats": {
+          "scope": "网关启动以来的统计",
+          "requests": {
+            "value": "1",
+            "label": "请求",
+            "hover": ""
+          },
+          "rerouted": {
+            "value": "0",
+            "label": "改道",
+            "hover": ""
+          },
+          "errors": {
+            "value": "0",
+            "label": "Agent 收到的错误",
+            "hover": ""
+          }
+        }
+      },
+      "embedded": {
+        "id": "mxedf3c0",
+        "row": {
+          "time": "2026-12-08 15:21:32",
+          "route": "Codex\n→\nprimary",
+          "model": null,
+          "duration": "0.31 s",
+          "status": "已答复",
+          "phase": null
+        },
+        "coverage": "含近期轨迹",
+        "reason": "含近期轨迹 记录中只有 1 个候选",
+        "metrics": {
+          "总耗时": "313 ms"
+        },
+        "candidates": [
+          "1 primary · first-model"
+        ],
+        "excluded": [],
+        "model": {
+          "客户端请求": "primary/first-model",
+          "选定并发出": "first-model",
+          "厂商回报": "first-served"
+        },
+        "usage": {
+          "非缓存输入": "24",
+          "缓存读取": "7",
+          "缓存写入": "0",
+          "输出": "17",
+          "缓存命中": "22.58%"
+        },
+        "usageSummary": "请求用量\n48 Token · 缓存 22.58%",
+        "context": "上下文\n31 Token\n\n总量已计数 · 1 轮\n\n会话内容\n31\n会话内容 第 1 项\n31\n\n分类和大项用量为估算。",
+        "attempts": [
+          {
+            "index": 1,
+            "provider": "primary",
+            "seat": null,
+            "result": "已答复",
+            "duration": "312 ms",
+            "label": "尝试 1，primary，已答复，发起于 1 ms，耗时 312 ms",
+            "timing": "已答复 · HTTP 200",
+            "segments": [
+              "网关\n5.2 ms",
+              "连接与发送\n2.7 ms",
+              "等待首字节\n305 ms"
+            ],
+            "model": {
+              "客户端请求": "primary/first-model",
+              "选定并发出": "first-model",
+              "厂商回报": "first-served"
+            },
+            "warning": "回报模型有差异"
+          }
+        ],
+        "totals": {
+          "window": "选择时间范围，当前近 24 小时",
+          "metrics": {
+            "归档请求": "1",
+            "非缓存 Token": "41",
+            "成功率": "100.0%",
+            "首内容 P50": "—",
+            "实时并发": "0"
+          }
+        }
+      },
+      "standalone": {
+        "id": "mxedf3c0",
+        "row": {
+          "time": "2026-12-08 15:21:32",
+          "route": "Codex\n→\nprimary",
+          "model": null,
+          "duration": "0.31 s",
+          "status": "已答复",
+          "phase": null
+        },
+        "coverage": "含近期轨迹",
+        "reason": "含近期轨迹 记录中只有 1 个候选",
+        "metrics": {
+          "总耗时": "313 ms"
+        },
+        "candidates": [
+          "1 primary · first-model"
+        ],
+        "excluded": [],
+        "model": {
+          "客户端请求": "primary/first-model",
+          "选定并发出": "first-model",
+          "厂商回报": "first-served"
+        },
+        "usage": {
+          "非缓存输入": "24",
+          "缓存读取": "7",
+          "缓存写入": "0",
+          "输出": "17",
+          "缓存命中": "22.58%"
+        },
+        "usageSummary": "请求用量\n48 Token · 缓存 22.58%",
+        "context": "上下文\n31 Token\n\n总量已计数 · 1 轮\n\n会话内容\n31\n会话内容 第 1 项\n31\n\n分类和大项用量为估算。",
+        "attempts": [
+          {
+            "index": 1,
+            "provider": "primary",
+            "seat": null,
+            "result": "已答复",
+            "duration": "312 ms",
+            "label": "尝试 1，primary，已答复，发起于 1 ms，耗时 312 ms",
+            "timing": "已答复 · HTTP 200",
+            "segments": [
+              "网关\n5.2 ms",
+              "连接与发送\n2.7 ms",
+              "等待首字节\n305 ms"
+            ],
+            "model": {
+              "客户端请求": "primary/first-model",
+              "选定并发出": "first-model",
+              "厂商回报": "first-served"
+            },
+            "warning": "回报模型有差异"
+          }
+        ],
+        "totals": {
+          "window": "选择时间范围，当前近 24 小时",
+          "metrics": {
+            "归档请求": "1",
+            "非缓存 Token": "41",
+            "成功率": "100.0%",
+            "首内容 P50": "—",
+            "实时并发": "0"
+          }
+        }
+      }
+    },
+    {
+      "scenario": "fallback",
+      "phase": "terminal",
+      "observedFrom": "2026-12-08T07:21:35.394Z",
+      "observedTo": "2026-12-08T07:21:36.988Z",
+      "route": {
+        "id": 1796714492833,
+        "time": "2026-12-08T15:21:34.727751+08:00",
+        "agent": "codex",
+        "model": "group/review-fallback",
+        "provider": "refusing",
+        "done": true,
+        "status": 200,
+        "ms": 655,
+        "tokens": 92,
+        "out": 29,
+        "served": "second-model",
+        "contentAt": 1796714495383,
+        "bytes": 314,
+        "group": {
+          "name": "review-fallback",
+          "routing": "order"
+        },
+        "prompt": {
+          "tokens": 63,
+          "counted": true,
+          "turns": 1
+        },
+        "order": [
+          {
+            "provider": "refusing",
+            "name": "refusing",
+            "model": "reject-model"
+          },
+          {
+            "provider": "standby",
+            "name": "standby",
+            "model": "second-model"
+          }
+        ],
+        "left": [],
+        "tries": [
+          {
+            "provider": "refusing",
+            "model": "reject-model",
+            "done": true,
+            "status": 429,
+            "ms": 171,
+            "start": "2026-12-08T15:21:34.728364+08:00",
+            "fail": "rate",
+            "net": {
+              "own": 0.5,
+              "connect": 4.5,
+              "send": 0.1,
+              "wait": 165.4,
+              "head": 170.5
+            }
+          },
+          {
+            "provider": "standby",
+            "model": "second-model",
+            "served": "second-model",
+            "done": true,
+            "status": 200,
+            "ms": 481,
+            "start": "2026-12-08T15:21:34.902178+08:00",
+            "net": {
+              "own": 0.3,
+              "pool": 0.1,
+              "connect": 16.1,
+              "send": 0.2,
+              "wait": 464.2,
+              "head": 480.9
+            }
+          }
+        ],
+        "usage": [
+          {
+            "in": 63,
+            "out": 29
+          }
+        ]
+      },
+      "active": {
+        "count": 0,
+        "routes": []
+      },
+      "ledger": {
+        "calls": 2,
+        "errors": 0,
+        "input": 87,
+        "output": 46,
+        "cache_read": 7,
+        "cache_write": 0,
+        "rows": [
+          {
+            "route_id": 1796714492833,
+            "t": "2026-12-08T15:21:34.728364+08:00",
+            "agent": "codex",
+            "provider": "refusing",
+            "req": "group/review-fallback",
+            "model": "reject-model",
+            "handed_on": true,
+            "status": 429,
+            "ms": 171,
+            "in": 0,
+            "out": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          },
+          {
+            "route_id": 1796714492833,
+            "t": "2026-12-08T15:21:34.727751+08:00",
+            "agent": "codex",
+            "provider": "standby",
+            "req": "group/review-fallback",
+            "model": "second-model",
+            "served": "second-model",
+            "tries": 2,
+            "status": 200,
+            "ms": 655,
+            "in": 63,
+            "out": 29,
+            "cache_read": 0,
+            "cache_write": 0
+          },
+          {
+            "route_id": 1796714492832,
+            "t": "2026-12-08T15:21:32.830431+08:00",
+            "agent": "codex",
+            "provider": "primary",
+            "req": "primary/first-model",
+            "model": "first-model",
+            "served": "first-served",
+            "status": 200,
+            "ms": 313,
+            "in": 24,
+            "out": 17,
+            "cache_read": 7,
+            "cache_write": 0
+          }
+        ]
+      },
+      "native": {
+        "requestedId": 1796714492833,
+        "visibleId": 1796714492833,
+        "identity": {
+          "method": "Magpie Usage → openRoute(id, time)",
+          "trail": "Codex › magpie-b40c3… › #1796714492833"
+        },
+        "row": {
+          "at": "15:21:34",
+          "model": "group/review-fallback",
+          "destination": "standby\n · second-model",
+          "servedBadge": null,
+          "statusClass": "moved",
+          "hover": "Codex · group/review-fallback → standby · second-model\n改道自 refusing · reject-model",
+          "retryCount": "2 次尝试",
+          "visibleText": "15:21:34\ngroup/review-fallback\nstandby\n · second-model\n2 次尝试\n655 毫秒\n92\ntoken\n缓存\n0.00%",
+          "metrics": {
+            "duration": {
+              "value": "655 毫秒",
+              "label": null,
+              "hover": "耗时"
+            },
+            "tokens": {
+              "value": "92",
+              "label": "token",
+              "hover": "Token 明细\n输入（未缓存）: 63\n输出: 29\n缓存读取: 0\n缓存写入: 0\n包含计费重试的用量；列表总量为最终尝试的用量"
+            },
+            "cache": {
+              "value": "0.00%",
+              "label": "缓存",
+              "hover": "0 / 63 个提示词 token 从缓存读取：0%\n缓存命中率: 提示词中从缓存读取的比例"
+            }
+          },
+          "live": []
+        },
+        "detail": {
+          "heading": "最近一个请求是怎么路由的",
+          "agents": [
+            "Codex\ngroup/review-fallback"
+          ],
+          "stage": "review-fallback · 路由组 · 启用 2 个",
+          "mode": "按顺序：逐个成员，先用组内第一个模型，无法响应再换下一个；各成员按其供应商的路由在自己的账号或 Key 间分配。",
+          "steps": [
+            {
+              "kind": "",
+              "text": "Codex 请求了路由组 review-fallback：refusing/reject-model, standby/second-model"
+            },
+            {
+              "kind": "why",
+              "text": "按顺序：refusing 排第一，能响应就由它处理。"
+            },
+            {
+              "kind": "aside",
+              "text": "亲和性已关闭：每个请求都重新路由，不论之前由谁回答。"
+            },
+            {
+              "kind": "bad",
+              "text": "refusing (reject-model) 返回 429 · 限流。它冷却 1 分钟：厂商没说要多久；请求在回复到达 Codex 前转给 standby。"
+            },
+            {
+              "kind": "aside time",
+              "text": "时间花在哪里\nmagpie 0.5 毫秒\n网络 4.6 毫秒\n供应商 166 毫秒\nmagpie 内耗时\n0.5 毫秒\n建立连接\n4.5 毫秒\n发送请求\n0.1 毫秒\n供应商（首字节）\n165 毫秒\n读取回复\n0.5 毫秒",
+              "segments": [
+                {
+                  "label": "magpie 内耗时",
+                  "value": "0.5 毫秒"
+                },
+                {
+                  "label": "建立连接",
+                  "value": "4.5 毫秒"
+                },
+                {
+                  "label": "发送请求",
+                  "value": "0.1 毫秒"
+                },
+                {
+                  "label": "供应商（首字节）",
+                  "value": "165 毫秒"
+                },
+                {
+                  "label": "读取回复",
+                  "value": "0.5 毫秒"
+                }
+              ]
+            },
+            {
+              "kind": "aside said",
+              "text": "原话：refusing: Synthetic route limit"
+            },
+            {
+              "kind": "ok",
+              "text": "standby (second-model) 用 481 毫秒 完成回答 · 92 token · 请求缓存命中率 0.00%。Codex 只收到一次正常回复，看不到之前失败的 1 次。"
+            },
+            {
+              "kind": "aside time",
+              "text": "时间花在哪里\nmagpie 0.3 毫秒\n网络 16 毫秒\n供应商 464 毫秒\nmagpie 内耗时\n0.3 毫秒\n建立连接\n16 毫秒\n发送请求\n0.2 毫秒\n供应商（首字节）\n464 毫秒\n读取回复\n0.1 毫秒",
+              "segments": [
+                {
+                  "label": "magpie 内耗时",
+                  "value": "0.3 毫秒"
+                },
+                {
+                  "label": "建立连接",
+                  "value": "16 毫秒"
+                },
+                {
+                  "label": "发送请求",
+                  "value": "0.2 毫秒"
+                },
+                {
+                  "label": "供应商（首字节）",
+                  "value": "464 毫秒"
+                },
+                {
+                  "label": "读取回复",
+                  "value": "0.1 毫秒"
+                }
+              ]
+            }
+          ],
+          "candidates": [
+            {
+              "kind": "nobar rest",
+              "provider": "",
+              "who": "refusing",
+              "model": "reject-model",
+              "outcome": null,
+              "text": "refusing\nreject-model\n限流 · 59 秒后恢复"
+            },
+            {
+              "kind": "nobar on",
+              "provider": "",
+              "who": "standby",
+              "model": "second-model",
+              "outcome": "回答了这个请求",
+              "text": "standby\nsecond-model\n一个 Key\n回答了这个请求"
+            }
+          ],
+          "context": "上下文窗口\nCodex\n›\ngroup/review-fallback\n已计数",
+          "contextLabel": "已用上下文",
+          "contextTokens": "63",
+          "contextTokensHover": "",
+          "contextState": "已计数",
+          "contextStateKey": "counted",
+          "requestListScope": "网关保留的最近 2 个"
+        },
+        "stats": {
+          "scope": "网关启动以来的统计",
+          "requests": {
+            "value": "2",
+            "label": "请求",
+            "hover": ""
+          },
+          "rerouted": {
+            "value": "1",
+            "label": "改道",
+            "hover": ""
+          },
+          "errors": {
+            "value": "0",
+            "label": "Agent 收到的错误",
+            "hover": ""
+          }
+        }
+      },
+      "embedded": {
+        "id": "mxedf3c1",
+        "row": {
+          "time": "2026-12-08 15:21:34",
+          "route": "Codex\n→\nstandby",
+          "model": null,
+          "duration": "0.66 s",
+          "status": "改道成功",
+          "phase": null
+        },
+        "coverage": "含近期轨迹",
+        "reason": "含近期轨迹 review-fallback · 顺序尝试 · refusing → standby · 改道后答复",
+        "metrics": {
+          "总耗时": "655 ms"
+        },
+        "candidates": [
+          "1 refusing · reject-model",
+          "2 standby · second-model"
+        ],
+        "excluded": [],
+        "model": {
+          "客户端请求": "group/review-fallback",
+          "选定并发出": "second-model",
+          "厂商回报": "second-model"
+        },
+        "usage": {
+          "非缓存输入": "63",
+          "缓存读取": "0",
+          "缓存写入": "0",
+          "输出": "29",
+          "缓存命中": "0.00%"
+        },
+        "usageSummary": "请求用量\n92 Token · 缓存 0.00%",
+        "context": "上下文\n63 Token\n\n总量已计数 · 1 轮\n\n会话内容\n63\n会话内容 第 1 项\n63\n\n分类和大项用量为估算。",
+        "attempts": [
+          {
+            "index": 1,
+            "provider": "refusing",
+            "seat": null,
+            "result": "429 限流",
+            "duration": "171 ms",
+            "label": "尝试 1，refusing，429 限流，发起于 1 ms，耗时 171 ms",
+            "timing": "尝试失败 · HTTP 429 · 间隔 3 ms 后发起下一次尝试",
+            "segments": [
+              "网关\n0.5 ms",
+              "连接与发送\n4.6 ms",
+              "等待首字节\n165 ms",
+              "读取回复\n0.5 ms"
+            ],
+            "model": {
+              "客户端请求": "group/review-fallback",
+              "选定并发出": "reject-model",
+              "厂商回报": "未记录"
+            },
+            "warning": null
+          },
+          {
+            "index": 2,
+            "provider": "standby",
+            "seat": null,
+            "result": "已答复",
+            "duration": "481 ms",
+            "label": "尝试 2，standby，已答复，发起于 175 ms，耗时 481 ms",
+            "timing": "已答复 · HTTP 200",
+            "segments": [
+              "网关\n0.3 ms",
+              "连接与发送\n16 ms",
+              "等待首字节\n464 ms",
+              "读取回复\n0.1 ms"
+            ],
+            "model": {
+              "客户端请求": "group/review-fallback",
+              "选定并发出": "second-model",
+              "厂商回报": "second-model"
+            },
+            "warning": null
+          }
+        ],
+        "totals": {
+          "window": "选择时间范围，当前近 24 小时",
+          "metrics": {
+            "归档请求": "2",
+            "非缓存 Token": "133",
+            "成功率": "100.0%",
+            "首内容 P50": "—",
+            "实时并发": "0"
+          }
+        }
+      },
+      "standalone": {
+        "id": "mxedf3c1",
+        "row": {
+          "time": "2026-12-08 15:21:34",
+          "route": "Codex\n→\nstandby",
+          "model": null,
+          "duration": "0.66 s",
+          "status": "改道成功",
+          "phase": null
+        },
+        "coverage": "含近期轨迹",
+        "reason": "含近期轨迹 review-fallback · 顺序尝试 · refusing → standby · 改道后答复",
+        "metrics": {
+          "总耗时": "655 ms"
+        },
+        "candidates": [
+          "1 refusing · reject-model",
+          "2 standby · second-model"
+        ],
+        "excluded": [],
+        "model": {
+          "客户端请求": "group/review-fallback",
+          "选定并发出": "second-model",
+          "厂商回报": "second-model"
+        },
+        "usage": {
+          "非缓存输入": "63",
+          "缓存读取": "0",
+          "缓存写入": "0",
+          "输出": "29",
+          "缓存命中": "0.00%"
+        },
+        "usageSummary": "请求用量\n92 Token · 缓存 0.00%",
+        "context": "上下文\n63 Token\n\n总量已计数 · 1 轮\n\n会话内容\n63\n会话内容 第 1 项\n63\n\n分类和大项用量为估算。",
+        "attempts": [
+          {
+            "index": 1,
+            "provider": "refusing",
+            "seat": null,
+            "result": "429 限流",
+            "duration": "171 ms",
+            "label": "尝试 1，refusing，429 限流，发起于 1 ms，耗时 171 ms",
+            "timing": "尝试失败 · HTTP 429 · 间隔 3 ms 后发起下一次尝试",
+            "segments": [
+              "网关\n0.5 ms",
+              "连接与发送\n4.6 ms",
+              "等待首字节\n165 ms",
+              "读取回复\n0.5 ms"
+            ],
+            "model": {
+              "客户端请求": "group/review-fallback",
+              "选定并发出": "reject-model",
+              "厂商回报": "未记录"
+            },
+            "warning": null
+          },
+          {
+            "index": 2,
+            "provider": "standby",
+            "seat": null,
+            "result": "已答复",
+            "duration": "481 ms",
+            "label": "尝试 2，standby，已答复，发起于 175 ms，耗时 481 ms",
+            "timing": "已答复 · HTTP 200",
+            "segments": [
+              "网关\n0.3 ms",
+              "连接与发送\n16 ms",
+              "等待首字节\n464 ms",
+              "读取回复\n0.1 ms"
+            ],
+            "model": {
+              "客户端请求": "group/review-fallback",
+              "选定并发出": "second-model",
+              "厂商回报": "second-model"
+            },
+            "warning": null
+          }
+        ],
+        "totals": {
+          "window": "选择时间范围，当前近 24 小时",
+          "metrics": {
+            "归档请求": "2",
+            "非缓存 Token": "133",
+            "成功率": "100.0%",
+            "首内容 P50": "—",
+            "实时并发": "0"
+          }
+        }
+      }
+    },
+    {
+      "scenario": "stream",
+      "phase": "live",
+      "observedFrom": "2026-12-08T07:21:38.015Z",
+      "observedTo": "2026-12-08T07:21:44.956Z",
+      "route": {
+        "id": 1796714492834,
+        "time": "2026-12-08T15:21:36.997991+08:00",
+        "agent": "codex",
+        "model": "primary/stream-model",
+        "provider": "primary",
+        "done": false,
+        "contentAt": 1796714498008,
+        "bytes": 964,
+        "prompt": {
+          "tokens": 7,
+          "turns": 1
+        },
+        "order": [
+          {
+            "provider": "primary",
+            "name": "primary",
+            "model": "stream-model"
+          }
+        ],
+        "left": [],
+        "tries": [
+          {
+            "provider": "primary",
+            "model": "stream-model",
+            "done": false,
+            "start": "2026-12-08T15:21:36.998403+08:00"
+          }
+        ],
+        "usage": []
+      },
+      "active": {
+        "count": 1,
+        "routes": [
+          {
+            "id": "mxedf3c2",
+            "attempt": 1,
+            "model": "stream-model",
+            "provider": "primary",
+            "phase": "responding",
+            "ttft_ms": 254
+          }
+        ]
+      },
+      "ledger": {
+        "calls": 2,
+        "errors": 0,
+        "input": 87,
+        "output": 46,
+        "cache_read": 7,
+        "cache_write": 0,
+        "rows": [
+          {
+            "route_id": 1796714492833,
+            "t": "2026-12-08T15:21:34.728364+08:00",
+            "agent": "codex",
+            "provider": "refusing",
+            "req": "group/review-fallback",
+            "model": "reject-model",
+            "handed_on": true,
+            "status": 429,
+            "ms": 171,
+            "in": 0,
+            "out": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          },
+          {
+            "route_id": 1796714492833,
+            "t": "2026-12-08T15:21:34.727751+08:00",
+            "agent": "codex",
+            "provider": "standby",
+            "req": "group/review-fallback",
+            "model": "second-model",
+            "served": "second-model",
+            "tries": 2,
+            "status": 200,
+            "ms": 655,
+            "in": 63,
+            "out": 29,
+            "cache_read": 0,
+            "cache_write": 0
+          },
+          {
+            "route_id": 1796714492832,
+            "t": "2026-12-08T15:21:32.830431+08:00",
+            "agent": "codex",
+            "provider": "primary",
+            "req": "primary/first-model",
+            "model": "first-model",
+            "served": "first-served",
+            "status": 200,
+            "ms": 313,
+            "in": 24,
+            "out": 17,
+            "cache_read": 7,
+            "cache_write": 0
+          }
+        ]
+      },
+      "native": {
+        "requestedId": 1796714492834,
+        "visibleId": 1796714492834,
+        "identity": {
+          "method": "Magpie Usage → openRoute(id, time)",
+          "trail": "Codex › magpie-6b8e8… › #1796714492834"
+        },
+        "row": {
+          "at": "15:21:36",
+          "model": "primary/stream-model",
+          "destination": "primary · stream-model 正在回答…",
+          "servedBadge": null,
+          "statusClass": "wait",
+          "hover": "Codex · primary/stream-model → primary",
+          "retryCount": null,
+          "visibleText": "15:21:36\nprimary/stream-model\nprimary · stream-model 正在回答…\n1.2 KiB\n1 秒前",
+          "metrics": {},
+          "live": [
+            {
+              "value": "1.2 KiB",
+              "label": null,
+              "hover": "这条回复已经送到客户端的字节数，含流式封装"
+            },
+            {
+              "value": "1 秒前",
+              "label": null,
+              "hover": "模型最近一次写出内容是多久以前。安静不代表失败"
+            }
+          ]
+        },
+        "detail": {
+          "heading": "最近一个请求是怎么路由的",
+          "agents": [
+            "Codex\nprimary/stream-model"
+          ],
+          "stage": "primary · 启用 1 个",
+          "mode": "这里只开了一个账号或 Key，路由没有可选的。在供应商的编辑页再开一个，路由方式就在下面的「多账号 / 多 Key」里设置。",
+          "steps": [
+            {
+              "kind": "",
+              "text": "Codex 请求 primary/stream-model：由 primary 提供，向厂商请求的模型是 stream-model"
+            },
+            {
+              "kind": "why",
+              "text": "primary 只启用了一个 Key，无需选择。"
+            },
+            {
+              "kind": "wait",
+              "text": "primary (stream-model) 正在回答…"
+            }
+          ],
+          "candidates": [
+            {
+              "kind": "nobar on now",
+              "provider": "",
+              "who": "primary",
+              "model": "stream-model",
+              "outcome": "回答中… · 1.2 KiB · 1 秒前",
+              "text": "primary\nstream-model\n一个 Key\n回答中… · 1.2 KiB · 1 秒前"
+            }
+          ],
+          "context": "上下文窗口\nCodex\n›\nprimary/stream-model\n实时",
+          "contextLabel": "已用上下文",
+          "contextTokens": "7",
+          "contextTokensHover": "",
+          "contextState": "实时",
+          "contextStateKey": "live",
+          "requestListScope": "网关保留的最近 3 个"
+        },
+        "stats": {
+          "scope": "网关启动以来的统计",
+          "requests": {
+            "value": "2",
+            "label": "请求",
+            "hover": ""
+          },
+          "rerouted": {
+            "value": "1",
+            "label": "改道",
+            "hover": ""
+          },
+          "errors": {
+            "value": "0",
+            "label": "Agent 收到的错误",
+            "hover": ""
+          }
+        }
+      },
+      "embedded": {
+        "id": "mxedf3c2",
+        "row": {
+          "time": "2026-12-08 15:21:36",
+          "route": "Codex\n←\nprimary",
+          "model": null,
+          "duration": "正在应答",
+          "status": "← 回传",
+          "phase": "responding"
+        },
+        "coverage": "含近期轨迹",
+        "reason": "含近期轨迹 记录中只有 1 个候选",
+        "metrics": {
+          "首内容": "255 ms",
+          "实时回传": "待测"
+        },
+        "candidates": [
+          "1 primary · stream-model"
+        ],
+        "excluded": [],
+        "model": {
+          "客户端请求": "primary/stream-model",
+          "选定并发出": "stream-model",
+          "厂商回报": "未记录"
+        },
+        "usage": {},
+        "usageSummary": null,
+        "context": "上下文\n7 Token\n\n总量为估算 · 1 轮\n\n会话内容\n7\n会话内容 第 1 项\n7\n\n分类和大项用量为估算。",
+        "attempts": [
+          {
+            "index": 1,
+            "provider": "primary",
+            "seat": null,
+            "result": "进行中",
+            "duration": "—",
+            "label": "尝试 1，primary，进行中，发起于 1 ms",
+            "timing": "正在接收上游输出 · 首内容 254 ms",
+            "segments": [],
+            "model": {
+              "客户端请求": "primary/stream-model",
+              "选定并发出": "stream-model",
+              "厂商回报": "未记录"
+            },
+            "warning": null
+          }
+        ],
+        "totals": {
+          "window": "选择时间范围，当前近 24 小时",
+          "metrics": {
+            "归档请求": "2",
+            "非缓存 Token": "133",
+            "成功率": "100.0%",
+            "首内容 P50": "—",
+            "实时并发": "1"
+          }
+        }
+      },
+      "standalone": {
+        "id": "mxedf3c2",
+        "row": {
+          "time": "2026-12-08 15:21:36",
+          "route": "Codex\n←\nprimary",
+          "model": null,
+          "duration": "正在应答",
+          "status": "← 回传",
+          "phase": "responding"
+        },
+        "coverage": "含近期轨迹",
+        "reason": "含近期轨迹 记录中只有 1 个候选",
+        "metrics": {
+          "首内容": "255 ms",
+          "实时回传": "待测"
+        },
+        "candidates": [
+          "1 primary · stream-model"
+        ],
+        "excluded": [],
+        "model": {
+          "客户端请求": "primary/stream-model",
+          "选定并发出": "stream-model",
+          "厂商回报": "未记录"
+        },
+        "usage": {},
+        "usageSummary": null,
+        "context": "上下文\n7 Token\n\n总量为估算 · 1 轮\n\n会话内容\n7\n会话内容 第 1 项\n7\n\n分类和大项用量为估算。",
+        "attempts": [
+          {
+            "index": 1,
+            "provider": "primary",
+            "seat": null,
+            "result": "进行中",
+            "duration": "—",
+            "label": "尝试 1，primary，进行中，发起于 1 ms",
+            "timing": "正在接收上游输出 · 首内容 254 ms",
+            "segments": [],
+            "model": {
+              "客户端请求": "primary/stream-model",
+              "选定并发出": "stream-model",
+              "厂商回报": "未记录"
+            },
+            "warning": null
+          }
+        ],
+        "totals": {
+          "window": "选择时间范围，当前近 24 小时",
+          "metrics": {
+            "归档请求": "2",
+            "非缓存 Token": "133",
+            "成功率": "100.0%",
+            "首内容 P50": "—",
+            "实时并发": "1"
+          }
+        }
+      }
+    },
+    {
+      "scenario": "stream",
+      "phase": "terminal",
+      "observedFrom": "2026-12-08T07:21:44.978Z",
+      "observedTo": "2026-12-08T07:21:46.574Z",
+      "route": {
+        "id": 1796714492834,
+        "time": "2026-12-08T15:21:36.997991+08:00",
+        "agent": "codex",
+        "model": "primary/stream-model",
+        "provider": "primary",
+        "done": true,
+        "status": 200,
+        "ms": 7963,
+        "ttft": 255,
+        "firstText": 255,
+        "tokens": 321,
+        "out": 310,
+        "flow": 7920,
+        "served": "stream-model",
+        "contentAt": 1796714504961,
+        "bytes": 7834,
+        "prompt": {
+          "tokens": 11,
+          "counted": true,
+          "turns": 1
+        },
+        "order": [
+          {
+            "provider": "primary",
+            "name": "primary",
+            "model": "stream-model"
+          }
+        ],
+        "left": [],
+        "tries": [
+          {
+            "provider": "primary",
+            "model": "stream-model",
+            "served": "stream-model",
+            "done": true,
+            "status": 200,
+            "ms": 7962,
+            "ttft": 254,
+            "firstText": 254,
+            "start": "2026-12-08T15:21:36.998403+08:00",
+            "net": {
+              "own": 0.2,
+              "pool": 0.1,
+              "connect": 2,
+              "send": 0.2,
+              "wait": 0.6,
+              "head": 3
+            }
+          }
+        ],
+        "usage": [
+          {
+            "in": 11,
+            "out": 310
+          }
+        ]
+      },
+      "active": {
+        "count": 0,
+        "routes": []
+      },
+      "ledger": {
+        "calls": 3,
+        "errors": 0,
+        "input": 98,
+        "output": 356,
+        "cache_read": 7,
+        "cache_write": 0,
+        "rows": [
+          {
+            "route_id": 1796714492834,
+            "t": "2026-12-08T15:21:36.997991+08:00",
+            "agent": "codex",
+            "provider": "primary",
+            "req": "primary/stream-model",
+            "model": "stream-model",
+            "served": "stream-model",
+            "status": 200,
+            "ms": 7963,
+            "ttft_ms": 255,
+            "first_text_ms": 255,
+            "in": 11,
+            "out": 310,
+            "cache_read": 0,
+            "cache_write": 0
+          },
+          {
+            "route_id": 1796714492833,
+            "t": "2026-12-08T15:21:34.728364+08:00",
+            "agent": "codex",
+            "provider": "refusing",
+            "req": "group/review-fallback",
+            "model": "reject-model",
+            "handed_on": true,
+            "status": 429,
+            "ms": 171,
+            "in": 0,
+            "out": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          },
+          {
+            "route_id": 1796714492833,
+            "t": "2026-12-08T15:21:34.727751+08:00",
+            "agent": "codex",
+            "provider": "standby",
+            "req": "group/review-fallback",
+            "model": "second-model",
+            "served": "second-model",
+            "tries": 2,
+            "status": 200,
+            "ms": 655,
+            "in": 63,
+            "out": 29,
+            "cache_read": 0,
+            "cache_write": 0
+          },
+          {
+            "route_id": 1796714492832,
+            "t": "2026-12-08T15:21:32.830431+08:00",
+            "agent": "codex",
+            "provider": "primary",
+            "req": "primary/first-model",
+            "model": "first-model",
+            "served": "first-served",
+            "status": 200,
+            "ms": 313,
+            "in": 24,
+            "out": 17,
+            "cache_read": 7,
+            "cache_write": 0
+          }
+        ]
+      },
+      "native": {
+        "requestedId": 1796714492834,
+        "visibleId": 1796714492834,
+        "identity": {
+          "method": "Magpie Usage → openRoute(id, time)",
+          "trail": "Codex › magpie-6b8e8… › #1796714492834"
+        },
+        "row": {
+          "at": "15:21:36",
+          "model": "primary/stream-model",
+          "destination": "primary\n · stream-model",
+          "servedBadge": null,
+          "statusClass": "ok",
+          "hover": "Codex · primary/stream-model → primary",
+          "retryCount": null,
+          "visibleText": "15:21:36\nprimary/stream-model\nprimary\n · stream-model\n8.0 秒\n首字耗时\n255 毫秒\n321\ntoken\n缓存\n0.00%\n40 token/秒",
+          "metrics": {
+            "duration": {
+              "value": "8.0 秒",
+              "label": null,
+              "hover": "耗时"
+            },
+            "ttft": {
+              "value": "255 毫秒",
+              "label": "首字耗时",
+              "hover": "首字耗时"
+            },
+            "tokens": {
+              "value": "321",
+              "label": "token",
+              "hover": "Token 明细\n输入（未缓存）: 11\n输出: 310\n缓存读取: 0\n缓存写入: 0"
+            },
+            "cache": {
+              "value": "0.00%",
+              "label": "缓存",
+              "hover": "0 / 11 个提示词 token 从缓存读取：0%\n缓存命中率: 提示词中从缓存读取的比例"
+            },
+            "speed": {
+              "value": "40 token/秒",
+              "label": null,
+              "hover": "流式回复中厂商计数的全部输出 token（含推理和工具调用），从首个输出到结束每秒的数量. 流里看不出推理过程的回复，从请求发出时起计"
+            }
+          },
+          "live": []
+        },
+        "detail": {
+          "heading": "最近一个请求是怎么路由的",
+          "agents": [
+            "Codex\nprimary/stream-model"
+          ],
+          "stage": "primary · 启用 1 个",
+          "mode": "这里只开了一个账号或 Key，路由没有可选的。在供应商的编辑页再开一个，路由方式就在下面的「多账号 / 多 Key」里设置。",
+          "steps": [
+            {
+              "kind": "",
+              "text": "Codex 请求 primary/stream-model：由 primary 提供，向厂商请求的模型是 stream-model"
+            },
+            {
+              "kind": "why",
+              "text": "primary 只启用了一个 Key，无需选择。"
+            },
+            {
+              "kind": "ok",
+              "text": "primary (stream-model) 用 8.0 秒 完成回答 · 321 token · 254 毫秒 后出首字 · 40 token/秒 · 请求缓存命中率 0.00%。"
+            },
+            {
+              "kind": "aside time",
+              "text": "时间花在哪里\nmagpie 0.2 毫秒\n网络 2.2 毫秒\n供应商 8.0 秒\nmagpie 内耗时\n0.2 毫秒\n建立连接\n2 毫秒\n发送请求\n0.2 毫秒\n供应商（首字节）\n0.6 毫秒\n首字耗时\n251 毫秒\n流式输出\n7.7 秒",
+              "segments": [
+                {
+                  "label": "magpie 内耗时",
+                  "value": "0.2 毫秒"
+                },
+                {
+                  "label": "建立连接",
+                  "value": "2 毫秒"
+                },
+                {
+                  "label": "发送请求",
+                  "value": "0.2 毫秒"
+                },
+                {
+                  "label": "供应商（首字节）",
+                  "value": "0.6 毫秒"
+                },
+                {
+                  "label": "首字耗时",
+                  "value": "251 毫秒"
+                },
+                {
+                  "label": "流式输出",
+                  "value": "7.7 秒"
+                }
+              ]
+            }
+          ],
+          "candidates": [
+            {
+              "kind": "nobar on",
+              "provider": "",
+              "who": "primary",
+              "model": "stream-model",
+              "outcome": "回答了这个请求",
+              "text": "primary\nstream-model\n一个 Key\n回答了这个请求"
+            }
+          ],
+          "context": "上下文窗口\nCodex\n›\nprimary/stream-model\n已计数",
+          "contextLabel": "已用上下文",
+          "contextTokens": "11",
+          "contextTokensHover": "",
+          "contextState": "已计数",
+          "contextStateKey": "counted",
+          "requestListScope": "网关保留的最近 3 个"
+        },
+        "stats": {
+          "scope": "网关启动以来的统计",
+          "requests": {
+            "value": "3",
+            "label": "请求",
+            "hover": ""
+          },
+          "rerouted": {
+            "value": "1",
+            "label": "改道",
+            "hover": ""
+          },
+          "errors": {
+            "value": "0",
+            "label": "Agent 收到的错误",
+            "hover": ""
+          }
+        }
+      },
+      "embedded": {
+        "id": "mxedf3c2",
+        "row": {
+          "time": "2026-12-08 15:21:36",
+          "route": "Codex\n→\nprimary",
+          "model": null,
+          "duration": "7.96 s",
+          "status": "已答复",
+          "phase": null
+        },
+        "coverage": "含近期轨迹",
+        "reason": "含近期轨迹 记录中只有 1 个候选",
+        "metrics": {
+          "总耗时": "7.96 s",
+          "首内容": "255 ms",
+          "首次正文": "255 ms"
+        },
+        "candidates": [
+          "1 primary · stream-model"
+        ],
+        "excluded": [],
+        "model": {
+          "客户端请求": "primary/stream-model",
+          "选定并发出": "stream-model",
+          "厂商回报": "stream-model"
+        },
+        "usage": {
+          "非缓存输入": "11",
+          "缓存读取": "0",
+          "缓存写入": "0",
+          "输出": "310",
+          "缓存命中": "0.00%",
+          "完成后速度": "40 tok/s"
+        },
+        "usageSummary": "请求用量\n321 Token · 缓存 0.00%",
+        "context": "上下文\n11 Token\n\n总量已计数 · 1 轮\n\n会话内容\n11\n会话内容 第 1 项\n11\n\n分类和大项用量为估算。",
+        "attempts": [
+          {
+            "index": 1,
+            "provider": "primary",
+            "seat": null,
+            "result": "已答复",
+            "duration": "7.96 s",
+            "label": "尝试 1，primary，已答复，发起于 1 ms，耗时 7.96 s",
+            "timing": "已答复 · HTTP 200 · 首内容 254 ms · 首次正文 254 ms",
+            "segments": [
+              "网关\n0.2 ms",
+              "连接与发送\n2.3 ms",
+              "等待首字节\n0.6 ms",
+              "首字节至首内容\n251 ms",
+              "后续输出\n7.71 s"
+            ],
+            "model": {
+              "客户端请求": "primary/stream-model",
+              "选定并发出": "stream-model",
+              "厂商回报": "stream-model"
+            },
+            "warning": null
+          }
+        ],
+        "totals": {
+          "window": "选择时间范围，当前近 24 小时",
+          "metrics": {
+            "归档请求": "3",
+            "非缓存 Token": "454",
+            "成功率": "100.0%",
+            "首内容 P50": "0.26s",
+            "实时并发": "0"
+          }
+        }
+      },
+      "standalone": {
+        "id": "mxedf3c2",
+        "row": {
+          "time": "2026-12-08 15:21:36",
+          "route": "Codex\n→\nprimary",
+          "model": null,
+          "duration": "7.96 s",
+          "status": "已答复",
+          "phase": null
+        },
+        "coverage": "含近期轨迹",
+        "reason": "含近期轨迹 记录中只有 1 个候选",
+        "metrics": {
+          "总耗时": "7.96 s",
+          "首内容": "255 ms",
+          "首次正文": "255 ms"
+        },
+        "candidates": [
+          "1 primary · stream-model"
+        ],
+        "excluded": [],
+        "model": {
+          "客户端请求": "primary/stream-model",
+          "选定并发出": "stream-model",
+          "厂商回报": "stream-model"
+        },
+        "usage": {
+          "非缓存输入": "11",
+          "缓存读取": "0",
+          "缓存写入": "0",
+          "输出": "310",
+          "缓存命中": "0.00%",
+          "完成后速度": "40 tok/s"
+        },
+        "usageSummary": "请求用量\n321 Token · 缓存 0.00%",
+        "context": "上下文\n11 Token\n\n总量已计数 · 1 轮\n\n会话内容\n11\n会话内容 第 1 项\n11\n\n分类和大项用量为估算。",
+        "attempts": [
+          {
+            "index": 1,
+            "provider": "primary",
+            "seat": null,
+            "result": "已答复",
+            "duration": "7.96 s",
+            "label": "尝试 1，primary，已答复，发起于 1 ms，耗时 7.96 s",
+            "timing": "已答复 · HTTP 200 · 首内容 254 ms · 首次正文 254 ms",
+            "segments": [
+              "网关\n0.2 ms",
+              "连接与发送\n2.3 ms",
+              "等待首字节\n0.6 ms",
+              "首字节至首内容\n251 ms",
+              "后续输出\n7.71 s"
+            ],
+            "model": {
+              "客户端请求": "primary/stream-model",
+              "选定并发出": "stream-model",
+              "厂商回报": "stream-model"
+            },
+            "warning": null
+          }
+        ],
+        "totals": {
+          "window": "选择时间范围，当前近 24 小时",
+          "metrics": {
+            "归档请求": "3",
+            "非缓存 Token": "454",
+            "成功率": "100.0%",
+            "首内容 P50": "0.26s",
+            "实时并发": "0"
+          }
+        }
+      }
+    }
+  ],
+  "initialCalls": 0,
+  "nativeDay": {
+    "day": "今天\n3",
+    "selectedDate": "2026-12-08",
+    "models": [
+      "primary/stream-model",
+      "group/review-fallback",
+      "primary/first-model"
+    ],
+    "scope": "当前列表中请求的统计",
+    "counts": {
+      "requests": "3",
+      "rerouted": "1",
+      "errors your agent saw": "0"
+    },
+    "requestListScope": "今天的 3 个请求"
+  },
+  "checks": [
+    {
+      "scenario": "first",
+      "phase": "terminal",
+      "surface": "embedded",
+      "passed": true
+    },
+    {
+      "scenario": "first",
+      "phase": "terminal",
+      "surface": "standalone",
+      "passed": true
+    },
+    {
+      "scenario": "first",
+      "phase": "terminal",
+      "surface": "native-to-vane",
+      "passed": true
+    },
+    {
+      "scenario": "fallback",
+      "phase": "terminal",
+      "surface": "embedded",
+      "passed": true
+    },
+    {
+      "scenario": "fallback",
+      "phase": "terminal",
+      "surface": "standalone",
+      "passed": true
+    },
+    {
+      "scenario": "fallback",
+      "phase": "terminal",
+      "surface": "native-to-vane",
+      "passed": true
+    },
+    {
+      "scenario": "stream",
+      "phase": "live",
+      "surface": "embedded",
+      "passed": true
+    },
+    {
+      "scenario": "stream",
+      "phase": "live",
+      "surface": "standalone",
+      "passed": true
+    },
+    {
+      "scenario": "stream",
+      "phase": "live",
+      "surface": "native-to-vane",
+      "passed": true
+    },
+    {
+      "scenario": "stream",
+      "phase": "terminal",
+      "surface": "embedded",
+      "passed": true
+    },
+    {
+      "scenario": "stream",
+      "phase": "terminal",
+      "surface": "standalone",
+      "passed": true
+    },
+    {
+      "scenario": "stream",
+      "phase": "terminal",
+      "surface": "native-to-vane",
+      "passed": true
+    }
+  ]
+}

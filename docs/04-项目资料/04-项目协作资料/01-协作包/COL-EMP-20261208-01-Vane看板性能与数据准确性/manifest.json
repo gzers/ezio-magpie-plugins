@@ -57,6 +57,34 @@
       "media_type": "image/png"
     },
     {
+      "path": "01-附件/02-派生件/发行复验/ZIP-chromium.json",
+      "role": "derived",
+      "sha256": "f6272ce7f30252ba26f43cf1a932592992aff2fb3635672fe08aa2e6e8e35f50",
+      "size_bytes": 52227,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/发行复验/ZIP-webkit.json",
+      "role": "derived",
+      "sha256": "5cffa24180b64d007280e2786611bbef40fe5a4539e83145f7fdf4423194cd75",
+      "size_bytes": 52426,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/发行复验/npm-chromium.json",
+      "role": "derived",
+      "sha256": "dda5aed1aff3990e142b66f7ec6bde8a51c693dad5ad22888877aba3053c87f1",
+      "size_bytes": 52217,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/发行复验/npm-webkit.json",
+      "role": "derived",
+      "sha256": "ed6c7fa02ea04d4655744a5bd8a23b2cf8e44bc74e42bc60e9beb7825b54e1e1",
+      "size_bytes": 52455,
+      "media_type": "application/json"
+    },
+    {
       "path": "01-附件/02-派生件/回放测量.json",
       "role": "derived",
       "sha256": "63ec9fd84efee8d72ec53cf8773d218dc0a1604faa3938f99ea2a1ecfab7d376",
@@ -66,8 +94,8 @@
     {
       "path": "03-迭代资料/2026-12-08/01-Vane-0.4.4-候选清单.md",
       "role": "discussion",
-      "sha256": "730545dfb8bd046cbd3ac6d3f3398b291129e56109dc84d1b8425e5335f382f6",
-      "size_bytes": 9101,
+      "sha256": "a4ef7edeb76b9bbfde530067b77866c45be14426040f6199f63cac632d519ccd",
+      "size_bytes": 9537,
       "media_type": "text/markdown"
     },
     {
@@ -87,8 +115,8 @@
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "ce5c5ef97d971e9da244588b83904691f71e519683c609cdf49216fe8ffb2a32",
-      "size_bytes": 1173,
+      "sha256": "a24e257f3955f0c06a97ca6fbffeef2fb621b457951a30226808b80d63265c2c",
+      "size_bytes": 1392,
       "media_type": "text/markdown"
     }
   ]

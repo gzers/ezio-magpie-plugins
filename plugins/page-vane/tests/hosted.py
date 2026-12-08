@@ -221,10 +221,12 @@ def run():
                     time.sleep(.1)
         service = f'http://127.0.0.1:{svc_port}'
         close = launch()
-        fixture = dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key, scenario=scenario, service=service)
+        fixture = dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key, scenario=scenario, service=service,
+                       packageVersion=data['version'], colorIcon=data['magpie']['icon'],
+                       sidebarIcon=(package / data['magpie']['page']['icon']).read_text())
         if scenario == 'dual-page':
             stack.callback(vendor.controller.close)
-            fixture.update(control=f'http://127.0.0.1:{vendor.server_port}', packageVersion=data['version'], sourceSha256=product.hexdigest(),
+            fixture.update(control=f'http://127.0.0.1:{vendor.server_port}', sourceSha256=product.hexdigest(),
                            hostVersion=subprocess.check_output(cmd + ['--version'], cwd=tmp, env=env, text=True).strip())
             subprocess.run(['node', str(Path(__file__).with_name('native-vane-compare.cjs'))],
                            env={**os.environ, 'VANE_HOST_FIXTURE': json.dumps(fixture)}, check=True, timeout=180)

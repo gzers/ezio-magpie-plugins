@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
-const { origin, key, service, gateway, scenario } = JSON.parse(process.env.VANE_HOST_FIXTURE);
+const { origin, key, service, gateway, scenario, packageVersion, colorIcon, sidebarIcon } = JSON.parse(process.env.VANE_HOST_FIXTURE);
 
 async function verifyAdvisor(boards, engine, initialMetrics) {
   const raw = await fetch(`${gateway}/v1/magpie/usage/requests?period=last:24h&via=through&computer=this`);
@@ -110,15 +110,17 @@ async function verify(engine) {
     const data = await page.evaluate(async () => {
       const [entry] = await fetch('/api/plugin-pages').then(response => response.json());
       const image = await fetch(entry.icon);
-      return { title: entry.titles.zh, mime: image.headers.get('Content-Type') };
+      return { title: entry.titles.zh, mime: image.headers.get('Content-Type'), svg: await image.text() };
     });
     assert.equal(data.title, 'Vane概览');
     assert.match(data.mime, /^image\/svg/);
+    assert.equal(data.svg, sidebarIcon);
     const navigation = page.locator('button[data-plugin-page]').filter({ hasText: /Vane|概览/ });
     await navigation.locator('.nav-pic :is(img, .mask)').waitFor();
     await navigation.click();
     const frame = page.frameLocator('iframe.plugin-frame:not(.plugin-panel-frame)');
     await frame.getByRole('button', { name: '设置', exact: true }).click();
+    assert.equal(await frame.locator('meta[name=vane-version]').getAttribute('content'), packageVersion);
     const settings = frame.getByRole('dialog', { name: '设置', exact: true });
     await settings.waitFor();
     assert.equal(await frame.locator('html').getAttribute('data-base'), 'off');
@@ -158,6 +160,21 @@ async function verify(engine) {
     const panelDialog = panel.getByRole('dialog', { name: '设置', exact: true });
     await panelDialog.waitFor();
     assert.equal(await panelDialog.getByRole('tab', { name: '常规' }).getAttribute('aria-selected'), 'true');
+    if (process.env.VANE_VERIFY_INSTALL_ICONS === '1') {
+      const expected = decodeURIComponent(colorIcon.split(',')[1]);
+      const readIcon = image => image.evaluate(async img => { await img.decode(); return fetch(img.currentSrc).then(response => response.text()); });
+      await page.locator('[data-view=plugins]').first().click();
+      await page.locator('#nav').getByText(/^(Installed|已安装)$/).first().click();
+      const icon = page.locator('#view-plugins .pm-list .pm-logo img').first();
+      for (const mode of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: mode });
+        assert.equal(await readIcon(icon), expected);
+        assert.ok(await navigation.locator('.nav-pic :is(img, .mask)').isVisible());
+      }
+      await icon.click();
+      assert.equal(await readIcon(page.locator('.pm-detail .pm-logo img').first()), expected);
+      console.log(engine.name(), 'color icon in installed list and detail, sidebar icon in light and dark');
+    }
     assert.deepEqual(errors, []);
     console.log(engine.name(), 'sidebar, host settings, CLI binding, ZIP export, display scopes and fullscreen controls');
   } finally { await browser.close(); }

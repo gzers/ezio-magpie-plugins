@@ -1,0 +1,32 @@
+{
+  "files": [
+    {
+      "path": "01-附件/02-派生件/回放测量.json",
+      "role": "derived",
+      "sha256": "63ec9fd84efee8d72ec53cf8773d218dc0a1604faa3938f99ea2a1ecfab7d376",
+      "size_bytes": 433396,
+      "media_type": "application/json"
+    },
+    {
+      "path": "03-迭代资料/2026-12-08/01-Vane-0.4.4-候选清单.md",
+      "role": "discussion",
+      "sha256": "9aeb1dc388e02e94cc56e3c7ce99d3865ec644bde7a703e26902e8040aef8957",
+      "size_bytes": 7439,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-08/02-隔离核验与复现方法.md",
+      "role": "discussion",
+      "sha256": "5553ef9ab2d9683d36461ba0fcf0c6119746c30ea8a90b22862787988638c06a",
+      "size_bytes": 16131,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "README.md",
+      "role": "navigation",
+      "sha256": "30b8090e3731b7e11966df8e8c363186c0755afef64368327813d4d16ec37071",
+      "size_bytes": 1016,
+      "media_type": "text/markdown"
+    }
+  ]
+}

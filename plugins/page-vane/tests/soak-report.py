@@ -31,13 +31,18 @@ def summarize(path):
                                           'serviceRssRangeMiB': [min(r['service']['rssMiB'] for r in samples), max(r['service']['rssMiB'] for r in samples)]}
         for scope in ['embedded', 'standalone']:
             pages = [next(p for p in row['surfaces'] if p['scope'] == scope) for row in samples]
-            if any(p['active'] != expected or p['markers'] != expected or p['nodes'] != 6 or not p['fieldAdvancing'] for p in pages):
-                raise ValueError(f'{path} inconsistent route or animation in {phase}/{scope}')
+            if any(p['active'] != expected or p['markers'] != expected or p['nodes'] != 6 for p in pages):
+                raise ValueError(f'{path} inconsistent route in {phase}/{scope}')
+            # Ambient motion starts after the opening bird and bubble, even if the ledger is ready.
+            stationary = [row['sample'] for row, page in zip(samples, pages) if not page['fieldAdvancing']]
+            if stationary and not (phase == 'idle' and stationary == [0]):
+                raise ValueError(f'{path} stationary clock in {phase}/{scope} at samples {stationary}')
             main = [max(p['rendererMemory'].values()) for p in pages]
             if scope == 'standalone':
                 ids.update(max(p['rendererMemory'], key=p['rendererMemory'].get) for p in pages)
             tail = [v for v, t in zip(main, elapsed) if t >= elapsed[-1] - 300]
             stage[scope] = {'tailSamples': len(tail), 'tailP95MiB': p95(tail), 'tailRangeMiB': [min(tail), max(tail)],
+                            'stationaryClockSamples': stationary,
                             'startMiB': main[0], 'endMiB': main[-1],
                             'peakMiB': max(main), 'groupPeakMiB': max(p['rendererRssMiB'] for p in pages),
                             'gpuPeakMiB': max(sum(p['gpuMemory'].values()) for p in pages),

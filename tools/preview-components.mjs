@@ -12,6 +12,7 @@ await cp(join(product, 'shared'), join(preview, 'shared'), { recursive: true });
 await cp(join(product, 'magpie.svg'), join(preview, 'magpie.svg'));
 await mkdir(join(preview, 'icons'), { recursive: true });
 await cp(join(product, 'icons/vane.svg'), join(preview, 'icons/vane.svg'));
+await cp(join(product, 'icons/vane-color.svg'), join(preview, 'icons/vane-color.svg'));
 for (const path of ['board.css', 'components.css', 'components.html', 'components.js', 'library.html', 'library.css', 'library.js', 'preview-theme.js']) {
   const source = await readFile(join(path === 'board.css' ? product : resolve(prototype), path), 'utf8');
   const content = source

@@ -17,8 +17,8 @@
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "3a0617f45f0426e12f784968b1eeab887284a2cc56c1ff86316cb55f16f78e88",
-      "size_bytes": 1434,
+      "sha256": "7c63b7460334bc9ea49b50f5fdfb9dedacdbf3720b6fcf961a4dec4b758b1671",
+      "size_bytes": 1681,
       "media_type": "text/markdown"
     },
     {
@@ -33,6 +33,13 @@
       "role": "discussion",
       "sha256": "cde8b91ea76a2fff9249813a7dcbd0feb3614bcc88d90d49ec765b2505b9b341",
       "size_bytes": 7109,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-08/03-Vane-0.4.3-升级加载恢复清单.md",
+      "role": "discussion",
+      "sha256": "c25ac65a8bc1fd07f605e9e47423cc6421b135fce2760757e5ce674a8a9a0ca8",
+      "size_bytes": 13551,
       "media_type": "text/markdown"
     }
   ]

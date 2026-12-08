@@ -92,10 +92,164 @@
       "media_type": "application/json"
     },
     {
+      "path": "01-附件/02-派生件/稳定性复验/WebKit-内嵌升级超时.txt",
+      "role": "derived",
+      "sha256": "29fa20a7ac8e83c0c5cee0e84c5775dd72a3e5e6a66c01e7c80bfd85d26c3ae0",
+      "size_bytes": 723,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/WebKit-重复流-宿主日志.txt",
+      "role": "derived",
+      "sha256": "a7188300bc526ddd45b6dc5fa3868e3b49edf9d637637798473578497d5975bd",
+      "size_bytes": 149,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/WebKit-重复流误触发宿主终止.json",
+      "role": "derived",
+      "sha256": "6ec90e70d6f452bd313074647563ae30149a1920b8ae3f3cdefeaa8540720f87",
+      "size_bytes": 13190,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/lens-no-sample.patch",
+      "role": "derived",
+      "sha256": "1af3984ff1a5ddd3ba326d25e0161ca43b4b12915e0df428e22122503c8f8792",
+      "size_bytes": 700,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/npm-Edge-全屏.json",
+      "role": "derived",
+      "sha256": "5218477c9cabd8384ddd33e9c53f4d86ba1bae3c038806ff1439a9e9b7a3fd93",
+      "size_bytes": 672,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/npm-WebKit-持续运行.json",
+      "role": "derived",
+      "sha256": "20948a1ab5f0427665a86cec8fd7240588efeca9a2e1801d500eb98e206e813b",
+      "size_bytes": 14674,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/npm-chromium.json",
+      "role": "derived",
+      "sha256": "8b9583c5554e2c743e7bbe43e26458f8ecb078b7ad3baa7a7890bbde8e65c711",
+      "size_bytes": 615,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/npm-webkit.json",
+      "role": "derived",
+      "sha256": "21e29084519052d4459e5c9a1bdac0bd1fee3d89ca5d272968ca1dd6854e2ed5",
+      "size_bytes": 603,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/zip-chromium.json",
+      "role": "derived",
+      "sha256": "555c7127aefe0a7f99c6bae944b8f6123ded51bbb21cb06af98ec8b3a6ed8ecc",
+      "size_bytes": 621,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/zip-webkit.json",
+      "role": "derived",
+      "sha256": "2bfacfa94f32151172db91a9af0786704cf57a63c9977da34b5c7dae525e39ce",
+      "size_bytes": 604,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/本机服务.jsonl",
+      "role": "derived",
+      "sha256": "36558392fcebfa12d4d1eeae0a365ad663fc4a0c07750e833267bbef5b9d53a1",
+      "size_bytes": 54701,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/汇总.json",
+      "role": "derived",
+      "sha256": "03c8388374568ca4a41d5d04e1677b73a0bc02515610e6b676ce48277445ec0a",
+      "size_bytes": 34621,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/现场-vmmap-摘录.txt",
+      "role": "derived",
+      "sha256": "ce04cb22b89708e46311e69ca60981460cb3b550bb82dece007154f0450a7a84",
+      "size_bytes": 558,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/现场渲染进程.jsonl",
+      "role": "derived",
+      "sha256": "0c87addbf205c5a425686faaab85a27036c0a5931ab64ae6842f9427f0e704ab",
+      "size_bytes": 83926,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/现场界面.json",
+      "role": "derived",
+      "sha256": "a7bab66a963f056e286abc5855df9813d63dd3689dcbdd3aeae8c6cda6129471",
+      "size_bytes": 966,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/隔离-classic-stars.jsonl",
+      "role": "derived",
+      "sha256": "25d33a16abde13a73cf9e8adc6498780a5df1969fee51758142fc59d34c70940",
+      "size_bytes": 20520,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/隔离-default.jsonl",
+      "role": "derived",
+      "sha256": "ff99ff2b895e4a1a1742b3c9c5c6103c988b2f58d0ce5375404e9e76684ee6fb",
+      "size_bytes": 43578,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/隔离-lens-sampling-off.jsonl",
+      "role": "derived",
+      "sha256": "023c270b3266f47f2d8e9089cf03334050d003b2e598372b3da74c5f27a0b44d",
+      "size_bytes": 26882,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/隔离-repeat-default.jsonl",
+      "role": "derived",
+      "sha256": "f6df2daf2ed9269d90c00bcd00c15f62532c9b103a510aeed52007d9e862cf8b",
+      "size_bytes": 55710,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/隔离-software-canvas.jsonl",
+      "role": "derived",
+      "sha256": "9d25949f235242ce4100895cd580a5d7479f82858817c0c9fcff27fccd85a97f",
+      "size_bytes": 35105,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/隔离-stars.jsonl",
+      "role": "derived",
+      "sha256": "99eebf35f5b76021e04c603e36657704b55830dacd2afccc1cdb3fc1713171cf",
+      "size_bytes": 154237,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/稳定性复验/隔离-static-stars.jsonl",
+      "role": "derived",
+      "sha256": "67506cc8976e736468f400cab59408dba30875783926c7295ae8a6f638f0d0c7",
+      "size_bytes": 45675,
+      "media_type": "application/x-ndjson"
+    },
+    {
       "path": "03-迭代资料/2026-12-08/01-Vane-0.4.4-候选清单.md",
       "role": "discussion",
-      "sha256": "a4ef7edeb76b9bbfde530067b77866c45be14426040f6199f63cac632d519ccd",
-      "size_bytes": 9537,
+      "sha256": "f4de7cf3db840a9c4c8c10cbd7eb96c06ced246872a97a5fbc80aa54660e6097",
+      "size_bytes": 10630,
       "media_type": "text/markdown"
     },
     {
@@ -113,10 +267,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-08/04-Vane-0.4.4-长时间挂屏与升级重连.md",
+      "role": "discussion",
+      "sha256": "3080109a32c2423f153cc1aadf75be33bd7516ad80b134e837124474cfe2b1bd",
+      "size_bytes": 10871,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "a24e257f3955f0c06a97ca6fbffeef2fb621b457951a30226808b80d63265c2c",
-      "size_bytes": 1392,
+      "sha256": "9cf3935e84a06d2795c1fce695faa417c181dc236e0d8369c22395da0ab7831c",
+      "size_bytes": 1575,
       "media_type": "text/markdown"
     }
   ]

@@ -1,0 +1,12 @@
+--- Vane 0.4.4 page/lens.js
++++ 诊断副本 page/lens.js
+@@ -239,7 +239,8 @@
+       ctx.arc(r, r, r * radius, 0, Math.PI * 2)
+       ctx.clip()
+       const sourceX = x + plotLeft - d / 2 + pressureX * reach, sourceY = y + plotTop - d / 2 + pressureY * reach
+-      ctx.drawImage(stage, sourceX * scaleX, sourceY * scaleY, d * scaleX, d * scaleY, 0, 0, size, size)
++      ctx.fillRect(0, 0, size, size); // Diagnostic: do not sample the moving canvas.
++      // ctx.drawImage(stage, sourceX * scaleX, sourceY * scaleY, d * scaleX, d * scaleY, 0, 0, size, size)
+       ctx.restore()
+     }
+     const incidenceX = r * (1 + .84 * Math.cos(incidence)), incidenceY = r * (1 + .84 * Math.sin(incidence))

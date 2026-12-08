@@ -1,0 +1,1 @@
+2026/12/08 20:20:25 the model's text was stuck in a loop, its last 8192 characters the same over and over without a break ("ample sample sample s").

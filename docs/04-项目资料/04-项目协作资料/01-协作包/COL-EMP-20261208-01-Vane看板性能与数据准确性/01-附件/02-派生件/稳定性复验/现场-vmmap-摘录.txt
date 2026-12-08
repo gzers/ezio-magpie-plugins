@@ -1,0 +1,8 @@
+PID 44083，2026-12-08 19:53:07 +08:00
+Version:         158.0.4370.33 (4370.33)
+OS Version:      macOS 27.2.1 (26B131)
+Physical footprint:         4.2G
+Physical footprint (peak):  4.9G
+REGION TYPE                        SIZE     SIZE     SIZE     SIZE     SIZE     SIZE     SIZE    COUNT (non-coalesced)
+App-Specific Tag 16                1.4T     3.8G     3.8G    4144K       0K       0K       0K    30770
+App-Specific Tag 16 (reserved)     128K       0K       0K       0K       0K       0K       0K        2         reserved VM address space (unallocated)

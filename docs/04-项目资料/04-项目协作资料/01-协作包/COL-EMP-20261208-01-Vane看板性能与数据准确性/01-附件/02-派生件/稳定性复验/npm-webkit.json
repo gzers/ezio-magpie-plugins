@@ -1,0 +1,40 @@
+{
+  "engine": "webkit",
+  "browser": "27.2",
+  "channel": "npm",
+  "start": "0.4.3",
+  "target": "0.4.4",
+  "initial": [
+    "0",
+    "—",
+    "—",
+    "—",
+    "0"
+  ],
+  "visibility": "visible",
+  "navigations": [
+    {
+      "ms": 720,
+      "automatic": true
+    }
+  ],
+  "begin": 1796732803433,
+  "serviceReadyMs": 297,
+  "pageReadyMs": 1104,
+  "live": {
+    "routeId": 1796732804553,
+    "text": "← 回传",
+    "concurrency": 1
+  },
+  "final": {
+    "routeId": 1796732804553,
+    "status": 200,
+    "metrics": [
+      "1",
+      "51",
+      "100.0%",
+      "0.27s",
+      "0"
+    ]
+  }
+}

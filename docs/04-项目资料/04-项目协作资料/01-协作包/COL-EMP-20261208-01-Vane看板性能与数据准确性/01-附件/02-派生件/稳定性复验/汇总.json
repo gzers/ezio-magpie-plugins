@@ -1,0 +1,1535 @@
+{
+  "natural": {
+    "from": "2026-12-08T19:34:55+08:00",
+    "to": "2026-12-08T20:36:35+08:00",
+    "seconds": 3700.0,
+    "samples": 241,
+    "version": [
+      "0.4.4"
+    ],
+    "errors": [],
+    "activeCounts": {
+      "0": 13,
+      "1": 107,
+      "2": 65,
+      "3": 45,
+      "4": 11
+    },
+    "startCalls": 5441,
+    "lastCalls": 5802,
+    "readyMsMinMedianMax": [
+      3.18,
+      6.5,
+      2957.31
+    ],
+    "serviceRssMiBMinMedianMax": [
+      47.23,
+      109.02,
+      159.17
+    ],
+    "serviceCpuPctAverageOneCore": 0.92,
+    "serviceRssFirstLastMiB": [
+      122.61,
+      101.86
+    ],
+    "serviceRestarts": 0
+  },
+  "edgeLive": {
+    "edge_renderer": {
+      "from": "2026-12-08T19:53:07+08:00",
+      "to": "2026-12-08T20:42:54+08:00",
+      "samples": 200,
+      "rssMiBMinMedianMax": [
+        110.73,
+        3025.14,
+        4590.23
+      ],
+      "rssFirstLastMiB": [
+        4461.7,
+        4398.88
+      ],
+      "cpuPctAverageOneCore": 59.75,
+      "processEnergyJPerSecond": 1.13
+    },
+    "edge_shared_gpu": {
+      "from": "2026-12-08T19:53:07+08:00",
+      "to": "2026-12-08T20:42:54+08:00",
+      "samples": 200,
+      "rssMiBMinMedianMax": [
+        63.8,
+        146.34,
+        215.97
+      ],
+      "rssFirstLastMiB": [
+        149.31,
+        182.11
+      ],
+      "cpuPctAverageOneCore": 78.12,
+      "processEnergyJPerSecond": 1.21
+    },
+    "live_service": {
+      "from": "2026-12-08T19:53:07+08:00",
+      "to": "2026-12-08T20:42:54+08:00",
+      "samples": 200,
+      "rssMiBMinMedianMax": [
+        42.05,
+        103.34,
+        145.81
+      ],
+      "rssFirstLastMiB": [
+        109.11,
+        118.27
+      ],
+      "cpuPctAverageOneCore": 0.97,
+      "processEnergyJPerSecond": 0.01
+    },
+    "motionPause": [
+      {
+        "time": "2026-12-08T20:02:37+08:00",
+        "rssMiB": 3714.23,
+        "cpuPct": 99.5
+      },
+      {
+        "time": "2026-12-08T20:02:53+08:00",
+        "rssMiB": 3144.98,
+        "cpuPct": 84.0
+      },
+      {
+        "time": "2026-12-08T20:03:08+08:00",
+        "rssMiB": 1363.86,
+        "cpuPct": 3.3
+      },
+      {
+        "time": "2026-12-08T20:03:22+08:00",
+        "rssMiB": 831.38,
+        "cpuPct": 0.0
+      },
+      {
+        "time": "2026-12-08T20:03:37+08:00",
+        "rssMiB": 2993.22,
+        "cpuPct": 8.8
+      },
+      {
+        "time": "2026-12-08T20:03:52+08:00",
+        "rssMiB": 2970.39,
+        "cpuPct": 0.1
+      },
+      {
+        "time": "2026-12-08T20:04:07+08:00",
+        "rssMiB": 708.72,
+        "cpuPct": 1.4
+      },
+      {
+        "time": "2026-12-08T20:04:22+08:00",
+        "rssMiB": 762.92,
+        "cpuPct": 79.8
+      },
+      {
+        "time": "2026-12-08T20:04:37+08:00",
+        "rssMiB": 1028.81,
+        "cpuPct": 77.2
+      },
+      {
+        "time": "2026-12-08T20:04:52+08:00",
+        "rssMiB": 1359.36,
+        "cpuPct": 79.6
+      },
+      {
+        "time": "2026-12-08T20:05:07+08:00",
+        "rssMiB": 1341.42,
+        "cpuPct": 39.6
+      },
+      {
+        "time": "2026-12-08T20:05:22+08:00",
+        "rssMiB": 1719.72,
+        "cpuPct": 54.9
+      },
+      {
+        "time": "2026-12-08T20:05:37+08:00",
+        "rssMiB": 1803.09,
+        "cpuPct": 93.4
+      }
+    ]
+  },
+  "isolated": {
+    "stars": {
+      "completed": true,
+      "last": {
+        "completed": true,
+        "archived": 148,
+        "elapsedSeconds": 2713.73
+      },
+      "idle": {
+        "samples": 46,
+        "spanSeconds": 901.41,
+        "serviceRssMiBMinMedianMax": [
+          24.86,
+          30.25,
+          35.48
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              444.75,
+              870.52,
+              1452.13
+            ],
+            "heapMiBFirstLast": [
+              3.44,
+              3.98
+            ],
+            "cpuPctAverageOneCore": 36.07,
+            "processEnergyJPerSecond": 0.67,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.8,
+              83.3
+            ],
+            "slowFramesSeen": 111,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              307.08,
+              2408.58,
+              3354.22
+            ],
+            "heapMiBFirstLast": [
+              3.96,
+              3.85
+            ],
+            "cpuPctAverageOneCore": 37.1,
+            "processEnergyJPerSecond": 0.66,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.8,
+              83.4
+            ],
+            "slowFramesSeen": 111,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      },
+      "busy": {
+        "samples": 46,
+        "spanSeconds": 901.77,
+        "serviceRssMiBMinMedianMax": [
+          31.36,
+          38.31,
+          43.05
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              582.78,
+              659.58,
+              659.58
+            ],
+            "heapMiBFirstLast": [
+              4.27,
+              4.45
+            ],
+            "cpuPctAverageOneCore": 37.88,
+            "processEnergyJPerSecond": 0.54,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              50.1,
+              133.4
+            ],
+            "slowFramesSeen": 436,
+            "archiveFirstLast": [
+              3,
+              135
+            ],
+            "active": [
+              12
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              901.36,
+              735.09,
+              901.36
+            ],
+            "heapMiBFirstLast": [
+              3.92,
+              7.04
+            ],
+            "cpuPctAverageOneCore": 37.14,
+            "processEnergyJPerSecond": 0.52,
+            "frameP95MsMinMedianMax": [
+              16.8,
+              50.1,
+              116.6
+            ],
+            "slowFramesSeen": 440,
+            "archiveFirstLast": [
+              3,
+              135
+            ],
+            "active": [
+              12
+            ]
+          }
+        }
+      },
+      "recovery": {
+        "samples": 46,
+        "spanSeconds": 900.37,
+        "serviceRssMiBMinMedianMax": [
+          33.78,
+          38.31,
+          40.33
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              560.89,
+              1610.86,
+              1610.86
+            ],
+            "heapMiBFirstLast": [
+              4.02,
+              4.08
+            ],
+            "cpuPctAverageOneCore": 41.6,
+            "processEnergyJPerSecond": 0.71,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.7,
+              16.8
+            ],
+            "slowFramesSeen": 1,
+            "archiveFirstLast": [
+              147,
+              147
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              560.66,
+              3527.67,
+              4101.44
+            ],
+            "heapMiBFirstLast": [
+              4.52,
+              4.09
+            ],
+            "cpuPctAverageOneCore": 40.22,
+            "processEnergyJPerSecond": 0.67,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.7,
+              16.8
+            ],
+            "slowFramesSeen": 2,
+            "archiveFirstLast": [
+              147,
+              147
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "default": {
+      "completed": true,
+      "last": {
+        "completed": true,
+        "archived": 49,
+        "elapsedSeconds": 553.38
+      },
+      "idle": {
+        "samples": 13,
+        "spanSeconds": 178.79,
+        "serviceRssMiBMinMedianMax": [
+          26.19,
+          29.28,
+          35.48
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              305.47,
+              2231.58,
+              2231.58
+            ],
+            "heapMiBFirstLast": [
+              3.27,
+              3.62
+            ],
+            "cpuPctAverageOneCore": 35.77,
+            "processEnergyJPerSecond": 0.62,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.8,
+              1366.6
+            ],
+            "slowFramesSeen": 7,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              204.61,
+              1459.05,
+              1664.95
+            ],
+            "heapMiBFirstLast": [
+              3.27,
+              3.62
+            ],
+            "cpuPctAverageOneCore": 32.54,
+            "processEnergyJPerSecond": 0.58,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.7,
+              5466.5
+            ],
+            "slowFramesSeen": 6,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      },
+      "busy": {
+        "samples": 13,
+        "spanSeconds": 171.4,
+        "serviceRssMiBMinMedianMax": [
+          29.8,
+          35.44,
+          38.28
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              607.13,
+              659.22,
+              684.14
+            ],
+            "heapMiBFirstLast": [
+              8.06,
+              4.35
+            ],
+            "cpuPctAverageOneCore": 30.3,
+            "processEnergyJPerSecond": 0.42,
+            "frameP95MsMinMedianMax": [
+              50,
+              50.1,
+              1183.3
+            ],
+            "slowFramesSeen": 112,
+            "archiveFirstLast": [
+              3,
+              36
+            ],
+            "active": [
+              12
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              548.64,
+              638.28,
+              643.33
+            ],
+            "heapMiBFirstLast": [
+              4.01,
+              4.34
+            ],
+            "cpuPctAverageOneCore": 29.83,
+            "processEnergyJPerSecond": 0.4,
+            "frameP95MsMinMedianMax": [
+              33.5,
+              66.7,
+              1233.2
+            ],
+            "slowFramesSeen": 110,
+            "archiveFirstLast": [
+              3,
+              36
+            ],
+            "active": [
+              12
+            ]
+          }
+        }
+      },
+      "recovery": {
+        "samples": 13,
+        "spanSeconds": 181.49,
+        "serviceRssMiBMinMedianMax": [
+          26.59,
+          33.13,
+          37.31
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              521.28,
+              1300.39,
+              1428.73
+            ],
+            "heapMiBFirstLast": [
+              4,
+              3.98
+            ],
+            "cpuPctAverageOneCore": 31.8,
+            "processEnergyJPerSecond": 0.43,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              33.4,
+              66.6
+            ],
+            "slowFramesSeen": 26,
+            "archiveFirstLast": [
+              48,
+              48
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              449.36,
+              1497.92,
+              1606.56
+            ],
+            "heapMiBFirstLast": [
+              4.13,
+              4
+            ],
+            "cpuPctAverageOneCore": 31.09,
+            "processEnergyJPerSecond": 0.44,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              33.4,
+              100
+            ],
+            "slowFramesSeen": 23,
+            "archiveFirstLast": [
+              48,
+              48
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "repeat-default": {
+      "completed": true,
+      "last": {
+        "completed": true,
+        "archived": 58,
+        "elapsedSeconds": 919.66
+      },
+      "idle": {
+        "samples": 16,
+        "spanSeconds": 293.5,
+        "serviceRssMiBMinMedianMax": [
+          24.8,
+          29.68,
+          33.78
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              664.53,
+              2757.2,
+              2757.2
+            ],
+            "heapMiBFirstLast": [
+              3.56,
+              3.55
+            ],
+            "cpuPctAverageOneCore": 41.93,
+            "processEnergyJPerSecond": 0.6,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.75,
+              50
+            ],
+            "slowFramesSeen": 5,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              220.11,
+              2924.14,
+              2924.14
+            ],
+            "heapMiBFirstLast": [
+              3.32,
+              3.69
+            ],
+            "cpuPctAverageOneCore": 39.78,
+            "processEnergyJPerSecond": 0.57,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.7,
+              2466.6
+            ],
+            "slowFramesSeen": 15,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      },
+      "busy": {
+        "samples": 16,
+        "spanSeconds": 300.24,
+        "serviceRssMiBMinMedianMax": [
+          33.2,
+          38.2,
+          41
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              852.16,
+              658.64,
+              852.16
+            ],
+            "heapMiBFirstLast": [
+              4,
+              4.36
+            ],
+            "cpuPctAverageOneCore": 27.09,
+            "processEnergyJPerSecond": 0.41,
+            "frameP95MsMinMedianMax": [
+              50,
+              50.1,
+              1266.6
+            ],
+            "slowFramesSeen": 170,
+            "archiveFirstLast": [
+              3,
+              45
+            ],
+            "active": [
+              12
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              771.63,
+              657.38,
+              771.63
+            ],
+            "heapMiBFirstLast": [
+              3.62,
+              4.35
+            ],
+            "cpuPctAverageOneCore": 28.0,
+            "processEnergyJPerSecond": 0.42,
+            "frameP95MsMinMedianMax": [
+              50,
+              50.1,
+              1016.6
+            ],
+            "slowFramesSeen": 152,
+            "archiveFirstLast": [
+              3,
+              45
+            ],
+            "active": [
+              12
+            ]
+          }
+        }
+      },
+      "recovery": {
+        "samples": 16,
+        "spanSeconds": 300.12,
+        "serviceRssMiBMinMedianMax": [
+          33.14,
+          37.93,
+          39.75
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              539.25,
+              2735.97,
+              2735.97
+            ],
+            "heapMiBFirstLast": [
+              4.24,
+              3.88
+            ],
+            "cpuPctAverageOneCore": 36.08,
+            "processEnergyJPerSecond": 0.61,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.7,
+              16.8
+            ],
+            "slowFramesSeen": 2,
+            "archiveFirstLast": [
+              57,
+              57
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              489.53,
+              3194.98,
+              3194.98
+            ],
+            "heapMiBFirstLast": [
+              3.81,
+              3.87
+            ],
+            "cpuPctAverageOneCore": 36.3,
+            "processEnergyJPerSecond": 0.63,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.7,
+              16.8
+            ],
+            "slowFramesSeen": 0,
+            "archiveFirstLast": [
+              57,
+              57
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "classic-stars": {
+      "completed": true,
+      "last": {
+        "completed": true,
+        "archived": 28,
+        "elapsedSeconds": 250
+      },
+      "idle": {
+        "samples": 6,
+        "spanSeconds": 78.32,
+        "serviceRssMiBMinMedianMax": [
+          26.42,
+          27.28,
+          35
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              362.34,
+              537.97,
+              537.97
+            ],
+            "heapMiBFirstLast": [
+              3.26,
+              3.47
+            ],
+            "cpuPctAverageOneCore": 27.28,
+            "processEnergyJPerSecond": 0.52,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              41.7,
+              50
+            ],
+            "slowFramesSeen": 14,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              227.47,
+              487.72,
+              487.72
+            ],
+            "heapMiBFirstLast": [
+              3.27,
+              3.4
+            ],
+            "cpuPctAverageOneCore": 25.91,
+            "processEnergyJPerSecond": 0.49,
+            "frameP95MsMinMedianMax": [
+              16.8,
+              41.7,
+              1016.7
+            ],
+            "slowFramesSeen": 15,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      },
+      "busy": {
+        "samples": 6,
+        "spanSeconds": 73.15,
+        "serviceRssMiBMinMedianMax": [
+          32.19,
+          34.58,
+          41.13
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              480.63,
+              474.67,
+              480.63
+            ],
+            "heapMiBFirstLast": [
+              3.66,
+              4.34
+            ],
+            "cpuPctAverageOneCore": 33.27,
+            "processEnergyJPerSecond": 0.53,
+            "frameP95MsMinMedianMax": [
+              50,
+              58.35,
+              1899.9
+            ],
+            "slowFramesSeen": 37,
+            "archiveFirstLast": [
+              3,
+              15
+            ],
+            "active": [
+              12
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              386.03,
+              422.88,
+              422.88
+            ],
+            "heapMiBFirstLast": [
+              4.15,
+              4.03
+            ],
+            "cpuPctAverageOneCore": 31.52,
+            "processEnergyJPerSecond": 0.48,
+            "frameP95MsMinMedianMax": [
+              50,
+              50.1,
+              1933.2
+            ],
+            "slowFramesSeen": 31,
+            "archiveFirstLast": [
+              3,
+              15
+            ],
+            "active": [
+              12
+            ]
+          }
+        }
+      },
+      "recovery": {
+        "samples": 6,
+        "spanSeconds": 75.4,
+        "serviceRssMiBMinMedianMax": [
+          30.77,
+          34.38,
+          41.63
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              439.36,
+              589.5,
+              589.5
+            ],
+            "heapMiBFirstLast": [
+              3.68,
+              3.64
+            ],
+            "cpuPctAverageOneCore": 41.58,
+            "processEnergyJPerSecond": 0.54,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              25.05,
+              50
+            ],
+            "slowFramesSeen": 4,
+            "archiveFirstLast": [
+              27,
+              27
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              367.3,
+              545.45,
+              545.45
+            ],
+            "heapMiBFirstLast": [
+              3.69,
+              3.57
+            ],
+            "cpuPctAverageOneCore": 41.22,
+            "processEnergyJPerSecond": 0.52,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.8,
+              33.4
+            ],
+            "slowFramesSeen": 0,
+            "archiveFirstLast": [
+              27,
+              27
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "static-stars": {
+      "completed": true,
+      "last": {
+        "completed": true,
+        "archived": 49,
+        "elapsedSeconds": 571.65
+      },
+      "idle": {
+        "samples": 13,
+        "spanSeconds": 181.19,
+        "serviceRssMiBMinMedianMax": [
+          27.36,
+          30.98,
+          35.22
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              476.67,
+              1193.61,
+              1193.61
+            ],
+            "heapMiBFirstLast": [
+              3.5,
+              4.14
+            ],
+            "cpuPctAverageOneCore": 29.06,
+            "processEnergyJPerSecond": 0.41,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              50,
+              50.1
+            ],
+            "slowFramesSeen": 86,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              309.77,
+              1027.36,
+              1027.36
+            ],
+            "heapMiBFirstLast": [
+              3.43,
+              4
+            ],
+            "cpuPctAverageOneCore": 27.81,
+            "processEnergyJPerSecond": 0.39,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              50,
+              50.1
+            ],
+            "slowFramesSeen": 90,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      },
+      "busy": {
+        "samples": 13,
+        "spanSeconds": 187.18,
+        "serviceRssMiBMinMedianMax": [
+          31,
+          36.06,
+          38.77
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              579.08,
+              568.08,
+              579.23
+            ],
+            "heapMiBFirstLast": [
+              4.09,
+              5.78
+            ],
+            "cpuPctAverageOneCore": 26.12,
+            "processEnergyJPerSecond": 0.37,
+            "frameP95MsMinMedianMax": [
+              50,
+              66.7,
+              83.3
+            ],
+            "slowFramesSeen": 196,
+            "archiveFirstLast": [
+              3,
+              36
+            ],
+            "active": [
+              12
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              451.95,
+              554.17,
+              554.17
+            ],
+            "heapMiBFirstLast": [
+              4.27,
+              4.78
+            ],
+            "cpuPctAverageOneCore": 25.92,
+            "processEnergyJPerSecond": 0.38,
+            "frameP95MsMinMedianMax": [
+              50.1,
+              66.6,
+              83.4
+            ],
+            "slowFramesSeen": 196,
+            "archiveFirstLast": [
+              3,
+              36
+            ],
+            "active": [
+              12
+            ]
+          }
+        }
+      },
+      "recovery": {
+        "samples": 13,
+        "spanSeconds": 166.66,
+        "serviceRssMiBMinMedianMax": [
+          26.92,
+          31.94,
+          36.2
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              750.78,
+              1470.19,
+              1671.55
+            ],
+            "heapMiBFirstLast": [
+              5.24,
+              4.07
+            ],
+            "cpuPctAverageOneCore": 45.08,
+            "processEnergyJPerSecond": 0.59,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.8,
+              33.4
+            ],
+            "slowFramesSeen": 4,
+            "archiveFirstLast": [
+              48,
+              48
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              585.83,
+              1464.48,
+              1687.23
+            ],
+            "heapMiBFirstLast": [
+              4.6,
+              4.21
+            ],
+            "cpuPctAverageOneCore": 46.34,
+            "processEnergyJPerSecond": 0.62,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.8,
+              66.6
+            ],
+            "slowFramesSeen": 9,
+            "archiveFirstLast": [
+              48,
+              48
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "software-canvas": {
+      "completed": true,
+      "last": {
+        "completed": true,
+        "archived": 40,
+        "elapsedSeconds": 574.45
+      },
+      "idle": {
+        "samples": 10,
+        "spanSeconds": 179.13,
+        "serviceRssMiBMinMedianMax": [
+          25.8,
+          29.42,
+          35.75
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              490.52,
+              1206.58,
+              1206.58
+            ],
+            "heapMiBFirstLast": [
+              3.5,
+              3.79
+            ],
+            "cpuPctAverageOneCore": 84.99,
+            "processEnergyJPerSecond": 1.91,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              41.7,
+              50.1
+            ],
+            "slowFramesSeen": 34,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              308.91,
+              1022.97,
+              1022.97
+            ],
+            "heapMiBFirstLast": [
+              3.41,
+              3.79
+            ],
+            "cpuPctAverageOneCore": 73.9,
+            "processEnergyJPerSecond": 1.61,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              33.4,
+              50.1
+            ],
+            "slowFramesSeen": 28,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      },
+      "busy": {
+        "samples": 10,
+        "spanSeconds": 183.32,
+        "serviceRssMiBMinMedianMax": [
+          30.23,
+          36.19,
+          40.59
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              601.73,
+              600.06,
+              601.73
+            ],
+            "heapMiBFirstLast": [
+              4.5,
+              4.46
+            ],
+            "cpuPctAverageOneCore": 72.93,
+            "processEnergyJPerSecond": 1.55,
+            "frameP95MsMinMedianMax": [
+              50,
+              58.4,
+              433.4
+            ],
+            "slowFramesSeen": 132,
+            "archiveFirstLast": [
+              3,
+              27
+            ],
+            "active": [
+              12
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              488.16,
+              514.81,
+              518.13
+            ],
+            "heapMiBFirstLast": [
+              4.52,
+              5.55
+            ],
+            "cpuPctAverageOneCore": 67.22,
+            "processEnergyJPerSecond": 1.4,
+            "frameP95MsMinMedianMax": [
+              50,
+              58.35,
+              116.7
+            ],
+            "slowFramesSeen": 133,
+            "archiveFirstLast": [
+              3,
+              27
+            ],
+            "active": [
+              12
+            ]
+          }
+        }
+      },
+      "recovery": {
+        "samples": 10,
+        "spanSeconds": 190.44,
+        "serviceRssMiBMinMedianMax": [
+          30.84,
+          33.14,
+          39.13
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              535.06,
+              1079.86,
+              1264.95
+            ],
+            "heapMiBFirstLast": [
+              4.18,
+              4.08
+            ],
+            "cpuPctAverageOneCore": 92.92,
+            "processEnergyJPerSecond": 2.01,
+            "frameP95MsMinMedianMax": [
+              16.8,
+              33.35,
+              83.4
+            ],
+            "slowFramesSeen": 9,
+            "archiveFirstLast": [
+              39,
+              39
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              505.38,
+              1052.39,
+              1103.05
+            ],
+            "heapMiBFirstLast": [
+              4.21,
+              4.53
+            ],
+            "cpuPctAverageOneCore": 84.77,
+            "processEnergyJPerSecond": 1.73,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              33.3,
+              50
+            ],
+            "slowFramesSeen": 6,
+            "archiveFirstLast": [
+              39,
+              39
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "lens-sampling-off": {
+      "completed": true,
+      "last": {
+        "completed": true,
+        "archived": 34,
+        "elapsedSeconds": 294.86
+      },
+      "idle": {
+        "samples": 8,
+        "spanSeconds": 95.13,
+        "serviceRssMiBMinMedianMax": [
+          29.73,
+          31.96,
+          46.39
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              518.33,
+              1252.66,
+              1252.66
+            ],
+            "heapMiBFirstLast": [
+              4.02,
+              3.75
+            ],
+            "cpuPctAverageOneCore": 43.97,
+            "processEnergyJPerSecond": 0.66,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.7,
+              16.8
+            ],
+            "slowFramesSeen": 0,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              315.61,
+              1194.3,
+              1194.3
+            ],
+            "heapMiBFirstLast": [
+              3.93,
+              3.63
+            ],
+            "cpuPctAverageOneCore": 42.18,
+            "processEnergyJPerSecond": 0.64,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.75,
+              16.8
+            ],
+            "slowFramesSeen": 0,
+            "archiveFirstLast": [
+              3,
+              3
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      },
+      "busy": {
+        "samples": 7,
+        "spanSeconds": 96.07,
+        "serviceRssMiBMinMedianMax": [
+          33.25,
+          37.33,
+          41.23
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              562.81,
+              587.41,
+              636.38
+            ],
+            "heapMiBFirstLast": [
+              4.67,
+              6.04
+            ],
+            "cpuPctAverageOneCore": 30.95,
+            "processEnergyJPerSecond": 0.57,
+            "frameP95MsMinMedianMax": [
+              50,
+              50,
+              516.6
+            ],
+            "slowFramesSeen": 61,
+            "archiveFirstLast": [
+              3,
+              21
+            ],
+            "active": [
+              12
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              462.75,
+              558.34,
+              601.95
+            ],
+            "heapMiBFirstLast": [
+              4.71,
+              10.38
+            ],
+            "cpuPctAverageOneCore": 31.01,
+            "processEnergyJPerSecond": 0.54,
+            "frameP95MsMinMedianMax": [
+              33.4,
+              50.1,
+              466.6
+            ],
+            "slowFramesSeen": 63,
+            "archiveFirstLast": [
+              3,
+              21
+            ],
+            "active": [
+              12
+            ]
+          }
+        }
+      },
+      "recovery": {
+        "samples": 8,
+        "spanSeconds": 77.46,
+        "serviceRssMiBMinMedianMax": [
+          38.34,
+          39.89,
+          41.23
+        ],
+        "views": {
+          "embedded": {
+            "rssMiBFirstLastPeak": [
+              636.78,
+              1238.75,
+              1238.75
+            ],
+            "heapMiBFirstLast": [
+              4.74,
+              4.05
+            ],
+            "cpuPctAverageOneCore": 56.24,
+            "processEnergyJPerSecond": 0.72,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.7,
+              50
+            ],
+            "slowFramesSeen": 3,
+            "archiveFirstLast": [
+              33,
+              33
+            ],
+            "active": [
+              0
+            ]
+          },
+          "standalone": {
+            "rssMiBFirstLastPeak": [
+              634.8,
+              1092.28,
+              1092.28
+            ],
+            "heapMiBFirstLast": [
+              4.53,
+              3.89
+            ],
+            "cpuPctAverageOneCore": 53.09,
+            "processEnergyJPerSecond": 0.6,
+            "frameP95MsMinMedianMax": [
+              16.7,
+              16.75,
+              49.9
+            ],
+            "slowFramesSeen": 3,
+            "archiveFirstLast": [
+              33,
+              33
+            ],
+            "active": [
+              0
+            ]
+          }
+        }
+      }
+    }
+  }
+}

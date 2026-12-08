@@ -1,0 +1,40 @@
+{
+  "engine": "chromium",
+  "browser": "156.0.8078.4",
+  "channel": "zip",
+  "start": "0.4.3",
+  "target": "0.4.4",
+  "initial": [
+    "0",
+    "—",
+    "—",
+    "计算中",
+    "0"
+  ],
+  "visibility": "visible",
+  "navigations": [
+    {
+      "ms": 1600,
+      "automatic": true
+    }
+  ],
+  "begin": 1796732815363,
+  "serviceReadyMs": 1326,
+  "pageReadyMs": 2018,
+  "live": {
+    "routeId": 1796732817401,
+    "text": "← 回传",
+    "concurrency": 1
+  },
+  "final": {
+    "routeId": 1796732817401,
+    "status": 200,
+    "metrics": [
+      "1",
+      "51",
+      "100.0%",
+      "0.27s",
+      "0"
+    ]
+  }
+}

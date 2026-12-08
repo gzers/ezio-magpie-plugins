@@ -1,0 +1,42 @@
+{
+  "engine": "chromium",
+  "browser": "158.0.4370.61",
+  "channel": "npm",
+  "start": "0.4.3",
+  "target": "0.4.4",
+  "initial": [
+    "—",
+    "—",
+    "—",
+    "—",
+    "0"
+  ],
+  "visibility": "visible",
+  "navigations": [
+    {
+      "ms": 781,
+      "automatic": true
+    }
+  ],
+  "fullscreenBefore": true,
+  "begin": 1796731580962,
+  "serviceReadyMs": 369,
+  "pageReadyMs": 1314,
+  "fullscreenAfter": false,
+  "live": {
+    "routeId": 1796731582358,
+    "text": "← 回传",
+    "concurrency": 1
+  },
+  "final": {
+    "routeId": 1796731582358,
+    "status": 200,
+    "metrics": [
+      "1",
+      "51",
+      "100.0%",
+      "0.28s",
+      "0"
+    ]
+  }
+}

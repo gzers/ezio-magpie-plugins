@@ -1,0 +1,6 @@
+locator.waitFor: Timeout 14000ms exceeded.
+  - waiting for locator('iframe.plugin-frame:not(.plugin-panel-frame)').contentFrame().locator('meta[name=vane-version][content="0.4.4"]')
+    `  - waiting for locator('iframe.plugin-frame:not(.plugin-panel-frame)').contentFrame().locator('meta[name=vane-version][content="0.4.4"]')`
+2026/12/08 20:27:53 plugin page: magpie-vane's service on 127.0.0.1:56040: net/http: HTTP/1.x transport connection broken: unexpected EOF
+2026/12/08 20:27:53 plugin page: magpie-vane's service on 127.0.0.1:56040: dial tcp 127.0.0.1:56040: connect: connection refused
+2026/12/08 20:27:53 plugin page: magpie-vane's service on 127.0.0.1:56040: dial tcp 127.0.0.1:56040: connect: connection refused

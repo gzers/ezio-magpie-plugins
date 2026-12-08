@@ -17,6 +17,7 @@ import threading
 import time
 
 from hosted import ThreadingHTTPServer, Vendor
+from dual_page_fixture import Controller, DualPageVendor, setup_commands
 
 
 def prepare(archive, directory, service):
@@ -53,7 +54,7 @@ def check(before, after, engine):
         active = start
         payloads = {start: (prior, previous), target: (next_, newest)}
 
-        class Registry(Vendor):
+        class Registry(DualPageVendor, Vendor):
             def do_GET(self):
                 if npm and self.path.split('?')[0] in ('/magpie-vane', '/magpie-vane/latest'):
                     versions = {}
@@ -69,11 +70,13 @@ def check(before, after, engine):
                 for version, (_, archive) in payloads.items():
                     if npm and self.path == f'/magpie-vane/-/magpie-vane-{version}.tgz':
                         return self.reply(archive, 'application/octet-stream')
-                self.send_error(404)
+                return super().do_GET()
 
             def do_POST(self):
                 nonlocal active
-                if self.path != '/fixture/upgrade' or active != start:
+                if self.path != '/fixture/upgrade':
+                    return super().do_POST()
+                if active != start:
                     return self.send_error(404)
                 try:
                     if not npm:
@@ -87,9 +90,11 @@ def check(before, after, engine):
                     self.send_error(500, str(error))
 
         registry = ThreadingHTTPServer(('127.0.0.1', 0), Registry)
+        registry.controller = Controller(f'http://127.0.0.1:{gateway}')
         threading.Thread(target=registry.serve_forever, daemon=True).start()
         stack.callback(registry.server_close)
         stack.callback(registry.shutdown)
+        stack.callback(registry.controller.close)
         origin = f'http://127.0.0.1:{registry.server_port}'
         isolated = ('HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_STATE_HOME', 'TMPDIR')
         env = {name: str(directory / name) for name in isolated}
@@ -108,6 +113,8 @@ def check(before, after, engine):
         def cli(*args):
             subprocess.run(cmd + list(args), env=env, cwd=directory, check=True, stdout=subprocess.DEVNULL, timeout=35)
 
+        for arguments in setup_commands(registry.server_port):
+            cli(*arguments)
         if npm:
             cli('plugin', 'registry', origin)
             cli('plugin', 'add', 'npm:magpie-vane')
@@ -143,10 +150,13 @@ def check(before, after, engine):
         stack.callback(stop)
         launch()
         fixture = dict(origin=f'http://127.0.0.1:{web}/?k={key}', registry=origin, start=start, target=target,
-                       service=f'http://127.0.0.1:{service}/', manifest=str(manifest), engine=engine, npm=npm)
+                       service=f'http://127.0.0.1:{service}/', gateway=f'http://127.0.0.1:{gateway}',
+                       manifest=str(manifest), engine=engine, npm=npm)
         try:
+            dwell_seconds = float(os.environ.get('VANE_UPGRADE_DWELL_SECONDS', '0'))
             subprocess.run(['node', str(Path(__file__).with_suffix('.cjs'))],
-                           env={**os.environ, 'VANE_UPGRADE_FIXTURE': json.dumps(fixture)}, check=True, timeout=100)
+                           env={**os.environ, 'VANE_UPGRADE_FIXTURE': json.dumps(fixture)}, check=True,
+                           timeout=100 if not dwell_seconds else 190 + 2 * dwell_seconds)
         except Exception:
             print('\n'.join(line.replace(key, '<fixture>') for line in (directory / 'magpie.log').read_text().splitlines()[-8:]))
             raise

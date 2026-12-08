@@ -6,6 +6,7 @@ returns while content is still arriving. POST /case/release ends that stream.
 Each response identifies the same Magpie route as numeric id and base36 requestId.
 """
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import blake2s
 import json
 import threading
 import time
@@ -169,7 +170,9 @@ class DualPageVendor(BaseHTTPRequestHandler):
         frames = 0
         deadline = time.monotonic() + 115
         while time.monotonic() < deadline:
-            send([{'index': 0, 'delta': {'content': 'sample ' * 10}, 'finish_reason': None}])
+            # Distinct content keeps the real gateway's loop detector from ending a long-lived test stream.
+            text = 'sample ' * 6 + blake2s(str(frames).encode(), digest_size=12).hexdigest() + ' '
+            send([{'index': 0, 'delta': {'content': text}, 'finish_reason': None}])
             frames += 1
             if frames >= 4:
                 controller.streaming.set()

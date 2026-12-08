@@ -11,17 +11,18 @@ export function browserConfig(storage, scope) {
     return { id: `${id}:${revision}`, profileId: id, revision, name, settings, tokens, effect, ...(row.effectRef?.builtin && { builtinEffect: row.effectRef.builtin }) };
   }));
   const { profileId, revision } = display.active;
-  return { generation: state.generation, options: flatOptions(state, scope), backdrop: display.backdrop,
+  return { generation: state.generation, general: Object.fromEntries(scopes.map(key => [key, state.displays[key].general])), options: flatOptions(state, scope), backdrop: display.backdrop,
     appearance: { active: builtin(profileId) ? profileId : `${profileId}:${revision}`, versions }, icons: state.iconLibrary };
 }
 
 function saveBrowser(storage, payload, scope) {
-  exactFields(payload, ['generation','display','options','appearance'], '设置包含未知字段。');
+  exactFields(payload, ['generation','display','general','options','appearance'], '设置包含未知字段。');
   if (!Number.isSafeInteger(payload.generation)) throw Error('缺少设置版本。');
-  const { display, options, appearance } = payload;
+  const { display, general, options, appearance } = payload;
+  if (general !== undefined) exactFields(general, scopes, '常规设置分端字段无效。');
   return storage.update(payload.generation, (state, addBlob, blob) => {
     const current = state.displays[scope];
-    const next = mergeFields(current, display);
+    const next = mergeFields(current, display ?? {});
     if (appearance) {
       exactFields(appearance, ['active','versions'], '外观草稿字段无效。');
       const changed = new Map();
@@ -62,6 +63,13 @@ function saveBrowser(storage, payload, scope) {
         seen.add(key);
       }
       state.bindings = bindings;
+    }
+    for (const key of scopes) {
+      if (!general || !Object.hasOwn(general, key)) continue;
+      const target = key === scope ? next : state.displays[key];
+      exactFields(general[key], key === 'embedded' ? ['window','showStandaloneShortcut'] : ['window'], '常规设置包含未知字段。');
+      target.general = mergeFields(target.general, general[key]);
+      validateDisplay(key, target);
     }
     validateDisplay(scope, next);
     findVersion(state, next.active.profileId, next.active.revision);

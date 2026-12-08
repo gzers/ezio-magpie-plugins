@@ -22,7 +22,9 @@ async function verify(engine, viewport, colorScheme) {
     await page.goto(fixture.url);
     await start();
     assert.equal(await settings.getByRole('tab', { name: '常规' }).getAttribute('aria-selected'), 'true');
-    await choose('默认时间范围', '今天');
+    assert.equal(await settings.locator('.vane-options-head input[type=radio]').count(),0);
+    await choose('内嵌默认时间范围', '近 7 天');
+    await choose('副屏默认时间范围', '今天');
     await tab('外观方案');
     await settings.getByRole('button', { name: /星空/ }).first().click();
     await button('关闭方案详情').click();
@@ -37,7 +39,16 @@ async function verify(engine, viewport, colorScheme) {
     await page.reload();
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
     await start();
+    assert.equal(await settings.locator('[name=embeddedPeriod]').inputValue(),'7d');
+    assert.equal(await settings.locator('[name=standalonePeriod]').inputValue(),'today');
     await tab('节点展示');
+    const nodeScope = settings.getByRole('group',{name:'节点展示',exact:true});
+    await nodeScope.locator('label:has([value=embedded]) span').click();
+    await page.waitForFunction(()=>document.querySelector('input[name=nodesScope][value=embedded]').checked);
+    await settings.getByRole('slider',{name:'每侧直显数量'}).press('End');
+    await nodeScope.locator('label:has([value=standalone]) span').click();
+    await page.waitForFunction(()=>document.querySelector('input[name=nodesScope][value=standalone]').checked);
+    assert.equal(await settings.getByRole('slider',{name:'每侧直显数量'}).inputValue(),'4');
     await settings.getByRole('slider', { name: '每侧直显数量' }).press('Home');
     await settings.locator('[data-pin-picker="provider"] .vane-node-picker-trigger').click();
     const picker = settings.getByRole('dialog', { name: '选择供应商节点' });
@@ -82,7 +93,7 @@ async function verify(engine, viewport, colorScheme) {
     assert.equal(await page.evaluate(() => preferences.window), 'today');
     await start();
     await page.route('**/api/config?*', route => route.request().method() === 'POST' ? route.fulfill({ status: 503, body: '{}' }) : route.continue());
-    await choose('默认时间范围', '全部');
+    await choose('副屏默认时间范围', '全部');
     await button('返回看板').click();
     await settings.getByText(/保存失败，草稿已保留/).waitFor();
     assert.equal(await page.evaluate(() => preferences.window), 'today');
@@ -92,7 +103,7 @@ async function verify(engine, viewport, colorScheme) {
     assert.equal(await page.evaluate(() => preferences.window), 'all');
     await start();
     await tab('外观方案');
-    assert.match(await settings.locator('#vane-scope-note').textContent(), /共用方案和版本历史/);
+    await settings.getByText('两端各自选用方案，共用方案库和版本历史。',{exact:true}).waitFor();
     await settings.locator('[data-look-id]').filter({hasText:'测试外观'}).click();
     await settings.getByRole('spinbutton', { name: '动画速度倍率' }).fill('1.25');
     const savedRevision = page.waitForResponse(response => response.url().includes('/api/config') && response.request().method() === 'POST');

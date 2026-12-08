@@ -36,10 +36,11 @@ function mountVaneSettings() {
   const defaults = unpack(vaneOptions.defaultOptions)
   const maxNodePadding = 12
   const settingsTabs = ['general', 'appearance', 'nodes', 'icons', 'backup', 'about']
+  const editScopes = {}
+  const scopeNames = { embedded: '内嵌', standalone: '副屏' }
+  const scopeChoices = (tab, label) => `<div class="vane-setting-choices vane-feature-scope" role="group" aria-label="${label}">${Object.entries(scopeNames).map(([key, name]) => `<label><input type="radio" name="${tab}Scope" value="${key}" data-scope-tab="${tab}"><span>${name}</span></label>`).join('')}</div>`
+  const featureHeading = (tab, title) => `<header class="vane-feature-heading"><h3>${title}</h3>${scopeChoices(tab, title)}</header>`
   const scopeNotes = {
-    general: '默认时段按场景保存。网页快捷入口仅内嵌可设，独立底色仅副屏可设。',
-    appearance: '两端共用方案和版本历史，各自选用一个版本。主题、材质和动效随所选版本生效。',
-    nodes: '直显数量、排序、空闲供应商和固定节点顺序按场景保存。',
     icons: 'Agent 和供应商图库、图标绑定、图片地址和节点配色由内嵌与副屏共用。',
     backup: '备份和同步同时包含内嵌、副屏的设置及两端共用的外观和图库。',
   }
@@ -73,7 +74,7 @@ function mountVaneSettings() {
     url.searchParams.set('scope', scope)
     const options = { method, ...request, ...(body !== undefined && { body: body instanceof Blob ? body : JSON.stringify(body) }) }
     let response = await serviceRequest(url, options)
-    if (response.status === 401 && method === 'GET') {
+    if (response.status === 401) {
       const page = await fetch(location.href, { cache: 'no-store', signal: AbortSignal.timeout(4000) })
       const html = new DOMParser().parseFromString(await page.text(), 'text/html')
       const key = html.querySelector('meta[name="vane-api"]')?.content
@@ -107,7 +108,7 @@ function mountVaneSettings() {
   dialog.setAttribute('aria-labelledby', 'vane-options-title')
   dialog.innerHTML = `
     <header class="vane-options-head vane-settings-width">
-      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板" title="保存并返回看板">${icon('back')}</button><h2 id="vane-options-title">设置</h2><div class="vane-scope"><span id="vane-edit-scope">编辑场景</span><div class="vane-setting-choices" role="group" aria-labelledby="vane-edit-scope" aria-describedby="vane-scope-note"><label><input type="radio" name="displayScope" value="embedded"><span>内嵌</span></label><label><input type="radio" name="displayScope" value="standalone"><span>副屏</span></label></div></div></div>
+      <div class="vane-options-heading"><button type="button" class="vane-settings-back" data-action="dismiss" aria-label="返回看板" title="保存并返回看板">${icon('back')}</button><h2 id="vane-options-title">设置</h2></div>
       <div class="vane-options-tabs" role="tablist" aria-label="设置分类">
         <button type="button" id="vane-tab-general" role="tab" data-tab="general" aria-controls="vane-general">常规</button>
         <button type="button" id="vane-tab-appearance" role="tab" data-tab="appearance" aria-controls="vane-appearance">外观方案</button>
@@ -122,16 +123,20 @@ function mountVaneSettings() {
       <div class="vane-settings-stack vane-settings-width" id="vane-general" role="tabpanel" aria-labelledby="vane-tab-general">
         <section class="vane-settings-section">
           <h3>看板</h3>
-          <label class="vane-setting-row"><span><strong>默认时间范围</strong><small>打开看板时使用</small></span><select name="period"><option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24">近 24 小时</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option><option value="all">全部</option></select></label>
-          <label class="vane-setting-row" data-scope-only="embedded"><span><strong>显示独立网页快捷入口</strong><small>从看板右上角打开独立网页</small></span><input name="showStandaloneShortcut" type="checkbox" role="switch" aria-label="显示独立网页快捷入口"></label>
-        </section>
-        <section class="vane-settings-section" data-scope-only="standalone"><h3>副屏底色</h3>
-          <label class="vane-setting-row"><span><strong>显示底色</strong></span><input name="baseEnabled" type="checkbox" role="switch" aria-label="显示底色"></label>
-          <label class="vane-setting-row"><strong>浅色底色</strong><input name="baseLight" type="color" aria-label="浅色底色"></label>
-          <label class="vane-setting-row"><strong>深色底色</strong><input name="baseDark" type="color" aria-label="深色底色"></label>
+          ${Object.entries(scopeNames).map(([key, name]) => `<label class="vane-setting-row"><strong>${name}默认时间范围</strong><select name="${key}Period" data-period-scope="${key}"><option value="1">近 1 小时</option><option value="6">近 6 小时</option><option value="24">近 24 小时</option><option value="today">今天</option><option value="yesterday">昨天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option><option value="all">全部</option></select></label>`).join('')}
+          <label class="vane-setting-row"><span><strong>显示独立网页快捷入口</strong><small>仅影响内嵌看板右上角的入口</small></span><input name="showStandaloneShortcut" type="checkbox" role="switch" aria-label="显示独立网页快捷入口"></label>
         </section>
       </div>
-      <section id="vane-appearance" role="tabpanel" aria-labelledby="vane-tab-appearance" hidden><div id="vane-looks"></div><div data-look-controls>        <section class="vane-settings-section">
+      <section id="vane-appearance" role="tabpanel" aria-labelledby="vane-tab-appearance" hidden>
+        <div class="vane-appearance-scope">
+          ${featureHeading('appearance', '画布外观')}
+          <section class="vane-settings-section vane-backdrop-card" aria-label="画布底色">
+            <div class="vane-setting-row" data-host-base><strong>底色</strong><span>沿用 Magpie</span></div>
+            <label class="vane-setting-row" data-page-base><strong>独立底色</strong><input name="baseEnabled" type="checkbox" role="switch"></label>
+            <div class="vane-setting-row vane-color-tools" data-page-colors><label>浅色 <input type="color" name="baseLight" aria-label="浅色底色"></label><label>深色 <input type="color" name="baseDark" aria-label="深色底色"></label></div>
+          </section>
+        </div>
+        <div id="vane-looks"></div><div data-look-controls><section class="vane-settings-section">
           <h3>外观</h3>
           <div class="vane-setting-row vane-choice-row" role="group" aria-labelledby="vane-theme-label">
             <strong id="vane-theme-label">主题</strong>
@@ -177,6 +182,7 @@ function mountVaneSettings() {
         </section>
 </div></section>
       <div class="vane-settings-stack vane-settings-width" id="vane-nodes" role="tabpanel" aria-labelledby="vane-tab-nodes" hidden>
+        ${featureHeading('nodes', '节点展示')}
         <section class="vane-settings-section">
           <h3>节点数量与排序</h3>
           <label class="vane-setting-row vane-limit-row"><span><strong>每侧直显数量</strong><small>含固定节点，超出部分可在「其他节点」查看</small></span>
@@ -199,7 +205,7 @@ function mountVaneSettings() {
         <section class="vane-settings-section" id="vane-sync" aria-labelledby="vane-dav-title">
           <div class="vane-sync-heading"><h3 id="vane-dav-title">WebDAV 同步</h3><span class="vane-sync-badge" data-sync-connection></span></div>
           <p class="vane-sync-description">用 Vane 专用目录同步两端设置、外观和图库。</p>
-          <div class="vane-sync-actions vane-sync-primary" data-sync-primary><button type="button" class="vane-apply" data-sync-action="now">立即同步</button><button type="button" data-sync-action="preview">预览同步</button></div>
+          <div class="vane-sync-actions vane-sync-primary" data-sync-primary><button type="button" class="vane-apply" data-sync-action="now">立即同步</button></div>
           <div class="vane-sync-feedback"><p class="vane-sync-note" data-sync-message role="status"></p><button type="button" data-sync-action="readback" hidden>读取已恢复设置</button></div>
           <section class="vane-sync-review" data-sync-review aria-labelledby="vane-sync-review-title" hidden>
             <h4 id="vane-sync-review-title" tabindex="-1"></h4>
@@ -211,10 +217,15 @@ function mountVaneSettings() {
               <label><input type="radio" name="syncDirection" value="push">上传本机</label>
               <label><input type="radio" name="syncDirection" value="pull">恢复远端</label>
             </fieldset>
-            <div class="vane-sync-actions"><button type="button" data-sync-action="cancel">取消</button><button type="button" class="vane-apply" data-sync-action="confirm">确认同步</button></div>
+            <div class="vane-sync-actions"><button type="button" data-sync-action="cancel">取消</button><button type="button" class="vane-apply" data-sync-action="confirm">确认</button></div>
           </section>
+          <div class="vane-sync-policy">
+            <label class="vane-setting-row"><span><strong>自动同步</strong><small data-sync-mode-note></small></span><select name="davMode" aria-label="自动同步"><option value="off">关闭</option><option value="receive">自动接收</option><option value="both" hidden>自动双向</option></select></label>
+            <label class="vane-setting-row" data-sync-interval hidden><span><strong>检查间隔</strong></span><select name="davInterval" aria-label="检查间隔"><option value="3">3 分钟</option><option value="15" selected>15 分钟</option><option value="30">30 分钟</option><option value="60">1 小时</option></select></label>
+          </div>
           <details class="vane-sync-connection" open>
-            <summary>连接设置</summary>
+            <summary>连接详情</summary>
+            <p class="vane-sync-note" data-sync-capability></p>
             <form autocomplete="off">
               <div class="vane-sync-fields">
                 <label class="vane-sync-wide">目录地址<input name="davUrl" type="url" placeholder="https://dav.example.com/backups/vane/" required spellcheck="false"></label>
@@ -222,14 +233,10 @@ function mountVaneSettings() {
                 <label>应用密码<input name="davPassword" type="password" placeholder="WebDAV 应用密码"></label>
                 <label class="vane-sync-wide">同步口令<input name="davPhrase" type="password" placeholder="用于加密同步快照"><small>使用与应用密码不同的口令。其他设备使用同一个口令。</small></label>
               </div>
-              <div class="vane-sync-actions"><button type="submit">测试连接</button><button type="button" data-sync-action="pause" hidden>停用同步</button></div>
+              <div class="vane-sync-actions"><button type="submit">测试连接</button><button type="button" data-sync-action="pause" hidden>断开连接</button></div>
             </form>
           </details>
-          <div class="vane-sync-policy">
-            <label class="vane-setting-row"><span><strong>自动同步</strong><small data-sync-interval-note>Vane 服务运行时按所选间隔检查</small></span><select name="davInterval" aria-label="自动同步"><option value="0">仅手动</option><option value="3">3 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">1 小时</option></select></label>
-            <label class="vane-setting-row"><span><strong>同步方向</strong><small data-sync-mode-note></small></span><select name="davMode" aria-label="同步方向"><option value="both">双向同步</option><option value="follow">跟随服务器</option></select></label>
-          </div>
-          <div class="vane-sync-foot"><div class="vane-sync-status"><p>最近同步 <span data-sync-recent></span></p><p>下次检查 <span data-sync-next></span></p></div><div class="vane-sync-actions"><button type="button" data-sync-action="restore">从服务器恢复</button><button type="button" data-sync-action="undo" hidden>还原同步前配置</button></div></div>
+          <div class="vane-sync-foot"><div class="vane-sync-status"><p>最近同步 <span data-sync-recent></span></p><p data-sync-next-row hidden>下次检查 <span data-sync-next></span></p></div><div class="vane-sync-actions"><button type="button" data-sync-action="restore">从服务器恢复</button><button type="button" data-sync-action="undo" hidden>还原同步前配置</button></div></div>
         </section>
         <section class="vane-settings-section" aria-labelledby="vane-backup-title">
           <h3 id="vane-backup-title">本地备份</h3>
@@ -335,23 +342,35 @@ function mountVaneSettings() {
   }))
   const nodeDisplay = () => ({ limit: Number(field('limit').value), sort: field('nodeSort').value,
     showIdle: field('showIdle').checked, pins: structuredClone(draftPins) })
-  const read = () => ({ canvasMaterial: selectedValue('canvasMaterial'), controlMaterial: selectedValue('controlMaterial'), period: field('period').value, theme: selectedValue('theme'), ambient: selectedValue('ambient'),
+  const read = () => ({ canvasMaterial: selectedValue('canvasMaterial'), controlMaterial: selectedValue('controlMaterial'), period: field(`${scope}Period`).value, theme: selectedValue('theme'), ambient: selectedValue('ambient'),
     motion: field('motion').checked, motionScale, effectBrightness: Number(field('effectBrightness').value),
     backdrop: { enabled: field('baseEnabled').checked, light: field('baseLight').value, dark: field('baseDark').value },
     showStandaloneShortcut: field('showStandaloneShortcut').checked,
     nodeDisplay: nodeDisplay(),
     icons: structuredClone(draftIcons), colors: structuredClone(draftColors),
     textColor: field('textColor').dataset.custom || '', nodePadding: Number(paddingSlider.value) })
+  function generalFields(settings) {
+    for (const key of Object.keys(scopeNames)) field(`${key}Period`).value = key === scope ? settings.period : configuration?.general?.[key]?.window ?? defaults.period
+    field('showStandaloneShortcut').checked = configuration?.general?.embedded?.showStandaloneShortcut ?? settings.showStandaloneShortcut
+  }
+  function readGeneral() {
+    return { embedded: { window: field('embeddedPeriod').value, showStandaloneShortcut: field('showStandaloneShortcut').checked },
+      standalone: { window: field('standalonePeriod').value } }
+  }
+  function syncScopeControls() {
+    for (const radio of dialog.querySelectorAll('[data-scope-tab]')) radio.checked = radio.value === (editScopes[radio.dataset.scopeTab] || pageScope)
+    dialog.querySelector('[data-host-base]').hidden = scope !== 'embedded'
+    dialog.querySelector('[data-page-base]').hidden = scope !== 'standalone'
+    dialog.querySelector('[data-page-colors]').hidden = scope !== 'standalone' || !field('baseEnabled').checked
+  }
   function populate(settings) {
-    field('period').value = settings.period
     syncSpeed(settings.motionScale)
     field('effectBrightness').value = settings.effectBrightness
     const backdrop = settings.backdrop || defaultBackdrop
     field('baseEnabled').checked = backdrop.enabled
     field('baseLight').value = backdrop.light
     field('baseDark').value = backdrop.dark
-    dialog.querySelector(`[name=displayScope][value=${scope}]`).checked = true
-    for (const group of dialog.querySelectorAll('[data-scope-only]')) group.hidden = group.dataset.scopeOnly !== scope
+    syncScopeControls()
     const display = settings.nodeDisplay
     field('limit').min = '1'
     field('limit').value = display.limit
@@ -362,7 +381,6 @@ function mountVaneSettings() {
     paddingNumber.value = paddingSlider.value
     for (const key of ['theme', 'ambient', 'canvasMaterial', 'controlMaterial']) dialog.querySelector(`input[name="${key}"][value="${settings[key]}"]`).checked = true
     field('motion').checked = settings.motion
-    field('showStandaloneShortcut').checked = settings.showStandaloneShortcut
     draftIcons = structuredClone(settings.icons)
     draftColors = structuredClone(settings.colors)
     field('textColor').dataset.custom = settings.textColor
@@ -497,7 +515,6 @@ function mountVaneSettings() {
     if (activeTab !== id) content.scrollTop = 0
     if (id !== 'icons') library.close()
     looks.setVisible(id === 'appearance' && dialog.open)
-    dialog.querySelector('.vane-scope').hidden = ['icons', 'backup', 'about'].includes(id)
     const note = dialog.querySelector('#vane-scope-note')
     note.textContent = scopeNotes[id] || ''
     note.hidden = !scopeNotes[id]
@@ -528,7 +545,7 @@ function mountVaneSettings() {
     }
   }
   let savedDraft
-  const fingerprint = () => JSON.stringify([read(), looks.draft(), looks.snapshot().active])
+  const fingerprint = () => JSON.stringify([read(), readGeneral(), looks.draft(), looks.snapshot().active])
   function acceptSettings(next) {
     const { options: canonical } = next
     const settings = { ...unpack(canonical), backdrop: next.backdrop }
@@ -536,6 +553,7 @@ function mountVaneSettings() {
     configuration = next
     loadLibrary(next.icons)
     refreshEndpoints(settings)
+    generalFields(settings)
     populate(settings)
     looks.load(next.appearance)
     preview(settings)
@@ -547,8 +565,8 @@ function mountVaneSettings() {
         try { history.replaceState(null, '', url) } catch { /* Sandboxed host frames can disallow history changes. */ }
       }
       preferences = canonical
-      standalone.hidden = !embedded || !settings.showStandaloneShortcut
     }
+    standalone.hidden = !embedded || !field('showStandaloneShortcut').checked
     saved = settings
     savedDraft = fingerprint()
   }
@@ -559,11 +577,13 @@ function mountVaneSettings() {
   trigger.addEventListener('click', async () => {
     if (dialog.open || saving || opening) return
     opening = true
+    editScopes.appearance = editScopes.nodes = pageScope
     before = view()
     message('')
     try { await reloadSaved() }
     catch {
       refreshEndpoints(saved)
+      generalFields(saved)
       populate(saved)
       message('暂时无法读取最新设置。')
     } finally { opening = false }
@@ -591,20 +611,20 @@ function mountVaneSettings() {
   field('motionScale').addEventListener('blur', () => syncSpeed(motionScale))
   dialog.addEventListener('change', async event => {
     const control = event.target
-    if (control.name === 'displayScope') {
+    if (control.dataset.scopeTab) {
+      const tab = control.dataset.scopeTab
       const next = control.value
-      if (next === scope) return
-      if (await saveSettings(false)) {
-        scope = next
-        try { await reloadSaved() }
-        catch (error) { scope = next === 'embedded' ? 'standalone' : 'embedded'; message(error.message) }
+      syncScopeControls()
+      if (await changeScope(next)) {
+        editScopes[tab] = next
+        syncScopeControls()
       }
-      dialog.querySelector(`[name=displayScope][value=${scope}]`).checked = true
       return
     }
+    if (control === field('baseEnabled')) syncScopeControls()
     if (control === paddingSlider || control === paddingNumber || control === field('limit') || control.closest('.vane-node-picker')) return
     if (control.closest('#vane-nodes')) previewNodeDisplay()
-    else if (control.closest('#vane-general, [data-look-controls]')) preview(read())
+    else if (control.closest('#vane-general, .vane-appearance-scope, [data-look-controls]')) preview(read())
   })
   dialog.addEventListener('input', event => {
     const control = event.target
@@ -647,12 +667,11 @@ function mountVaneSettings() {
     const offset = event.key === 'ArrowLeft' ? -1 : 1
     const next = event.key === 'Home' ? settingsTabs[0] : event.key === 'End' ? settingsTabs.at(-1)
       : settingsTabs[(index + offset + settingsTabs.length) % settingsTabs.length]
-    selectTab(next)
-    dialog.querySelector(`[data-tab="${next}"]`).focus()
+    void chooseTab(next).then(changed => { if (changed) dialog.querySelector(`[data-tab="${next}"]`).focus() })
   })
   dialog.addEventListener('click', async event => {
     const tab = event.target.closest('[data-tab]')
-    if (tab) selectTab(tab.dataset.tab)
+    if (tab) { await chooseTab(tab.dataset.tab); return }
     switch (event.target.closest('[data-action]')?.dataset.action) {
       case 'auto-text':
         field('textColor').dataset.custom = ''
@@ -662,10 +681,19 @@ function mountVaneSettings() {
       case 'save': await saveSettings(); break
       case 'reset': {
         if (!writable) break
-        if (activeTab === 'appearance') { looks.activateDefault(); break }
+        if (activeTab === 'appearance') {
+          looks.activateDefault()
+          populate({ ...read(), backdrop: defaultBackdrop })
+          preview(read())
+          break
+        }
         const settings = read()
         if (activeTab === 'nodes') settings.nodeDisplay = structuredClone(defaults.nodeDisplay)
-        if (activeTab === 'general') Object.assign(settings, { period: defaults.period, showStandaloneShortcut: true, backdrop: defaultBackdrop })
+        if (activeTab === 'general') {
+          generalFields(defaults)
+          field('embeddedPeriod').value = field('standalonePeriod').value = defaults.period
+          field('showStandaloneShortcut').checked = true
+        }
         populate(settings); preview(read()); break
       }
       case 'refresh':
@@ -676,9 +704,33 @@ function mountVaneSettings() {
       case 'export': await exportSettings(); break
     }
   })
-  let saving = false
+  let saving = false, switching = false
+  async function changeScope(next) {
+    if (saving || switching) return false
+    if (scope === next) return true
+    switching = true
+    try {
+      if (writable && fingerprint() !== savedDraft && !await saveSettings(false)) return false
+      const previous = scope
+      scope = next
+      try {
+        if (activeTab === 'appearance') looks.dismiss()
+        await reloadSaved()
+      } catch (error) {
+        scope = previous
+        message(error.message)
+        return false
+      }
+      return true
+    } finally { switching = false }
+  }
+  async function chooseTab(id) {
+    if (!await changeScope(editScopes[id] || pageScope)) return false
+    selectTab(id)
+    return true
+  }
   async function saveSettings(close = true) {
-    if (saving) return false
+    if (saving || close && switching) return false
     if (!writable) { if (close) dialog.close(); return false }
     if (!configuration) { message('无法读取当前配置，草稿已保留。'); return false }
     commitPaddingNumber()
@@ -695,9 +747,8 @@ function mountVaneSettings() {
     appearance.versions = appearance.versions.filter(row => !existing.has(row.id) && !['default','builtin-reflection','builtin-wave','builtin-halo','builtin-stars'].includes(row.id))
     const options = pack(settings)
     const bindingsChanged = JSON.stringify(options.overrides) !== JSON.stringify(configuration.options.overrides)
-    const payload = { generation: configuration.generation, ...(bindingsChanged && {options}), appearance,
-      display: { general: { window: settings.period, ...(scope === 'embedded' && { showStandaloneShortcut: settings.showStandaloneShortcut }) },
-        nodeDisplay: { ...settings.nodeDisplay, pins: { agent: client, provider } }, ...(scope === 'standalone' && { backdrop: settings.backdrop }) } }
+    const payload = { generation: configuration.generation, ...(bindingsChanged && {options}), appearance, general: readGeneral(),
+      display: { nodeDisplay: { ...settings.nodeDisplay, pins: { agent: client, provider } }, ...(scope === 'standalone' && { backdrop: settings.backdrop }) } }
     const content = dialog.querySelector('.vane-options-content')
     const refresh = dialog.querySelector('[data-action="refresh"]')
     saving = content.inert = true
@@ -910,6 +961,9 @@ function mountVaneSettings() {
       if (!dialog.open && !saving && !opening && next.generation !== configuration?.generation) acceptSettings(next)
     } catch { /* The next settings opening retries the authoritative read. */ }
   }
+  window.addEventListener('vane-service-renewed', () => {
+    if (dialog.open) message('Vane 服务已更新。保存当前编辑并返回看板后，页面会重新连接。')
+  })
   window.addEventListener('focus', refreshViewSettings)
   window.addEventListener('message', event => {
     if (embedded && event.source === parent && event.data?.magpie === 1 && event.data?.event === 'visibility' && event.data.data?.visible === true) void refreshViewSettings()
@@ -919,6 +973,7 @@ function mountVaneSettings() {
   setIconOverrides(preferences.overrides)
   updateAppearance(saved)
   render()
+  generalFields(saved)
   selectTab('general')
   if (new URLSearchParams(location.search).get('settings') === '1') {
     if (embedded) parent.postMessage({ magpie: 1, method: 'size', params: { height: 660 } }, '*')

@@ -68,7 +68,7 @@ const vaneLooks = (() => {
     const active = () => snapshots().find(v => v.id === data.active)
     const input = selector => host.querySelector(selector)
     host.innerHTML = `<nav class="look-nav" aria-label="方案分类" data-look-nav><h3>外观方案</h3>${[['all','全部'],['default','默认'],['custom','自定义']].map(([k,n])=>`<button type="button" data-look-filter="${k}"><span>${n}</span><small></small></button>`).join('')}</nav>
-      <div class="look-body"><section data-look-browser><header class="look-header"><h3>效果列表</h3><div><button type="button" data-look="new">新增</button></div></header><div data-look-grid></div><p data-look-empty hidden>还没有自定义方案。</p></section><p role="status" data-look-status></p></div>
+      <div class="look-body"><section data-look-browser><header class="look-header"><h3>效果列表</h3><div><button type="button" data-look="new">新增</button></div><p class="look-library-note">两端各自选用方案，共用方案库和版本历史。</p></header><div data-look-grid></div><p data-look-empty hidden>还没有自定义方案。</p></section><p role="status" data-look-status></p></div>
       <button type="button" class="look-scrim" aria-label="关闭方案侧栏" tabindex="-1" hidden></button>
       <aside class="look-drawer" aria-label="方案详情" inert>
       <section data-look-new hidden><header class="look-header"><h3 tabindex="-1">新增自定义方案</h3><button type="button" data-look="back-new" aria-label="关闭新增方案">×</button></header>

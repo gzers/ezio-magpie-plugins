@@ -30,7 +30,7 @@ async function verify(engine) {
     await settings.getByRole('button', { name: '供应商', exact: true }).click();
     await settings.locator('[data-bind-key="provider:fixture"]').getByText('立方体', { exact: true }).waitFor();
     await settings.getByRole('tab', { name: '常规' }).click();
-    await settings.getByRole('button', { name: /^默认时间范围/ }).click();
+    await settings.getByRole('button', { name: /^内嵌默认时间范围/ }).click();
     await settings.getByRole('option', { name: '近 7 天', exact: true }).click();
     await settings.getByRole('tab', { name: '备份同步', exact: true }).click();
     await settings.getByRole('button', { name: '导出 ZIP', exact: true }).click();

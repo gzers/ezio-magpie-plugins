@@ -94,7 +94,7 @@ test('two installed Vane profiles exchange all portable config, preserve conflic
   const original=b.storage.read();
   const joinPlan=await b.sync.action('now',{});
   expect(joinPlan.preview).toMatchObject({directions:['pull'],localDefault:true});
-  await expect(confirm(b,joinPlan,'push')).rejects.toThrow('重新预览');
+  await expect(confirm(b,joinPlan,'push')).rejects.toThrow('确认前配置已变化');
   expect(b.storage.read()).toEqual(original);
   await confirm(b,joinPlan,'pull');
   expect(portable(b.storage.read())).toEqual(portable(a.storage.read()));
@@ -108,7 +108,7 @@ test('two installed Vane profiles exchange all portable config, preserve conflic
   expect(conflict.preview.conflict).toBe(true);
   await set(a,'standalone',{window:'all'});
   await upload(a);
-  await expect(confirm(b,conflict,'push')).rejects.toThrow('重新预览');
+  await expect(confirm(b,conflict,'push')).rejects.toThrow('确认前配置已变化');
   expect(b.storage.read().displays.embedded.general.window).toBe('6');
   const redo=await b.sync.action('preview',{});
   await confirm(b,redo,'pull');
@@ -171,7 +171,7 @@ test('concurrent first writers cannot replace each other, and cancellation write
   await Promise.all([open(a,config),open(b,config)]);
   const canceled=await a.sync.action('preview',{});
   await a.sync.action('cancel',{});
-  await expect(confirm(a,canceled,'push')).rejects.toThrow('重新预览');
+  await expect(confirm(a,canceled,'push')).rejects.toThrow('确认前配置已变化');
   expect(controls.puts).toBe(0);
   const [first,second]=await Promise.all([a.sync.action('now',{}),b.sync.action('now',{})]);
   const results=await Promise.allSettled([confirm(a,first,'push'),confirm(b,second,'push')]);
@@ -253,7 +253,7 @@ test('ordinary read-write directories allow manual sync and retain the replaced 
   const first=await a.sync.action('now',{});
   expect(first.preview).toMatchObject({manual:true,directions:['push'],remote:null});
   await set(a,'embedded',{window:'6'});
-  await expect(confirm(a,first,'push')).rejects.toThrow('重新预览');
+  await expect(confirm(a,first,'push')).rejects.toThrow('确认前配置已变化');
   expect(controls.puts).toBe(0);
   await confirm(a,await a.sync.action('now',{}),'push');
   const previous=resources.get(file);
@@ -270,7 +270,7 @@ test('ordinary read-write directories allow manual sync and retain the replaced 
   expect(controls.puts).toBe(1);
   await confirm(a,second,'push');
   expect(await readFile(join(a.storage.folder,'sync/replaced-remote.v1'))).toEqual(previous);
-  await expect(confirm(b,stale,'push')).rejects.toThrow('重新预览');
+  await expect(confirm(b,stale,'push')).rejects.toThrow('确认前配置已变化');
   expect(controls.writes).toEqual([{create:false,match:null},{create:false,match:null}]);
   const beforeFollow=controls.probePuts;
   controls.readonly=true;
@@ -339,3 +339,31 @@ test('0.4.0 device settings are rechecked before automatic writes', async()=>fix
   }
   expect(controls.puts).toBe(0);
 }), 60_000);
+
+test('automatic receive waits for the first snapshot and never uploads in the background', async()=>fixture(async({peer,config,controls})=>{
+  controls.omitETag=true;
+  const a=await peer('sender'), b=await peer('receiver',100);
+  await open(a,config);
+  await open(b,{...config,mode:'receive',minutes:3});
+  expect(b.sync.status()).toMatchObject({waiting:true,mode:'receive',minutes:3,autoBoth:false});
+  expect(b.sync.status().next).not.toBeNull();
+  await Bun.sleep(370);
+  expect(b.sync.status().pending).toBeNull();
+  expect(controls.puts).toBe(0);
+  await set(a,'embedded',{window:'7d'});
+  await upload(a);
+  const deadline=Date.now()+8000;
+  while ((b.storage.read().displays.embedded.general.window !== '7d' || b.sync.status().running) && Date.now()<deadline) await Bun.sleep(20);
+  expect(b.storage.read().displays.embedded.general.window).toBe('7d');
+  expect(b.sync.status()).toMatchObject({waiting:false,undo:true,pending:null});
+  await set(b,'embedded',{window:'1'});
+  await Bun.sleep(450);
+  expect(b.storage.read().displays.embedded.general.window).toBe('1');
+  expect(controls.puts).toBe(1);
+  await b.sync.action('policy',{mode:'receive',minutes:0});
+  expect(b.sync.status().next).toBeNull();
+  const manual=await b.sync.action('now',{});
+  expect(manual.preview.directions).toEqual(['push']);
+  await b.sync.action('cancel',{});
+  expect(controls.puts).toBe(1);
+}),60_000);

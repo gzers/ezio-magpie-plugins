@@ -9,6 +9,8 @@ const deriveKey = promisify(scrypt);
 const magic = Buffer.from('VANE-DAV\x01');
 const envelopeLimit = backupLimit + magic.length + 44;
 const frequencies = [0, 3, 15, 30, 60];
+const modes = ['both','follow','receive'];
+const receivesOnly = mode => mode === 'follow' || mode === 'receive';
 const fileName = 'vane-sync.v1';
 const strongETag = value => /^"[!\x23-\x7e\x80-\xff]*"$/.test(value || '');
 const putOK = status => [200,201,204].includes(status);
@@ -21,7 +23,7 @@ const conditionNotes = {
 const authError = '服务器拒绝访问，请检查 WebDAV 账号和应用密码。';
 const permissionError = '服务器拒绝此操作，请检查 WebDAV 目录权限。';
 const missingSnapshot = '远端目录里没有 Vane 同步快照。请核对两台设备填写的目录。';
-const staleError = '预览后配置已变化，请重新预览。';
+const staleError = '确认前配置已变化，请重新点击「立即同步」。';
 const sha = /^[a-f0-9]{64}$/;
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
@@ -43,7 +45,7 @@ function connection(input, previous) {
   const phrase = input.phrase || (same ? previous.phrase : '');
   const { minutes, mode } = input;
   if (typeof account !== 'string' || account.length > 512 || /[\r\n:]/.test(account) ||
-      typeof password !== 'string' || password.length > 2048 || !frequencies.includes(minutes) || !['both','follow'].includes(mode)) {
+      typeof password !== 'string' || password.length > 2048 || !frequencies.includes(minutes) || !modes.includes(mode)) {
     throw fail('请检查账号、应用密码和同步选项。');
   }
   if (typeof phrase !== 'string' || phrase.length > 1024) throw fail('同步口令格式无效。');
@@ -155,7 +157,7 @@ function client(config, fetcher) {
   }
   async function test() {
     await checkDirectory();
-    if (config.mode === 'follow') return 'read-only';
+    if (receivesOnly(config.mode)) return 'read-only';
     const probe = `.vane-check-${randomUUID()}`;
     const body = Buffer.from('Vane WebDAV connection check');
     const headers = { 'Content-Type':'application/octet-stream' };
@@ -206,26 +208,30 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
   let config;
   try { config = JSON.parse(await readFile(settings, 'utf8')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
-  let plan, running = false, timer, next = 0, error = '', stopped = false;
+  let plan, running = false, timer, next = 0, error = '', stopped = false, waiting = config?.waiting === true;
   const undoPath = hash => join(folder, `undo-${hash}.zip`);
   const save = async updated => { await replace(settings, JSON.stringify(updated)); config = updated; };
-  const canSchedule = current => current?.mode === 'follow' || current?.capability === 'supported';
+  const canSchedule = current => receivesOnly(current?.mode) || current?.capability === 'supported';
   const onlyManual = '此目录的双向同步仅支持手动执行。';
   async function checkConnection(candidate) {
     const remote = client(candidate, fetcher);
     let capability = await remote.test();
+    if (candidate.mode === 'receive' && candidate.capability) capability = candidate.capability;
     const current = await remote.get();
     if (current) {
       await decrypt(current.bytes, candidate.phrase);
       if (capability === 'supported' && !strongETag(current.etag)) capability = 'etag';
     } else if (candidate.mode === 'follow') throw fail(`${missingSnapshot} 如尚未上传，请先在配置完整的设备初始化。`);
-    const checked = { ...candidate, capability };
+    waiting = !current && candidate.mode === 'receive';
+    const checked = { ...candidate, capability, waiting };
     return canSchedule(checked) ? checked : { ...checked, minutes: 0 };
   }
   const status = () => ({
     enabled: !!config?.enabled, configured: !!config, url: config?.url || '', account: config?.account || '',
     passwordSaved: !!config?.password, phraseSaved: !!config?.phrase, minutes: config?.minutes ?? 0, mode: config?.mode || 'both',
     canSchedule: !config?.enabled || canSchedule(config),
+    autoBoth: config?.capability === 'supported',
+    waiting,
     capabilityNote: conditionNotes[config?.capability] || (config?.enabled && !config.capability && config.mode === 'both' ? '请重新测试连接，检查自动双向同步能力。' : ''),
     pending: plan?.view ?? null, running, next: next || null, last: config?.last || null,
     undo: Boolean(config?.undo && storage.read().generation >= config.undo.generation), error,
@@ -254,14 +260,19 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
     requireEnabled();
     if (!config.capability && config.mode === 'both') await save(await checkConnection(config));
     const automatic = intent === 'automatic';
-    const manual = config.mode === 'both' && !canSchedule(config);
-    if (automatic && manual) throw fail(onlyManual);
+    const manual = config.capability !== 'supported';
+    if (automatic && manual && !receivesOnly(config.mode)) throw fail(onlyManual);
     plan = null;
     const { state: local, modifiedAt: localTime } = storage.readSnapshot();
     const remote = await client(config, fetcher).get();
+    const waitingNow = !remote && config.mode === 'receive';
+    if (waitingNow !== waiting) { waiting = waitingNow; await save({ ...config, waiting }); }
+    if (automatic && waiting) return { waiting: true };
     const source = remote ? await decrypt(remote.bytes, config.phrase) : null;
     const localKey = contentKey(local), remoteKey = source ? contentKey(source.state) : null;
-    const base = config.base ?? null, first = !base, following = config.mode === 'follow';
+    const base = config.base ?? null, first = !base, receiving = automatic && config.mode === 'receive';
+    const following = config.mode === 'follow' || receiving;
+    if (receiving && remoteKey === base) return { unchanged: true };
     const localDefault = first && localKey === defaultKey;
     const localChanged = first ? null : localKey !== base;
     const remoteChanged = first || !remote ? null : remoteKey !== base;
@@ -285,12 +296,12 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
         localTime: localDefault ? null : localTime, remoteTime: remote?.modifiedAt ?? null, changes,
         local: summary(local), remote: summary(source?.state) },
     };
-    if (automatic && !first && !conflict) return commit(plan, directions[0], false);
+    if (automatic && (receiving || !first && !conflict)) return commit(plan, directions[0], false);
     return { preview: plan.view };
   }
   async function commit(expected, direction, recheck = true) {
     const remoteClient = client(config, fetcher);
-    const conditional = config.capability === 'supported' && config.mode === 'both';
+    const conditional = config.capability === 'supported';
     plan = null;
     const matches = current => current?.version === expected.remote?.version && (!conditional || current?.etag === expected.remote?.etag);
     const current = recheck ? await remoteClient.get() : expected.remote;
@@ -321,16 +332,21 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
       if (command === 'connect') {
         const nextConfig = connection(input, config);
         const same = config?.url === nextConfig.url && config.account === nextConfig.account && config.phrase === nextConfig.phrase;
-        await save({ ...(same ? config : {}), ...await checkConnection(nextConfig), enabled: true });
+        const retained = same && config.password === nextConfig.password ? { capability: config.capability } : {};
+        await save({ ...(same ? config : {}), ...await checkConnection({ ...nextConfig, ...retained }), enabled: true });
         plan = null;
       } else if (command === 'policy') {
         exactFields(input, ['minutes','mode'], '同步选项无效。');
         const { minutes, mode } = input;
         requireEnabled();
-        if (!frequencies.includes(minutes) || !['both','follow'].includes(mode)) throw fail('同步选项无效。');
+        if (!frequencies.includes(minutes) || !modes.includes(mode)) throw fail('同步选项无效。');
         const updated = { ...config, minutes, mode };
-        if (mode !== config.mode || !config.capability) await save(await checkConnection(updated));
-        else {
+        if (!minutes && mode === config.mode) await save(updated);
+        else if (mode !== config.mode || !config.capability) {
+          const checked = await checkConnection(updated);
+          if (minutes && mode === 'both' && checked.capability !== 'supported') throw fail(onlyManual);
+          await save(checked);
+        } else {
           if (minutes && !canSchedule(updated)) throw fail(onlyManual);
           await save(updated);
         }

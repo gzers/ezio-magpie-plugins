@@ -35,8 +35,13 @@ async function run() {
         await button('测试连接').click();
         await outcome('连接成功。');
         assert.equal(await sync.locator('[name=davPassword]').inputValue(),'');
-        await sync.locator('[data-sync-interval-note]').getByText(/未返回可用的强 ETag.*双向仅手动/).waitFor();
-        assert.equal(await sync.locator('[name=davInterval]').isDisabled(),true);
+        await sync.getByText('连接详情',{exact:true}).click();
+        await sync.locator('[data-sync-capability]').getByText(/未返回可用的强 ETag/).waitFor();
+        await sync.getByText('连接详情',{exact:true}).click();
+        assert.equal(await sync.getByRole('button',{name:/^检查间隔，/}).isVisible(),false);
+        await sync.getByRole('button',{name:/^自动同步，/}).click();
+        assert.deepEqual(await sync.getByRole('option').allTextContents(),['关闭','自动接收']);
+        await sync.getByRole('option',{name:'关闭',exact:true}).click();
       }
       return {page,settings,tab,button,outcome,api,connect};
     }
@@ -69,13 +74,14 @@ async function run() {
       }
     }
     await a.connect();
-    await a.button('预览同步').click();
-    await a.button('确认上传').waitFor();
+    assert.equal(await a.button('预览同步').count(),0);
+    await a.button('立即同步').click();
+    await a.button('确认').waitFor();
     await a.settings.getByText(/同时上传时可能互相覆盖/).waitFor();
     assert.equal(await a.button('立即同步').isVisible(),false);
     await a.button('取消').click();
     await a.button('立即同步').click();
-    await a.button('确认上传').click();
+    await a.button('确认').click();
     await a.outcome('已上传本机配置。');
     await b.connect();
     await b.button('立即同步').click();
@@ -84,7 +90,7 @@ async function run() {
     await b.button('取消').click();
     await b.button('从服务器恢复').click();
     await b.page.route('**/api/config?*',route=>route.request().method()==='GET'?route.fulfill({status:503,body:'{}'}):route.continue());
-    await b.button('确认恢复').click();
+    await b.button('确认').click();
     await b.outcome('已从服务器恢复到本机。页面暂时无法读回，可重试读取。');
     await b.page.unroute('**/api/config?*');
     await b.button('读取已恢复设置').click();
@@ -118,19 +124,19 @@ async function run() {
     const beforeDraft = (await b.api('/api/config?scope=embedded')).body;
     assert.equal((await b.api('/api/config?scope=embedded',{generation:beforeDraft.generation,display:{general:{window:'1'}}})).status,200);
     await b.tab('常规');
-    await b.settings.getByRole('button',{name:/^默认时间范围/}).click();
+    await b.settings.getByRole('button',{name:/^副屏默认时间范围/}).click();
     await b.settings.getByRole('option',{name:'今天',exact:true}).click();
     await b.tab('备份同步');
     await b.button('从服务器恢复').click();
     await b.settings.getByText('本机有未保存的编辑。',{exact:false}).waitFor();
-    await b.button('确认恢复').click();
+    await b.button('确认').click();
     await b.outcome('已从服务器恢复到本机。当前草稿已保留。可在这里读取已保存的设置。');
     await b.button('读取已恢复设置').click();
     const discard = b.settings.getByRole('dialog').filter({hasText:'读取后会放弃此设置页的未保存草稿'});
     await discard.getByRole('button',{name:'应用',exact:true}).click();
     await b.outcome('已读取保存的设置。');
     await b.tab('常规');
-    assert.equal(await b.settings.locator('[name="period"]').inputValue(),'all');
+    assert.equal(await b.settings.locator('[name="standalonePeriod"]').inputValue(),'all');
     await compareBackup();
     assert.deepEqual(errors,[]);
     console.log('Chromium: first restore, readback retry, ZIP to blank profile, both scopes, original icons and effects');

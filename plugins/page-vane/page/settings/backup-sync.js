@@ -6,6 +6,10 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
   const form = find('form')
   const { davUrl: server, davAccount: account, davPassword: password, davPhrase: phrase } = form.elements
   const interval = find('[name="davInterval"]'), mode = find('[name="davMode"]')
+  const both = mode.querySelector('[value="both"]')
+  const scheduleMode = status => status.minutes ? status.mode === 'both' ? 'both' : 'receive' : 'off'
+  const currentPolicy = () => ({ minutes: mode.value === 'off' ? 0 : Number(interval.value),
+    mode: mode.value === 'receive' ? last?.mode === 'follow' ? 'follow' : 'receive' : mode.value === 'both' ? 'both' : last?.mode || 'both' })
   const connection = find('.vane-sync-connection')
   const test = form.querySelector('[type="submit"]')
   const review = find('[data-sync-review]'), title = review.querySelector('h4')
@@ -17,7 +21,7 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
   const results = { push:'已上传本机配置', pull:'已恢复远端配置', equal:'已一致', undo:'已还原本机配置' }
   const periods = { '1':'近 1 小时', '6':'近 6 小时', '24':'近 24 小时', '7d':'近 7 天', '30d':'近 30 天', today:'今天', yesterday:'昨天', all:'全部' }
   const presets = {default:'回澜','builtin-reflection':'流岚','builtin-wave':'霞纹','builtin-halo':'月晕','builtin-stars':'星空'}
-  let last, polling, pending = null, busy = false, dirty = false, session = 0
+  let last, polling, reviewAction = 'now', pending = null, busy = false, dirty = false, session = 0
 
   function feedback(text, error = false, retry = false) {
     const message = find('[data-sync-message]')
@@ -29,7 +33,6 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
   function syncConfirm() {
     const direction = selected()
     confirm.disabled = busy || !!last?.running || !direction
-    confirm.textContent = direction === 'pull' ? '确认恢复' : direction === 'push' ? '确认上传' : '确认同步'
     const explanation = find('[data-sync-explanation]')
     const risk = last?.pending?.manual && direction === 'push' ? ' 两台设备同时上传时可能互相覆盖。请固定由一台设备上传。' : ''
     explanation.textContent = `${explanation.dataset.summary || ''}${risk}`
@@ -49,24 +52,27 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
     last = status
     const { enabled, running, configured, last: recent, next, pending: plan } = status
     const badge = find('[data-sync-connection]')
-    badge.textContent = running ? '同步中…' : enabled ? '已连接' : configured ? '已停用' : '未连接'
+    badge.textContent = running ? '同步中…' : enabled ? '已连接' : configured ? '已断开' : '未连接'
     badge.dataset.connected = String(enabled)
     const disabled = busy || running || !writable
     test.disabled = disabled
     for (const field of [server, account, password, phrase]) field.disabled = disabled
     test.textContent = configured && !enabled ? '重新连接' : '测试连接'
+    both.hidden = both.disabled = !status.autoBoth && !(status.mode === 'both' && status.minutes && status.canSchedule)
     if (enabled && !dirty) {
-      interval.value = status.canSchedule === false ? '0' : String(status.minutes)
-      mode.value = status.mode
+      mode.value = scheduleMode(status)
+      if (status.minutes) interval.value = String(status.minutes)
     }
-    const manual = enabled && !dirty && status.canSchedule === false
-    mode.disabled = disabled || !!plan
-    interval.disabled = disabled || !!plan || manual
-    find('[data-sync-interval-note]').textContent = manual
-      ? `${status.capabilityNote}双向仅手动，跟随服务器可定时接收。` : 'Vane 服务运行时按所选间隔检查'
+    const automatic = mode.value !== 'off'
+    mode.disabled = interval.disabled = disabled || !!plan
+    find('[data-sync-interval]').hidden = !automatic
+    find('[data-sync-next-row]').hidden = !automatic || !enabled
+    find('[data-sync-capability]').textContent = status.capabilityNote || ''
+    find('[data-sync-mode-note]').textContent = mode.value === 'receive'
+      ? status.waiting ? '正在等待服务器上的首份备份，届时会自动接收。' : '按间隔接收服务器更新，覆盖前会保留本机副本。'
+      : mode.value === 'both' ? '按间隔同步两端更新，两端都有改动时由你确认。' : '需要时可用「立即同步」。'
     syncVaneSelects(panel)
-    find('[data-sync-mode-note]').textContent = mode.value === 'follow' ? '只接收远端配置。覆盖前保留本机副本。' : '本机与远端互相更新，双端都有修改时先确认。'
-    for (const name of ['now','preview','restore']) action(name).disabled = disabled || !enabled || dirty
+    for (const name of ['now','restore']) action(name).disabled = disabled || !enabled || dirty
     action('pause').hidden = !enabled
     action('pause').disabled = disabled
     action('undo').hidden = !status.undo || !!plan
@@ -78,7 +84,7 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
     find('[data-sync-primary]').hidden = !!plan
     review.hidden = !plan
     find('[data-sync-recent]').textContent = recent ? `${times.format(recent.at)} · ${results[recent.result]}` : '尚未同步'
-    find('[data-sync-next]').textContent = plan ? '等待确认' : next ? times.format(next) : enabled && (manual || !status.minutes) ? '仅手动' : '—'
+    find('[data-sync-next]').textContent = plan ? '等待确认' : next ? times.format(next) : '—'
     if (!plan) { pending = null; return }
     if (pending !== plan.token) {
       pending = plan.token
@@ -96,8 +102,8 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
   }
   function loadFields(status) {
     dirty = false
-    interval.value = String(status.minutes)
-    mode.value = status.mode
+    interval.value = String(status.minutes || 15)
+    mode.value = scheduleMode(status)
     server.value = status.url
     account.value = status.account
     password.value = phrase.value = ''
@@ -132,6 +138,7 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
   async function send(command, payload) {
     if (busy || !writable) return
     busy = true
+    if (command === 'now' || command === 'restore') reviewAction = command
     if (last) draw(last)
     if (command === 'readback') {
       try { if (await readback()) readbackComplete() }
@@ -148,13 +155,13 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
       else if (result.empty) feedback('本机只有默认设置，服务器也没有 Vane 快照。请先在配置完整的设备上传。')
       else if (result.unchanged) await showRestored(result.status.generation, '本机与远端一致。')
       else if (command === 'connect') feedback('连接成功。')
-      else if (command === 'pause') feedback('同步已停用。服务器上的快照仍保留。')
+      else if (command === 'pause') feedback('已断开连接。服务器备份继续保留。')
       else if (result.direction === 'push') feedback('已上传本机配置。')
       else feedback('')
       busy = false
       draw(result.status)
       if (result.preview) { review.scrollIntoView({block:'nearest'}); title.focus({preventScroll:true}) }
-      if (command === 'cancel') action('preview').focus()
+      if (command === 'cancel') action(reviewAction).focus()
     } catch (error) {
       busy = false
       feedback(error.message, true)
@@ -165,10 +172,10 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
   form.addEventListener('input', () => { dirty = true; if (last) draw(last) })
   form.addEventListener('submit', event => {
     event.preventDefault()
-    void send('connect', { url: server.value, account: account.value, password: password.value, phrase: phrase.value, minutes: Number(interval.value), mode: mode.value })
+    void send('connect', { url: server.value, account: account.value, password: password.value, phrase: phrase.value, ...currentPolicy() })
   })
   for (const field of [interval,mode]) field.addEventListener('change', () => {
-    if (last?.enabled && !dirty) void send('policy',{minutes:Number(interval.value),mode:mode.value})
+    if (last?.enabled && !dirty) void send('policy', currentPolicy())
     else if (last) draw(last)
   })
   radios.addEventListener('change', syncConfirm)

@@ -49,7 +49,7 @@ body:has(#chart:not([data-inspect='overview'])) #vane-effect-backdrop { opacity:
 .vane-options-content[data-panel='about'] .vane-cli-intro { background:var(--settings-surface);border-radius:var(--vane-radius-panel);padding:12px;margin-top:10px; }
 
 .vane-options-content[data-panel=appearance] { overflow:hidden; }
-#vane-appearance { height:100%; }
+#vane-appearance { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr); }
 #vane-looks { box-sizing:border-box; height:100%; width:min(100% - 2 * var(--settings-inset), 960px); margin:auto; display:grid; grid-template-columns:clamp(100px,15vw,155px) minmax(0,1fr); gap:clamp(12px,3vw,36px); }
 .look-nav { padding:22px 12px 0 0;border-right:1px solid var(--settings-line); }
 .look-nav h3,.look-header h3 { margin:0;font-size:var(--vane-type-title);font-weight:600; }
@@ -123,9 +123,19 @@ body:has(#chart:not([data-inspect='overview'])) #vane-effect-backdrop { opacity:
 :root[data-base='off'] body { background: transparent; }
 :root[data-base='on'] body { background: var(--board-base-dark, #121b26); }
 :root[data-base='on'][data-theme='light'] body { background: var(--board-base-light, #dce7e9); }
-.vane-scope { margin-inline-start: 8px; }
 .vane-transfer-dialog { width: min(460px, calc(100% - 24px)); }
 .vane-transfer-dialog .vane-transfer-content, .vane-transfer-dialog > p { padding-inline: 16px; overflow-wrap: anywhere; }
 .vane-transfer-dialog > p:not(:empty) { padding-block: 8px; }
 .vane-transfer-dialog .vane-transfer-content { max-height: min(50vh, 420px); overflow: auto; }
 .vane-transfer-dialog ul { margin: 8px 0; padding-inline-start: 18px; }
+
+.vane-feature-heading { display: grid; justify-items: start; gap: 8px; }
+.vane-feature-heading h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.vane-feature-scope span { min-width: 54px; padding-inline: 10px; box-sizing: border-box; }
+[data-host-base] span, .look-library-note { color: var(--soft); font-size: 11px; line-height: 1.5; }
+.vane-backdrop-card { margin-top: 10px; padding-block: 4px; }
+.vane-backdrop-card:has([data-page-colors][hidden]) > .vane-setting-row { border-bottom: 0; }
+[data-page-colors] label { display: inline-flex; align-items: center; gap: 6px; }
+#vane-appearance > .vane-appearance-scope { width:min(calc(100% - 2 * var(--settings-inset)),1280px); box-sizing:border-box; margin:0 auto; padding-block:14px 4px; }
+@media (min-width: 800px) { #vane-appearance > .vane-appearance-scope { width:min(calc(100% - 28px),1280px); } }
+.look-library-note { flex-basis:100%; margin:0; }

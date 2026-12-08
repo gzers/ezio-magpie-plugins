@@ -20,6 +20,8 @@ from urllib.error import URLError
 from urllib.parse import unquote
 from urllib.request import urlopen
 
+from dual_page_fixture import Controller, DualPageVendor, setup_commands
+
 
 class Vendor(BaseHTTPRequestHandler):
     package = None
@@ -121,8 +123,8 @@ def verify_advisor_page(gateway, invoke):
 def run():
     source = Path(os.environ.get('VANE_PACKAGE', Path(__file__).resolve().parent.parent))
     scenario = os.environ.get('VANE_HOST_CASE', 'routes')
-    if scenario not in ('routes', 'advisor', 'advisor-page'):
-        raise ValueError('VANE_HOST_CASE must be routes, advisor or advisor-page')
+    if scenario not in ('routes', 'advisor', 'advisor-page', 'dual-page'):
+        raise ValueError('VANE_HOST_CASE must be routes, advisor, advisor-page or dual-page')
     with ExitStack() as stack:
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir='/private/tmp', prefix='vane-host-')))
         with ExitStack() as sockets:
@@ -130,7 +132,15 @@ def run():
             for s in bindings:
                 s.bind(('127.0.0.1', 0))
             web_port, gw_port, svc_port = [s.getsockname()[1] for s in bindings]
-        vendor = ThreadingHTTPServer(('127.0.0.1', 0), Vendor)
+        gateway = f'http://127.0.0.1:{gw_port}'
+        class ComparisonVendor(DualPageVendor, Vendor):
+            def do_GET(self):
+                if self.path.startswith('/magpie-vane'):
+                    return Vendor.do_GET(self)
+                return DualPageVendor.do_GET(self)
+        vendor = ThreadingHTTPServer(('127.0.0.1', 0), ComparisonVendor if scenario == 'dual-page' else Vendor)
+        if scenario == 'dual-page':
+            vendor.controller = Controller(gateway)
         threading.Thread(target=vendor.serve_forever, daemon=True).start()
         stack.callback(vendor.server_close)
         stack.callback(vendor.shutdown)
@@ -142,6 +152,12 @@ def run():
             shutil.move(staging / ('package' if npm_install else 'vane'), package)
         else:
             shutil.copytree(source, package, ignore=shutil.ignore_patterns('tests'))
+        if scenario == 'dual-page':
+            # Fingerprint the unmodified product files, before rebinding the two loopback ports.
+            product = hashlib.sha256()
+            for path in sorted(p for p in package.rglob('*') if p.is_file()):
+                product.update(path.relative_to(package).as_posix().encode() + b'\0')
+                product.update(hashlib.sha256(path.read_bytes()).digest())
         manifest = package / 'package.json'
         data = json.loads(manifest.read_text())
         assert data['magpie']['page']['titles']['zh'] == 'Vane概览'
@@ -152,7 +168,8 @@ def run():
         env = {name: str(tmp / name) for name in ['HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_STATE_HOME', 'TMPDIR']}
         for path in env.values():
             Path(path).mkdir()
-        seed_ledger(Path(env['XDG_CONFIG_HOME']) / 'magpie', scenario)
+        if scenario != 'dual-page':
+            seed_ledger(Path(env['XDG_CONFIG_HOME']) / 'magpie', scenario)
         bun = shutil.copy2(os.environ['VANE_BUN'], tmp / 'bun')
         key = secrets.token_hex(20)
         env.update(PATH=f'{tmp}:/usr/bin:/bin', MAGPIE_NO_ACCOUNTS='1', MAGPIE_BUN=bun,
@@ -171,12 +188,13 @@ def run():
             Vendor.tarball = (tmp / packed.strip()).read_bytes()
             prefix.append(['plugin', 'registry', f'http://127.0.0.1:{vendor.server_port}'])
         spec = 'npm:magpie-vane' if npm_install else str(package)
-        for args in prefix + [['provider', 'add', 'fixture', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture', 'models=m'],
+        providers = setup_commands(vendor.server_port) if scenario == 'dual-page' else [
+                     ['provider', 'add', 'fixture', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture', 'models=m'],
                      ['provider', 'add', 'quiet', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture-quiet', 'models=m'],
                      ['provider', 'add', 'stopped', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'key=fixture-stopped', 'models=m'],
                      ['provider', 'add', 'keyless', f'url=http://127.0.0.1:{vendor.server_port}/v1', 'models=m'],
-                     ['provider', 'off', 'stopped'],
-                     ['plugin', 'builtin', 'on', 'tools'], ['plugin', 'add', spec]]:
+                     ['provider', 'off', 'stopped']]
+        for args in prefix + providers + [['plugin', 'builtin', 'on', 'tools'], ['plugin', 'add', spec]]:
             installed = subprocess.run(cmd + args, cwd=tmp, env=env, timeout=18, text=True, capture_output=True)
             if installed.returncode:
                 raise RuntimeError(installed.stderr)
@@ -201,11 +219,16 @@ def run():
                     if proc.poll() is not None or attempt == 99:
                         raise
                     time.sleep(.1)
-        gateway = f'http://127.0.0.1:{gw_port}'
         service = f'http://127.0.0.1:{svc_port}'
         close = launch()
-        fixture = json.dumps(dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key, scenario=scenario,
-                                  service=service))
+        fixture = dict(origin=f'http://127.0.0.1:{web_port}', gateway=gateway, key=key, scenario=scenario, service=service)
+        if scenario == 'dual-page':
+            stack.callback(vendor.controller.close)
+            fixture.update(control=f'http://127.0.0.1:{vendor.server_port}', packageVersion=data['version'], sourceSha256=product.hexdigest(),
+                           hostVersion=subprocess.check_output(cmd + ['--version'], cwd=tmp, env=env, text=True).strip())
+            subprocess.run(['node', str(Path(__file__).with_name('native-vane-compare.cjs'))],
+                           env={**os.environ, 'VANE_HOST_FIXTURE': json.dumps(fixture)}, check=True, timeout=180)
+            return
         tool_env = dict(env, MAGPIE_GATEWAY=gateway)
         def tool(*args):
             proc = subprocess.run(cmd + list(args), cwd=tmp, env=tool_env, timeout=30, capture_output=True, text=True)
@@ -245,7 +268,7 @@ def run():
         assert 'Host theme' in tool('tool', tool_prefix + 'appearance_get', '--id', 'test-look')
         tool('tool',tool_prefix + 'binding_set','--role','provider','--node_id','fixture','--patch','{"iconId":"generic:cube","color":"#123456"}')
         assert '#123456' in tool('tool',tool_prefix + 'bindings_list','--role','provider')
-        subprocess.run(['node', str(Path(__file__).with_suffix('.cjs'))], env={**os.environ, 'VANE_HOST_FIXTURE': fixture}, check=True, timeout=100)
+        subprocess.run(['node', str(Path(__file__).with_suffix('.cjs'))], env={**os.environ, 'VANE_HOST_FIXTURE': json.dumps(fixture)}, check=True, timeout=100)
         if terminal is not None:
             assert terminal == dict(calls=5, errors=2, canceled=1, successRate=0.5, noncachedTokens=233, firstContentP50=300, timed=2)
         close()

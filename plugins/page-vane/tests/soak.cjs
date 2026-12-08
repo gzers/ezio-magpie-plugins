@@ -24,9 +24,19 @@ const stages = Object.fromEntries(phases.map((phase, index) => [phase, index]));
 const viewports = { embedded: { width: 1100, height: 760 }, standalone: { width: 800, height: 1237 } };
 const providers = ['brook', 'lake', 'river'];
 
-function rss(ids) {
-  const lines = execFileSync('/bin/ps', ['-o', 'rss=', '-p', ids.join(',')], { encoding: 'utf8' }).trim().split(/\s+/);
-  return round(lines.reduce((sum, value) => sum + Number(value), 0) / 1024);
+async function residentMemory(ids) {
+  for (let retry = 0; ; retry++) {
+    try {
+      const rows = execFileSync('/bin/ps', ['-o', 'pid=,rss=', '-p', ids.join(',')], { encoding: 'utf8' });
+      return Object.fromEntries(rows.trim().split('\n').map(line => {
+        const [pid, kib] = line.trim().split(/\s+/).map(Number);
+        return [pid, round(kib / 1024)];
+      }));
+    } catch (error) {
+      if (error.code !== 'EAGAIN' || retry >= 8) throw error;
+      await delay(300 * (retry + 1));
+    }
+  }
 }
 
 function energy(ids) {
@@ -99,6 +109,7 @@ async function observe(surface, expected, collect = false) {
       requestAnimationFrame(next);
     });
     frames.sort((a, b) => a - b);
+    const timeline = document.querySelector('.look-timeline:not([hidden])')?.shadowRoot?.querySelector('svg');
     return { version: document.querySelector('meta[name="vane-version"]').content,
       active: Number(document.querySelector('#live-metric-value').textContent),
       archived: Number(document.querySelector('#metrics .metric-value').textContent.replaceAll(',', '')),
@@ -108,7 +119,10 @@ async function observe(surface, expected, collect = false) {
       mood: document.querySelector('#chart').dataset.mood,
       motion: document.querySelector('#chart').dataset.motion,
       visibility: document.visibilityState,
-      appearance: document.querySelector('.look-timeline')?.shadowRoot?.querySelector('svg')?.dataset.vaneEffect ?? 'default',
+      selectedAppearance: document.querySelector('#vane-looks [data-look-list]').value,
+      appearance: (timeline && (timeline.dataset.vaneEffect || 'silk')) ||
+        document.querySelector('.stage-optics').dataset.liveEffect ||
+        (document.querySelector('#vane-effect-backdrop img:not([hidden])[src]') ? 'image' : 'default'),
       frameP95Ms: frames[Math.ceil(frames.length * .95) - 1],
       slowFrames: frames.filter(ms => ms > 34).length,
     };
@@ -117,8 +131,11 @@ async function observe(surface, expected, collect = false) {
   const ids = processInfo.filter(process => process.type === 'renderer').map(process => process.id);
   const rendererCpuSeconds = processInfo.filter(process => process.type === 'renderer').reduce((sum, process) => sum + process.cpuTime, 0);
   assert.ok(ids.length, 'Each dedicated browser must report renderer processes');
+  const rendererMemory = await residentMemory(ids);
+  const gpu = processInfo.filter(process => process.type === 'GPU').map(process => process.id);
   const reading = { scope, browser: browser.version(), ...frame, rendererIds: ids, rendererCpuSeconds,
-    rendererRssMiB: rss(ids), rendererEnergyJ: energy(ids) };
+    rendererMemory, rendererRssMiB: round(Object.values(rendererMemory).reduce((total, value) => total + value, 0)),
+    gpuMemory: gpu.length ? await residentMemory(gpu) : {}, rendererEnergyJ: energy(ids) };
   if (collect) await render.send('HeapProfiler.collectGarbage');
   const { metrics } = await render.send('Performance.getMetrics');
   const measurement = Object.fromEntries(metrics.map(({ name, value }) => [name, value]));
@@ -126,7 +143,9 @@ async function observe(surface, expected, collect = false) {
   assert.equal(reading.active, expected);
   assert.equal(reading.markers, expected);
   assert.equal(reading.nodes, 6, 'Three agents and three providers stay on the board');
-  if (appearance === 'builtin-stars') assert.equal(reading.appearance, 'starfield');
+  assert.equal(reading.selectedAppearance, appearance.startsWith('fixture-') ? `${appearance}:1` : appearance);
+  const builtins = { default: 'default', 'builtin-reflection': 'reflection', 'builtin-wave': 'silk', 'builtin-halo': 'halo', 'builtin-stars': 'starfield' };
+  assert.equal(reading.appearance, builtins[appearance] || 'image');
   assert.deepEqual(errors, []);
   return reading;
 }
@@ -160,16 +179,20 @@ async function main() {
     { active, archived: book.length }, { timeout: 15000 })));
   try {
     ledger();
+    const custom = appearance.startsWith('fixture-') ? require('./soak-effects.cjs')(appearance) : null;
     for (const scope of Object.keys(viewports)) {
       const page = await (await fetch(fixture.url)).text();
       const key = /<meta name="vane-api" content="([^"]+)"/.exec(page)?.[1];
       assert.ok(key);
       const headers = { 'X-Vane-Key': key, 'Content-Type': 'application/json' };
       const endpoint = `${fixture.url}api/config?scope=${scope}`;
-      const { generation } = await (await fetch(endpoint, { headers })).json();
-      const seeded = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ generation,
-        appearance: { active: appearance, versions: [] } }) });
+      const config = await (await fetch(endpoint, { headers })).json();
+      const existing = custom && config.appearance.versions.find(row => row.profileId === custom.profileId);
+      const selection = { active: existing?.id || custom?.id || appearance, versions: custom && !existing ? [custom] : [] };
+      const seeded = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ generation: config.generation, appearance: selection }) });
       assert.ok(seeded.ok, `Could not seed ${scope} appearance`);
+      const stored = await (await fetch(endpoint, { headers })).json();
+      assert.equal(stored.appearance.active, selection.active);
     }
     for (const scope of Object.keys(viewports)) clients.push(await surface(scope, fixture.url));
     const started = Date.now();
@@ -194,21 +217,26 @@ async function main() {
         const surfaces = await Promise.all(clients.map(client => observe(client, markerCount, memoryCheckpoint)));
         console.log(JSON.stringify({ os: `${os.platform()} ${os.arch()} ${os.release()}`, dpi, appearance, staticStars, classic, softwareCanvas, time: new Date().toISOString(),
           elapsedSeconds: round((Date.now() - started) / 1000), phase, sample, phaseIndex: stages[phase], streams: fixture.fake.streamCount(),
-          service: { pid: fixture.bun.pid, rssMiB: rss([fixture.bun.pid]), energyJ: energy([fixture.bun.pid]) }, surfaces }));
+          service: { pid: fixture.bun.pid, rssMiB: (await residentMemory([fixture.bun.pid]))[fixture.bun.pid], energyJ: energy([fixture.bun.pid]) }, surfaces }));
         assert.equal(fixture.fake.streamCount(), 2);
         sample++;
         if (Date.now() >= deadline) break;
         await delay(Math.max(0, Math.min(phaseStart + sample * sampleSeconds * 1000, deadline) - Date.now()));
       } while (true);
     }
+    const publishedAt = performance.now();
     const [last] = startRoutes(1);
-    await waitValues(1);
-    for (const { board } of clients) {
-      await board.locator(`#requests button[data-record="${last.id}"] .status[data-phase=responding]`).waitFor();
-    }
+    const response = await Promise.all(clients.map(async ({ scope, board }) => {
+      await Promise.all([
+        board.locator(`#requests button[data-record="${last.id}"] .status[data-phase=responding]`).waitFor(),
+        board.waitForFunction(archived => document.querySelector('#live-metric-value')?.textContent === '1' &&
+          Number(document.querySelector('#metrics .metric-value')?.textContent.replaceAll(',', '')) === archived, book.length),
+      ]);
+      return { scope, observedAfterMs: round(performance.now() - publishedAt) };
+    }));
     finishRoutes([last]);
     await waitValues(0);
-    console.log(JSON.stringify({ completed: true, archived: book.length, elapsedSeconds: round((Date.now() - started) / 1000) }));
+    console.log(JSON.stringify({ completed: true, archived: book.length, response, elapsedSeconds: round((Date.now() - started) / 1000) }));
   } finally {
     await Promise.all(clients.map(client => client.browser.close()));
     fixture.stop();

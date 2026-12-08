@@ -1,0 +1,7 @@
+Process:         Microsoft Edge Helper (Aperitif Renderer) [26150]
+Version:         158.0.4370.61 (4370.61)
+Platform:        macOS
+Date/Time:       2026-12-08 22:05:21.998 +0800
+Launch Time:     2026-12-08 21:43:47.577 +0800
+Physical footprint:         156.0M
+Physical footprint (peak):  156.3M

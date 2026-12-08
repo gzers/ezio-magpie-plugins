@@ -1,0 +1,494 @@
+[
+  {
+    "scope": "embedded",
+    "theme": "dark",
+    "effect": "builtin-halo",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "dark",
+    "effect": "builtin-reflection",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "dark",
+    "effect": "builtin-stars",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 4418,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.001,
+    "bbox": [
+      1525,
+      581,
+      1669,
+      983
+    ]
+  },
+  {
+    "scope": "embedded",
+    "theme": "dark",
+    "effect": "builtin-wave",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 4407,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.001,
+    "bbox": [
+      1525,
+      581,
+      1669,
+      983
+    ]
+  },
+  {
+    "scope": "embedded",
+    "theme": "dark",
+    "effect": "default",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 7079,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.002,
+    "bbox": [
+      1525,
+      303,
+      1668,
+      983
+    ]
+  },
+  {
+    "scope": "embedded",
+    "theme": "dark",
+    "effect": "fixture-filter",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 4405,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.001,
+    "bbox": [
+      1525,
+      581,
+      1668,
+      983
+    ]
+  },
+  {
+    "scope": "embedded",
+    "theme": "dark",
+    "effect": "fixture-independent",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "dark",
+    "effect": "fixture-managed",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 4405,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.001,
+    "bbox": [
+      1525,
+      581,
+      1668,
+      983
+    ]
+  },
+  {
+    "scope": "embedded",
+    "theme": "dark",
+    "effect": "fixture-static",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "light",
+    "effect": "builtin-halo",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "light",
+    "effect": "builtin-reflection",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "light",
+    "effect": "builtin-stars",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "light",
+    "effect": "builtin-wave",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "light",
+    "effect": "default",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "light",
+    "effect": "fixture-filter",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "light",
+    "effect": "fixture-independent",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "light",
+    "effect": "fixture-managed",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "embedded",
+    "theme": "light",
+    "effect": "fixture-static",
+    "width": 2200,
+    "height": 1520,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "dark",
+    "effect": "builtin-halo",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "dark",
+    "effect": "builtin-reflection",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 39301,
+    "over3": 90,
+    "over16": 22,
+    "meanMaxChannelError": 0.01,
+    "bbox": [
+      74,
+      28,
+      1531,
+      2238
+    ]
+  },
+  {
+    "scope": "standalone",
+    "theme": "dark",
+    "effect": "builtin-stars",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "dark",
+    "effect": "builtin-wave",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "dark",
+    "effect": "default",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "dark",
+    "effect": "fixture-filter",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "dark",
+    "effect": "fixture-independent",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 39434,
+    "over3": 122,
+    "over16": 22,
+    "meanMaxChannelError": 0.011,
+    "bbox": [
+      12,
+      28,
+      1531,
+      2238
+    ]
+  },
+  {
+    "scope": "standalone",
+    "theme": "dark",
+    "effect": "fixture-managed",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "dark",
+    "effect": "fixture-static",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 39434,
+    "over3": 122,
+    "over16": 22,
+    "meanMaxChannelError": 0.011,
+    "bbox": [
+      12,
+      28,
+      1531,
+      2238
+    ]
+  },
+  {
+    "scope": "standalone",
+    "theme": "light",
+    "effect": "builtin-halo",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "light",
+    "effect": "builtin-reflection",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 38420,
+    "over3": 64,
+    "over16": 0,
+    "meanMaxChannelError": 0.01,
+    "bbox": [
+      74,
+      28,
+      1532,
+      2238
+    ]
+  },
+  {
+    "scope": "standalone",
+    "theme": "light",
+    "effect": "builtin-stars",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "light",
+    "effect": "builtin-wave",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 53820,
+    "over3": 59,
+    "over16": 0,
+    "meanMaxChannelError": 0.014,
+    "bbox": [
+      59,
+      28,
+      1542,
+      2238
+    ]
+  },
+  {
+    "scope": "standalone",
+    "theme": "light",
+    "effect": "default",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 35925,
+    "over3": 67,
+    "over16": 0,
+    "meanMaxChannelError": 0.009,
+    "bbox": [
+      74,
+      28,
+      1532,
+      2238
+    ]
+  },
+  {
+    "scope": "standalone",
+    "theme": "light",
+    "effect": "fixture-filter",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "light",
+    "effect": "fixture-independent",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  },
+  {
+    "scope": "standalone",
+    "theme": "light",
+    "effect": "fixture-managed",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 38470,
+    "over3": 88,
+    "over16": 4,
+    "meanMaxChannelError": 0.01,
+    "bbox": [
+      11,
+      28,
+      1532,
+      2238
+    ]
+  },
+  {
+    "scope": "standalone",
+    "theme": "light",
+    "effect": "fixture-static",
+    "width": 1600,
+    "height": 2474,
+    "pixelDifferences": 0,
+    "over3": 0,
+    "over16": 0,
+    "meanMaxChannelError": 0.0,
+    "bbox": null
+  }
+]

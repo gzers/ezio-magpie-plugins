@@ -1,0 +1,398 @@
+{
+  "builtin-halo": {
+    "scopeSelections": [
+      [
+        "embedded",
+        "builtin-halo",
+        "halo"
+      ],
+      [
+        "standalone",
+        "builtin-halo",
+        "halo"
+      ]
+    ],
+    "phases": [
+      {
+        "phase": "idle",
+        "active": 0,
+        "streams": 2
+      },
+      {
+        "phase": "busy",
+        "active": 12,
+        "streams": 2
+      },
+      {
+        "phase": "recovery",
+        "active": 0,
+        "streams": 2
+      }
+    ],
+    "completed": true,
+    "archived": 19,
+    "response": [
+      {
+        "scope": "embedded",
+        "observedAfterMs": 38.37
+      },
+      {
+        "scope": "standalone",
+        "observedAfterMs": 41.15
+      }
+    ],
+    "elapsedSeconds": 24.85
+  },
+  "builtin-reflection": {
+    "scopeSelections": [
+      [
+        "embedded",
+        "builtin-reflection",
+        "reflection"
+      ],
+      [
+        "standalone",
+        "builtin-reflection",
+        "reflection"
+      ]
+    ],
+    "phases": [
+      {
+        "phase": "idle",
+        "active": 0,
+        "streams": 2
+      },
+      {
+        "phase": "busy",
+        "active": 12,
+        "streams": 2
+      },
+      {
+        "phase": "recovery",
+        "active": 0,
+        "streams": 2
+      }
+    ],
+    "completed": true,
+    "archived": 19,
+    "response": [
+      {
+        "scope": "embedded",
+        "observedAfterMs": 41.76
+      },
+      {
+        "scope": "standalone",
+        "observedAfterMs": 43.46
+      }
+    ],
+    "elapsedSeconds": 24.87
+  },
+  "builtin-stars": {
+    "scopeSelections": [
+      [
+        "embedded",
+        "builtin-stars",
+        "starfield"
+      ],
+      [
+        "standalone",
+        "builtin-stars",
+        "starfield"
+      ]
+    ],
+    "phases": [
+      {
+        "phase": "idle",
+        "active": 0,
+        "streams": 2
+      },
+      {
+        "phase": "busy",
+        "active": 12,
+        "streams": 2
+      },
+      {
+        "phase": "recovery",
+        "active": 0,
+        "streams": 2
+      }
+    ],
+    "completed": true,
+    "archived": 19,
+    "response": [
+      {
+        "scope": "embedded",
+        "observedAfterMs": 44.55
+      },
+      {
+        "scope": "standalone",
+        "observedAfterMs": 35.42
+      }
+    ],
+    "elapsedSeconds": 24.7
+  },
+  "builtin-wave": {
+    "scopeSelections": [
+      [
+        "embedded",
+        "builtin-wave",
+        "silk"
+      ],
+      [
+        "standalone",
+        "builtin-wave",
+        "silk"
+      ]
+    ],
+    "phases": [
+      {
+        "phase": "idle",
+        "active": 0,
+        "streams": 2
+      },
+      {
+        "phase": "busy",
+        "active": 12,
+        "streams": 2
+      },
+      {
+        "phase": "recovery",
+        "active": 0,
+        "streams": 2
+      }
+    ],
+    "completed": true,
+    "archived": 19,
+    "response": [
+      {
+        "scope": "embedded",
+        "observedAfterMs": 29.01
+      },
+      {
+        "scope": "standalone",
+        "observedAfterMs": 18.16
+      }
+    ],
+    "elapsedSeconds": 24.78
+  },
+  "default": {
+    "scopeSelections": [
+      [
+        "embedded",
+        "default",
+        "default"
+      ],
+      [
+        "standalone",
+        "default",
+        "default"
+      ]
+    ],
+    "phases": [
+      {
+        "phase": "idle",
+        "active": 0,
+        "streams": 2
+      },
+      {
+        "phase": "busy",
+        "active": 12,
+        "streams": 2
+      },
+      {
+        "phase": "recovery",
+        "active": 0,
+        "streams": 2
+      }
+    ],
+    "completed": true,
+    "archived": 19,
+    "response": [
+      {
+        "scope": "embedded",
+        "observedAfterMs": 30.98
+      },
+      {
+        "scope": "standalone",
+        "observedAfterMs": 27.37
+      }
+    ],
+    "elapsedSeconds": 25.9
+  },
+  "fixture-filter": {
+    "scopeSelections": [
+      [
+        "embedded",
+        "fixture-filter:1",
+        "image"
+      ],
+      [
+        "standalone",
+        "fixture-filter:1",
+        "image"
+      ]
+    ],
+    "phases": [
+      {
+        "phase": "idle",
+        "active": 0,
+        "streams": 2
+      },
+      {
+        "phase": "busy",
+        "active": 12,
+        "streams": 2
+      },
+      {
+        "phase": "recovery",
+        "active": 0,
+        "streams": 2
+      }
+    ],
+    "completed": true,
+    "archived": 19,
+    "response": [
+      {
+        "scope": "embedded",
+        "observedAfterMs": 39.27
+      },
+      {
+        "scope": "standalone",
+        "observedAfterMs": 40.8
+      }
+    ],
+    "elapsedSeconds": 24.73
+  },
+  "fixture-independent": {
+    "scopeSelections": [
+      [
+        "embedded",
+        "fixture-independent:1",
+        "image"
+      ],
+      [
+        "standalone",
+        "fixture-independent:1",
+        "image"
+      ]
+    ],
+    "phases": [
+      {
+        "phase": "idle",
+        "active": 0,
+        "streams": 2
+      },
+      {
+        "phase": "busy",
+        "active": 12,
+        "streams": 2
+      },
+      {
+        "phase": "recovery",
+        "active": 0,
+        "streams": 2
+      }
+    ],
+    "completed": true,
+    "archived": 19,
+    "response": [
+      {
+        "scope": "embedded",
+        "observedAfterMs": 39.43
+      },
+      {
+        "scope": "standalone",
+        "observedAfterMs": 45.03
+      }
+    ],
+    "elapsedSeconds": 24.79
+  },
+  "fixture-managed": {
+    "scopeSelections": [
+      [
+        "embedded",
+        "fixture-managed:1",
+        "image"
+      ],
+      [
+        "standalone",
+        "fixture-managed:1",
+        "image"
+      ]
+    ],
+    "phases": [
+      {
+        "phase": "idle",
+        "active": 0,
+        "streams": 2
+      },
+      {
+        "phase": "busy",
+        "active": 12,
+        "streams": 2
+      },
+      {
+        "phase": "recovery",
+        "active": 0,
+        "streams": 2
+      }
+    ],
+    "completed": true,
+    "archived": 19,
+    "response": [
+      {
+        "scope": "embedded",
+        "observedAfterMs": 32.42
+      },
+      {
+        "scope": "standalone",
+        "observedAfterMs": 32.66
+      }
+    ],
+    "elapsedSeconds": 24.7
+  },
+  "fixture-static": {
+    "scopeSelections": [
+      [
+        "embedded",
+        "fixture-static:1",
+        "image"
+      ],
+      [
+        "standalone",
+        "fixture-static:1",
+        "image"
+      ]
+    ],
+    "phases": [
+      {
+        "phase": "idle",
+        "active": 0,
+        "streams": 2
+      },
+      {
+        "phase": "busy",
+        "active": 12,
+        "streams": 2
+      },
+      {
+        "phase": "recovery",
+        "active": 0,
+        "streams": 2
+      }
+    ],
+    "completed": true,
+    "archived": 19,
+    "response": [
+      {
+        "scope": "embedded",
+        "observedAfterMs": 31.37
+      },
+      {
+        "scope": "standalone",
+        "observedAfterMs": 32.48
+      }
+    ],
+    "elapsedSeconds": 24.78
+  }
+}

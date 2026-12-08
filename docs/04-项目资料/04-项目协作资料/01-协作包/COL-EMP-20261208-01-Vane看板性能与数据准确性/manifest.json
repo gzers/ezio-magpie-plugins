@@ -92,6 +92,160 @@
       "media_type": "application/json"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.4-副屏深色.webm",
+      "role": "derived",
+      "sha256": "87b58ee781982ef2e3ed9d236ee7d3bdd69da60719786d5394b42e197f0d31e6",
+      "size_bytes": 1339585,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/long-builtin-stars.jsonl.gz",
+      "role": "derived",
+      "sha256": "0527705f581ddf84c56d27f944d2bd2812fa3566bd29c8481bf9a6bec0594f98",
+      "size_bytes": 19912,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/long-default.jsonl.gz",
+      "role": "derived",
+      "sha256": "ba7977c9720aa10f7d96abed9d363b788a05f588caa7bda6e4bf2a4f379a17ac",
+      "size_bytes": 19748,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/long-fixture-filter.jsonl.gz",
+      "role": "derived",
+      "sha256": "d3644eefb24c995682e65592679fe37eeaba183c3f9ba817cb116379b85e137d",
+      "size_bytes": 20026,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/两小时内存曲线.png",
+      "role": "derived",
+      "sha256": "8953df5d90130ee59d8fc3a51026abe03020e371864cd3224c389e78c3599599",
+      "size_bytes": 176900,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/两小时汇总.json",
+      "role": "derived",
+      "sha256": "2b827922083d428db3a594630004e761879d7917a948253995ceffb9a52f5707",
+      "size_bytes": 12952,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/九种背景双页回归.json",
+      "role": "derived",
+      "sha256": "94c33099f99f941efc1cb5532e3cf4e108b16d13552a3a7bcb38da085d6ab8f7",
+      "size_bytes": 6795,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/九种背景画面对照.jpg",
+      "role": "derived",
+      "sha256": "be8aaecd929580fa0853ab5700007af2158a4aa8898049ebaacc60704a23eeec",
+      "size_bytes": 140097,
+      "media_type": "image/jpeg"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/事件回放.json",
+      "role": "derived",
+      "sha256": "420c513a671497c3b96ba4ec4db6a3d396e109ceffd4482b4098f9072957ef4b",
+      "size_bytes": 38306,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/候选-副屏深色.webm",
+      "role": "derived",
+      "sha256": "b322b2700f30543ef2681647aad7df9493725251f34eb9d6b8fa4fd52d7c8b95",
+      "size_bytes": 1766391,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/副屏物理内存.txt",
+      "role": "derived",
+      "sha256": "2b5241dcd6176d2ceb354d0d3a530167af9e4c08035591c1d55dc85a20861e37",
+      "size_bytes": 295,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/副屏阶段物理内存.jsonl",
+      "role": "derived",
+      "sha256": "c3084b1792e416577ca7e33530d0a62afb5f8a7129788c82d63ba829e3fd68d2",
+      "size_bytes": 1375,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏12路对照.jsonl",
+      "role": "derived",
+      "sha256": "c09627754b07f5b39a714625a4734eadf8ea602fbf9ff5abd1a23cc68ae98512",
+      "size_bytes": 3447,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏对照.cjs",
+      "role": "derived",
+      "sha256": "86eb0c7bd75b4e7a1383f398c1faffbd079f2c4628dd8525cf711046e73740a2",
+      "size_bytes": 2344,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/反复切换.jsonl",
+      "role": "derived",
+      "sha256": "82b513d3545d38457933dd0322a65c45773b41fe52fcf35d9096915b516cd6da",
+      "size_bytes": 3192,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/固定姿态光学层.json",
+      "role": "derived",
+      "sha256": "a89f4d50dc4612761603b4d8dec96d08f326dae08bd537ecfd3dcd589019e557",
+      "size_bytes": 2371,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/图层对照.json",
+      "role": "derived",
+      "sha256": "bc78b209d93edf7f35159ed8d3a12975656b8ce13f00f7927c1aadd0c13b1db0",
+      "size_bytes": 10823,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/最终回归.json",
+      "role": "derived",
+      "sha256": "31ec044a19fa5a6f50548573f0524456b994659b984508f4c5b5ac01a937634c",
+      "size_bytes": 1723,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/浏览器分配器取样.json",
+      "role": "derived",
+      "sha256": "cf17b0ed6dd0a896e323633ca43cef53886c3570ee952ea63d9d744ca8545722",
+      "size_bytes": 564,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/画面对照方法.txt",
+      "role": "derived",
+      "sha256": "515dbd9d3e2c275b7eb643082b61fecef5911f8a5a4ee424231a74b2cb39e7e4",
+      "size_bytes": 1250,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/逐层取样.cjs",
+      "role": "derived",
+      "sha256": "3292a5e15ba501e44c0e1a43f096d18058f8db98df52c01e54e11f7c94697ba9",
+      "size_bytes": 4141,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/静态整页像素.json",
+      "role": "derived",
+      "sha256": "730596dcc64de55d168bce8651f2229e5df3a1ec8a8d987c3f3bec34dd7aad8b",
+      "size_bytes": 9147,
+      "media_type": "application/json"
+    },
+    {
       "path": "01-附件/02-派生件/稳定性复验/WebKit-内嵌升级超时.txt",
       "role": "derived",
       "sha256": "29fa20a7ac8e83c0c5cee0e84c5775dd72a3e5e6a66c01e7c80bfd85d26c3ae0",
@@ -276,15 +430,22 @@
     {
       "path": "03-迭代资料/2026-12-08/05-Vane-0.4.5-通用背景渲染内存优化清单.md",
       "role": "discussion",
-      "sha256": "0297d877102115c0a88490bca9c84546fec0c2ee460bccdddcf73344efbb5472",
-      "size_bytes": 5093,
+      "sha256": "08e404a2a6daa9f2d48343ba08e7285000a92c2bd1ea8a971977da902fd3efd3",
+      "size_bytes": 5924,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-08/06-Vane-0.4.5-通用渲染内存实测.md",
+      "role": "discussion",
+      "sha256": "3e74cd6533898649f612431dfcf52f3b65c4d52f90c1a90c83df70a3393b3f3e",
+      "size_bytes": 12716,
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "68f0595eedb6551667f7547d05decf48872372d26119ba2ae4ee10c88f56f116",
-      "size_bytes": 1750,
+      "sha256": "534984fbc9740811a825cb6c2ccfa179510ca3f935acd18be6bab9ad27eac111",
+      "size_bytes": 1906,
       "media_type": "text/markdown"
     }
   ]

@@ -1,0 +1,6 @@
+{"profile": "builtin-stars", "phase": "busy", "sample": 76, "time": "2026-12-08T15:01:52.426Z", "pid": "26153", "nearestRssMiB": 290.58, "footprints": ["Physical footprint:         199.1M", "Physical footprint (peak):  200.3M"]}
+{"profile": "default", "phase": "busy", "sample": 76, "time": "2026-12-08T15:01:51.910Z", "pid": "26150", "nearestRssMiB": 290.2, "footprints": ["Physical footprint:         196.7M", "Physical footprint (peak):  202.9M"]}
+{"profile": "fixture-filter", "phase": "busy", "sample": 76, "time": "2026-12-08T15:01:52.255Z", "pid": "26149", "nearestRssMiB": 290.69, "footprints": ["Physical footprint:         201.3M", "Physical footprint (peak):  204.3M"]}
+{"profile": "builtin-stars", "phase": "recovery", "sample": 76, "time": "2026-12-08T15:41:53.465Z", "pid": "26153", "nearestRssMiB": 247.28, "footprints": ["Physical footprint:         184.1M", "Physical footprint (peak):  201.9M"]}
+{"profile": "default", "phase": "recovery", "sample": 76, "time": "2026-12-08T15:41:53.000Z", "pid": "26150", "nearestRssMiB": 243.94, "footprints": ["Physical footprint:         187.5M", "Physical footprint (peak):  203.0M"]}
+{"profile": "fixture-filter", "phase": "recovery", "sample": 76, "time": "2026-12-08T15:41:53.342Z", "pid": "26149", "nearestRssMiB": 255.36, "footprints": ["Physical footprint:         190.1M", "Physical footprint (peak):  204.6M"]}

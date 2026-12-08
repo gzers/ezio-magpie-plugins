@@ -1,0 +1,1784 @@
+{
+  "0.4.4": [
+    {
+      "engine": "chromium",
+      "scope": "embedded",
+      "phases": [
+        {
+          "phase": "started",
+          "attempt": 0,
+          "fromSourceMs": 32,
+          "toDomMs": 147,
+          "consistent": true,
+          "actual": [
+            "1",
+            "started",
+            "send"
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 4,
+          "toDomMs": 29,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-a"
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 9,
+          "toDomMs": 59,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt",
+            "send"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "responding",
+          "attempt": 1,
+          "fromSourceMs": 9,
+          "toDomMs": 38,
+          "consistent": true,
+          "actual": [
+            "2",
+            "responding",
+            "return"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 9,
+          "toDomMs": 31,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 10,
+          "toDomMs": 58,
+          "consistent": true,
+          "actual": [
+            "1",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 2,
+          "fromSourceMs": 11,
+          "toDomMs": 56,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "responding",
+          "attempt": 2,
+          "fromSourceMs": 10,
+          "toDomMs": 32,
+          "consistent": true,
+          "actual": [
+            "1",
+            "responding",
+            "return"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "done",
+          "attempt": 2,
+          "fromSourceMs": 10,
+          "toDomMs": 32,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 32,
+          "toDomMs": 99,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 2,
+          "toDomMs": 70,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 33,
+          "toDomMs": 40,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status failure",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 58,
+          "toDomMs": 48,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 4,
+          "toDomMs": 40,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 32,
+          "toDomMs": 89,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status cancel",
+            null
+          ]
+        }
+      ],
+      "archivedAfterMs": 1396,
+      "outcomes": [
+        {
+          "failed": true,
+          "attempt": "failure",
+          "row": "failure",
+          "signal": "failure",
+          "lastAttempt": "failure"
+        },
+        {
+          "failed": false,
+          "attempt": "cancel",
+          "row": "cancel",
+          "signal": "cancel",
+          "lastAttempt": "cancel"
+        }
+      ],
+      "burst": {
+        "count": 64,
+        "merges": 1,
+        "elapsedMs": 49
+      }
+    },
+    {
+      "engine": "chromium",
+      "scope": "standalone",
+      "phases": [
+        {
+          "phase": "started",
+          "attempt": 0,
+          "fromSourceMs": 2,
+          "toDomMs": 44,
+          "consistent": true,
+          "actual": [
+            "1",
+            "started",
+            "send"
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 18,
+          "toDomMs": 3,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-a"
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 6,
+          "toDomMs": 22,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt",
+            "send"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "responding",
+          "attempt": 1,
+          "fromSourceMs": 6,
+          "toDomMs": 19,
+          "consistent": true,
+          "actual": [
+            "2",
+            "responding",
+            "return"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 6,
+          "toDomMs": 19,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 8,
+          "toDomMs": 35,
+          "consistent": true,
+          "actual": [
+            "1",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 2,
+          "fromSourceMs": 7,
+          "toDomMs": 6,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "responding",
+          "attempt": 2,
+          "fromSourceMs": 4,
+          "toDomMs": 19,
+          "consistent": true,
+          "actual": [
+            "1",
+            "responding",
+            "return"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "done",
+          "attempt": 2,
+          "fromSourceMs": 6,
+          "toDomMs": 19,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 25,
+          "toDomMs": 36,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 16,
+          "toDomMs": 9,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 4,
+          "toDomMs": 24,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status failure",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 44,
+          "toDomMs": 7,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 6,
+          "toDomMs": 25,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 44,
+          "toDomMs": 7,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status cancel",
+            null
+          ]
+        }
+      ],
+      "archivedAfterMs": 1523,
+      "outcomes": [
+        {
+          "failed": true,
+          "attempt": "failure",
+          "row": "failure",
+          "signal": "failure",
+          "lastAttempt": "failure"
+        },
+        {
+          "failed": false,
+          "attempt": "cancel",
+          "row": "cancel",
+          "signal": "cancel",
+          "lastAttempt": "cancel"
+        }
+      ],
+      "burst": {
+        "count": 64,
+        "merges": 1,
+        "elapsedMs": 102
+      }
+    },
+    {
+      "engine": "webkit",
+      "scope": "embedded",
+      "phases": [
+        {
+          "phase": "started",
+          "attempt": 0,
+          "fromSourceMs": 3,
+          "toDomMs": 73,
+          "consistent": true,
+          "actual": [
+            "1",
+            "started",
+            "send"
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 16,
+          "toDomMs": 29,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-a"
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 19,
+          "toDomMs": 68,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt",
+            "send"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "responding",
+          "attempt": 1,
+          "fromSourceMs": 27,
+          "toDomMs": 44,
+          "consistent": true,
+          "actual": [
+            "2",
+            "responding",
+            "return"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 23,
+          "toDomMs": 37,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 25,
+          "toDomMs": 69,
+          "consistent": true,
+          "actual": [
+            "1",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 2,
+          "fromSourceMs": 21,
+          "toDomMs": 29,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "responding",
+          "attempt": 2,
+          "fromSourceMs": 22,
+          "toDomMs": 54,
+          "consistent": true,
+          "actual": [
+            "1",
+            "responding",
+            "return"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "done",
+          "attempt": 2,
+          "fromSourceMs": 16,
+          "toDomMs": 81,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 27,
+          "toDomMs": 67,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 15,
+          "toDomMs": 30,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 23,
+          "toDomMs": 53,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status failure",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 25,
+          "toDomMs": 52,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 12,
+          "toDomMs": 31,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 24,
+          "toDomMs": 50,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status cancel",
+            null
+          ]
+        }
+      ],
+      "archivedAfterMs": 1375,
+      "outcomes": [
+        {
+          "failed": true,
+          "attempt": "failure",
+          "row": "failure",
+          "signal": "failure",
+          "lastAttempt": "failure"
+        },
+        {
+          "failed": false,
+          "attempt": "cancel",
+          "row": "cancel",
+          "signal": "cancel",
+          "lastAttempt": "cancel"
+        }
+      ],
+      "burst": {
+        "count": 64,
+        "merges": 1,
+        "elapsedMs": 86
+      }
+    },
+    {
+      "engine": "webkit",
+      "scope": "standalone",
+      "phases": [
+        {
+          "phase": "started",
+          "attempt": 0,
+          "fromSourceMs": 2,
+          "toDomMs": 51,
+          "consistent": true,
+          "actual": [
+            "1",
+            "started",
+            "send"
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 9,
+          "toDomMs": 47,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-a"
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 25,
+          "toDomMs": 73,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt",
+            "send"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "responding",
+          "attempt": 1,
+          "fromSourceMs": 25,
+          "toDomMs": 54,
+          "consistent": true,
+          "actual": [
+            "2",
+            "responding",
+            "return"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 15,
+          "toDomMs": 41,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 30,
+          "toDomMs": 71,
+          "consistent": true,
+          "actual": [
+            "1",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 2,
+          "fromSourceMs": 22,
+          "toDomMs": 29,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "responding",
+          "attempt": 2,
+          "fromSourceMs": 32,
+          "toDomMs": 47,
+          "consistent": true,
+          "actual": [
+            "1",
+            "responding",
+            "return"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "done",
+          "attempt": 2,
+          "fromSourceMs": 20,
+          "toDomMs": 76,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 24,
+          "toDomMs": 62,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 19,
+          "toDomMs": 28,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 26,
+          "toDomMs": 58,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status failure",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 13,
+          "toDomMs": 65,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 15,
+          "toDomMs": 28,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 29,
+          "toDomMs": 61,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status cancel",
+            null
+          ]
+        }
+      ],
+      "archivedAfterMs": 1357,
+      "outcomes": [
+        {
+          "failed": true,
+          "attempt": "failure",
+          "row": "failure",
+          "signal": "failure",
+          "lastAttempt": "failure"
+        },
+        {
+          "failed": false,
+          "attempt": "cancel",
+          "row": "cancel",
+          "signal": "cancel",
+          "lastAttempt": "cancel"
+        }
+      ],
+      "burst": {
+        "count": 64,
+        "merges": 2,
+        "elapsedMs": 94
+      }
+    }
+  ],
+  "candidate": [
+    {
+      "engine": "chromium",
+      "scope": "embedded",
+      "phases": [
+        {
+          "phase": "started",
+          "attempt": 0,
+          "fromSourceMs": 1,
+          "toDomMs": 115,
+          "consistent": true,
+          "actual": [
+            "1",
+            "started",
+            "send"
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 4,
+          "toDomMs": 32,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-a"
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 9,
+          "toDomMs": 62,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt",
+            "send"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "responding",
+          "attempt": 1,
+          "fromSourceMs": 8,
+          "toDomMs": 95,
+          "consistent": true,
+          "actual": [
+            "2",
+            "responding",
+            "return"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 10,
+          "toDomMs": 71,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 42,
+          "toDomMs": 37,
+          "consistent": true,
+          "actual": [
+            "1",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 2,
+          "fromSourceMs": 7,
+          "toDomMs": 61,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "responding",
+          "attempt": 2,
+          "fromSourceMs": 10,
+          "toDomMs": 29,
+          "consistent": true,
+          "actual": [
+            "1",
+            "responding",
+            "return"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "done",
+          "attempt": 2,
+          "fromSourceMs": 10,
+          "toDomMs": 32,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 59,
+          "toDomMs": 63,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 10,
+          "toDomMs": 32,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 56,
+          "toDomMs": 30,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status failure",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 34,
+          "toDomMs": 31,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 10,
+          "toDomMs": 56,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 32,
+          "toDomMs": 28,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status cancel",
+            null
+          ]
+        }
+      ],
+      "archivedAfterMs": 1562,
+      "outcomes": [
+        {
+          "failed": true,
+          "attempt": "failure",
+          "row": "failure",
+          "signal": "failure",
+          "lastAttempt": "failure"
+        },
+        {
+          "failed": false,
+          "attempt": "cancel",
+          "row": "cancel",
+          "signal": "cancel",
+          "lastAttempt": "cancel"
+        }
+      ],
+      "burst": {
+        "count": 64,
+        "merges": 1,
+        "elapsedMs": 104
+      }
+    },
+    {
+      "engine": "chromium",
+      "scope": "standalone",
+      "phases": [
+        {
+          "phase": "started",
+          "attempt": 0,
+          "fromSourceMs": 3,
+          "toDomMs": 61,
+          "consistent": true,
+          "actual": [
+            "1",
+            "started",
+            "send"
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 5,
+          "toDomMs": 25,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-a"
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 4,
+          "toDomMs": 5,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt",
+            "send"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "responding",
+          "attempt": 1,
+          "fromSourceMs": 3,
+          "toDomMs": 26,
+          "consistent": true,
+          "actual": [
+            "2",
+            "responding",
+            "return"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 5,
+          "toDomMs": 46,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 27,
+          "toDomMs": 25,
+          "consistent": true,
+          "actual": [
+            "1",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 2,
+          "fromSourceMs": 7,
+          "toDomMs": 5,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "responding",
+          "attempt": 2,
+          "fromSourceMs": 5,
+          "toDomMs": 20,
+          "consistent": true,
+          "actual": [
+            "1",
+            "responding",
+            "return"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "done",
+          "attempt": 2,
+          "fromSourceMs": 7,
+          "toDomMs": 38,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 26,
+          "toDomMs": 51,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 6,
+          "toDomMs": 39,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 41,
+          "toDomMs": 30,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status failure",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 5,
+          "toDomMs": 42,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 1,
+          "toDomMs": 34,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 1,
+          "toDomMs": 58,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status cancel",
+            null
+          ]
+        }
+      ],
+      "archivedAfterMs": 1546,
+      "outcomes": [
+        {
+          "failed": true,
+          "attempt": "failure",
+          "row": "failure",
+          "signal": "failure",
+          "lastAttempt": "failure"
+        },
+        {
+          "failed": false,
+          "attempt": "cancel",
+          "row": "cancel",
+          "signal": "cancel",
+          "lastAttempt": "cancel"
+        }
+      ],
+      "burst": {
+        "count": 64,
+        "merges": 3,
+        "elapsedMs": 58
+      }
+    },
+    {
+      "engine": "webkit",
+      "scope": "embedded",
+      "phases": [
+        {
+          "phase": "started",
+          "attempt": 0,
+          "fromSourceMs": 6,
+          "toDomMs": 89,
+          "consistent": true,
+          "actual": [
+            "1",
+            "started",
+            "send"
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 16,
+          "toDomMs": 52,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-a"
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 13,
+          "toDomMs": 90,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt",
+            "send"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "responding",
+          "attempt": 1,
+          "fromSourceMs": 10,
+          "toDomMs": 60,
+          "consistent": true,
+          "actual": [
+            "2",
+            "responding",
+            "return"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 14,
+          "toDomMs": 50,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 21,
+          "toDomMs": 72,
+          "consistent": true,
+          "actual": [
+            "1",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 2,
+          "fromSourceMs": 4,
+          "toDomMs": 45,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "responding",
+          "attempt": 2,
+          "fromSourceMs": 10,
+          "toDomMs": 84,
+          "consistent": true,
+          "actual": [
+            "1",
+            "responding",
+            "return"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "done",
+          "attempt": 2,
+          "fromSourceMs": 12,
+          "toDomMs": 82,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 23,
+          "toDomMs": 58,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 23,
+          "toDomMs": 32,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 16,
+          "toDomMs": 47,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status failure",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 1,
+          "toDomMs": 40,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 2,
+          "toDomMs": 32,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 17,
+          "toDomMs": 46,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status cancel",
+            null
+          ]
+        }
+      ],
+      "archivedAfterMs": 1374,
+      "outcomes": [
+        {
+          "failed": true,
+          "attempt": "failure",
+          "row": "failure",
+          "signal": "failure",
+          "lastAttempt": "failure"
+        },
+        {
+          "failed": false,
+          "attempt": "cancel",
+          "row": "cancel",
+          "signal": "cancel",
+          "lastAttempt": "cancel"
+        }
+      ],
+      "burst": {
+        "count": 64,
+        "merges": 2,
+        "elapsedMs": 88
+      }
+    },
+    {
+      "engine": "webkit",
+      "scope": "standalone",
+      "phases": [
+        {
+          "phase": "started",
+          "attempt": 0,
+          "fromSourceMs": 3,
+          "toDomMs": 61,
+          "consistent": true,
+          "actual": [
+            "1",
+            "started",
+            "send"
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 5,
+          "toDomMs": 52,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-a"
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 13,
+          "toDomMs": 67,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt",
+            "send"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "responding",
+          "attempt": 1,
+          "fromSourceMs": 11,
+          "toDomMs": 65,
+          "consistent": true,
+          "actual": [
+            "2",
+            "responding",
+            "return"
+          ],
+          "model": "concurrent"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 13,
+          "toDomMs": 48,
+          "consistent": true,
+          "actual": [
+            "2",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 21,
+          "toDomMs": 62,
+          "consistent": true,
+          "actual": [
+            "1",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 2,
+          "fromSourceMs": 5,
+          "toDomMs": 49,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "responding",
+          "attempt": 2,
+          "fromSourceMs": 13,
+          "toDomMs": 87,
+          "consistent": true,
+          "actual": [
+            "1",
+            "responding",
+            "return"
+          ],
+          "model": "model-b"
+        },
+        {
+          "phase": "done",
+          "attempt": 2,
+          "fromSourceMs": 14,
+          "toDomMs": 61,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status ok",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 22,
+          "toDomMs": 69,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 1,
+          "toDomMs": 30,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 23,
+          "toDomMs": 59,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status failure",
+            null
+          ]
+        },
+        {
+          "phase": "attempt",
+          "attempt": 1,
+          "fromSourceMs": 17,
+          "toDomMs": 59,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt",
+            "send"
+          ],
+          "model": "outcome-model"
+        },
+        {
+          "phase": "attempt_done",
+          "attempt": 1,
+          "fromSourceMs": 2,
+          "toDomMs": 32,
+          "consistent": true,
+          "actual": [
+            "1",
+            "attempt_done",
+            "send"
+          ]
+        },
+        {
+          "phase": "done",
+          "attempt": 1,
+          "fromSourceMs": 22,
+          "toDomMs": 57,
+          "consistent": true,
+          "actual": [
+            "0",
+            "status cancel",
+            null
+          ]
+        }
+      ],
+      "archivedAfterMs": 1353,
+      "outcomes": [
+        {
+          "failed": true,
+          "attempt": "failure",
+          "row": "failure",
+          "signal": "failure",
+          "lastAttempt": "failure"
+        },
+        {
+          "failed": false,
+          "attempt": "cancel",
+          "row": "cancel",
+          "signal": "cancel",
+          "lastAttempt": "cancel"
+        }
+      ],
+      "burst": {
+        "count": 64,
+        "merges": 2,
+        "elapsedMs": 70
+      }
+    }
+  ],
+  "quickMetering": [
+    {
+      "engine": "chromium",
+      "scope": "embedded",
+      "cacheTokens": 0,
+      "quick": "—",
+      "full": "—"
+    },
+    {
+      "engine": "chromium",
+      "scope": "embedded",
+      "cacheTokens": 100,
+      "quick": "0",
+      "full": "0"
+    },
+    {
+      "engine": "chromium",
+      "scope": "standalone",
+      "cacheTokens": 0,
+      "quick": "—",
+      "full": "—"
+    },
+    {
+      "engine": "chromium",
+      "scope": "standalone",
+      "cacheTokens": 100,
+      "quick": "0",
+      "full": "0"
+    },
+    {
+      "engine": "webkit",
+      "scope": "embedded",
+      "cacheTokens": 0,
+      "quick": "—",
+      "full": "—"
+    },
+    {
+      "engine": "webkit",
+      "scope": "embedded",
+      "cacheTokens": 100,
+      "quick": "0",
+      "full": "0"
+    },
+    {
+      "engine": "webkit",
+      "scope": "standalone",
+      "cacheTokens": 0,
+      "quick": "—",
+      "full": "—"
+    },
+    {
+      "engine": "webkit",
+      "scope": "standalone",
+      "cacheTokens": 100,
+      "quick": "0",
+      "full": "0"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "board": [
+    "chromium 156.0.8078.4 · overview, node lifecycle and staggered opening, geometry, history race, routing, context, replay, events, recovery, stream cleanup: passed",
+    "webkit 27.2 · overview, node lifecycle and staggered opening, geometry, history race, routing, context, replay, events, recovery, stream cleanup: passed"
+  ],
+  "appearance": [
+    "chromium 156.0.8078.4 · static, independent and managed SVG, host hide/show, three gallery cycles: passed",
+    "webkit 27.2 · static, independent and managed SVG, host hide/show, three gallery cycles: passed"
+  ],
+  "settings": [
+    "chromium scenes, appearance revisions, fixed order, icon picker, backup/restore, save failure and retry",
+    "webkit scenes, appearance revisions, fixed order, icon picker, backup/restore, save failure and retry"
+  ],
+  "layers": [
+    "chromium candidate {",
+    "  retainedBranch: true,",
+    "  retainedMarker: true,",
+    "  opacityWrites: 0,",
+    "  validGradients: true",
+    "}",
+    "webkit candidate {",
+    "  retainedBranch: true,",
+    "  retainedMarker: true,",
+    "  opacityWrites: 0,",
+    "  validGradients: true",
+    "}"
+  ],
+  "bun": [
+    " 26 pass",
+    " 0 fail",
+    " 392 expect() calls",
+    "Ran 26 tests across 4 files. [14.16s]"
+  ],
+  "isolatedMagpie": [
+    "Host CLI found tools 22",
+    "chromium sidebar, host settings, CLI binding, ZIP export, display scopes and fullscreen controls",
+    "Hosted stream: both boards showed the returning request and archived the same 76 tokens as Magpie",
+    "webkit sidebar, host settings, CLI binding, ZIP export, display scopes and fullscreen controls",
+    "CLI binding persisted after isolated Magpie restart: ZIP or directory"
+  ]
+}

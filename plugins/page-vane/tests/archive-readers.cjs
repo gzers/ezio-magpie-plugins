@@ -27,10 +27,12 @@ async function verify() {
     assert.equal(embedded.pairs[0].count, rows.length);
     const simultaneous = fixture.fake.metrics.ledgers.length;
 
-    const original = await read('yesterday');
+    const localDate = new Intl.DateTimeFormat('sv-SE').format(timestamp);
+    const yesterday = `${localDate}..${localDate}`;
+    const original = await read(yesterday);
     // A correction can keep the same row count, period, totals, and most recent timestamp.
     rows[500] = { ...rows[500], provider: 'recovered' };
-    const corrected = await read('yesterday');
+    const corrected = await read(yesterday);
     const visible = corrected.pairs.find(row => row.provider === 'recovered')?.count || 0;
     assert.equal(original.pairs.length, 1);
     console.log('1,005 rows / two concurrent readers:', simultaneous, 'upstream reads; later corrected provider count:', visible);

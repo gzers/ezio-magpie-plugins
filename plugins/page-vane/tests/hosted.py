@@ -75,22 +75,54 @@ def seed_ledger(folder, scenario):
         dict(route_id=104, provider='quiet', status=499, err_type='agent_canceled', err='the agent canceled the request'),
         dict(route_id=105, provider='quiet', status=499, err='magpie stopped waiting'),
     ]
-    if scenario == 'advisor':
+    if scenario in ('advisor', 'advisor-page'):
         rows = [dict(route_id=601, provider='fixture', status=200, model='executor', ms=500, ttft_ms=100, **{'in': 20, 'out': 10}),
                 dict(route_id=601, provider='fixture', status=200, model='consultant', kind='advisor', **{'in': 4, 'out': 3})]
+        if scenario == 'advisor-page':
+            rows.extend(dict(route_id=route, provider='fixture', status=200, model='filler') for route in range(700, 759))
     start = datetime.now(timezone.utc) - timedelta(minutes=2)
     folder.mkdir(parents=True, exist_ok=True)
     with (folder / 'usage.jsonl').open('w') as ledger:
         for offset, row in enumerate(rows):
-            stamp = (start if scenario == 'advisor' else start + timedelta(seconds=offset)).isoformat()
+            stamp = (start + timedelta(seconds=0 if row['route_id'] == 601 else offset)).isoformat()
             ledger.write(json.dumps({'agent': 'codex', 'model': 'm', 't': stamp, **row}) + '\n')
+
+
+def verify_advisor_page(gateway, invoke):
+    with urlopen(gateway + '/v1/magpie/usage/requests?period=last:24h&via=through&computer=this&limit=100', timeout=10) as response:
+        book = json.load(response)
+    first = invoke('requests_list')
+    second = invoke('requests_list', '--cursor', first['cursor']) if first.get('cursor') else {'requests': [], 'cursor': None}
+    listed = first['requests'] + second['requests']
+    detail = invoke('request_get', '--request_id', 'gp')  # 601 in base 36
+    summary = invoke('summary_get')
+    observed = {
+        'host': [book['total'], book['calls'], book['input'], book['output']],
+        'hostBoundary': [[row['route_id'], row['model']] for row in book['rows'][59:61]],
+        'cursors': [first.get('cursor'), second.get('cursor')],
+        'pages': [len(first['requests']), len(second['requests'])],
+        'unique': len({row['requestId'] for row in listed}),
+        'clientRoute': [row['model'] for row in listed if row['requestId'] == 'gp'],
+        'summary': {k: summary.get(k) for k in ('calls', 'successRate', 'noncachedTokens', 'timed', 'firstContentP50')},
+        'detail': {k: detail.get(k) for k in ('requestId', 'source', 'model', 'status', 'ms', 'ttft')},
+        'usage': [[u['input'], u['output']] for u in detail.get('usage', [])],
+    }
+    print('Cross-page advisor via Magpie CLI', json.dumps(observed), flush=True)
+    assert observed['host'] == [61, 61, 24, 13]
+    assert observed['hostBoundary'] == [[601, 'consultant'], [601, 'executor']]
+    assert observed['cursors'] == ['60', None]
+    assert sum(observed['pages']) == observed['unique'] == 60
+    assert observed['clientRoute'] == ['executor']
+    assert observed['summary'] == dict(calls=60, successRate=1, noncachedTokens=37, timed=1, firstContentP50=100)
+    assert observed['detail'] == dict(requestId='gp', source='ledger', model='executor', status='ok', ms=500, ttft=100)
+    assert observed['usage'] == [[4, 3], [20, 10]]
 
 
 def run():
     source = Path(os.environ.get('VANE_PACKAGE', Path(__file__).resolve().parent.parent))
     scenario = os.environ.get('VANE_HOST_CASE', 'routes')
-    if scenario not in ('routes', 'advisor'):
-        raise ValueError('VANE_HOST_CASE must be routes or advisor')
+    if scenario not in ('routes', 'advisor', 'advisor-page'):
+        raise ValueError('VANE_HOST_CASE must be routes, advisor or advisor-page')
     with ExitStack() as stack:
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir='/private/tmp', prefix='vane-host-')))
         with ExitStack() as sockets:
@@ -187,6 +219,19 @@ def run():
                      'activity_get','summary_get','requests_list','request_get','appearance_schema','appearance_list','appearance_get','appearance_save',
                      'appearance_activate','appearance_export','settings_get','settings_update','settings_reset','backup_export','backup_restore']:
             assert tool_prefix + name in tools, name
+        def invoke(name, *args):
+            result = json.loads(tool('tool', tool_prefix + name, *args))
+            if isinstance(result, dict) and 'content' in result:
+                return json.loads(result['content'][0]['text'])
+            return result
+        if scenario == 'advisor-page':
+            verify_advisor_page(gateway, invoke)
+            return
+        terminal = None
+        if scenario == 'routes':
+            initial = invoke('summary_get')
+            terminal = {k: initial.get(k) for k in ('calls', 'errors', 'canceled', 'successRate', 'noncachedTokens', 'firstContentP50', 'timed')}
+            print('Terminal ledger via Magpie CLI', json.dumps(terminal), flush=True)
         manifest_path = tmp / 'test-icons.json'
         drawing = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGOIOrD2PwgzwBgAYDILGbSTeagAAAAASUVORK5CYII='
         manifest_path.write_text(json.dumps({'format': 'vane-icon-library', 'version': 1, 'assets': [
@@ -201,6 +246,8 @@ def run():
         tool('tool',tool_prefix + 'binding_set','--role','provider','--node_id','fixture','--patch','{"iconId":"generic:cube","color":"#123456"}')
         assert '#123456' in tool('tool',tool_prefix + 'bindings_list','--role','provider')
         subprocess.run(['node', str(Path(__file__).with_suffix('.cjs'))], env={**os.environ, 'VANE_HOST_FIXTURE': fixture}, check=True, timeout=100)
+        if terminal is not None:
+            assert terminal == dict(calls=5, errors=2, canceled=1, successRate=0.5, noncachedTokens=233, firstContentP50=300, timed=2)
         close()
         launch()
         assert '#123456' in tool('tool',tool_prefix + 'bindings_list','--role','provider')

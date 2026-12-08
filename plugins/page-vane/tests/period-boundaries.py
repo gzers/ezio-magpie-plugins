@@ -1,7 +1,7 @@
 """Compare Magpie's actual calendar windows with Vane on two surfaces (macOS).
 
-VANE_BUN and PLAYWRIGHT_MODULE select the test runtimes. Pass --report-only to
-capture known mismatches as JSONL, or run without it to assert the contract.
+VANE_BUN and PLAYWRIGHT_MODULE select the test runtimes. Pass --core --report-only
+to compare 0.4.3's existing preset buttons. The full suite also uses custom dates.
 """
 import argparse
 from contextlib import ExitStack
@@ -55,7 +55,7 @@ def start_service(stack, command, env, tmp, ready_url):
     raise RuntimeError('fixture startup timed out')
 
 
-def run(source, zone_name, hour, historical=None, configured=True):
+def run(source, zone_name, hour, historical=None, configured=True, core=False):
     zone = ZoneInfo(zone_name)
     now = datetime.now(timezone.utc)
     wall = now.astimezone(zone)
@@ -82,6 +82,11 @@ def run(source, zone_name, hour, historical=None, configured=True):
             periods[str(hours)] = f'last:{hours}h'
         choices = {p: {'key': p} for p in periods}
         choices['custom'].update({'from': str(yesterday), 'to': str(yesterday)})
+        if core:
+            keys = ['today', 'yesterday', '7d', '24']
+            bounds = {p: bounds[p] for p in keys}
+            periods = {p: periods[p] for p in keys}
+            choices = {p: choices[p] for p in keys}
         # Keep both post-boundary records in the past, even in the first few minutes of a new day.
         step = min(timedelta(minutes=10), (now - start(today)) / 3)
         instants = [start(week) - timedelta(minutes=5), start(week) + timedelta(minutes=5),
@@ -191,10 +196,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument('--report-only', action='store_true')
+    parser.add_argument('--core', action='store_true', help='compare today, yesterday, 7 days and 24 hours only')
     args = parser.parse_args()
     # Keep a date-line case even when this command runs at a different UTC hour.
     other = 'Pacific/Honolulu' if datetime.now(timezone.utc).hour < 14 else 'Pacific/Kiritimati'
-    failed = sum(run(args.source, zone, hour, configured=(hour != 0)) for zone, hour in [('UTC', 0), ('UTC', 4), (other, 4)])
+    failed = sum(run(args.source, zone, hour, configured=(hour != 0), core=args.core) for zone, hour in [('UTC', 0), ('UTC', 4), (other, 4)])
+    if args.core:
+        raise SystemExit(1 if failed and not args.report_only else 0)
     # At 04:00 the previous business day lasts 23 or 25 hours. A cut inside a
     # DST gap/fold also checks Magpie's choice of instant when the hour is ambiguous.
     ny = 'America/New_York'

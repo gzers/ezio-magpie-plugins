@@ -164,5 +164,8 @@ async function verify(engine) {
 }
 
 (async () => {
-  for (const engine of [chromium, webkit]) await verify(engine);
+  const requested = process.env.VANE_HOST_ENGINE;
+  const engines = [chromium, webkit].filter(engine => !requested || engine.name() === requested);
+  assert.ok(engines.length, 'VANE_HOST_ENGINE must be chromium or webkit');
+  for (const engine of engines) await verify(engine);
 })().catch(error => { console.error(error); process.exitCode = 1; });

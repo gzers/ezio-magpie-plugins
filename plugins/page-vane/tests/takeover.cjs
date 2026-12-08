@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { dirname } = require('node:path');
 const { spawn } = require('node:child_process');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const serve = require('./serve-fixture.cjs');
@@ -15,7 +16,7 @@ async function main() {
     const firstKey = await page.locator('meta[name="vane-api"]').getAttribute('content');
     const init = `const module = await import(${JSON.stringify(fixture.modulePath)}); await module.default.server(); console.log('ready'); setInterval(() => {}, 1000);`;
     second = spawn(process.env.VANE_BUN || 'bun', ['--eval', init], {
-      env: { ...process.env, MAGPIE_ADDR: fixture.fake.address }, stdio: ['ignore', 'pipe', 'inherit'],
+      env: { ...process.env, MAGPIE_ADDR: fixture.fake.address, XDG_CONFIG_HOME: dirname(fixture.modulePath) }, stdio: ['ignore', 'pipe', 'inherit'],
     });
     await new Promise((resolve, reject) => {
       second.stdout.once('data', data => data.includes('ready') ? resolve() : reject(Error('host did not start')));

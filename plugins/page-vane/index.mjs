@@ -68,8 +68,10 @@ function projectEvents(response) {
 }
 
 let service, takeover;
-function instanceFor(base) {
-  return createHash('sha256').update(`${manifest.name}:${manifest.version}:${base.origin}`).digest('hex');
+const serviceKeyId = (base, version) => createHash('sha256').update(`${manifest.name}:${version}:${base.origin}`).digest('hex');
+function instanceFor(base, input) {
+  return { key: createHash('sha256').update(JSON.stringify([manifest.name, manifest.version, base.origin, profileDirectory(input)])).digest('hex'),
+    legacy: serviceKeyId(base, manifest.version) };
 }
 
 function runtime(base, options, input) {
@@ -82,13 +84,12 @@ function runtime(base, options, input) {
 
 function start(base, { storage, legacy, tools }, input) {
   const closedWindows = new Map();
-  const instance = instanceFor(base);
-  const nonce = legacy.serviceKey(instance);
+  const instance = instanceFor(base, input);
+  const nonce = legacy.serviceKey(instance.legacy);
+  // These releases share the config API. Permit their existing settings page
+  // to finish saving as the live board reloads with this release's key.
+  const previousSettingsKeys = ['0.4.1','0.4.2'].map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
   storage.read();
-  const maintenance = setTimeout(() => {
-    storage.cleanupMigration(validateState).catch(error => console.warn(`Vane: ${error.message}`));
-  }, 1500);
-  maintenance.unref();
   const board = Bun.file(`${page}board.html`).text();
   const html = async scope => (await board).replace('<!--VANE_API-->',
     `<meta name="vane-api" content="${nonce}"><meta name="vane-options" content="${encodeURIComponent(JSON.stringify(flatOptions(storage.read(), scope)))}"><meta name="vane-service" content="${origin}"><meta name="vane-version" content="${manifest.version}"><meta name="vane-options-writable" content="true"><script>${recoveryScript}</script>`);
@@ -140,8 +141,9 @@ function start(base, { storage, legacy, tools }, input) {
       return new Response(null, { status: 403 });
     }
     if (!key) return new Response(await html(url.searchParams.get('presentation') === 'embedded' ? 'embedded' : 'standalone'), { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8',
-      'Content-Security-Policy': contentPolicy, 'X-Vane-Instance': instance } });
+      'Content-Security-Policy': contentPolicy, 'X-Vane-Instance': instance.key } });
     if (req.method === 'GET' && assets.has(key)) return new Response(Bun.file(`${page}${key}`), { headers });
+    if (key === 'ready' && req.method === 'GET') return Response.json({ version: manifest.version }, { headers: { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, 'X-Vane-Instance': instance.key, Vary: 'Origin' } });
     if (!key.startsWith('api/')) return new Response(null, { status: 404 });
     const cors = { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, Vary: 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors,
@@ -149,7 +151,7 @@ function start(base, { storage, legacy, tools }, input) {
     if (key === 'api/icon-image') return settingsEndpoint({ key, req, url, headers: cors, storage, tools, nonce });
     const pageKey = req.headers.get('X-Vane-Key');
     if (!pageKey) return new Response(null, { status: 403, headers: cors });
-    if (pageKey !== nonce) return new Response(null, { status: 401, headers: cors });
+    if (pageKey !== nonce && !(key === 'api/config' && previousSettingsKeys.includes(pageKey))) return new Response(null, { status: 401, headers: cors });
     if (key === 'api/open-browser' && req.method === 'POST' && reqOrigin === 'null') {
       if (standalone || !flatOptions(storage.read(), 'embedded').showStandaloneShortcut || process.platform !== 'darwin') return new Response(null, { status: 403, headers: cors });
       if (Date.now() - lastOpen < 1000) return new Response(null, { status: 429, headers: cors });
@@ -218,40 +220,62 @@ function start(base, { storage, legacy, tools }, input) {
       return new Response(null, { status: 503, headers: cors });
     }
   } });
+  const maintenance = setTimeout(() => {
+    storage.cleanupMigration(validateState).catch(error => console.warn(`Vane: ${error.message}`));
+  }, 1500);
+  maintenance.unref();
   webdav = createWebDAV(storage);
   void webdav.catch(() => {});
   return listener;
 }
 
+async function acquireService(base, profile, input) {
+  const instance = instanceFor(base, input);
+  const deadline = Date.now() + 8000;
+  for (;;) {
+    try { return start(base, profile, input); }
+    catch (error) {
+      if (error.code !== 'EADDRINUSE') throw error;
+      const response = await fetch(new URL('ready', origin), { redirect: 'error', signal: AbortSignal.timeout(400) }).catch(() => null);
+      // Confirm that another host loaded this exact release and profile. Old
+      // releases and unrelated listeners only get time to release the port.
+      const identity = response?.headers.get('X-Vane-Instance');
+      await response?.body?.cancel().catch(() => {});
+      if (identity === instance.key) return null;
+      if (Date.now() >= deadline) throw Object.assign(Error(`Vane 服务端口 ${port} 仍被占用。请关闭占用该端口的旧实例后重试。`), { code: error.code });
+      await Bun.sleep(180);
+    }
+  }
+}
+
+let starting;
 export default {
   id: 'ezio-magpie-page-vane',
   async server(input, options) {
     const base = gatewayURL();
     const profile = runtime(base, options, input);
-    if (service || takeover) return { tool: profile.tools };
-    try {
-      service = start(base, profile, input);
-    } catch (error) {
-      if (error.code !== 'EADDRINUSE') throw error;
-      const response = await fetch(origin, { redirect: 'error', signal: AbortSignal.timeout(1500) });
-      await response.body?.cancel();
-      if (response.headers.get('X-Vane-Instance') !== instanceFor(base)) throw error;
-      // The app and its CLI can load the same plugin at once. If the CLI
-      // was first, the longer-lived desktop host takes over when it exits.
-      takeover = setInterval(() => {
-        try {
-          service = start(base, profile, input);
-          clearInterval(takeover);
-          takeover = null;
-        } catch (again) {
-          if (again.code !== 'EADDRINUSE') {
-            clearInterval(takeover);
-            takeover = null;
-            console.error('Vane: could not resume the page service');
-          }
+    if (!service && !takeover) {
+      starting ??= acquireService(base, profile, input);
+      try {
+        const listener = await starting;
+        if (listener) service = listener;
+        else if (!takeover) {
+          takeover = setInterval(() => {
+            try {
+              service = start(base, profile, input);
+              clearInterval(takeover);
+              takeover = null;
+            } catch (error) {
+              if (error.code !== 'EADDRINUSE') {
+                clearInterval(takeover);
+                takeover = null;
+                console.error('Vane: could not resume the page service');
+              }
+            }
+          }, 1000);
+          takeover.unref();
         }
-      }, 1000);
-      takeover.unref();
+      } finally { starting = null; }
     }
     return { tool: profile.tools };
   },

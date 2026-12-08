@@ -5,17 +5,22 @@ const archiveRecords = new Map(), traceRecords = new Map(), eventRecords = new M
 let stream, windowRead, refreshTimer, completionTimer, sampleTimer, retryTimer, nextRender = 0, failures = 0, gatewayPID = null
 let traceRead = null, terminalTimer, traceSeq = 0, traceAccess = 'loading'
 let traceRefreshQueued = false
-let reopening = false
+let reopening = false, noticedRestart = false
 
 async function api(path, signal) {
   const response = await fetch(`api/${path}`, { signal, headers: { 'X-Vane-Key': apiKey }, cache: 'no-store' })
-  if (response.status === 401 && pageVisible() && !signal.aborted && !reopening && !document.querySelector('#vane-options[open]')) {
-    // WebKit can retain the document when reloading a sandboxed service frame.
-    reopening = true
-    const next = new URL(location.href)
-    next.searchParams.set('_vane', Date.now())
-    next.searchParams.delete('_vane_retry')
-    location.replace(next.href)
+  if (response.status === 401 && pageVisible() && !signal.aborted && !reopening) {
+    if (document.querySelector('#vane-options[open]')) {
+      if (!noticedRestart) window.dispatchEvent(new Event('vane-service-renewed'));
+      noticedRestart = true;
+    } else {
+      // WebKit can retain the document when reloading a sandboxed frame.
+      reopening = true
+      const next = new URL(location.href)
+      next.searchParams.set('_vane', Date.now())
+      next.searchParams.delete('_vane_retry')
+      location.replace(next.href)
+    }
   }
   if (!response.ok) throw Object.assign(Error(`Vane read ${response.status}`), { status: response.status })
   return response
@@ -271,7 +276,7 @@ async function connect() {
   stream = controller
   const { signal } = controller
   try {
-    const snapshot = await json('snapshot', signal)
+    const snapshot = await json('snapshot', AbortSignal.any([signal, AbortSignal.timeout(12000)]))
     if (!sessionMatches(signal)) return
     activityRows.clear()
     samples.clear()

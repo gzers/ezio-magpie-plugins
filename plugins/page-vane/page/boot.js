@@ -1,22 +1,25 @@
 (async () => {
+  const status = document.querySelector('#status');
+  const retry = document.querySelector('#vane-retry');
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  document.body.dataset.vaneBoot = 'started';
   try {
     const bridge = window.magpie;
-    await Promise.race([
-      bridge?.ready,
-      new Promise((_, reject) => setTimeout(() => reject(new Error()), 3500)),
-    ]);
-    if (!bridge) throw new Error();
-    const panel = document.body.hasAttribute('data-settings-panel');
+    if (!bridge) throw Error('未连接到 Magpie。');
+    await Promise.race([bridge.ready, delay(3500).then(() => { throw Error('等待 Magpie 超时。'); })]);
     const onHost = location.protocol === 'wails:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
     if (!bridge.service && !onHost) {
-      document.querySelector('#status').textContent = '在侧栏打开「Vane概览」，点击右上角的设置。';
+      status.textContent = '在侧栏打开「Vane概览」，点击右上角的设置。';
+      retry.hidden = true;
       return;
     }
     const service = new URL(bridge.service || 'http://127.0.0.1:43691/', location.href);
     service.searchParams.set('presentation', 'embedded');
-    if (panel) service.searchParams.set('settings', '1');
+    if (document.body.hasAttribute('data-settings-panel')) service.searchParams.set('settings', '1');
+    // Magpie's bootstrap is sandboxed with connect-src 'none'. The host
+    // starts the service before delivering the plugin entry document.
     location.replace(service.href);
-  } catch {
-    document.querySelector('#status').textContent = '概览服务未就绪。请检查 Magpie 中的 Vane 插件状态后重新打开。';
+  } catch (error) {
+    status.textContent = `${error.message}请重试，或在插件列表查看 Vane 的加载状态。`;
   }
 })();

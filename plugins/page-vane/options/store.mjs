@@ -92,8 +92,8 @@ export function createOptionsStore({ standalone, configuration, input, initial, 
     }
     return read();
   }
-  function serviceKey(instance) {
-    const generated = crypto.randomUUID();
+  function serviceKey(instance, { existing = false } = {}) {
+    const generated = existing ? null : crypto.randomUUID();
     if (standalone || !input?.directory) return generated;
     // Magpie can replace its service process after a settings write. Reuse the
     // same private key within this profile and release so open frames can reconnect.
@@ -107,7 +107,7 @@ export function createOptionsStore({ standalone, configuration, input, initial, 
     };
     try { return readKey(); }
     catch (error) {
-      if (error.code !== 'ENOENT') return generated;
+      if (existing || error.code !== 'ENOENT') return generated;
     }
     try {
       mkdirSync(folder, { recursive: true, mode: 0o700 });

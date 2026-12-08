@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
 import { activity, archive, trace } from '../projection.mjs';
 import { createToolController } from '../configuration/tools.mjs';
 
@@ -192,4 +193,109 @@ test('CLI lists and opens one primary route when its advisor and executor stradd
       expect(combined.filter(row => row.requestId === 'gp')).toMatchObject([{ model: 'executor', ttft: 100 }]);
     }
   } finally { host.stop(true); }
+});
+
+function pagedHost(rows) {
+  const reads = [];
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname.endsWith('/trace')) { reads.push('trace'); return Response.json({ routes: [] }); }
+    const q = url.searchParams, route = Number(q.get('route')), offset = Number(q.get('offset')), limit = Number(q.get('limit'));
+    const matches = route ? rows.filter(row => row.route_id === route) : rows;
+    reads.push([offset, limit, route]);
+    return Response.json({ total: matches.length, rows: matches.slice(offset, offset + limit) });
+  } });
+  const tools = createToolController({ gateway: server.url });
+  return { reads, stop: () => server.stop(true), list: (args = {}) => tools.requests_list.execute(args, {}),
+    detail: request_id => tools.request_get.execute({ request_id }, {}) };
+}
+
+test('excludes explicit ownership conflicts, preserves legacy advisors, and reserves the numeric route for the executor', async () => {
+  for (const key of ['callerKeyId', 'callerIssuerId', 'session', 'native_session', 'subagent', 'parent_agent',
+    'providerAccount', 'providerKeyId', 'session_provider', 'session_account']) {
+    const owner = { ...executor, [key]: 'private-owner-A' };
+    for (const compatible of [advisor, { ...advisor, [key]: 'private-owner-A' }]) {
+      const report = ledger([compatible, owner]);
+      expect(report.records).toMatchObject([{ id: 'gp', model: 'executor', usage: [{ input: 4 }, { input: 20 }] }]);
+    }
+    const other = { ...advisor, [key]: 'private-owner-B' };
+    const reports = [ledger([other, owner]), ledger([owner, other])];
+    for (const report of reports) {
+      expect(report.pairs).toMatchObject([{ count: 2, tokens: 37 }]);
+      expect(report.records.find(row => row.id === 'gp')).toMatchObject({ model: 'executor', usage: [{ input: 20 }] });
+      const isolated = report.records.find(row => row.model === 'consultant');
+      expect(isolated.id).toMatch(/^archive-v2-[a-f0-9]{32}-1$/);
+      expect(isolated.usage).toMatchObject([{ input: 4 }]);
+      expect(JSON.stringify(report)).not.toContain('private-owner');
+    }
+  }
+  const recent = Array.from({ length: 59 }, (_, i) => ({ ...base, t: '2026-01-15T13:00:00Z', route_id: 900 + i }));
+  const remappedClients = ledger([{ ...advisor, client: 'agent-one' }, { ...executor, client: 'agent-two' }]);
+  expect(remappedClients.pairs).toMatchObject([{ count: 2, tokens: 37 }]);
+  const rows = [...recent, { ...advisor, session: 'private-owner-B' }, { ...executor, session: 'private-owner-A' }];
+  const host = pagedHost(rows);
+  try {
+    const first = await host.list(), second = await host.list({ cursor: first.cursor });
+    const isolated = first.requests.at(-1), main = second.requests[0];
+    expect([isolated.model, main.requestId]).toEqual(['consultant', 'gp']);
+    expect(await host.detail(isolated.requestId)).toMatchObject({ model: 'consultant', usage: [{ input: 4 }] });
+    expect(await host.detail(main.requestId)).toMatchObject({ model: 'executor', usage: [{ input: 20 }] });
+  } finally { host.stop(); }
+});
+
+test('round-trips distinguishable and equivalent old ledger rows across cursors without exposing private identifiers', async () => {
+  const oldRow = { ...base, provider: 'fixture', model: 'chosen', served: 'served', in: 3, out: 7, ms: 500 };
+  const a = { ...oldRow, req: 'request-A', wire: 'wire-A', session: 'private-session', callerKeyId: 'private-caller-A' };
+  const b = { ...a, req: 'request-B', wire: 'wire-B', callerKeyId: 'private-caller-B' };
+  const recent = Array.from({ length: 59 }, (_, i) => ({ ...base, t: '2026-01-15T13:00:00Z', route_id: 900 + i }));
+  const legacyFields = [t, 'fixture', 'fixture', 'chosen', 'served', 500, 200, { input: 3, output: 7, read: 0, write: 0, cacheUnknown: false }];
+  const legacy = `archive-${createHash('sha256').update(JSON.stringify(legacyFields)).digest('hex').slice(0, 20)}-`;
+  const rows = [...recent, a, b], host = pagedHost(rows);
+  try {
+    const first = await host.list(), second = await host.list({ cursor: first.cursor });
+    expect([first.cursor, second.cursor]).toEqual(['60', null]);
+    const aid = first.requests.at(-1).requestId, bid = second.requests[0].requestId;
+    expect(aid).not.toBe(bid);
+    expect(aid).toMatch(/^archive-v2-[a-f0-9]{32}-1$/);
+    expect((await host.list({ role: 'agent', node_id: 'fixture', cursor: '60' })).requests[0].requestId).toBe(bid);
+    host.reads.length = 0;
+    const ad = await host.detail(aid), bd = await host.detail(bid);
+    expect(ad).toMatchObject({ requestId: aid, requested: 'request-A', wire: 'wire-A' });
+    expect(bd).toMatchObject({ requestId: bid, requested: 'request-B', wire: 'wire-B' });
+    expect(JSON.stringify([first, second, ad, bd])).not.toContain('private-');
+    expect(host.reads).toEqual([[0, 500, 0], [0, 500, 0]]);
+    expect(await host.detail(legacy + '1')).toMatchObject({ status: 'ambiguous', missing: ['identity'] });
+    expect(await host.detail(legacy + '2')).toMatchObject({ requestId: legacy + '2', requested: 'request-B' });
+    rows.push({ ...a });
+    expect(await host.detail(legacy + '2')).toMatchObject({ status: 'ambiguous', missing: ['identity'] });
+    rows.pop();
+    rows.splice(-2, 2, { ...b, priced: true, cost: 1, providerName: 'changed catalogue label' });
+    expect((await host.list()).requests.at(-1).requestId).toBe(bid);
+    expect(await host.detail(legacy + '1')).toMatchObject({ requested: 'request-B', wire: 'wire-B' });
+    expect(await host.detail(legacy + '2')).toMatchObject({ status: 'unavailable' });
+    expect(await host.detail(aid)).toMatchObject({ status: 'unavailable' });
+    rows[59] = { ...b, agent: 'current-group', client: b.agent };
+    expect(await host.detail(bid)).toMatchObject({ requested: 'request-B', agent: 'current-group' });
+
+    rows.splice(-1, 1, a, { ...a });
+    const duplicateFirst = await host.list(), duplicateSecond = await host.list({ cursor: duplicateFirst.cursor });
+    const otherOccurrence = duplicateSecond.requests[0].requestId;
+    expect(duplicateFirst.requests.at(-1).requestId).toBe(aid);
+    expect(otherOccurrence).toBe(aid.slice(0, -1) + '2');
+    expect(await host.detail(otherOccurrence)).toMatchObject({ requestId: otherOccurrence, requested: 'request-A', wire: 'wire-A' });
+    expect(await host.detail(legacy + '1')).toMatchObject({ requested: 'request-A' });
+
+    for (const key of ['req', 'wire', 'callerKeyId', 'client_ip', 'session', 'providerKeyId', 'archive', 'rid', 'response_id', 'ttft_ms']) {
+      const changed = ledger([{ ...a, [key]: key === 'ttft_ms' ? 12 : 'private-single-field-change' }]);
+      expect(changed.records[0].id).not.toBe(aid);
+    }
+    rows[60] = { ...b, t: '2026-01-15T11:00:00Z' };
+    host.reads.length = 0;
+    await host.list({ cursor: '60' });
+    expect(host.reads).toEqual([[59, 61, 0]]);
+
+    // Old pages each issued ordinal 2, first for A, then for B.
+    rows.splice(0, rows.length, ...recent.slice(0, 58), a, a, b, b);
+    expect(await host.detail(legacy + '2')).toMatchObject({ status: 'ambiguous', missing: ['identity'] });
+  } finally { host.stop(); }
 });

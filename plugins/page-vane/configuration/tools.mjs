@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { archive, activity, advisorCharges, providerCatalog, supportedWindow, trace } from '../projection.mjs';
+import { archive, activity, advisorRelations, ledgerFingerprint, providerCatalog, supportedWindow, trace } from '../projection.mjs';
 import { appearanceFile, appearanceHelp, getAppearance, listAppearance, saveAppearance } from './appearance.mjs';
 import { backupLimit, createBackup, loadBackup, restoreBackup } from './backup.mjs';
 import { displayDefaults, exactFields, findVersion, hash, mergeFields, roles, scopes, validateDisplay } from './data.mjs';
@@ -51,6 +51,35 @@ export function createToolController({ storage, directory, gateway }) {
       for (const row of page.rows || []) if (row.route_id === route) rows.push(row);
       if (!page.rows?.length || offset + 500 >= page.total) return rows;
     }
+  }
+  async function precedingOccurrences(period, offset, page, previousRow, separate, signal) {
+    const counts = new Map(), stamp = page[0]?.t;
+    if (!previousRow || previousRow.t !== stamp) return counts;
+    for (const row of page) {
+      if (row.t !== stamp) break;
+      if (!row.handed_on && (!row.route_id || separate.has(row))) counts.set(ledgerFingerprint(row), 0);
+    }
+    function increment(row) {
+      if (row.handed_on) return;
+      const key = ledgerFingerprint(row);
+      if (counts.has(key)) counts.set(key, counts.get(key) + 1);
+    }
+    if (!counts.size) return counts;
+    increment(previousRow);
+    offset--;
+    // Only a timestamp split by the cursor can contain earlier copies of
+    // the same row. Read the shared boundary once for all IDs on this page.
+    while (counts.size && offset > 0) {
+      const limit = Math.min(500, offset);
+      offset -= limit;
+      const previous = await ledger(period, limit, offset, signal);
+      for (let i = (previous.rows?.length || 0) - 1; i >= 0; i--) {
+        const row = previous.rows[i];
+        if (row.t !== stamp) return counts;
+        increment(row);
+      }
+    }
+    return counts;
   }
   const routeSnapshot = signal => json('/v1/magpie/route-events/snapshot', signal);
   async function nodes(signal) {
@@ -124,49 +153,78 @@ export function createToolController({ storage, directory, gateway }) {
   define('requests_list', '按时段及稳定节点 ID 列出归档请求。', { ...windowArg, role: roleArg, node_id: string, cursor: string }, [], async ({ window, role, node_id: id, cursor }, ctx) => {
     const offset = cursor === undefined ? 0 : /^\d{1,9}$/.test(cursor) ? Number(cursor) : NaN;
     if (!Number.isSafeInteger(offset) || Boolean(role) !== Boolean(id)) throw Error('游标或角色和节点参数无效。');
-    const period = windowOf(window), p = await ledger(period, 60, offset, ctx.abort), page = p.rows || [];
-    const charges = advisorCharges(page);
+    const period = windowOf(window), overlap = Number(offset > 0);
+    const p = await ledger(period, 60 + overlap, offset - overlap, ctx.abort), raw = p.rows || [];
+    const page = raw.slice(overlap);
+    const relations = advisorRelations(page);
     // Fetch a complete route only when the page cuts through an advisor's
     // timestamp. The cursor still addresses the host's original ledger rows.
     const boundary = page.filter(row => row.kind === 'advisor' && Number.isSafeInteger(row.route_id) && row.route_id > 0 &&
       ((offset > 0 && row.t === page[0].t) || (offset + page.length < p.total && row.t === page.at(-1).t)));
     for (const route of new Set(boundary.map(row => row.route_id))) {
       const candidates = boundary.filter(row => row.route_id === route);
-      const proven = advisorCharges(await routeRows(period, route, ctx.abort), candidates);
+      const proven = advisorRelations(await routeRows(period, route, ctx.abort), candidates);
       for (const row of candidates) {
-        if (proven.has(row)) charges.set(row, charges.get(row) || proven.get(row));
-        else charges.delete(row);
+        if (proven.charges.has(row)) relations.charges.set(row, relations.charges.get(row) || proven.charges.get(row));
+        else relations.charges.delete(row);
+        if (proven.separate.has(row)) relations.separate.add(row);
+        else relations.separate.delete(row);
       }
     }
-    const rows = archive(1, charges);
+    const counts = await precedingOccurrences(period, offset, page, overlap ? raw[0] : null, relations.separate, ctx.abort);
+    const rows = archive(1, relations, counts);
     for (const row of page) {
       if (!role || (role === 'agent' ? groupOf(row.agent) : lower(row.provider)) === id) rows.add(row);
     }
-    return { requests: rows.finish().records.map(projectRequest), cursor: offset + (p.rows?.length || 0) < p.total ? String(offset + p.rows.length) : null };
+    return { requests: rows.finish().records.map(projectRequest), cursor: page.length && offset + page.length < p.total ? String(offset + page.length) : null };
   });
   define('request_get', '读取请求可用的路由明细和用量。', { request_id: string }, ['request_id'], async ({ request_id: id }, ctx) => {
-    if (typeof id !== 'string' || !/^(?:[a-z0-9]{1,16}|archive-[a-f0-9]{20}-[0-9]+)$/.test(id)) throw Error('请求 ID 无效。');
-    const live = await json('/v1/magpie/trace?after=0', ctx.abort).catch(() => null);
-    const seen = live?.routes?.map(trace).find(row => row.id === id);
-    if (seen) return { ...seen, requestId: id, missing: [] };
+    if (typeof id !== 'string') throw Error('请求 ID 无效。');
     const unavailable = { requestId: id, status: 'unavailable', missing: ['ledger','trace'] };
-    // Reading a numeric route together preserves its advisor and executor
-    // even when they appear on opposite sides of an unfiltered ledger page.
-    function match(rows) {
-      const result = archive(1);
-      rows.forEach(result.add);
-      const row = result.finish().records.find(item => item.id === id);
-      return row && { ...row, requestId: id, missing: ['route','attempts','context'] };
-    }
-    if (!id.startsWith('archive-')) {
+    const detail = row => ({ ...row, id, requestId: id, missing: ['route','attempts','context'] });
+    if (/^[a-z0-9]{1,16}$/.test(id)) {
       const route = parseInt(id, 36);
       if (!Number.isSafeInteger(route) || route <= 0 || route.toString(36) !== id) return unavailable;
-      return match(await routeRows('all', route, ctx.abort)) || unavailable;
+      const live = await json('/v1/magpie/trace?after=0', ctx.abort).catch(() => null);
+      const seen = live?.routes?.map(trace).find(row => row.id === id);
+      if (seen) return { ...seen, requestId: id, missing: [] };
+      const result = archive(1);
+      (await routeRows('all', route, ctx.abort)).forEach(result.add);
+      const record = result.finish().records.find(row => row.id === id);
+      return record ? detail(record) : unavailable;
     }
-    for (let offset = 0; ; offset += 60) {
-      const p = await ledger('all', 60, offset, ctx.abort), row = match(p.rows || []);
-      if (row) return row;
-      if (offset + 60 >= p.total || !p.rows?.length) return unavailable;
+    const current = /^archive-v2-([a-f0-9]{32})-([1-9]\d{0,9})$/.exec(id);
+    const legacy = !current && /^archive-([a-f0-9]{20})-([1-9]\d{0,9})$/.exec(id);
+    if (!current && !legacy) throw Error('请求 ID 无效。');
+    const [, digest, ordinal] = current || legacy;
+    const occurrence = Number(ordinal);
+    let matches = 0, stamp, selected, selectedIdentity;
+    function found(row) {
+      if (!row) return unavailable;
+      const result = archive(1);
+      result.add(row);
+      return detail(result.finish().records[0]);
+    }
+    for (let offset = 0; ; offset += 500) {
+      const page = await ledger('all', 500, offset, ctx.abort);
+      for (const row of page.rows || []) {
+        // Timestamps are sorted and included in both generations of IDs.
+        if (stamp !== undefined && stamp !== row.t) return found(selected);
+        if (row.handed_on || !Number.isFinite(Date.parse(row.t)) || (legacy && row.route_id && row.kind !== 'advisor')) continue;
+        if (ledgerFingerprint(row, Boolean(legacy)) !== digest) continue;
+        stamp = row.t;
+        if (++matches < occurrence) continue;
+        if (current) return found(row);
+        // Old ordinals restarted at each offset page. A later row may have
+        // been issued exactly the same old ID even if it is distinguishable.
+        const identity = ledgerFingerprint(row);
+        if (selected && selectedIdentity !== identity) {
+          return { requestId: id, status: 'ambiguous', missing: ['identity'], message: '旧请求 ID 对应多条不同记录，请重新列出请求。' };
+        }
+        selected = row;
+        selectedIdentity = identity;
+      }
+      if (!page.rows?.length || offset + 500 >= page.total) return found(selected);
     }
   });
   define('appearance_schema', '读取外观 Schema、双主题 SVG 样例和看板状态约定。', {}, [], appearanceHelp);

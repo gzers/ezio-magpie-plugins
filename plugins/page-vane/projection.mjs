@@ -82,10 +82,27 @@ function median(samples) {
   return samples.length % 2 ? samples[mid] : (samples[mid - 1] + samples[mid]) / 2;
 }
 
-// Vendor-run advisors are billed at the executor's exact instant with its
-// route, agent and provider. An advisor Magpie calls itself has its own route.
-export function advisorCharges(rows, candidates = rows) {
-  const parents = new Map(), charges = new Map();
+const ownershipFields = ['callerKeyId', 'callerIssuerId', 'providerKeyId', 'providerAccount', 'session', 'native_session',
+  'subagent', 'parent_agent', 'session_provider', 'session_account', 'host', 'via', 'computer', 'client_ip', 'client_fwd'];
+const recordedAgent = row => row.client || row.agent;
+// Raw record fields only: catalogue labels and current pricing can change
+// between listing and opening a request. Private identifiers enter the hash
+// but never the projected row or the URL.
+const identityFields = ['t', 'route_id', 'provider', 'kind', 'archive', 'rid', 'response_id', 'ep', 'operation',
+  ...ownershipFields, 'req', 'model', 'wire', 'served', 'upstream', 'status', 'canceled', 'err_type', 'err',
+  'ms', 'ttft_ms', 'first_text_ms', 'first_reasoning_ms', 'flow_ms', 'reasoning_hidden', 'reasoning',
+  'in', 'out', 'cache_read', 'cache_write', 'cache_write_1h', 'cache_unknown', 'own_cost', 'effort', 'tier_asked', 'tier_sent', 'tier_served'];
+
+export function ledgerFingerprint(row, legacy = false) {
+  const fields = legacy ? [row.t, text(row.agent), text(row.provider), row.model, row.served, row.ms, row.status, usage(row)] :
+    [recordedAgent(row), ...identityFields.map(key => row[key])];
+  return createHash('sha256').update(JSON.stringify(fields)).digest('hex').slice(0, legacy ? 20 : 32);
+}
+
+// A vendor advisor inherits its executor's owner. Missing identifiers in
+// older records are compatible, two explicitly different owners are not.
+export function advisorRelations(rows, candidates = rows) {
+  const parents = new Map(), charges = new Map(), separate = new Set();
   const keyOf = row => `${row.route_id}@${row.t}`;
   for (const row of rows) {
     if (row.kind === 'advisor' || row.handed_on || !routeId(row.route_id)) continue;
@@ -93,18 +110,22 @@ export function advisorCharges(rows, candidates = rows) {
     parents.set(key, parents.has(key) ? null : row);
   }
   for (const row of candidates) {
-    if (row.kind !== 'advisor' || row.handed_on || row.status !== 200 || failed(row) || canceled(row) || row.ms || row.ttft_ms) continue;
+    if (row.kind !== 'advisor' || row.handed_on || !parents.has(keyOf(row))) continue;
     const parent = parents.get(keyOf(row));
-    if (parent?.agent && parent.provider && parent.agent === row.agent && parent.provider === row.provider && measured(usage(row))) charges.set(row, parent);
+    if (parent?.agent && parent.provider && parent.agent === row.agent && recordedAgent(parent) === recordedAgent(row) && parent.provider === row.provider &&
+        !ownershipFields.some(key => parent[key] && row[key] && parent[key] !== row[key]) &&
+        row.status === 200 && !failed(row) && !canceled(row) && !row.ms && !row.ttft_ms && measured(usage(row))) {
+      charges.set(row, parent);
+    } else separate.add(row);
   }
-  return charges;
+  return { charges, separate };
 }
 
-export function archive(pages, pageCharges) {
-  const pairs = new Map(), records = [], seen = new Set(), times = [], buckets = new Map(), archiveIDs = new Map();
+export function archive(pages, pageAdvisors, occurrences = new Map()) {
+  const pairs = new Map(), records = [], seen = new Set(), times = [], buckets = new Map();
   const recordIds = new Set(), simultaneous = [], advisorTimes = [];
   let earliest = null;
-  function addRow(row, advisorCharge = false, advisorUsage = []) {
+  function addRow(row, advisorCharge = false, advisorUsage = [], separate = false) {
     const at = time(row.t);
     if (at === null) return;
     const id = routeId(row.route_id), u = usage(row), agent = text(row.agent), provider = text(row.provider);
@@ -132,12 +153,11 @@ export function archive(pages, pageCharges) {
       buckets.get(hour).push(row.ttft_ms);
     }
     if (records.length >= 60) return;
-    let recordId = recordIds.has(id) ? '' : id;
+    let recordId = separate || recordIds.has(id) ? '' : id;
     if (!recordId) {
-      const digest = createHash('sha256').update(JSON.stringify([row.t, agent, provider, row.model, row.served, row.ms, row.status, u])).digest('hex').slice(0, 20);
-      const occurrence = (archiveIDs.get(digest) || 0) + 1;
-      archiveIDs.set(digest, occurrence);
-      recordId = `archive-${digest}-${occurrence}`;
+      const digest = ledgerFingerprint(row), occurrence = (occurrences.get(digest) || 0) + 1;
+      occurrences.set(digest, occurrence);
+      recordId = `archive-v2-${digest}-${occurrence}`;
     }
     recordIds.add(recordId);
     records.push({ id: recordId, at, agent, provider, providerName: text(row.providerName),
@@ -150,15 +170,15 @@ export function archive(pages, pageCharges) {
       usage: measured(u) ? [...advisorUsage, u] : advisorUsage, tries: [] });
   }
   function flush() {
-    if ((simultaneous.length > 1 || pageCharges?.size) && simultaneous.some(row => row.kind === 'advisor')) {
-      const charges = pageCharges || advisorCharges(simultaneous), extra = new Map();
+    if ((simultaneous.length > 1 || pageAdvisors) && simultaneous.some(row => row.kind === 'advisor')) {
+      const { charges, separate } = pageAdvisors || advisorRelations(simultaneous), extra = new Map();
       for (const row of simultaneous) {
         const parent = charges.get(row);
         if (!parent) continue;
         if (!extra.has(parent)) extra.set(parent, []);
         extra.get(parent).push(usage(row));
       }
-      for (const row of simultaneous) addRow(row, charges.has(row), extra.get(row));
+      for (const row of simultaneous) addRow(row, charges.has(row), extra.get(row), separate.has(row));
     } else {
       for (const row of simultaneous) addRow(row);
     }

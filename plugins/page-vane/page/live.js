@@ -91,11 +91,13 @@ function syncRecords() {
     const active = evidence({ ...row, status: 'active', source: 'activity' }, row)
     const tries = previous?.tries.slice() ?? []
     if (row.attempt === tries.length + 1 && row.provider && row.phase !== 'attempt_done') {
-      const target = active.target
-      tries.push({ target, upstream: '', state: 'active', ms: null, first: null, result: row.phase === 'responding' ? '正在接收上游输出' : '等待上游' })
+      tries.push({ target: active.target, upstream: '', state: 'active', ms: null, first: null, result: '等待上游' })
     }
     const attempt = tries[row.attempt - 1]
     if (row.phase === 'attempt_done') applyAttemptEnd(tries, row)
+    else if (row.phase === 'responding' && attempt?.state === 'active' && (!row.provider || attempt.target === active.target)) {
+      tries[row.attempt - 1] = { ...attempt, first: attempt.first || row.ttft || null, result: '正在接收上游输出' }
+    }
     const first = attempt?.offset != null && row.ttft ? (attempt.offset + row.ttft) / 1000 : null
     merged.set(row.id, { ...(previous ?? active), target: row.provider ? active.target : previous?.target ?? active.target,
       phase: row.phase, ttft: previous?.ttft ?? first, tries })

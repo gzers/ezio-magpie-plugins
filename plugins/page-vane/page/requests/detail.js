@@ -3,7 +3,7 @@
 const requestReadings = new Map(), requestRowMarkup = new WeakMap(), requestDetailParts = new Map()
 let renderedRequest
 const detailEscape = value => String(value ?? '').replace(/[&<>"']/g, letter => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[letter])
-const detailTime = ms => Number.isFinite(ms) ? millis(Math.round(ms)) : '未记录'
+const detailTime = ms => Number.isFinite(ms) ? millis(ms < 10 ? Math.round(ms * 10) / 10 : Math.round(ms)) : '未记录'
 const recordedMs = seconds => seconds == null ? null : Math.round(seconds * 1000)
 const disclosure = (id, label, summary, content, open = false) => `<details class="ir-disclosure" data-pane="${id}"${open ? ' open' : ''}><summary><strong>${label}</strong><span>${summary}</span></summary>${content}</details>`
 function detailFacts(rows) {
@@ -68,7 +68,7 @@ function attemptTimes(t, step, next) {
   const parts = n ? [['等候席位', t.queued, 'muted'], ['网关', n.gateway, 'purple'], ['前置请求', n.before, 'gold'], ['连接与发送', n.request, 'gold'],
     ['等待首字节', n.wait, 'blue'], ['首字节至首内容', n.head && t.first && t.first - n.head, 'teal'],
     ['后续输出', t.ms && t.first && t.ms - t.first, 'coral'], ['读取回复', n.head && !t.first && t.ms && t.ms - n.head, 'muted']] : []
-  const measured = parts.filter(([, ms]) => ms > 0)
+  const measured = parts.filter(([, ms]) => ms >= 0.1)
   return `<div class="ir-timing"><p class="ir-attempt-note">${facts.filter(Boolean).map(detailEscape).join(' · ')}</p>${detailBar(measured, detailTime, '单次尝试分段耗时')}</div>`
 }
 function modelEvidence(item, t, step, selected) {
@@ -230,9 +230,15 @@ function captureRequestReading() {
   if (!request || $('chart').dataset.inspect !== 'record') return
   const previous = requestReadings.get(request)
   const attempt = Number(detail.querySelector('.ir-attempt[aria-pressed=true]')?.dataset.timingAttempt)
+  // A disclosure can first appear when its data arrives, such as usage at stream completion.
+  const open = previous?.open ?? new Set(['usage'])
+  for (const pane of detail.querySelectorAll('details[data-pane]')) {
+    if (pane.open) open.add(pane.dataset.pane)
+    else open.delete(pane.dataset.pane)
+  }
   requestReadings.set(request, {
     attempt: detail.dataset.replaying === 'true' || !Number.isInteger(attempt) ? previous?.attempt : attempt,
-    open: new Set([...detail.querySelectorAll('details[open]')].map(pane => pane.dataset.pane)),
+    open,
     scroll: detail.parentElement === $('requests') ? previous?.scroll : detail.scrollTop,
   })
 }

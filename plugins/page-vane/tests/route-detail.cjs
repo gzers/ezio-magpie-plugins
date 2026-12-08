@@ -26,9 +26,21 @@ async function check(engine) {
         await inspector.getByText('实时回传', { exact: true }).waitFor();
         assert.equal(await live.getAttribute('aria-expanded'), 'true');
         const liveRow = await live.elementHandle();
-        fixture.fake.finish(1);
+        const usage = inspector.locator('#trace-detail [data-pane="usage"]');
+        assert.equal(await usage.count(), 0);
+        const endpoint = { agent: 'claude', provider: 'lake', model: 'fixture/model', time: new Date().toISOString() };
+        const ended = { ...endpoint, id: '5l', attempt: 1, phase: 'done', status: 200 };
+        const completed = { ...endpoint, id: 201, done: true, status: 200, ms: 1520, ttft: 350,
+          tries: [{ model: endpoint.model, done: true, status: 200, ms: 1480, ttft: 310 }], usage: [{ in: 11, out: 22 }] };
+        fixture.fake.publish([ended], [completed]);
         await live.locator('.status.ok').waitFor();
         await inspector.locator('.ir-metrics').getByText('1.52 s', { exact: true }).waitFor();
+        await usage.locator('summary').filter({ hasText: '33 Token' }).waitFor();
+        assert.equal(await usage.locator('dt').filter({ hasText: /^非缓存输入$/ }).isVisible(), true, 'New terminal usage opens by default');
+        await usage.locator('summary').click();
+        fixture.fake.publish([ended], [{ ...completed, usage: [{ in: 12, out: 22 }] }]);
+        await usage.locator('summary').filter({ hasText: '34 Token' }).waitFor();
+        assert.equal(await usage.locator('dt').first().isVisible(), false, 'Updated usage keeps the reader’s closed disclosure');
         assert.ok(await liveRow.evaluate(row => row === document.querySelector('[data-record="5l"]') && row.nextElementSibling.id === 'trace-detail'));
         const fallback = inspector.locator('[data-record="2s"]');
         await fallback.click();

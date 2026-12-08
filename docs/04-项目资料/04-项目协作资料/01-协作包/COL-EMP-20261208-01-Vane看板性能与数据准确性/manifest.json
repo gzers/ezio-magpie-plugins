@@ -248,8 +248,8 @@
     {
       "path": "03-迭代资料/2026-12-08/01-Vane-0.4.4-候选清单.md",
       "role": "discussion",
-      "sha256": "f4de7cf3db840a9c4c8c10cbd7eb96c06ced246872a97a5fbc80aa54660e6097",
-      "size_bytes": 10630,
+      "sha256": "c3d66a9862da6a0250054e82a484bb8da1c09e1c9f6efe401e76b9aae6566ae9",
+      "size_bytes": 10774,
       "media_type": "text/markdown"
     },
     {
@@ -274,10 +274,17 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-08/05-Vane-0.4.5-通用背景渲染内存优化清单.md",
+      "role": "discussion",
+      "sha256": "fbe3fe83efa629c41960b0c9d39204123b78f768594218a58c519851342a04c2",
+      "size_bytes": 4199,
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "9cf3935e84a06d2795c1fce695faa417c181dc236e0d8369c22395da0ab7831c",
-      "size_bytes": 1575,
+      "sha256": "68f0595eedb6551667f7547d05decf48872372d26119ba2ae4ee10c88f56f116",
+      "size_bytes": 1750,
       "media_type": "text/markdown"
     }
   ]

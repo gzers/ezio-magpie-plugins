@@ -257,7 +257,7 @@ function mountVaneSettings() {
     <footer class="vane-options-actions vane-settings-width"><button type="button" data-action="reset">恢复默认</button><div><button type="button" data-action="refresh" hidden>读取已保存设置</button><button type="button" class="vane-apply" data-action="save"${writable ? '' : ' hidden'}>应用</button></div></footer></div>`
   document.body.append(dialog)
   const message = text => { dialog.querySelector('.vane-settings-status').textContent = text }
-  vaneCli.mount(dialog.querySelector('[data-cli-reference]'))
+  const cliReference = dialog.querySelector('[data-cli-reference]')
   for (const id of ['vane-general', 'vane-nodes', 'vane-backup']) mountVaneSelects(dialog.querySelector(`#${id}`))
   const field = name => dialog.querySelector(`[name="${name}"]`)
   const selectedValue = name => dialog.querySelector(`input[name="${name}"]:checked`).value
@@ -314,7 +314,8 @@ function mountVaneSettings() {
     client: { group: 'agent', label: 'Agent', eligible: 'observed', statuses: { observed: '已接入', unobserved: '未接入' } },
     provider: { group: 'provider', label: '供应商', eligible: 'enabled', statuses: { enabled: '已启用', disabled: '已停用', unknown: '状态未知' } },
   }
-  const pinPickers = Object.fromEntries(Object.entries(pinRoles).map(([role, options]) => {
+  const pinPickers = {}
+  function mountPinPicker(role, options) {
     const { group } = options
     const entries = []
     const picker = mountVaneNodePicker(dialog.querySelector(`[data-pin-picker="${role}"]`), { ...options, role, entries,
@@ -338,8 +339,8 @@ function mountVaneSettings() {
         previewNodeDisplay()
       },
     })
-    return [role, picker]
-  }))
+    return picker
+  }
   const nodeDisplay = () => ({ limit: Number(field('limit').value), sort: field('nodeSort').value,
     showIdle: field('showIdle').checked, pins: structuredClone(draftPins) })
   const read = () => ({ canvasMaterial: selectedValue('canvasMaterial'), controlMaterial: selectedValue('controlMaterial'), period: field(`${scope}Period`).value, theme: selectedValue('theme'), ambient: selectedValue('ambient'),
@@ -386,7 +387,7 @@ function mountVaneSettings() {
     field('textColor').dataset.custom = settings.textColor
     updateAppearance(settings)
     applyIcons(draftIcons)
-    library.refresh()
+    if (activeTab === 'icons') library.refresh()
   }
   function setNodeIcon(id, choice) {
     if (choice) draftIcons[id] = choice
@@ -400,6 +401,7 @@ function mountVaneSettings() {
     limit.min = String(Math.max(1, display.pins.client.length, display.pins.provider.length))
     limit.setAttribute('aria-valuetext', `${display.limit} 个`)
     dialog.querySelector('#vane-limit-count').textContent = `${display.limit} 个`
+    if (activeTab !== 'nodes') return
     const banks = nodeBanks(ledger(), liveFlows(), display)
     for (const [role, bank] of Object.entries(banks)) {
       const group = pinRoles[role].group
@@ -407,6 +409,7 @@ function mountVaneSettings() {
         key: entry.id, status: entry.status || 'unobserved',
       }))
       const tallies = new Map(entries.map(entry => [entry.id, bank.tallies.get(dynamicNodes.get(`${role}:${entry.id}`))]))
+      pinPickers[role] ??= mountPinPicker(role, pinRoles[role])
       pinPickers[role].update({ entries, selected: display.pins[role], limit: display.limit, tallies })
     }
   }
@@ -438,7 +441,7 @@ function mountVaneSettings() {
         if (role === 'provider' && !providers.has(id)) providers.set(id, { name: id, status: 'unknown' })
       }
     }
-    const editing = library.editing()
+    const editing = library?.editing()
     if (editing?.group === 'provider' && !providers.has(editing.id)) providers.set(editing.id, { name: editing.name, status: 'unknown' })
     endpoints.agent = [...agents].map(([id, name]) => ({ id, name, status: observedAgents.has(id) ? 'observed' : '', group: ['shared', 'unknown'].includes(id) ? 'generic' : 'agent' }))
     endpoints.provider = [...providers].map(([id, row]) => ({ id, ...row, group: 'provider' }))
@@ -453,7 +456,7 @@ function mountVaneSettings() {
       }
       entries.sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name))
     }
-    library.refresh()
+    if (activeTab === 'icons') library.refresh()
   }
   function refreshOpenEndpoints(force = false) {
     const version = `${endpointRevision}:${archiveState}:${directoryState}`
@@ -513,7 +516,11 @@ function mountVaneSettings() {
   function selectTab(id) {
     const content = dialog.querySelector('.vane-options-content')
     if (activeTab !== id) content.scrollTop = 0
-    if (id !== 'icons') library.close()
+    if (id === 'about' && !cliReference.firstChild) vaneCli.mount(cliReference)
+    if (id === 'icons') {
+      if (library) library.refresh()
+      else library = openIconLibrary()
+    } else library?.close()
     looks.setVisible(id === 'appearance' && dialog.open)
     const note = dialog.querySelector('#vane-scope-note')
     note.textContent = scopeNotes[id] || ''
@@ -523,6 +530,7 @@ function mountVaneSettings() {
     if (id !== 'nodes') for (const picker of Object.values(pinPickers)) picker.close()
     content.dataset.panel = id
     activeTab = id
+    if (id === 'nodes') syncNodeDisplayControls(nodeDisplay())
     dialog.querySelector('.vane-options-actions').hidden = ['backup', 'about'].includes(id)
     if (dialog.open) updateMotionSample(read())
     for (const tab of dialog.querySelectorAll('[data-tab]')) {
@@ -849,7 +857,8 @@ function mountVaneSettings() {
     }
     return result
   }
-  const library = mountVaneIconLibrary(dialog.querySelector('#vane-icons'), {
+  let library
+  const openIconLibrary = () => mountVaneIconLibrary(dialog.querySelector('#vane-icons'), {
     dialog, endpoints, localIcons, automatic, retired: key => !iconsByKey.has(key), statuses: { ...endpointStatus, unobserved: '未接入' },
     binding: key => draftIcons[key], color: key => draftColors[key],
     defaultColor: key => paletteColor(`--${nodeIconAccent(effectiveIcon(key, draftIcons).file)}`),

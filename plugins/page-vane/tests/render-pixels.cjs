@@ -52,6 +52,8 @@ async function capture(browser, source, theme, active) {
       paintCurrent(performance.now());
       // Capture every layer in the same JS task, before yielding to another frame.
       const shapes = [...document.querySelectorAll('.meter-wire,.current-marker,.current-cluster,.current-tracer,.current-ribbon,.light-pool')]
+        // Older packages preallocate unused fronts. Compare every front that participates in the scene.
+        .filter(el => el.closest('.current-cluster, .light-pool')?.style.display !== 'none')
         .map(el => ({ id: el.id, kind: el.getAttribute('class'), path: el.getAttribute('d'), transform: el.getAttribute('transform'),
           opacity: el.getAttribute('opacity'), styleOpacity: el.style.opacity, display: el.style.display,
           width: getComputedStyle(el).strokeWidth, dash: el.getAttribute('stroke-dasharray') }));

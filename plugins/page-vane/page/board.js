@@ -618,6 +618,28 @@ function updateOpacity(element, strength) {
   const opacity = strength.toFixed(3)
   if (element.getAttribute('opacity') !== opacity) element.setAttribute('opacity', opacity)
 }
+const tracerSizes = [2.45, 1.86, 1.38], fronts = [3.1, 2.9, 2.75, 2.65]
+const tracers = tracerSizes.map((r, i) => `<g class="current-tracer" opacity="${.90 - i * .20}"><circle class="tracer-bloom" r="${r * 2.3}"/><circle r="${r}"/></g>`).join('')
+const clusterMark = fronts.map(r => `<g class="current-cluster"><path class="current-ribbon"/>${tracers}<circle class="current-halo" r="${r * 3}"/><circle class="current-glass" r="${r * 1.45}"/><circle class="current-core" r="${r}"/></g>`)
+function poolMark(radius, compact, dispatch) {
+  return `<g class="light-pool${dispatch ? ' dispatch-pool' : ''}"><circle class="pool-far" r="${radius * (compact ? 14 : 21)}"/><circle class="pool-near" r="${radius * (compact ? 7.5 : 10.2)}"/></g>`
+}
+// A speed change may crossfade two densities. Grow only to the highest visible front.
+function trainCluster(route, index) {
+  if (route.clusters[index]) return route.clusters[index]
+  let group = route.marker.children[index], pool = route.lightLayer.children[index]
+  if (!group) {
+    route.marker.insertAdjacentHTML('beforeend', clusterMark[index])
+    group = route.marker.lastElementChild
+    if (index === 0) group.setAttribute('transform', 'translate(0 0)')
+  }
+  if (!pool) {
+    route.lightLayer.insertAdjacentHTML('beforeend', poolMark(fronts[index], route.compact, false))
+    pool = route.lightLayer.lastElementChild
+  }
+  return route.clusters[index] = { group, pool, light: lensStudy ? { x: 0, y: 0, strength: 0 } : null,
+    particles: group.querySelectorAll('.current-tracer'), ribbon: group.querySelector('.current-ribbon') }
+}
 function paintTrain(route, first, distance, length, rate) {
   const { tier, count, values } = trainAppearance(route, rate, length)
   const lead = routePosition(route, first, distance, route.headPoint)
@@ -625,8 +647,10 @@ function paintTrain(route, first, distance, length, rate) {
   route.marker.setAttribute('transform', `translate(${originX} ${originY})`)
   if (route.marker.dataset.density !== String(tier)) route.marker.dataset.density = tier
   if (route.marker.dataset.fronts !== String(count)) route.marker.dataset.fronts = count
-  for (let i = 0; i < route.clusters.length; i++) {
-    const cluster = route.clusters[i], weight = values[i], visible = weight > .001
+  for (let i = 0; i < fronts.length; i++) {
+    const weight = values[i], visible = weight > .001
+    if (!visible && i >= route.marker.childElementCount && i >= route.lightLayer.childElementCount) break
+    const cluster = trainCluster(route, i)
     if (cluster.visible !== visible) {
       cluster.group.style.display = visible ? '' : 'none'
       cluster.pool.style.display = cluster.group.style.display
@@ -635,9 +659,10 @@ function paintTrain(route, first, distance, length, rate) {
     if (!visible) continue
     // Existing fronts keep their phases through a speed change. Only the new front's opacity changes.
     const at = i === 0 ? distance : (distance + length * trainPhases[i]) % length
-    const head = routePosition(route, first, at, route.headPoint)
+    // The marker already places the leading cluster at the head of the train.
+    const head = i === 0 ? lead : routePosition(route, first, at, route.headPoint)
     const x = head.x, y = head.y
-    cluster.group.setAttribute('transform', `translate(${x - originX} ${y - originY})`)
+    if (i > 0) cluster.group.setAttribute('transform', `translate(${x - originX} ${y - originY})`)
     const portFade = Math.min(1, Math.max(0, Math.min(at, length - at) / 6))
     let poolShare = 1
     if (lensStudy) {
@@ -912,9 +937,6 @@ function drawWires() {
   const front = frontCurrents(plot, size)
   const travellingLights = []
   const usedEdges = new Map()
-  const tracerSizes = [2.45, 1.86, 1.38], fronts = [3.1, 2.9, 2.75, 2.65]
-  const tracers = tracerSizes.map((r, i) => `<g class="current-tracer" opacity="${.90 - i * .20}"><circle class="tracer-bloom" r="${r * 2.3}"/><circle r="${r}"/></g>`).join('')
-  const responseMark = fronts.map(r => `<g class="current-cluster"><path class="current-ribbon"/>${tracers}<circle class="current-halo" r="${r * 3}"/><circle class="current-glass" r="${r * 1.45}"/><circle class="current-core" r="${r}"/></g>`).join('')
   const arrowMark = '<circle class="current-halo" r="9"/><path class="current-tail" d="M-22 0 Q-8 -2 0 0 Q-8 2 -22 0Z" fill="currentColor"/><path class="packet-head" d="M-5 -3.5 4 0 -5 3.5 -2 0Z" fill="currentColor"/><circle class="port-bead" r="3" fill="currentColor"/>'
   seams.push('<defs><radialGradient id="current-bloom"><stop stop-color="var(--current-color)" stop-opacity=".8"/><stop offset=".37" stop-color="var(--current-color)" stop-opacity=".45"/><stop offset="1" stop-color="var(--current-color)" stop-opacity="0"/></radialGradient></defs>')
   flows.forEach((flow, i) => {
@@ -926,7 +948,7 @@ function drawWires() {
     const key = keys[i]
     if (!flowClocks.has(key)) flowClocks.set(key, { elapsed: 0, visualElapsed: 0, fraction: train ? (.16 + i * .29) % 1 : 0, speed: null })
     const emphasis = flowInFocus(flow) ? 1 : .13
-    const route = { ...flow, entry, exit, clientEdge: client, providerEdge: provider, returning, key, clock: flowClocks.get(key), lanes: new Map(), emphasis,
+    const route = { ...flow, entry, exit, clientEdge: client, providerEdge: provider, returning, key, compact, clock: flowClocks.get(key), lanes: new Map(), emphasis,
       hubRadius: bird.width / 2, portReach: Math.max(18, Math.abs(entry.centerOffset)), headPoint: { x: 0, y: 0 }, trailPoint: { x: 0, y: 0 } }
     paintedFlows.push(route)
     for (const edge of [entry, exit].filter(Boolean)) {
@@ -935,8 +957,8 @@ function drawWires() {
     }
     const direction = returning ? 'return' : 'send'
     const cls = replay ? 'current-replay' : train ? 'live-pulse' : 'dispatch-pulse'
-    seams.push(`<g class="current-marker ${cls}" data-flow="${key}" data-request="${flow.id}" data-direction="${direction}" opacity="${emphasis}">${train ? responseMark : arrowMark}</g>`)
-    travellingLights.push(`<g class="travelling-light" data-flow="${key}" opacity="${emphasis / Math.sqrt(flows.length)}">${(train ? fronts : [3.3]).map(r => `<g class="light-pool${!train ? ' dispatch-pool' : ''}"><circle class="pool-far" r="${r * (compact ? 14 : 21)}"/><circle class="pool-near" r="${r * (compact ? 7.5 : 10.2)}"/></g>`).join('')}</g>`)
+    seams.push(`<g class="current-marker ${cls}" data-flow="${key}" data-request="${flow.id}" data-direction="${direction}" opacity="${emphasis}">${train ? '' : arrowMark}</g>`)
+    travellingLights.push(`<g class="travelling-light" data-compact="${compact}" data-flow="${key}" opacity="${emphasis / Math.sqrt(flows.length)}">${train ? '' : poolMark(3.3, compact, true)}</g>`)
   })
   for (const [edge, routes] of usedEdges) {
     edge.distances = new Float64Array(57)
@@ -966,13 +988,10 @@ function drawWires() {
     const selector = `[data-flow="${route.key}"]`
     route.marker = front.querySelector(selector)
     route.lightLayer = svg.querySelector(selector)
-    const pools = route.lightLayer.querySelectorAll('.light-pool')
     if (!route.returning || replay) {
-      route.pool = pools[0]
+      route.pool = route.lightLayer.firstElementChild
       route.lamp = { warm: true, strength: 0, x: 0, y: 0 }
-    } else route.clusters = [...route.marker.querySelectorAll('.current-cluster')].map((group, index) => ({
-      group, pool: pools[index], light: lensStudy ? { x: 0, y: 0, strength: 0 } : null, particles: [...group.querySelectorAll('.current-tracer')], ribbon: group.querySelector('.current-ribbon'),
-    }))
+    } else route.clusters = []
   }
   paintCurrent(performance.now())
 }

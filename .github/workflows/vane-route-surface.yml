@@ -42,12 +42,21 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
+      - name: Compare two unmodified copies as the timing control
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -R "$LAB/base" "$LAB/control"
+          python qa/render-surface/frame-pixels.py "$LAB/control"
+          node "$LAB/control/tests/render-pixels.cjs" "$LAB/base" > "$LAB/results/control-pixels.jsonl"
       - name: Compare both backends at the same animation pose
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
           node "$LAB/transfer/tests/render-pixels.cjs" "$LAB/base" > "$LAB/results/pixels.jsonl"
-      - name: Measure unchanged visuals in forward and reverse order
+      - name: Measure Edge main renderer in forward and reverse order
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail

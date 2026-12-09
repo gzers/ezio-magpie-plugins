@@ -1,4 +1,4 @@
-name: Vane gallery memory and poster comparison
+name: Vane light-field frame transfer
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   compare:
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,8 +30,9 @@ jobs:
           echo "VANE_BUN=$(command -v bun)" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
-          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/active"
-          python qa/render-surface/gallery-prepare.py "$RUNNER_TEMP/vane/active"
+          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/transfer"
+          python qa/render-surface/lens-prepare.py "$RUNNER_TEMP/vane/transfer"
+          python qa/render-surface/lens-pixels.py "$RUNNER_TEMP/vane/transfer"
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
@@ -41,20 +42,17 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Compare the actual thumbnail pixels on both engines
-        run: node qa/render-surface/gallery-check.cjs "$LAB/base" "$LAB/active" > "$LAB/results/gallery.jsonl"
-      - name: Compare repeated gallery switching on dedicated Edge
+      - name: Compare lens pixels and SVG geometry on both engines
+        run: node "$LAB/transfer/tests/render-pixels.cjs" "$LAB/base" > "$LAB/results/pixels.jsonl"
+      - name: Measure standalone renderer and GPU across cold and active windows
         if: success() || failure()
         run: |
           set -euo pipefail
-          i=0
-          for tree in base active active base; do
-            i=$((i+1))
-            node qa/render-surface/gallery-rss.cjs "$LAB/$tree" "$LAB/results/$i-$tree.rss.jsonl" switch > "$LAB/results/$i-$tree.json"
-          done
+          node qa/render-surface/lens-pilot.cjs "$LAB" base/idle transfer/idle transfer/idle base/idle base/busy transfer/busy transfer/busy base/busy > "$LAB/results/samples.jsonl"
+          cp "$LAB"/pilot-*.rss.jsonl "$LAB/results/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-gallery-resources
+          name: vane-lens-pool
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

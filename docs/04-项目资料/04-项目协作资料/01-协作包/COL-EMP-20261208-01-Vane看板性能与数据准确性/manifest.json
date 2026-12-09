@@ -673,6 +673,69 @@
       "media_type": "text/plain"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/路由前后景合并/environment.txt",
+      "role": "derived",
+      "sha256": "216153afc038256e6c69f49b5522a55a197a65157241c0376b787e81ea328aa8",
+      "size_bytes": 104,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/路由前后景合并/layers.log",
+      "role": "derived",
+      "sha256": "fed9cd451482879ce56addd26fd895806899832174c585106d1f4e820c2ec651",
+      "size_bytes": 226,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/路由前后景合并/pixel-variants.py",
+      "role": "derived",
+      "sha256": "f63fbbd457dafe6335cf90d718ef7ddf96ca8e52836c5715b6e5996cc0d21fbb",
+      "size_bytes": 796,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/路由前后景合并/pixels.jsonl",
+      "role": "derived",
+      "sha256": "81e96986310a61644edf8457346d73cdcf466171f8ab711d5a2b42e5b4baf845",
+      "size_bytes": 4512,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/路由前后景合并/prepare.py",
+      "role": "derived",
+      "sha256": "387c9c91d3e33d2ff5da5dd194df4c91f1be4cf6edade96065d430c816b47621",
+      "size_bytes": 1055,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/路由前后景合并/stacking-variants.cjs",
+      "role": "derived",
+      "sha256": "b5673ce72c9ae8dd866f6a934337a6a8f86494880d9d0e6b4031caabf0ba72e5",
+      "size_bytes": 4132,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/路由前后景合并/stacking.jsonl",
+      "role": "derived",
+      "sha256": "02f08bfbc1282d5e7153c1e28780cf57284fb5d7181338f1d350622d66709103",
+      "size_bytes": 820,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/路由前后景合并/variants-run.json",
+      "role": "derived",
+      "sha256": "61d6b1fdbb617f434d7d1f128d4b68817a1e0dde3016ee3d5f0a6446f6fdd85c",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/路由前后景合并/variants.yml",
+      "role": "derived",
+      "sha256": "4514da728413a0ffbe1eb9b4909cea5fc2de6f66a5d4dd5c5323de94e9dc35e6",
+      "size_bytes": 2432,
+      "media_type": "application/octet-stream"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/baseline.jsonl",
       "role": "derived",
       "sha256": "d5398c2d74447a5f40010ed4a56cad4a5e0930dac306918182889957ba2d8e91",
@@ -713,6 +776,27 @@
       "sha256": "f9694517375d5fd86041c5ac59fb6e879a0aa9aff3053e2313f7075cab110bf9",
       "size_bytes": 2754,
       "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/首个并发阶段/observations.jsonl.gz",
+      "role": "derived",
+      "sha256": "f8bd31e967f2d7140460d5475b4e8c41a54e729b436713349ac7e6c5a208db17",
+      "size_bytes": 6852,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/首个并发阶段/result.json",
+      "role": "derived",
+      "sha256": "88206fd55af0cbcaf795c37df03841f49358c21ee7313d8ad5b8cc082ccd470b",
+      "size_bytes": 566,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/首个并发阶段/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "55cd8d2976ea4763f802811276cf3aa0a56a212d251536f6506fe51fe1b55dbb",
+      "size_bytes": 22148,
+      "media_type": "application/gzip"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/首个空闲阶段/observations.jsonl.gz",
@@ -3644,8 +3728,8 @@
       "path": "03-迭代资料/2026-12-09/16-Vane-0.4.6-通用渲染候选实测.md",
       "role": "discussion",
       "media_type": "text/markdown",
-      "sha256": "8f8f016c3b4f9a75ca6d082ca711bf8f0462d23ec6e352a77a11e7c4abeb6eea",
-      "size_bytes": 10167
+      "sha256": "fce225cb96b47174160752f24d595df4c9de72e03eb79947f93a4234b92f358f",
+      "size_bytes": 11487
     },
     {
       "path": "README.md",

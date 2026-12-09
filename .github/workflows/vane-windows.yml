@@ -1,0 +1,47 @@
+name: Vane Windows desktop acceptance
+on:
+  push:
+    branches: [qa/vane-0.4.5-windows]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      MAGPIE_NO_INSTALL: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Download and verify release candidates and Magpie
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download vane-v0.4.5 --pattern vane-0.4.5.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release download v0.1.5916 --repo yetone/magpie --pattern magpie-windows-amd64.exe --pattern magpie-cli-windows-amd64.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $files = @{'vane-0.4.5.zip'='d1d5cd6d9f594cdc822b836a6b0d4965b9f746ddcd8c32328eb03385bb4849ab'; 'magpie-windows-amd64.exe'='f1f31727c493b13e5d490802e84d85dfbea4dfa86156c4c1d13d85ce30c3668e'; 'magpie-cli-windows-amd64.exe'='55ad286547511a1e73e239abd7abddef5cda290e948617bdfce905ff2aa647bc'}
+          foreach ($file in $files.Keys) { if ((Get-FileHash $file).Hash -ne $files[$file]) { throw "Checksum mismatch: $file" } }
+          Expand-Archive vane-0.4.5.zip -DestinationPath installed
+      - name: Install test driver
+        run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - name: Open native Magpie, standalone Edge and settings
+        shell: pwsh
+        run: |
+          $env:MAGPIE_BUN=(Get-Command bun).Source
+          $env:XDG_CONFIG_HOME=Join-Path $env:RUNNER_TEMP vane-profile
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9222'
+          $vendor=Start-Process python -ArgumentList 'plugins/page-vane/tests/windows-vendor.py' -PassThru
+          .\magpie-cli-windows-amd64.exe provider add fixture url=http://127.0.0.1:34991/v1 key=fixture models=m
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\magpie-cli-windows-amd64.exe plugin add (Resolve-Path installed/vane).Path
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $app=Start-Process .\magpie-windows-amd64.exe -ArgumentList 'gui' -PassThru
+          node plugins/page-vane/tests/windows-desktop.cjs
+          exit $LASTEXITCODE

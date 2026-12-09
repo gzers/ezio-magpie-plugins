@@ -7,7 +7,8 @@
     const bridge = window.magpie;
     if (!bridge) throw Error('未连接到 Magpie。');
     await Promise.race([bridge.ready, delay(3500).then(() => { throw Error('等待 Magpie 超时。'); })]);
-    const onHost = location.protocol === 'wails:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+    const onHost = location.protocol === 'wails:' || location.origin === 'http://wails.localhost' ||
+      ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
     if (!bridge.service && !onHost) {
       status.textContent = '在侧栏打开「Vane概览」，点击右上角的设置。';
       retry.hidden = true;

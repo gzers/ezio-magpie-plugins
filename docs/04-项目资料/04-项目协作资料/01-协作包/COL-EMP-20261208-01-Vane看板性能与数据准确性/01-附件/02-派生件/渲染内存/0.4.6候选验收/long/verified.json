@@ -1,0 +1,19 @@
+[
+  {
+    "effect": "default",
+    "title": "回澜",
+    "source": "a303d2c",
+    "rendererPid": 41830,
+    "elapsedSeconds": 7206.31,
+    "idleP95MiB": 226.375,
+    "busyPeakMiB": 298.3125,
+    "recoveryP95MiB": 314.546875,
+    "sampledPeakMiB": 356.640625,
+    "budget": {
+      "idleP95": false,
+      "recoveryP95": false,
+      "sampledPeak": false
+    },
+    "archived": 253
+  }
+]

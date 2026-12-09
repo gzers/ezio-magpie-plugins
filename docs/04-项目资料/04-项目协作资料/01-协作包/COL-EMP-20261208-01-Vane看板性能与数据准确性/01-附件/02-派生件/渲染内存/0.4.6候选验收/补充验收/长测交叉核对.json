@@ -1,0 +1,79 @@
+{
+  "default": {
+    "renderer": 41830,
+    "end": {
+      "completed": true,
+      "archived": 253,
+      "response": [
+        {
+          "scope": "embedded",
+          "observedAfterMs": 28.54
+        },
+        {
+          "scope": "standalone",
+          "observedAfterMs": 29.05
+        }
+      ],
+      "elapsedSeconds": 7206.31
+    },
+    "phases": {
+      "idle": {
+        "twoPageCheckpoints": 81,
+        "clockAdvancedBoth": true,
+        "appearancePerView": {
+          "embedded": "default",
+          "standalone": "default"
+        },
+        "footprintCheckpoints": 0
+      },
+      "busy": {
+        "twoPageCheckpoints": 81,
+        "clockAdvancedBoth": true,
+        "appearancePerView": {
+          "embedded": "default",
+          "standalone": "default"
+        },
+        "footprintCheckpoints": 42,
+        "firstFootprintSecondsIntoPhase": 1168.2,
+        "physicalFootprintMiB": {
+          "renderer": {
+            "p95": 188.52,
+            "sampledPeak": 189.8
+          },
+          "gpu": {
+            "p95": 489.22,
+            "sampledPeak": 499.7
+          },
+          "servicePid": {
+            "p95": 23.94,
+            "sampledPeak": 24.02
+          }
+        }
+      },
+      "recovery": {
+        "twoPageCheckpoints": 81,
+        "clockAdvancedBoth": true,
+        "appearancePerView": {
+          "embedded": "default",
+          "standalone": "default"
+        },
+        "footprintCheckpoints": 80,
+        "firstFootprintSecondsIntoPhase": 25.8,
+        "physicalFootprintMiB": {
+          "renderer": {
+            "p95": 235.11,
+            "sampledPeak": 235.81
+          },
+          "gpu": {
+            "p95": 302.74,
+            "sampledPeak": 322.2
+          },
+          "servicePid": {
+            "p95": 27.0,
+            "sampledPeak": 27.05
+          }
+        }
+      }
+    }
+  }
+}

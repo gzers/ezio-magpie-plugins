@@ -1,0 +1,17 @@
+{
+  "checkedAtUTC": "2026-12-09T17:19:32+00:00",
+  "source": "a303d2c60f359a9872af0bc5f5a46feb8874e8f7",
+  "registry": "https://registry.npmjs.org/magpie-vane",
+  "npmLatest": "0.4.5",
+  "npmHas046": false,
+  "githubReleases": "https://github.com/gzers/ezio-magpie-plugins/releases",
+  "githubLatestVane": {
+    "isDraft": false,
+    "publishedAt": "2026-12-09T02:14:23Z",
+    "tagName": "vane-v0.4.5"
+  },
+  "githubHas046": false,
+  "gitTags": {
+    "refs/tags/vane-v0.4.5": "efe79f64eae1d7fd0bbc28b52273ede744e6e01f"
+  }
+}

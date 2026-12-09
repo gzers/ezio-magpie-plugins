@@ -540,6 +540,13 @@
       "media_type": "application/x-ndjson"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/public-release-state.json",
+      "role": "derived",
+      "sha256": "45853d20e0cf4e9923196223f1dfda0da923d0aae672ff7543cb14c0a5f5dd99",
+      "size_bytes": 525,
+      "media_type": "application/json"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/qualify-record.py",
       "role": "derived",
       "sha256": "244e5861330f41d692eec7958c17ab5ddb84f63a59a59b120ee53afd8502af9e",
@@ -3748,8 +3755,8 @@
     {
       "path": "03-迭代资料/2026-12-09/15-Vane-0.4.6-通用渲染优化实施与验收清单.md",
       "role": "discussion",
-      "sha256": "fe4aab3fb4dd12376dbcb9fa021083a4e72c2c4fcf153d2b6bd71c801e07da90",
-      "size_bytes": 8767,
+      "sha256": "31fa19dd1b09a88dc1b6d9d959398f16253b3c5bca908e9db9b98bc8b2b3a9f5",
+      "size_bytes": 8939,
       "media_type": "text/markdown"
     },
     {

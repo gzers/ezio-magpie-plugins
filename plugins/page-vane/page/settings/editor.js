@@ -553,7 +553,7 @@ function mountVaneSettings() {
     }
   }
   let savedDraft
-  const fingerprint = () => JSON.stringify([read(), readGeneral(), looks.draft(), looks.snapshot().active])
+  const fingerprint = () => JSON.stringify([read(), readGeneral(), looks.draft(), looks.activeId()])
   function acceptSettings(next) {
     const { options: canonical } = next
     const settings = { ...unpack(canonical), backdrop: next.backdrop }
@@ -750,9 +750,7 @@ function mountVaneSettings() {
     }
     looks.save()
     const settings = read(), { client, provider } = settings.nodeDisplay.pins
-    const appearance = looks.snapshot()
-    const existing = new Set(configuration.appearance.versions.map(row => row.id))
-    appearance.versions = appearance.versions.filter(row => !existing.has(row.id) && !['default','builtin-reflection','builtin-wave','builtin-halo','builtin-stars'].includes(row.id))
+    const appearance = looks.pendingChanges(configuration.appearance.versions)
     const options = pack(settings)
     const bindingsChanged = JSON.stringify(options.overrides) !== JSON.stringify(configuration.options.overrides)
     const payload = { generation: configuration.generation, ...(bindingsChanged && {options}), appearance, general: readGeneral(),

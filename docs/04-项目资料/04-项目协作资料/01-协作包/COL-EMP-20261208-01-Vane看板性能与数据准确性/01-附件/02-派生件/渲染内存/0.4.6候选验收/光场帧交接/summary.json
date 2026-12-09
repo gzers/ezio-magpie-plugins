@@ -1,0 +1,130 @@
+[
+  {
+    "run": "pilot-0-base-idle.rss.jsonl",
+    "n": 41,
+    "renderer": {
+      "p95MiB": 227.75,
+      "peakMiB": 228.49
+    },
+    "gpu": {
+      "p95MiB": 61.61,
+      "peakMiB": 63.04
+    },
+    "servicePid": {
+      "p95MiB": 36.02,
+      "peakMiB": 36.02
+    }
+  },
+  {
+    "run": "pilot-1-transfer-idle.rss.jsonl",
+    "n": 41,
+    "renderer": {
+      "p95MiB": 225.07,
+      "peakMiB": 225.16
+    },
+    "gpu": {
+      "p95MiB": 57.34,
+      "peakMiB": 57.8
+    },
+    "servicePid": {
+      "p95MiB": 35.84,
+      "peakMiB": 35.84
+    }
+  },
+  {
+    "run": "pilot-2-transfer-idle.rss.jsonl",
+    "n": 42,
+    "renderer": {
+      "p95MiB": 234.9,
+      "peakMiB": 237.96
+    },
+    "gpu": {
+      "p95MiB": 66.06,
+      "peakMiB": 66.64
+    },
+    "servicePid": {
+      "p95MiB": 35.36,
+      "peakMiB": 35.36
+    }
+  },
+  {
+    "run": "pilot-3-base-idle.rss.jsonl",
+    "n": 41,
+    "renderer": {
+      "p95MiB": 226.16,
+      "peakMiB": 226.34
+    },
+    "gpu": {
+      "p95MiB": 56.46,
+      "peakMiB": 57.27
+    },
+    "servicePid": {
+      "p95MiB": 35.84,
+      "peakMiB": 35.84
+    }
+  },
+  {
+    "run": "pilot-4-base-busy.rss.jsonl",
+    "n": 42,
+    "renderer": {
+      "p95MiB": 285.97,
+      "peakMiB": 288.42
+    },
+    "gpu": {
+      "p95MiB": 89.08,
+      "peakMiB": 89.45
+    },
+    "servicePid": {
+      "p95MiB": 37.32,
+      "peakMiB": 37.32
+    }
+  },
+  {
+    "run": "pilot-5-transfer-busy.rss.jsonl",
+    "n": 44,
+    "renderer": {
+      "p95MiB": 284.46,
+      "peakMiB": 284.98
+    },
+    "gpu": {
+      "p95MiB": 83.9,
+      "peakMiB": 83.96
+    },
+    "servicePid": {
+      "p95MiB": 37.17,
+      "peakMiB": 37.18
+    }
+  },
+  {
+    "run": "pilot-6-transfer-busy.rss.jsonl",
+    "n": 41,
+    "renderer": {
+      "p95MiB": 277.09,
+      "peakMiB": 277.63
+    },
+    "gpu": {
+      "p95MiB": 84.39,
+      "peakMiB": 84.47
+    },
+    "servicePid": {
+      "p95MiB": 37.31,
+      "peakMiB": 37.37
+    }
+  },
+  {
+    "run": "pilot-7-base-busy.rss.jsonl",
+    "n": 41,
+    "renderer": {
+      "p95MiB": 303.33,
+      "peakMiB": 303.4
+    },
+    "gpu": {
+      "p95MiB": 87.15,
+      "peakMiB": 87.47
+    },
+    "servicePid": {
+      "p95MiB": 37.25,
+      "peakMiB": 37.28
+    }
+  }
+]

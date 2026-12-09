@@ -708,6 +708,160 @@
       "media_type": "text/plain"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/cold-control.jsonl",
+      "role": "derived",
+      "sha256": "740f97e3ad76cc54e480c72f9ba1655bc9c6204384e42b18026d2a0b43753449",
+      "size_bytes": 2255,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/cold-pixels.jsonl",
+      "role": "derived",
+      "sha256": "f27f757fb79dc2f01f35590dcc832e6f4fca594abbcadbdfaa81e6b1f2f2ae48",
+      "size_bytes": 2247,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/environment.txt",
+      "role": "derived",
+      "sha256": "216153afc038256e6c69f49b5522a55a197a65157241c0376b787e81ea328aa8",
+      "size_bytes": 104,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/first-pixels.jsonl",
+      "role": "derived",
+      "sha256": "f27f757fb79dc2f01f35590dcc832e6f4fca594abbcadbdfaa81e6b1f2f2ae48",
+      "size_bytes": 2247,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/first-run.json",
+      "role": "derived",
+      "sha256": "a9815a207ae593c1b6545e420f4c744212ca29917a9f4208e856a95b8ba0d4b7",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/frame-pilot.cjs",
+      "role": "derived",
+      "sha256": "d5439f511d1aeeb6beb2e8d578c8c70fa9559df7a10ae7f85e4d741352cc3eb6",
+      "size_bytes": 3543,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/memory-run.json",
+      "role": "derived",
+      "sha256": "b8200a9c39fada7b02efa7c6ebb7b479a1bc0d2008be186e2946d2d515c25dd2",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/pilot-0-base-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "cd2818089ec780a522a9ec7bb7332389788d1de66ce00340e8c1858c435185b3",
+      "size_bytes": 619,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/pilot-1-transfer-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "1501cbd31ead7fd929b502897c694789d96df2f7c2460d1f8259414da3f6f8d6",
+      "size_bytes": 639,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/pilot-2-transfer-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "cc8f8972adbaad264557c0f5cddc52aa0b107daf0b586e2de81cc0cd6dd06c1c",
+      "size_bytes": 622,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/pilot-3-base-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "16026dd264371f74437322c36988858a41f4263ba703cf0209191e6a71bb4134",
+      "size_bytes": 628,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/pilot-4-base-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "dfb7ab59c5fcc95c0792a0cbd0a8946a1c1e76d7ac7cdddd58dfa7c0cb56a824",
+      "size_bytes": 791,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/pilot-5-transfer-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "7b3d96ef34254cc519d79501a3d19a96b47cf0a8880d58a939053ae5991fa390",
+      "size_bytes": 805,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/pilot-6-transfer-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "4e3fe2eb05187f966b702482177b00307a83850a2f43e8c463378c60a84f039d",
+      "size_bytes": 790,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/pilot-7-base-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "9f165340001f17bfeb16ffa9eb1a4af67ca2234f3f43044206543a0c26a91d7e",
+      "size_bytes": 756,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/prepare.py",
+      "role": "derived",
+      "sha256": "dd8cc99f26de0464879a80df8851c7d5b32a3668d869f18238c0a4391e794d85",
+      "size_bytes": 1500,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/samples.jsonl",
+      "role": "derived",
+      "sha256": "1fe6efc170e0baf9d9aa3153a9aca748bbf6fb0cb25e6580e9d3ffb8c71dfaeb",
+      "size_bytes": 1477,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/summary.json",
+      "role": "derived",
+      "sha256": "e6ce08faa33935853c4b40b18c8f5d2a92f7fed14e7a9aa34085b9db97bbde41",
+      "size_bytes": 2215,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/test-setup.py",
+      "role": "derived",
+      "sha256": "b4c7efa3f6bbb821035b66a1ef7c1c72853a2a7cb7bf4b20b4c844b6cfa13516",
+      "size_bytes": 2010,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/warm-control.jsonl",
+      "role": "derived",
+      "sha256": "515f3b0bc3f7ea093b22b5cd1d5c078cfe9d9ac325f09a663751589b6c1e0f66",
+      "size_bytes": 2208,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/warm-pixels.jsonl",
+      "role": "derived",
+      "sha256": "334e7d8b2fda4ae2187484cc76819e2a1d450cdc52d1dc24721914c3364e81f1",
+      "size_bytes": 2196,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/光场帧交接/warm-run.json",
+      "role": "derived",
+      "sha256": "5882365cec9ecd55b33d529d09ac5f8d51b6167c37b540ce5f540e73eebd188c",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/active-browser.cjs",
       "role": "derived",
       "sha256": "46d3c8458e4be124ea1cf6608a74ce3b225ec29e80ad4e1fc6bb0d2947dc8991",
@@ -3931,8 +4085,8 @@
       "path": "03-迭代资料/2026-12-09/16-Vane-0.4.6-通用渲染候选实测.md",
       "role": "discussion",
       "media_type": "text/markdown",
-      "sha256": "f9e7c849294b80d1dd4a65eceedee39b9e0c6f33127594e5421063c686169257",
-      "size_bytes": 15167
+      "sha256": "cec8c0f477e4da396e6e364a31a88cad7115ccdc66e08c4b0fc1a1eb5e7c5ed7",
+      "size_bytes": 16510
     },
     {
       "path": "README.md",

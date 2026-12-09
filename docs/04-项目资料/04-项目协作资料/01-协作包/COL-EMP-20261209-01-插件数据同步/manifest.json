@@ -1,0 +1,67 @@
+{
+  "files": [
+    {
+      "path": "03-迭代资料/2026-12-09/01-同步范围与跨设备恢复.md",
+      "role": "discussion",
+      "sha256": "783d7d27173733f442bd8e490702f0bee0bc9d4729a96ab478cfb4382947eada",
+      "size_bytes": 8538,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/02-Vane-WebDAV接管与退役.md",
+      "role": "discussion",
+      "sha256": "378e4b220b27252e538cb2f63bfc56f70c26b5c0cd83b0a5414891a92619ba91",
+      "size_bytes": 2562,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/03-代码结构与本机路径识别.md",
+      "role": "discussion",
+      "media_type": "text/markdown",
+      "sha256": "00381c16635fe6027caa6c89f7954835ccf98215180278b9b5ddbdcdfdbda92c",
+      "size_bytes": 10141
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/README.md",
+      "role": "navigation",
+      "sha256": "9d54a724ffd0e0816dc8fae2f46ad18642fb5d35b0f41741c35a82edcf0bd2c4",
+      "size_bytes": 1335,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/图标/README.md",
+      "role": "discussion",
+      "sha256": "34c291a7e11da88e9a6a068d1284dff5494bdce141d2125e9e13f1276059a0e1",
+      "size_bytes": 789,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/图标/plugin-sync-preview.png",
+      "role": "derived",
+      "sha256": "4ccdae82d80876e10eb281d01730992708f17378e7d96a87aca8857394e43160",
+      "size_bytes": 9207,
+      "media_type": "image/png"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/图标/plugin-sync.svg",
+      "role": "original",
+      "sha256": "9f0a17fa68ec5d87e9ae381a93d3763df6678a8f5ca053f984332345c41322f8",
+      "size_bytes": 635,
+      "media_type": "image/svg+xml"
+    },
+    {
+      "path": "README.md",
+      "role": "navigation",
+      "sha256": "9b78056c0489f22d055a0c9a557145930213fa5ad229055afef55f8f662a07bf",
+      "size_bytes": 1847,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/首版原型.png",
+      "role": "derived",
+      "media_type": "image/png",
+      "sha256": "8bf729b69ae63edd9d9df4a825a2ed4200b35ac4d94c28cd45c41bc744adf877",
+      "size_bytes": 92374
+    }
+  ]
+}

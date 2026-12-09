@@ -1,0 +1,42 @@
+/* Vane overview icon group uses the shared control glass, rim and selection surfaces. */
+.theme-symbols { position: absolute; }
+.appbar { flex-wrap: wrap; column-gap: var(--vane-gap-md); }
+.appbar-actions { margin-inline-start: auto; }
+.running-gateway-url {
+  min-width: 0; color: var(--accent); font: var(--vane-type-caption)/1.45 var(--mono);
+  overflow-wrap: anywhere; user-select: all;
+}
+@media (max-width: 650px) {
+  .running-gateway-url { order: 1; flex-basis: 100%; }
+}
+
+.appbar-actions {
+  display: flex; flex: none; align-items: center; gap: 1px; padding: 3px;
+  border-radius: 24px; background: var(--tool-glass); box-shadow: inset 0 0 0 1px var(--tool-rim);
+}
+:is(.appbar-actions, .workspace-header) .icon-button {
+  display: grid; flex: none; place-items: center; width: 30px; height: 29px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--soft);
+}
+:is(.appbar-actions, .workspace-header) .icon-button:hover { background: var(--tool-selected); }
+.appbar-actions .icon-button[data-tone='good'], .appbar-actions .icon-button[aria-expanded='true'] { color: var(--accent); background: var(--tool-selected); box-shadow: var(--tool-gleam); }
+.appbar-actions .icon-button[data-tone='warn'] { color: var(--status-warn); }
+.appbar-actions #gateway-enabled:disabled { opacity: .65; }
+:is(.appbar-actions, .workspace-header) .icon-button svg { width: 18px; height: 18px; }
+#refresh-conversations { margin-left: auto; background: var(--tool-glass); box-shadow: inset 0 0 0 1px var(--tool-rim); }
+#refresh-conversations:hover { background: var(--tool-selected); }
+@media (max-width: 440px) {
+  .appbar-actions { padding: 2px; }
+  .appbar-actions .icon-button { width: 28px; }
+}
+#theme-picker {
+  position: fixed; inset: auto; margin: 0; width: min(146px, calc(100vw - 16px));
+  padding: 4px; border: 1px solid var(--tool-rim); border-radius: 14px;
+  color: var(--text); background: var(--vane-popup-surface); box-shadow: 0 7px 20px #0002; backdrop-filter: var(--vane-popup-blur); -webkit-backdrop-filter: var(--vane-popup-blur);
+}
+#theme-picker button {
+  display: flex; width: 100%; align-items: center; gap: 8px; min-height: 32px;
+  padding: 4px 8px; border: 0; border-radius: 9px; color: var(--soft); background: transparent; text-align: start; white-space: nowrap;
+}
+#theme-picker button:is(:hover, [aria-pressed='true']) { color: var(--text); background: var(--tool-selected); }
+#theme-picker svg { width: 16px; height: 16px; flex: none; }

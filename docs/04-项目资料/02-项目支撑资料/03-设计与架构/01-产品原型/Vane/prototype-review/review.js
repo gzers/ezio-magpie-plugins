@@ -368,6 +368,17 @@
     function draw() {
       if (destroyed) return;
       const state = environment.getState(); geometry = measure();
+      if (geometry.status === "ready") {
+        if (frame) {
+          frame.style.width = geometry.width + "px"; frame.style.height = geometry.height + "px";
+          frame.style.transformOrigin = "top left"; frame.style.transform = "scale(" + geometry.zoom + ")";
+          if (viewport) { viewport.style.width = geometry.width * geometry.zoom + "px"; viewport.style.height = geometry.height * geometry.zoom + "px"; }
+        } else if (canvas) {
+          canvas.style.width = geometry.width + "px"; canvas.style.minHeight = geometry.height + "px";
+          canvas.style.transformOrigin = "top left"; canvas.style.transform = "scale(" + geometry.zoom + ")";
+          if (viewport && viewport !== canvas) { viewport.style.width = geometry.width * geometry.zoom + "px"; viewport.style.height = geometry.height * geometry.zoom + "px"; }
+        }
+      }
       if (bindingError) { geometry.status = "error"; status.textContent = bindingError.message; return; }
       applyTheme(shell, { ...state, theme: config.toolTheme && config.toolTheme !== "environment" ? config.toolTheme : state.theme, accent: "#4169d1", style: "neutral" });
       for (const [name,input] of inputs) {
@@ -384,17 +395,6 @@
       const root = binding.productRoot ? binding.productRoot(doc) : canvas || doc.documentElement;
       if (!root) return;
       applyTheme(root,state,binding.tokens); root.dataset.prPlatform = state.platform;
-      if (geometry.status === "ready") {
-        if (frame) {
-          frame.style.width = geometry.width + "px"; frame.style.height = geometry.height + "px";
-          frame.style.transformOrigin = "top left"; frame.style.transform = "scale(" + geometry.zoom + ")";
-          if (viewport) { viewport.style.width = geometry.width * geometry.zoom + "px"; viewport.style.height = geometry.height * geometry.zoom + "px"; }
-        } else {
-          canvas.style.width = geometry.width + "px"; canvas.style.minHeight = geometry.height + "px";
-          canvas.style.transformOrigin = "top left"; canvas.style.transform = "scale(" + geometry.zoom + ")";
-          if (viewport && viewport !== canvas) { viewport.style.width = geometry.width * geometry.zoom + "px"; viewport.style.height = geometry.height * geometry.zoom + "px"; }
-        }
-      }
       root.classList.toggle("pr-platform-canvas",!binding.completeWindow && state.platform !== "web");
       notes?.update(activeAnnotations(),local.annotations,local.annotationMode,shell.dataset.prTheme);
       editButton.textContent = local.annotationMode ? "退出批注模式" : "进入批注模式"; editButton.setAttribute("aria-pressed",String(local.annotationMode));
@@ -458,7 +458,11 @@
       releaseBinding(); bindingError = null; binding = context; frame = nextFrame; canvas = nextCanvas; viewport = nextViewport;
       if (workspace !== nextWorkspace) { resize?.disconnect(); workspace = nextWorkspace; if (workspace) resize?.observe(workspace); }
       frame?.classList.add("pr-review-frame");
-      if (frame) { frame.addEventListener("load",loaded); if (frame.contentDocument?.readyState === "complete" && frame.contentDocument.URL !== "about:blank") loaded(); }
+      if (frame) {
+        frame.addEventListener("load",loaded);
+        if (frame.contentDocument?.readyState === "complete" && frame.contentDocument.URL !== "about:blank") loaded();
+        else draw();
+      }
       else loaded();
     }
     function setPage(id,context = {}) {

@@ -55,13 +55,6 @@ jobs:
         run: |
           set -euo pipefail
           node "$LAB/transfer/tests/render-pixels.cjs" "$LAB/base" > "$LAB/results/pixels.jsonl"
-      - name: Measure Edge main renderer in forward and reverse order
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          node qa/render-surface/frame-pilot.cjs "$LAB" base/idle transfer/idle transfer/idle base/idle base/busy transfer/busy transfer/busy base/busy > "$LAB/results/samples.jsonl"
-          cp "$LAB"/pilot-*.rss.jsonl "$LAB/results/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

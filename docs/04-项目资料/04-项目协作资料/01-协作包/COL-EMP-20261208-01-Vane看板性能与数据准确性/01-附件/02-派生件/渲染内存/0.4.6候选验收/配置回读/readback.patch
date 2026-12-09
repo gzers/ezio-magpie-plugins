@@ -1,0 +1,65 @@
+--- a/configuration/browser.mjs
++++ b/configuration/browser.mjs
+@@ -4,8 +4,8 @@
+ import { commonIcon, libraryIcon } from './icons.mjs';
+ import { saveExport } from './tools.mjs';
+ 
+-export function browserConfig(storage, scope) {
+-  const state = storage.read(), display = state.displays[scope];
++export function browserConfig(storage, scope, state = storage.read()) {
++  const display = state.displays[scope];
+   const versions = state.appearance.profiles.flatMap(({ id, revisions }) => revisions.map(row => {
+     const { name, revision, settings, tokens, effect } = getAppearance(state, storage, id, row.revision);
+     return { id: `${id}:${revision}`, profileId: id, revision, name, settings, tokens, effect, ...(row.effectRef?.builtin && { builtinEffect: row.effectRef.builtin }) };
+@@ -87,7 +87,13 @@
+     const icon = storage.read().iconLibrary.find(row => row.digest === url.searchParams.get('digest'));
+     return icon ? new Response(storage.blob(icon.digest), { headers: { ...headers, 'Content-Type': icon.mime } }) : new Response(null, { status: 404, headers });
+   }
+-  if (key === 'api/config' && req.method === 'GET') return reply(browserConfig(storage, scope));
++  if (key === 'api/config' && req.method === 'GET') {
++    const state = storage.read();
++    if (url.searchParams.get('knownGeneration') === String(state.generation)) {
++      return new Response(null, { status: 204, headers });
++    }
++    return reply(browserConfig(storage, scope, state));
++  }
+   if (key === 'api/backup' && req.method === 'GET') return new Response(createBackup(storage), { headers: { ...headers, 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="vane-backup.zip"' } });
+   if (req.method !== 'POST') return new Response(null, { status: 405, headers });
+   if (key === 'api/config') {
+--- a/page/settings/appearance-profiles.js
++++ b/page/settings/appearance-profiles.js
+@@ -305,7 +305,7 @@
+     window.addEventListener('vane-viewchange',draw);motionPreference.addEventListener('change',draw)
+     setTokens(); list.replaceChildren(); mountVaneSelects(host)
+     load()
+-    return {load,save,draw,openNew,openDetail:gallery.edit,dismiss:gallery.dismiss,activateDefault:()=>activate('default'),setVisible(value){browsing=value;gallery.setVisible(value);if(value)gallery.show();draw()},snapshot:()=>structuredClone(data),draft}
++    return {load,save,draw,openNew,openDetail:gallery.edit,dismiss:gallery.dismiss,activateDefault:()=>activate('default'),setVisible(value){browsing=value;gallery.setVisible(value);if(value)gallery.show();draw()},activeId:()=>data.active,snapshot:()=>structuredClone(data),draft}
+   }
+   return {mount}
+ })()
+--- a/page/settings/editor.js
++++ b/page/settings/editor.js
+@@ -553,7 +553,7 @@
+     }
+   }
+   let savedDraft
+-  const fingerprint = () => JSON.stringify([read(), readGeneral(), looks.draft(), looks.snapshot().active])
++  const fingerprint = () => JSON.stringify([read(), readGeneral(), looks.draft(), looks.activeId()])
+   function acceptSettings(next) {
+     const { options: canonical } = next
+     const settings = { ...unpack(canonical), backdrop: next.backdrop }
+@@ -966,8 +966,12 @@
+   async function refreshViewSettings() {
+     if (dialog.open || saving || opening) return
+     try {
+-      const next = await readPersisted()
+-      if (!dialog.open && !saving && !opening && next.generation !== configuration?.generation) acceptSettings(next)
++      const prior = configuration
++      const path = prior ? `config?knownGeneration=${prior.generation}` : 'config'
++      const response = await configurationRequest(path)
++      if (response.status === 204) return
++      const next = await response.json()
++      if (!dialog.open && !saving && !opening && configuration === prior && next.generation !== prior?.generation) acceptSettings(next)
+     } catch { /* The next settings opening retries the authoritative read. */ }
+   }
+   window.addEventListener('vane-service-renewed', () => {

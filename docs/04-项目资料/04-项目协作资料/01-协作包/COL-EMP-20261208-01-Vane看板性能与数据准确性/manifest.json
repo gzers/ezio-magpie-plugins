@@ -673,6 +673,48 @@
       "media_type": "text/plain"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/baseline.jsonl",
+      "role": "derived",
+      "sha256": "d5398c2d74447a5f40010ed4a56cad4a5e0930dac306918182889957ba2d8e91",
+      "size_bytes": 1321,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/candidate-readback.json",
+      "role": "derived",
+      "sha256": "a0c3921bb9b1f3b743fb380b400944c2a4339359e4558cec6d7a3d452eef3eb5",
+      "size_bytes": 400,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/control-readback.json",
+      "role": "derived",
+      "sha256": "6292ce1f1a320004940d169715f63826e82837322a1e43e834da0b9f6673ec70",
+      "size_bytes": 404,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/library-cost.mjs",
+      "role": "derived",
+      "sha256": "f469b796e8ff960fa69111b17bbd3f0803cff2afa12b5d63080894c420e399a0",
+      "size_bytes": 2540,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/readback.patch",
+      "role": "derived",
+      "sha256": "47ae5f68372a0f6cdf7a00d8dbbf29105e225ff764f3c210ad0e10172db6d6ad",
+      "size_bytes": 3968,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/test-readback.mjs",
+      "role": "derived",
+      "sha256": "f9694517375d5fd86041c5ac59fb6e879a0aa9aff3053e2313f7075cab110bf9",
+      "size_bytes": 2754,
+      "media_type": "text/javascript"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/SVG图元复用/board-sha256.json",
       "role": "derived",
       "sha256": "f862918effc84b0725963440e626a7921b63c5033ec6baf743ac65dca3665975",
@@ -3581,8 +3623,8 @@
       "path": "03-迭代资料/2026-12-09/16-Vane-0.4.6-通用渲染候选实测.md",
       "role": "discussion",
       "media_type": "text/markdown",
-      "sha256": "8ad26ac7c642a0f70b1883e4d2a85fb3ec195833511492b3a67f757d77a6a169",
-      "size_bytes": 8309
+      "sha256": "1f48d7513c32afadcaea12a23019764b19896404f5957128830746da444d928a",
+      "size_bytes": 9486
     },
     {
       "path": "README.md",

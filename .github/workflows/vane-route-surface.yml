@@ -50,7 +50,7 @@ jobs:
           i=0
           for tree in base active active base; do
             i=$((i+1))
-            node qa/render-surface/gallery-rss.cjs "$LAB/$tree" "$LAB/results/$i-$tree.rss.jsonl" switch > "$LAB/results/$i-$tree.json"
+            node qa/render-surface/cache-rss.cjs "$LAB/$tree" "$LAB/results/$i-$tree.rss.jsonl" switch > "$LAB/results/$i-$tree.json"
           done
       - uses: actions/upload-artifact@v4
         if: always()

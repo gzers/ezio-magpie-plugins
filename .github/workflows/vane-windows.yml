@@ -39,6 +39,7 @@ jobs:
           $env:XDG_CONFIG_HOME=Join-Path $env:RUNNER_TEMP vane-profile
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9222'
           $vendor=Start-Process python -ArgumentList 'plugins/page-vane/tests/windows-vendor.py' -PassThru
+          for ($i=0; $i -lt 15; $i++) { try { $null=Invoke-RestMethod 'http://127.0.0.1:34991/v1/models'; break } catch { Start-Sleep -Seconds 1 } }
           .\magpie-cli-windows-amd64.exe provider add fixture url=http://127.0.0.1:34991/v1 key=fixture models=m
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\magpie-cli-windows-amd64.exe plugin add (Resolve-Path installed/vane).Path

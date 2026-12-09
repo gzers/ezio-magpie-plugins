@@ -11,7 +11,14 @@ async function run() {
   }
   assert(client, 'Magpie WebView2 window started');
   const context = client.contexts()[0];
-  const page = context.pages().find(p => p.url().includes('wails.localhost')) || context.pages()[0];
+  let page;
+  for (let i=0;i<45 && !page;i++) {
+    for(const candidate of context.pages()) {
+      if(await candidate.locator('button[data-plugin-page]').filter({hasText:/Vane/i}).count().catch(()=>0)) {page=candidate;break;}
+    }
+    if(!page) await delay(1000);
+  }
+  if (!page) throw Error('Vane sidebar missing in windows: '+context.pages().map(p=>p.url().split('&')[0]).join(', '));
   console.log('WebView2', client.version(), 'origin', new URL(page.url()).origin);
   await page.locator('button[data-plugin-page]').filter({ hasText: /Vane/i }).first().click({timeout:45000});
   const board = page.frameLocator('iframe.plugin-frame:not(.plugin-panel-frame)');

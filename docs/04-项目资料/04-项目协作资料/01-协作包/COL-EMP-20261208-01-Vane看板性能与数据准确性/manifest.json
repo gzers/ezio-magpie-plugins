@@ -675,8 +675,8 @@
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/路由前后景合并/environment.txt",
       "role": "derived",
-      "sha256": "216153afc038256e6c69f49b5522a55a197a65157241c0376b787e81ea328aa8",
-      "size_bytes": 104,
+      "sha256": "0600ebd1de0d843c6e0e9592039715d9916aecefb43b7cbc1f4cb39c87cca590",
+      "size_bytes": 103,
       "media_type": "text/plain"
     },
     {

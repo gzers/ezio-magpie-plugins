@@ -1,0 +1,20 @@
+{
+  "before": 1136,
+  "after": 1158,
+  "svg": [
+    93,
+    93
+  ],
+  "differences": {
+    "#requests button.request": 2,
+    "#requests time.time": 2,
+    "#requests span.request-route": 2,
+    "#requests img": 4,
+    "#requests b": 2,
+    "#requests span.request-model": 2,
+    "#requests span.request-duration": 2,
+    "#requests span.status": 2,
+    "#requests svg": 2,
+    "#requests use": 2
+  }
+}

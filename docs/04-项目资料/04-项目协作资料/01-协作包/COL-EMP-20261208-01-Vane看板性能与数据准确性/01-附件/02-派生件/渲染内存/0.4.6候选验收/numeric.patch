@@ -1,0 +1,87 @@
+--- a/page/board.js
++++ b/page/board.js
+@@ -620,7 +620,7 @@
+ }
+ const tracerSizes = [2.45, 1.86, 1.38], fronts = [3.1, 2.9, 2.75, 2.65]
+ const tracers = tracerSizes.map((r, i) => `<g class="current-tracer" opacity="${.90 - i * .20}"><circle class="tracer-bloom" r="${r * 2.3}"/><circle r="${r}"/></g>`).join('')
+-const clusterMark = fronts.map(r => `<g class="current-cluster"><path class="current-ribbon"/>${tracers}<circle class="current-halo" r="${r * 3}"/><circle class="current-glass" r="${r * 1.45}"/><circle class="current-core" r="${r}"/></g>`)
++const clusterMark = fronts.map(r => `<g class="current-cluster"><polyline class="current-ribbon" points="0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0"/>${tracers}<circle class="current-halo" r="${r * 3}"/><circle class="current-glass" r="${r * 1.45}"/><circle class="current-core" r="${r}"/></g>`)
+ function poolMark(radius, compact, dispatch) {
+   return `<g class="light-pool${dispatch ? ' dispatch-pool' : ''}"><circle class="pool-far" r="${radius * (compact ? 14 : 21)}"/><circle class="pool-near" r="${radius * (compact ? 7.5 : 10.2)}"/></g>`
+ }
+@@ -638,13 +638,24 @@
+     pool = route.lightLayer.lastElementChild
+   }
+   return route.clusters[index] = { group, pool, light: lensStudy ? { x: 0, y: 0, strength: 0 } : null,
+-    particles: group.querySelectorAll('.current-tracer'), ribbon: group.querySelector('.current-ribbon') }
++    particles: group.querySelectorAll('.current-tracer'), wake: Array.from(group.querySelector('.current-ribbon').points) }
++}
++// Retain the browser's numeric SVG transform instead of reparsing a string for each moving particle.
++const svgTranslations = new WeakMap()
++function moveParticle(element, x, y) {
++  let translation = svgTranslations.get(element)
++  if (!translation) {
++    translation = element.ownerSVGElement.createSVGTransform()
++    element.transform.baseVal.initialize(translation)
++    svgTranslations.set(element, translation)
++  }
++  translation.setTranslate(x, y)
+ }
+ function paintTrain(route, first, distance, length, rate) {
+   const { tier, count, values } = trainAppearance(route, rate, length)
+   const lead = routePosition(route, first, distance, route.headPoint)
+   const originX = lead.x, originY = lead.y
+-  route.marker.setAttribute('transform', `translate(${originX} ${originY})`)
++  moveParticle(route.marker, originX, originY)
+   if (route.marker.dataset.density !== String(tier)) route.marker.dataset.density = tier
+   if (route.marker.dataset.fronts !== String(count)) route.marker.dataset.fronts = count
+   for (let i = 0; i < fronts.length; i++) {
+@@ -662,7 +673,7 @@
+     // The marker already places the leading cluster at the head of the train.
+     const head = i === 0 ? lead : routePosition(route, first, at, route.headPoint)
+     const x = head.x, y = head.y
+-    if (i > 0) cluster.group.setAttribute('transform', `translate(${x - originX} ${y - originY})`)
++    if (i > 0) moveParticle(cluster.group, x - originX, y - originY)
+     const portFade = Math.min(1, Math.max(0, Math.min(at, length - at) / 6))
+     let poolShare = 1
+     if (lensStudy) {
+@@ -674,7 +685,7 @@
+       cluster.light.strength = weight * portFade * route.emphasis
+     }
+     updateOpacity(cluster.group, weight * portFade)
+-    cluster.pool.setAttribute('transform', `translate(${x} ${y})`)
++    moveParticle(cluster.pool, x, y)
+     updateOpacity(cluster.pool, weight * portFade * poolShare)
+     for (let j = 0; j < cluster.particles.length; j++) {
+       const particle = cluster.particles[j], intensity = values[4 + j], behind = values[7 + j]
+@@ -683,17 +694,16 @@
+       if (particle.style.display !== display) particle.style.display = display
+       if (present) {
+         const point = routePosition(route, first, at - behind, route.trailPoint)
+-        particle.setAttribute('transform', `translate(${point.x - x} ${point.y - y})`)
++        moveParticle(particle, point.x - x, point.y - y)
+         updateOpacity(particle, (.9 - j * .2) * intensity * Math.min(1, (at - behind) / 4))
+       }
+     }
+     const reach = Math.min(at, values[10])
+-    let wake = 'M0 0'
+     for (let j = 1; j <= 8; j++) {
+       const point = routePosition(route, first, at - reach * j / 8, route.trailPoint)
+-      wake += `L${point.x - x},${point.y - y}`
+-    }
+-    cluster.ribbon.setAttribute('d', wake)
++      cluster.wake[j].x = point.x - x
++      cluster.wake[j].y = point.y - y
++    }
+   }
+ }
+ function advanceFlow(route, dt, visualDt) {
+@@ -721,7 +731,7 @@
+   else {
+     const point = routePosition(route, first, at, route.headPoint, true)
+     route.marker.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${point.angle})`)
+-    route.pool.setAttribute('transform', `translate(${point.x} ${point.y})`)
++    moveParticle(route.pool, point.x, point.y)
+     route.marker.classList.toggle('at-port', clock.fraction === 1)
+     route.lamp.x = point.x
+     route.lamp.y = point.y

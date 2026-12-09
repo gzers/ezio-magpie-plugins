@@ -1,0 +1,19 @@
+{
+  "baseline_file_manifest": "../归零时序与重绘/source-sha256.json",
+  "fixtureOverrides": {
+    "page/board.js": "99c7977b39ccb308f689b06a8f9284fc49c76719c3e1cef841ca88ca74930b6c",
+    "page/lens.js": "2ce332e1b5f6e83d6ed859b3d8f12e59860751aadf6665e6de238afa3743fb3d",
+    "page/topology/ports.js": "106b6d7d1bca5aa3972360fa64b39544f46b30a956f10d3e78a9828924c6455e"
+  },
+  "environment": {
+    "node": "24.22.3",
+    "bun": "1.4.5",
+    "edge": "158.0.4370.61",
+    "platform": "macOS",
+    "viewport": [
+      800,
+      1237
+    ],
+    "dpr": 2
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "run": "4-os-idle",
+  "accepted": false,
+  "reason": "missing OS samples in 300-second matched window",
+  "readyMs": 1796804052259,
+  "matchedWindowSamples": 186,
+  "matchedWindowCoverage": 0.62,
+  "largestSampleGapSeconds": 75.314,
+  "gapsOver5Seconds": [
+    [
+      1796804201890,
+      1796804206916
+    ],
+    [
+      1796804213993,
+      1796804289307
+    ],
+    [
+      1796804294352,
+      1796804323979
+    ]
+  ]
+}

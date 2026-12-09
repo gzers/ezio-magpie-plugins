@@ -1,0 +1,94 @@
+--- a/page/board.js
++++ b/page/board.js
+@@ -466,7 +466,7 @@
+ const orbitClock = { angle: 0, speed: null }
+ const backgroundMotion = { speedWeight: 1, maxSpeed: 2, paint: null }
+ const nodeLights = new Map()
+-const hubMotion = { x: 0, y: 0, style: '', parts: [], point: null, centerX: 0, centerY: 0, range: 1 }
++const hubMotion = { x: 0, y: 0, positioned: false, parts: [], point: null, centerX: 0, centerY: 0, range: 1 }
+ const lastPortOffset = new WeakMap()
+ const lastPortGeometry = new WeakMap()
+ let wireEdges = []
+@@ -511,18 +511,19 @@
+   const range = hubMotion.range
+   const x = range * (2.55 * Math.sin(seconds * .65 + .34) + .53 * Math.sin(seconds * .91 + 2.15))
+   const y = range * (3.03 * Math.sin(seconds * .82 + 2.05) + .63 * Math.sin(seconds * .49 + .24))
+-  hubMotion.x = Math.round(x * 100) / 100
+-  hubMotion.y = Math.round(y * 100) / 100
+-  const style = `${hubMotion.x}px ${hubMotion.y}px`
+-  if (hubMotion.style !== style) {
+-    for (const part of hubMotion.parts) part.style.translate = style
+-    hubMotion.style = style
+-  }
+-  hubMotion.point.x = hubMotion.centerX + hubMotion.x
+-  hubMotion.point.y = hubMotion.centerY + hubMotion.y
+-  const position = `translate(${hubMotion.point.x}px, ${hubMotion.point.y}px)`
+-  orbitalField.style.transform = position
+-  hubMotion.light.style.transform = position
++  const dx = Math.round(x * 100) / 100
++  const dy = Math.round(y * 100) / 100
++  if (!hubMotion.positioned || hubMotion.x !== dx || hubMotion.y !== dy) {
++    const displacement = `${dx}px ${dy}px`
++    for (const part of hubMotion.parts) part.style.translate = displacement
++    hubMotion.light.style.translate = displacement
++    if (!lensStudy) orbitalField.style.translate = displacement
++    hubMotion.x = dx
++    hubMotion.y = dy
++    hubMotion.positioned = true
++  }
++  hubMotion.point.x = hubMotion.centerX + dx
++  hubMotion.point.y = hubMotion.centerY + dy
+   const glass = hubEntranceAt === null ? 1
+     : portStage(now - hubEntranceAt, hubFlightDuration, hubFlightDuration + hubBubbleDuration)
+   if (hubMotion.glassPresence !== glass) {
+@@ -832,6 +833,10 @@
+   hubMotion.centerY = hub.y - hubMotion.y
+   hubMotion.range = Math.min(1.18, Math.max(.71, bird.width / 98))
+   hubMotion.light = lightForNode('gateway', bird.width, false, !replay && live.some(f => f.phase === 'responding'))
++  hubMotion.positioned = false
++  const origin = `translate(${hubMotion.centerX}px, ${hubMotion.centerY}px)`
++  hubMotion.light.style.transform = origin
++  if (!lensStudy) orbitalField.style.transform = origin
+   lensStudy?.layout(plot, bounds, bird, cards, rects)
+   const rows = ledger(), pairs = paired(rows), links = relatedPairs(pairs)
+   const values = cards.map((card) => totalRows(rows.filter((row) => row[card.dataset.role] === card.dataset.node)))
+@@ -873,6 +878,8 @@
+     const liveEdge = activeHere && activeHere.some(f => f.phase === 'responding')
+     edge.centerOffset = entry ? -radius : radius
+     edge.light = lightForNode(id, rect.width, !focused || (replay && !playbackEdge), Boolean(focused && liveEdge))
++    // The plot origin changes only on layout. Share the moving offset with the node artwork.
++    edge.light.style.translate = `${x + edge.centerOffset}px ${y}px`
+     const retiring = card.inert && previous
+     edge.connected = retiring ? previous.connected : card.hasAttribute('data-wired')
+     edge.partners = new Set()
+--- a/page/topology/ports.js
++++ b/page/topology/ports.js
+@@ -215,17 +215,18 @@
+   }
+   edge.driftX = x - edge.relayoutX * blend
+   edge.driftY = y - edge.relayoutY * blend
+-  shift.x = Math.round(x * 100) / 100
+-  shift.y = Math.round(y * 100) / 100
+-  const transform = `translate(${shift.x}px, ${shift.y}px)`
+-  if (edge.transform !== transform) {
+-    // Keep the hit target fixed. Inherited per-frame CSS variables invalidate the whole card.
++  const dx = Math.round(x * 100) / 100
++  const dy = Math.round(y * 100) / 100
++  if (!edge.positioned || shift.x !== dx || shift.y !== dy) {
++    const transform = `translate(${dx}px, ${dy}px)`
+     for (const part of edge.driftingParts) part.style.transform = transform
+-    edge.transform = transform
+-  }
+-  edge.port.x = edge.x + shift.x
+-  edge.port.y = edge.y + shift.y
+-  edge.light.style.transform = `translate(${edge.port.x + edge.centerOffset}px, ${edge.port.y}px)`
++    edge.light.style.transform = transform
++    edge.positioned = true
++    shift.x = dx
++    shift.y = dy
++  }
++  edge.port.x = edge.x + dx
++  edge.port.y = edge.y + dy
+ }
+ function paintBranch(edge, t) {
+   if (!edge.connected) return

@@ -1,0 +1,9 @@
+bun test v1.4.5 (a7733435c)
+
+plugins/page-vane/tests/desktop-entry.test.mjs:
+(pass) Windows desktop opens the sidebar board [2.12ms]
+(pass) Windows desktop opens the settings panel [0.23ms]
+
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [20.00ms]

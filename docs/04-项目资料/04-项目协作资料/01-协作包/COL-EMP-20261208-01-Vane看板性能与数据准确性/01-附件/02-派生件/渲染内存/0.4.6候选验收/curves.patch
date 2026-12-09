@@ -1,0 +1,54 @@
+--- a/page/topology/ports.js
++++ b/page/topology/ports.js
+@@ -160,7 +160,30 @@
+   c[8] = mx + dxBend; c[9] = my + dyBend
+   c[10] = b.x - handle; c[11] = b.y
+   c[12] = b.x; c[13] = b.y
+-  if (edge.link >= 1) return `M${a.x},${a.y} C${c[2]},${c[3]} ${c[4]},${c[5]} ${mx},${my} C${c[8]},${c[9]} ${c[10]},${c[11]} ${b.x},${b.y}`
++  // Once attached, retain the three path commands. Keep the split-curve entrance and
++  // string path on engines that do not expose the numerical SVG path API.
++  if (edge.link >= 1) {
++    if (typeof edge.wire.setPathData === 'function') {
++      const segments = edge.segments ??= [
++        { type: 'M', values: [0, 0] },
++        { type: 'C', values: [0, 0, 0, 0, 0, 0] },
++        { type: 'C', values: [0, 0, 0, 0, 0, 0] },
++      ]
++      let index = 0, changed = !edge.fullNumericPath
++      for (const segment of segments) {
++        const values = segment.values
++        for (let i = 0; i < values.length; i++) {
++          const value = c[index++]
++          if (values[i] !== value) { values[i] = value; changed = true }
++        }
++      }
++      if (changed) edge.wire.setPathData(segments)
++      edge.fullNumericPath = true
++      return null
++    }
++    return `M${a.x},${a.y} C${c[2]},${c[3]} ${c[4]},${c[5]} ${mx},${my} C${c[8]},${c[9]} ${c[10]},${c[11]} ${b.x},${b.y}`
++  }
++  edge.fullNumericPath = false
+   if (edge.link <= 0) return ''
+   // Reveal a prefix from the moving node. Splitting the cubic keeps the tip on the final curve.
+   const step = edge.entry ? 2 : -2
+@@ -236,10 +259,12 @@
+   const d = turningCurve(edge, t)
+   if (edge.d !== d) {
+     edge.d = d
+-    edge.wire.setAttribute('d', d)
+-    if (edge.livePort) {
+-      edge.livePort.setAttribute('cx', edge.port.x)
+-      edge.livePort.setAttribute('cy', edge.port.y)
+-    }
+-  }
+-}
++    if (d !== null) edge.wire.setAttribute('d', d)
++  }
++  if (edge.livePort && (edge.port.x !== edge.dotX || edge.port.y !== edge.dotY)) {
++    edge.dotX = edge.port.x
++    edge.dotY = edge.port.y
++    edge.livePort.setAttribute('cx', edge.dotX)
++    edge.livePort.setAttribute('cy', edge.dotY)
++  }
++}

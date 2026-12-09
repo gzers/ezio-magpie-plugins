@@ -1,0 +1,10 @@
+{
+  "base": "400cb8e942b3fa5ce0b7f1d7db1606238f3a99b0",
+  "package": "0.4.4",
+  "sha256": {
+    "index.mjs": "021a82b125a5cdffdf35400e1d94cdc79661d768d3997c7bb06fa35375d789f9",
+    "page/board.js": "38e759a0029369bbc974d789d7f5c37774aaa231ee1141b0dce0caba431ea83d",
+    "page/settings/editor.js": "1aa65929ec2f0e768ddf33fedb6e17e14e9d19616f04c95172ff1772c7500c7c",
+    "page/topology/ports.js": "ec8bc7d7bc73aaca0b9b4331e73d4af399d4f479a051843f9c12293c99b710d5"
+  }
+}

@@ -1,0 +1,978 @@
+{
+  "infra-1-control": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 10.7078,
+    "operationCounts": {
+      "nodes": 24452,
+      "paths": 21564,
+      "optics": 1796
+    },
+    "snapshots": {
+      "before": {
+        "blinkCapacity": 59.25,
+        "blinkObjects": 8.66,
+        "tilesEffective": 56.0
+      },
+      "all12": {
+        "blinkCapacity": 69.1416,
+        "blinkObjects": 29.4678,
+        "tilesEffective": 209.5
+      },
+      "zero": {
+        "blinkCapacity": 69.0001,
+        "blinkObjects": 8.7086,
+        "tilesEffective": 137.0938
+      },
+      "plus2": {
+        "blinkCapacity": 76.1251,
+        "blinkObjects": 67.0985,
+        "tilesEffective": 124.5625
+      },
+      "plus10": {
+        "blinkCapacity": 98.0001,
+        "blinkObjects": 5.1347,
+        "tilesEffective": 59.7031
+      },
+      "plus60": {
+        "blinkCapacity": 98.0001,
+        "blinkObjects": 10.6567,
+        "tilesEffective": 59.7031
+      }
+    }
+  },
+  "infra-2-nodes": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 10.7078,
+    "operationCounts": {
+      "nodes": 0,
+      "paths": 21558,
+      "optics": 1795
+    },
+    "snapshots": {
+      "before": {
+        "blinkCapacity": 59.0,
+        "blinkObjects": 11.4197,
+        "tilesEffective": 68.1875
+      },
+      "all12": {
+        "blinkCapacity": 82.6416,
+        "blinkObjects": 20.737,
+        "tilesEffective": 270.0781
+      },
+      "zero": {
+        "blinkCapacity": 82.5001,
+        "blinkObjects": 18.1943,
+        "tilesEffective": 171.8594
+      },
+      "plus2": {
+        "blinkCapacity": 82.5001,
+        "blinkObjects": 33.0769,
+        "tilesEffective": 153.2188
+      },
+      "plus10": {
+        "blinkCapacity": 103.3752,
+        "blinkObjects": 82.5498,
+        "tilesEffective": 69.4688
+      },
+      "plus60": {
+        "blinkCapacity": 112.0001,
+        "blinkObjects": 7.4607,
+        "tilesEffective": 57.75
+      }
+    }
+  },
+  "infra-3-paths": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 10.7078,
+    "operationCounts": {
+      "nodes": 24450,
+      "paths": 0,
+      "optics": 1795
+    },
+    "snapshots": {
+      "before": {
+        "blinkCapacity": 59.25,
+        "blinkObjects": 10.8993,
+        "tilesEffective": 68.2812
+      },
+      "all12": {
+        "blinkCapacity": 74.1877,
+        "blinkObjects": 5.9932,
+        "tilesEffective": 265.3594
+      },
+      "zero": {
+        "blinkCapacity": 74.1251,
+        "blinkObjects": 17.6029,
+        "tilesEffective": 179.5781
+      },
+      "plus2": {
+        "blinkCapacity": 74.2501,
+        "blinkObjects": 46.0739,
+        "tilesEffective": 154.0625
+      },
+      "plus10": {
+        "blinkCapacity": 92.0001,
+        "blinkObjects": 6.3833,
+        "tilesEffective": 71.8281
+      },
+      "plus60": {
+        "blinkCapacity": 92.0001,
+        "blinkObjects": 5.1845,
+        "tilesEffective": 71.8281
+      }
+    }
+  },
+  "infra-4-optics": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 10.7078,
+    "operationCounts": {
+      "nodes": 24451,
+      "paths": 21564,
+      "optics": 0
+    },
+    "snapshots": {
+      "before": {
+        "blinkCapacity": 59.5,
+        "blinkObjects": 6.7229,
+        "tilesEffective": 68.0938
+      },
+      "all12": {
+        "blinkCapacity": 68.2666,
+        "blinkObjects": 6.1029,
+        "tilesEffective": 271.1875
+      },
+      "zero": {
+        "blinkCapacity": 68.1251,
+        "blinkObjects": 11.359,
+        "tilesEffective": 174.375
+      },
+      "plus2": {
+        "blinkCapacity": 72.3751,
+        "blinkObjects": 28.2421,
+        "tilesEffective": 152.0
+      },
+      "plus10": {
+        "blinkCapacity": 108.3751,
+        "blinkObjects": 15.6789,
+        "tilesEffective": 71.375
+      },
+      "plus60": {
+        "blinkCapacity": 108.3751,
+        "blinkObjects": 9.1673,
+        "tilesEffective": 71.375
+      }
+    }
+  },
+  "infra-5-optics": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 10.7028,
+    "operationCounts": {
+      "nodes": 24440,
+      "paths": 21558,
+      "optics": 0
+    },
+    "snapshots": {
+      "before": {
+        "blinkCapacity": 58.75,
+        "blinkObjects": 8.1715,
+        "tilesEffective": 56.3438
+      },
+      "all12": {
+        "blinkCapacity": 72.6416,
+        "blinkObjects": 23.8009,
+        "tilesEffective": 209.4688
+      },
+      "zero": {
+        "blinkCapacity": 72.5001,
+        "blinkObjects": 31.0709,
+        "tilesEffective": 142.5781
+      },
+      "plus2": {
+        "blinkCapacity": 72.6251,
+        "blinkObjects": 52.4634,
+        "tilesEffective": 128.6562
+      },
+      "plus10": {
+        "blinkCapacity": 83.6251,
+        "blinkObjects": 16.9861,
+        "tilesEffective": 59.0
+      },
+      "plus60": {
+        "blinkCapacity": 83.6251,
+        "blinkObjects": 10.1599,
+        "tilesEffective": 59.0
+      }
+    }
+  },
+  "infra-6-paths": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 10.7048,
+    "operationCounts": {
+      "nodes": 24449,
+      "paths": 0,
+      "optics": 1795
+    },
+    "snapshots": {
+      "before": {
+        "blinkCapacity": 58.875,
+        "blinkObjects": 11.325,
+        "tilesEffective": 68.3438
+      },
+      "all12": {
+        "blinkCapacity": 76.954,
+        "blinkObjects": 11.0092,
+        "tilesEffective": 269.9844
+      },
+      "zero": {
+        "blinkCapacity": 76.8751,
+        "blinkObjects": 16.5477,
+        "tilesEffective": 171.0938
+      },
+      "plus2": {
+        "blinkCapacity": 76.8751,
+        "blinkObjects": 55.3535,
+        "tilesEffective": 153.2656
+      },
+      "plus10": {
+        "blinkCapacity": 80.6251,
+        "blinkObjects": 10.3078,
+        "tilesEffective": 71.9062
+      },
+      "plus60": {
+        "blinkCapacity": 80.6251,
+        "blinkObjects": 14.4006,
+        "tilesEffective": 71.9062
+      }
+    }
+  },
+  "infra-7-nodes": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 10.7078,
+    "operationCounts": {
+      "nodes": 0,
+      "paths": 21564,
+      "optics": 1796
+    },
+    "snapshots": {
+      "before": {
+        "blinkCapacity": 59.0,
+        "blinkObjects": 5.7908,
+        "tilesEffective": 68.3438
+      },
+      "all12": {
+        "blinkCapacity": 82.7667,
+        "blinkObjects": 25.1165,
+        "tilesEffective": 268.625
+      },
+      "zero": {
+        "blinkCapacity": 82.6251,
+        "blinkObjects": 8.1921,
+        "tilesEffective": 169.9688
+      },
+      "plus2": {
+        "blinkCapacity": 82.6251,
+        "blinkObjects": 57.2307,
+        "tilesEffective": 152.5469
+      },
+      "plus10": {
+        "blinkCapacity": 82.6251,
+        "blinkObjects": 7.0173,
+        "tilesEffective": 69.4844
+      },
+      "plus60": {
+        "blinkCapacity": 82.6251,
+        "blinkObjects": 7.978,
+        "tilesEffective": 69.4844
+      }
+    }
+  },
+  "infra-8-control": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 10.7078,
+    "operationCounts": {
+      "nodes": 24448,
+      "paths": 21564,
+      "optics": 1796
+    },
+    "snapshots": {
+      "before": {
+        "blinkCapacity": 58.875,
+        "blinkObjects": 5.9025,
+        "tilesEffective": 67.9219
+      },
+      "all12": {
+        "blinkCapacity": 78.204,
+        "blinkObjects": 9.2646,
+        "tilesEffective": 268.9219
+      },
+      "zero": {
+        "blinkCapacity": 78.1251,
+        "blinkObjects": 8.639,
+        "tilesEffective": 166.8906
+      },
+      "plus2": {
+        "blinkCapacity": 78.3751,
+        "blinkObjects": 19.8501,
+        "tilesEffective": 149.0625
+      },
+      "plus10": {
+        "blinkCapacity": 99.5001,
+        "blinkObjects": 11.3943,
+        "tilesEffective": 71.7812
+      },
+      "plus60": {
+        "blinkCapacity": 99.5001,
+        "blinkObjects": 9.7316,
+        "tilesEffective": 71.7812
+      }
+    }
+  },
+  "os-1-control": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 53.9688,
+    "operationCounts": {
+      "nodes": 123955,
+      "paths": 109080,
+      "optics": 9086
+    },
+    "windows": {
+      "before": {
+        "renderer": {
+          "n": 19,
+          "maxGapMs": 1007,
+          "p95": 237.172,
+          "peak": 237.172
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapMs": 1007,
+          "p95": 118.422,
+          "peak": 118.422
+        }
+      },
+      "active": {
+        "renderer": {
+          "n": 14,
+          "maxGapMs": 1007,
+          "p95": 283.375,
+          "peak": 283.375
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapMs": 1007,
+          "p95": 204.828,
+          "peak": 204.828
+        }
+      },
+      "recovery": {
+        "renderer": {
+          "n": 298,
+          "maxGapMs": 1008,
+          "p95": 317.719,
+          "peak": 317.781
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapMs": 1008,
+          "p95": 211.828,
+          "peak": 211.891
+        }
+      },
+      "finalMinute": {
+        "renderer": {
+          "n": 59,
+          "maxGapMs": 1007,
+          "p95": 317.781,
+          "peak": 317.781
+        },
+        "gpu": {
+          "n": 59,
+          "maxGapMs": 1007,
+          "p95": 211.891,
+          "peak": 211.891
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapMs": 1008,
+          "p95": 317.719,
+          "peak": 317.781
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapMs": 1008,
+          "p95": 211.828,
+          "peak": 211.891
+        }
+      }
+    }
+  },
+  "os-2-optics": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 53.9638,
+    "operationCounts": {
+      "nodes": 123947,
+      "paths": 109074,
+      "optics": 0
+    },
+    "windows": {
+      "before": {
+        "renderer": {
+          "n": 19,
+          "maxGapMs": 1007,
+          "p95": 237.578,
+          "peak": 237.578
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapMs": 1007,
+          "p95": 118.312,
+          "peak": 118.312
+        }
+      },
+      "active": {
+        "renderer": {
+          "n": 14,
+          "maxGapMs": 1007,
+          "p95": 283.078,
+          "peak": 283.078
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapMs": 1007,
+          "p95": 205.953,
+          "peak": 205.953
+        }
+      },
+      "recovery": {
+        "renderer": {
+          "n": 298,
+          "maxGapMs": 1009,
+          "p95": 297.672,
+          "peak": 302.953
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapMs": 1009,
+          "p95": 211.938,
+          "peak": 211.953
+        }
+      },
+      "finalMinute": {
+        "renderer": {
+          "n": 59,
+          "maxGapMs": 1009,
+          "p95": 297.391,
+          "peak": 297.453
+        },
+        "gpu": {
+          "n": 59,
+          "maxGapMs": 1009,
+          "p95": 208.625,
+          "peak": 208.625
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapMs": 1009,
+          "p95": 297.453,
+          "peak": 302.953
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapMs": 1009,
+          "p95": 211.938,
+          "peak": 211.953
+        }
+      }
+    }
+  },
+  "os-3-paths": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 53.9688,
+    "operationCounts": {
+      "nodes": 124008,
+      "paths": 0,
+      "optics": 9086
+    },
+    "windows": {
+      "before": {
+        "renderer": {
+          "n": 19,
+          "maxGapMs": 1007,
+          "p95": 237.844,
+          "peak": 237.844
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapMs": 1007,
+          "p95": 119.234,
+          "peak": 119.234
+        }
+      },
+      "active": {
+        "renderer": {
+          "n": 14,
+          "maxGapMs": 1006,
+          "p95": 287.969,
+          "peak": 287.969
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapMs": 1006,
+          "p95": 207.141,
+          "peak": 207.141
+        }
+      },
+      "recovery": {
+        "renderer": {
+          "n": 298,
+          "maxGapMs": 1008,
+          "p95": 297.609,
+          "peak": 298.703
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapMs": 1008,
+          "p95": 205.016,
+          "peak": 205.594
+        }
+      },
+      "finalMinute": {
+        "renderer": {
+          "n": 59,
+          "maxGapMs": 1007,
+          "p95": 298.703,
+          "peak": 298.703
+        },
+        "gpu": {
+          "n": 59,
+          "maxGapMs": 1007,
+          "p95": 205.016,
+          "peak": 205.016
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapMs": 1008,
+          "p95": 297.578,
+          "peak": 298.703
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapMs": 1008,
+          "p95": 205.047,
+          "peak": 207.234
+        }
+      }
+    }
+  },
+  "os-4-nodes": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 53.9638,
+    "operationCounts": {
+      "nodes": 0,
+      "paths": 109062,
+      "optics": 9085
+    },
+    "windows": {
+      "before": {
+        "renderer": {
+          "n": 19,
+          "maxGapMs": 1008,
+          "p95": 236.938,
+          "peak": 236.938
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapMs": 1008,
+          "p95": 115.031,
+          "peak": 115.031
+        }
+      },
+      "active": {
+        "renderer": {
+          "n": 14,
+          "maxGapMs": 1006,
+          "p95": 278.203,
+          "peak": 278.203
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapMs": 1006,
+          "p95": 205.078,
+          "peak": 205.078
+        }
+      },
+      "recovery": {
+        "renderer": {
+          "n": 298,
+          "maxGapMs": 1008,
+          "p95": 310.609,
+          "peak": 310.609
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapMs": 1008,
+          "p95": 211.578,
+          "peak": 211.594
+        }
+      },
+      "finalMinute": {
+        "renderer": {
+          "n": 59,
+          "maxGapMs": 1007,
+          "p95": 310.594,
+          "peak": 310.594
+        },
+        "gpu": {
+          "n": 59,
+          "maxGapMs": 1007,
+          "p95": 211.578,
+          "peak": 211.578
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapMs": 1008,
+          "p95": 310.609,
+          "peak": 310.609
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapMs": 1008,
+          "p95": 211.578,
+          "peak": 211.594
+        }
+      }
+    }
+  },
+  "os-5-nodes": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 53.9658,
+    "operationCounts": {
+      "nodes": 0,
+      "paths": 109074,
+      "optics": 9085
+    },
+    "windows": {
+      "before": {
+        "renderer": {
+          "n": 19,
+          "maxGapMs": 1006,
+          "p95": 238.891,
+          "peak": 238.891
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapMs": 1006,
+          "p95": 118.031,
+          "peak": 118.031
+        }
+      },
+      "active": {
+        "renderer": {
+          "n": 14,
+          "maxGapMs": 1006,
+          "p95": 279.359,
+          "peak": 279.359
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapMs": 1006,
+          "p95": 204.359,
+          "peak": 204.359
+        }
+      },
+      "recovery": {
+        "renderer": {
+          "n": 298,
+          "maxGapMs": 1013,
+          "p95": 301.188,
+          "peak": 301.188
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapMs": 1013,
+          "p95": 211.062,
+          "peak": 211.078
+        }
+      },
+      "finalMinute": {
+        "renderer": {
+          "n": 60,
+          "maxGapMs": 1012,
+          "p95": 301.172,
+          "peak": 301.172
+        },
+        "gpu": {
+          "n": 60,
+          "maxGapMs": 1012,
+          "p95": 211.062,
+          "peak": 211.062
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapMs": 1013,
+          "p95": 301.188,
+          "peak": 301.188
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapMs": 1013,
+          "p95": 211.047,
+          "peak": 211.078
+        }
+      }
+    }
+  },
+  "os-6-paths": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 53.9688,
+    "operationCounts": {
+      "nodes": 123945,
+      "paths": 0,
+      "optics": 9086
+    },
+    "windows": {
+      "before": {
+        "renderer": {
+          "n": 19,
+          "maxGapMs": 1013,
+          "p95": 237.609,
+          "peak": 237.609
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapMs": 1013,
+          "p95": 116.594,
+          "peak": 116.594
+        }
+      },
+      "active": {
+        "renderer": {
+          "n": 14,
+          "maxGapMs": 1011,
+          "p95": 286.625,
+          "peak": 286.625
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapMs": 1011,
+          "p95": 205.859,
+          "peak": 205.859
+        }
+      },
+      "recovery": {
+        "renderer": {
+          "n": 298,
+          "maxGapMs": 1012,
+          "p95": 314.547,
+          "peak": 314.828
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapMs": 1012,
+          "p95": 203.844,
+          "peak": 204.297
+        }
+      },
+      "finalMinute": {
+        "renderer": {
+          "n": 60,
+          "maxGapMs": 1007,
+          "p95": 314.547,
+          "peak": 314.547
+        },
+        "gpu": {
+          "n": 60,
+          "maxGapMs": 1007,
+          "p95": 203.828,
+          "peak": 203.844
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapMs": 1013,
+          "p95": 314.547,
+          "peak": 314.828
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapMs": 1013,
+          "p95": 203.859,
+          "peak": 206.016
+        }
+      }
+    }
+  },
+  "os-7-optics": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 53.9687,
+    "operationCounts": {
+      "nodes": 123940,
+      "paths": 109080,
+      "optics": 0
+    },
+    "windows": {
+      "before": {
+        "renderer": {
+          "n": 19,
+          "maxGapMs": 1007,
+          "p95": 237.875,
+          "peak": 237.875
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapMs": 1007,
+          "p95": 116.719,
+          "peak": 116.719
+        }
+      },
+      "active": {
+        "renderer": {
+          "n": 14,
+          "maxGapMs": 1006,
+          "p95": 276.797,
+          "peak": 276.797
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapMs": 1006,
+          "p95": 204.406,
+          "peak": 204.406
+        }
+      },
+      "recovery": {
+        "renderer": {
+          "n": 298,
+          "maxGapMs": 1007,
+          "p95": 309.062,
+          "peak": 314.109
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapMs": 1007,
+          "p95": 210.844,
+          "peak": 210.922
+        }
+      },
+      "finalMinute": {
+        "renderer": {
+          "n": 59,
+          "maxGapMs": 1007,
+          "p95": 309.016,
+          "peak": 309.047
+        },
+        "gpu": {
+          "n": 59,
+          "maxGapMs": 1007,
+          "p95": 210.859,
+          "peak": 210.859
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapMs": 1007,
+          "p95": 309.062,
+          "peak": 314.109
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapMs": 1007,
+          "p95": 210.828,
+          "peak": 210.922
+        }
+      }
+    }
+  },
+  "os-8-control": {
+    "browser": "Edg/158.0.4370.61",
+    "angleAdvance": 53.9688,
+    "operationCounts": {
+      "nodes": 123971,
+      "paths": 109080,
+      "optics": 9086
+    },
+    "windows": {
+      "before": {
+        "renderer": {
+          "n": 19,
+          "maxGapMs": 1006,
+          "p95": 246.938,
+          "peak": 246.938
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapMs": 1006,
+          "p95": 117.188,
+          "peak": 117.188
+        }
+      },
+      "active": {
+        "renderer": {
+          "n": 14,
+          "maxGapMs": 1006,
+          "p95": 300.094,
+          "peak": 300.094
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapMs": 1006,
+          "p95": 204.953,
+          "peak": 204.953
+        }
+      },
+      "recovery": {
+        "renderer": {
+          "n": 298,
+          "maxGapMs": 1007,
+          "p95": 318.625,
+          "peak": 318.938
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapMs": 1007,
+          "p95": 211.453,
+          "peak": 211.484
+        }
+      },
+      "finalMinute": {
+        "renderer": {
+          "n": 59,
+          "maxGapMs": 1007,
+          "p95": 318.438,
+          "peak": 318.438
+        },
+        "gpu": {
+          "n": 59,
+          "maxGapMs": 1007,
+          "p95": 211.438,
+          "peak": 211.484
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapMs": 1007,
+          "p95": 318.625,
+          "peak": 318.938
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapMs": 1007,
+          "p95": 211.438,
+          "peak": 211.484
+        }
+      }
+    }
+  }
+}

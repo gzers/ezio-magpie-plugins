@@ -1,0 +1,41 @@
+bun test v1.4.5 (a7733435c)
+
+plugins/page-vane/tests/webdav.test.mjs:
+(pass) two installed Vane profiles exchange all portable config, preserve conflicts, and undo locally [313.88ms]
+Chromium: first restore, readback retry, ZIP to blank profile, both scopes, original icons and effects
+(pass) browser synchronizes between two isolated Vane services [4833.81ms]
+(pass) concurrent first writers cannot replace each other, and cancellation writes nothing [92.87ms]
+(pass) read-only following, scheduling, transport failure and corrupt or missing snapshots preserve data [379.27ms]
+(pass) ordinary read-write directories allow manual sync and retain the replaced snapshot [311.89ms]
+(pass) first sync protects migrated settings, and common history takes priority over clocks [238.07ms]
+(pass) 0.4.0 device settings are rechecked before automatic writes [66.42ms]
+(pass) automatic receive waits for the first snapshot and never uploads in the background [1148.54ms]
+
+plugins/page-vane/tests/configuration.test.mjs:
+(pass) imports shared images by role, keeps conflicts, removes bindings with colour retained [15.56ms]
+(pass) rejects corrupt images, traversal, conflicting revisions and damaged ZIP without mutating files [4.18ms]
+(pass) round trips two themes, version history, independent displays and an unbound icon through a full ZIP [16.75ms]
+(pass) migrates legacy options and pins before considering cleanup on restart [3.90ms]
+(pass) browser saves local icon references, and partial legacy JSON preserves omitted fields [10.76ms]
+
+plugins/page-vane/tests/host-calendar.test.mjs:
+(pass) calendar prefers the two supported Magpie settings and follows file replacement or removal [3.41ms]
+(pass) a custom deep link survives the first render before the host time zone arrives [2.71ms]
+
+plugins/page-vane/tests/projection.test.mjs:
+(pass) counts terminal requests and attributes every billed attempt to its provider [0.41ms]
+(pass) distinguishes Magpie timeouts from agent cancellations across recent routes, attempts and old ledger rows [0.30ms]
+(pass) keeps cache-only attempt metering distinct from unreported usage and terminal coverage [0.02ms]
+(pass) retains the same request ID and replays two timed attempts through different providers [0.12ms]
+(pass) combines only proven vendor advisor charges with their primary client request, including across pages [0.37ms]
+(pass) matches Magpie measured, lower-bound and unmeasured output rates [0.06ms]
+(pass) CLI summary uses the same terminal success denominator as the board and omits an empty denominator [4.37ms]
+(pass) CLI keeps an executor and its billed advisor together across the 500-row host page boundary [3.57ms]
+(pass) CLI lists and opens one primary route when its advisor and executor straddle a request list page [5.96ms]
+(pass) excludes explicit ownership conflicts, preserves legacy advisors, and reserves the numeric route for the executor [5.24ms]
+(pass) round-trips distinguishable and equivalent old ledger rows across cursors without exposing private identifiers [9.87ms]
+
+ 26 pass
+ 0 fail
+ 392 expect() calls
+Ran 26 tests across 4 files. [7.51s]

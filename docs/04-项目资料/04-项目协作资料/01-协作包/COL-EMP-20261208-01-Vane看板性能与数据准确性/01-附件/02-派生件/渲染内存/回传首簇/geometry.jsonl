@@ -1,0 +1,12 @@
+{"engine":"chromium","effect":"default","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"dark","replay":true}
+{"engine":"chromium","effect":"builtin-stars","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"dark","replay":true}
+{"engine":"chromium","effect":"fixture-filter:1","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"dark","replay":true}
+{"engine":"chromium","effect":"default","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"light","replay":true}
+{"engine":"chromium","effect":"builtin-stars","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"light","replay":true}
+{"engine":"chromium","effect":"fixture-filter:1","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"light","replay":true}
+{"engine":"webkit","effect":"default","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"dark","replay":true}
+{"engine":"webkit","effect":"builtin-stars","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"dark","replay":true}
+{"engine":"webkit","effect":"fixture-filter:1","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"dark","replay":true}
+{"engine":"webkit","effect":"default","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"light","replay":true}
+{"engine":"webkit","effect":"builtin-stars","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"light","replay":true}
+{"engine":"webkit","effect":"fixture-filter:1","cases":63,"tiers":["0","1","2"],"positions":7,"theme":"light","replay":true}

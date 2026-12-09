@@ -1,0 +1,258 @@
+{
+  "mem-baseline": {
+    "idle": {
+      "renderer": {
+        "n": 15,
+        "p95": 236.3,
+        "peak": 236.3
+      },
+      "gpu": {
+        "n": 15,
+        "p95": 121.47,
+        "peak": 121.47
+      }
+    },
+    "busy": {
+      "renderer": {
+        "n": 15,
+        "p95": 285.64,
+        "peak": 285.64
+      },
+      "gpu": {
+        "n": 15,
+        "p95": 197.06,
+        "peak": 197.06
+      }
+    },
+    "recovery": {
+      "renderer": {
+        "n": 299,
+        "p95": 303.36,
+        "peak": 303.48
+      },
+      "gpu": {
+        "n": 299,
+        "p95": 205.84,
+        "peak": 205.89
+      }
+    },
+    "all": {
+      "renderer": {
+        "n": 342,
+        "p95": 303.36,
+        "peak": 303.48
+      },
+      "gpu": {
+        "n": 342,
+        "p95": 205.84,
+        "peak": 205.89
+      }
+    }
+  },
+  "mem-candidate": {
+    "idle": {
+      "renderer": {
+        "n": 15,
+        "p95": 232.56,
+        "peak": 232.56
+      },
+      "gpu": {
+        "n": 15,
+        "p95": 117.31,
+        "peak": 117.31
+      }
+    },
+    "busy": {
+      "renderer": {
+        "n": 15,
+        "p95": 276.81,
+        "peak": 276.81
+      },
+      "gpu": {
+        "n": 15,
+        "p95": 191.0,
+        "peak": 191.0
+      }
+    },
+    "recovery": {
+      "renderer": {
+        "n": 299,
+        "p95": 307.7,
+        "peak": 307.95
+      },
+      "gpu": {
+        "n": 299,
+        "p95": 200.22,
+        "peak": 200.31
+      }
+    },
+    "all": {
+      "renderer": {
+        "n": 340,
+        "p95": 307.7,
+        "peak": 307.95
+      },
+      "gpu": {
+        "n": 340,
+        "p95": 200.19,
+        "peak": 200.31
+      }
+    }
+  },
+  "mem-repeat-baseline": {
+    "idle": {
+      "renderer": {
+        "n": 15,
+        "p95": 232.66,
+        "peak": 232.66
+      },
+      "gpu": {
+        "n": 15,
+        "p95": 117.09,
+        "peak": 117.09
+      }
+    },
+    "busy": {
+      "renderer": {
+        "n": 15,
+        "p95": 281.86,
+        "peak": 281.86
+      },
+      "gpu": {
+        "n": 15,
+        "p95": 190.23,
+        "peak": 190.23
+      }
+    },
+    "recovery": {
+      "renderer": {
+        "n": 298,
+        "p95": 311.72,
+        "peak": 311.8
+      },
+      "gpu": {
+        "n": 298,
+        "p95": 193.73,
+        "peak": 194.77
+      }
+    },
+    "all": {
+      "renderer": {
+        "n": 340,
+        "p95": 311.7,
+        "peak": 311.8
+      },
+      "gpu": {
+        "n": 340,
+        "p95": 193.5,
+        "peak": 194.77
+      }
+    }
+  },
+  "mem-repeat-candidate": {
+    "idle": {
+      "renderer": {
+        "n": 15,
+        "p95": 232.08,
+        "peak": 232.08
+      },
+      "gpu": {
+        "n": 15,
+        "p95": 117.72,
+        "peak": 117.72
+      }
+    },
+    "busy": {
+      "renderer": {
+        "n": 15,
+        "p95": 274.45,
+        "peak": 274.45
+      },
+      "gpu": {
+        "n": 15,
+        "p95": 189.92,
+        "peak": 189.92
+      }
+    },
+    "recovery": {
+      "renderer": {
+        "n": 299,
+        "p95": 293.11,
+        "peak": 293.14
+      },
+      "gpu": {
+        "n": 299,
+        "p95": 197.45,
+        "peak": 197.47
+      }
+    },
+    "all": {
+      "renderer": {
+        "n": 340,
+        "p95": 293.09,
+        "peak": 293.14
+      },
+      "gpu": {
+        "n": 340,
+        "p95": 197.45,
+        "peak": 197.47
+      }
+    }
+  },
+  "chromium-baseline-add": {
+    "added": 5580,
+    "removed": 4914,
+    "created": 5580,
+    "detached": 4914,
+    "reattached": 3978
+  },
+  "chromium-candidate-add": {
+    "added": 882,
+    "removed": 216,
+    "created": 882,
+    "detached": 216,
+    "reattached": 612
+  },
+  "chromium-baseline-end": {
+    "added": 4914,
+    "removed": 5580,
+    "created": 4914,
+    "detached": 5580,
+    "reattached": 3366
+  },
+  "chromium-candidate-end": {
+    "added": 216,
+    "removed": 882,
+    "created": 216,
+    "detached": 882,
+    "reattached": 0
+  },
+  "webkit-baseline-add": {
+    "added": 5580,
+    "removed": 4914,
+    "created": 5580,
+    "detached": 4914,
+    "reattached": 3927
+  },
+  "webkit-candidate-add": {
+    "added": 882,
+    "removed": 216,
+    "created": 882,
+    "detached": 216,
+    "reattached": 612
+  },
+  "webkit-baseline-end": {
+    "added": 4914,
+    "removed": 5580,
+    "created": 4914,
+    "detached": 5580,
+    "reattached": 3366
+  },
+  "webkit-candidate-end": {
+    "added": 216,
+    "removed": 882,
+    "created": 216,
+    "detached": 882,
+    "reattached": 0
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "baselineBoardSha256": "38e759a0029369bbc974d789d7f5c37774aaa231ee1141b0dce0caba431ea83d",
+  "candidateBoardSha256": "7c93e6e78503ab1dabb91da7545e0c94b097a5cfc1c6b5473c5da47987d28050",
+  "changedFiles": [
+    "page/board.js"
+  ]
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "run": "run-1-baseline",
+    "n": 30,
+    "rssMedian": 247.93,
+    "rssP95": 249.12,
+    "rssPeak": 249.42,
+    "gpuP95": 127.77,
+    "styleMsPerSec": 63.513,
+    "recalcPerSec": 119.99
+  },
+  {
+    "run": "run-2-stationary",
+    "n": 30,
+    "rssMedian": 267.42,
+    "rssP95": 268.62,
+    "rssPeak": 268.78,
+    "gpuP95": 124.81,
+    "styleMsPerSec": 20.466,
+    "recalcPerSec": 120.0
+  },
+  {
+    "run": "run-3-icons",
+    "n": 30,
+    "rssMedian": 238.27,
+    "rssP95": 239.2,
+    "rssPeak": 239.52,
+    "gpuP95": 117.59,
+    "styleMsPerSec": 43.917,
+    "recalcPerSec": 120.04
+  },
+  {
+    "run": "run-4-group",
+    "n": 30,
+    "rssMedian": 243.53,
+    "rssP95": 244.75,
+    "rssPeak": 245.16,
+    "gpuP95": 120.19,
+    "styleMsPerSec": 22.975,
+    "recalcPerSec": 120.06
+  },
+  {
+    "run": "run-5-group",
+    "n": 30,
+    "rssMedian": 244.39,
+    "rssP95": 245.66,
+    "rssPeak": 245.86,
+    "gpuP95": 121.25,
+    "styleMsPerSec": 21.757,
+    "recalcPerSec": 119.99
+  },
+  {
+    "run": "run-6-icons",
+    "n": 30,
+    "rssMedian": 237.04,
+    "rssP95": 238.0,
+    "rssPeak": 238.3,
+    "gpuP95": 119.31,
+    "styleMsPerSec": 49.455,
+    "recalcPerSec": 119.99
+  },
+  {
+    "run": "run-7-stationary",
+    "n": 29,
+    "rssMedian": 241.61,
+    "rssP95": 242.53,
+    "rssPeak": 242.88,
+    "gpuP95": 122.02,
+    "styleMsPerSec": 29.343,
+    "recalcPerSec": 119.99
+  },
+  {
+    "run": "run-8-baseline",
+    "n": 30,
+    "rssMedian": 242.35,
+    "rssP95": 243.61,
+    "rssPeak": 243.64,
+    "gpuP95": 125.3,
+    "styleMsPerSec": 70.517,
+    "recalcPerSec": 119.99
+  }
+]

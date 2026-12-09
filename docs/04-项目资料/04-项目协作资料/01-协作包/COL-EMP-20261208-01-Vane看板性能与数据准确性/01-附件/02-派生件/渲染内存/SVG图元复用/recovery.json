@@ -1,0 +1,130 @@
+{
+  "mem-baseline": [
+    {
+      "minute": 1,
+      "samples": 60,
+      "rssP95MiB": 302.83,
+      "footprintP95MiB": 180.56
+    },
+    {
+      "minute": 2,
+      "samples": 60,
+      "rssP95MiB": 303.12,
+      "footprintP95MiB": 169.58
+    },
+    {
+      "minute": 3,
+      "samples": 59,
+      "rssP95MiB": 303.41,
+      "footprintP95MiB": 169.02
+    },
+    {
+      "minute": 4,
+      "samples": 60,
+      "rssP95MiB": 303.42,
+      "footprintP95MiB": 169.0
+    },
+    {
+      "minute": 5,
+      "samples": 60,
+      "rssP95MiB": 303.19,
+      "footprintP95MiB": 168.97
+    }
+  ],
+  "mem-candidate": [
+    {
+      "minute": 1,
+      "samples": 60,
+      "rssP95MiB": 306.78,
+      "footprintP95MiB": 187.0
+    },
+    {
+      "minute": 2,
+      "samples": 60,
+      "rssP95MiB": 307.34,
+      "footprintP95MiB": 175.81
+    },
+    {
+      "minute": 3,
+      "samples": 59,
+      "rssP95MiB": 307.7,
+      "footprintP95MiB": 176.36
+    },
+    {
+      "minute": 4,
+      "samples": 60,
+      "rssP95MiB": 307.89,
+      "footprintP95MiB": 176.35
+    },
+    {
+      "minute": 5,
+      "samples": 60,
+      "rssP95MiB": 307.47,
+      "footprintP95MiB": 175.7
+    }
+  ],
+  "mem-repeat-baseline": [
+    {
+      "minute": 1,
+      "samples": 60,
+      "rssP95MiB": 310.95,
+      "footprintP95MiB": 192.13
+    },
+    {
+      "minute": 2,
+      "samples": 59,
+      "rssP95MiB": 311.44,
+      "footprintP95MiB": 179.44
+    },
+    {
+      "minute": 3,
+      "samples": 60,
+      "rssP95MiB": 311.75,
+      "footprintP95MiB": 179.02
+    },
+    {
+      "minute": 4,
+      "samples": 60,
+      "rssP95MiB": 311.56,
+      "footprintP95MiB": 178.89
+    },
+    {
+      "minute": 5,
+      "samples": 59,
+      "rssP95MiB": 311.55,
+      "footprintP95MiB": 178.83
+    }
+  ],
+  "mem-repeat-candidate": [
+    {
+      "minute": 1,
+      "samples": 60,
+      "rssP95MiB": 292.31,
+      "footprintP95MiB": 172.44
+    },
+    {
+      "minute": 2,
+      "samples": 60,
+      "rssP95MiB": 292.8,
+      "footprintP95MiB": 161.92
+    },
+    {
+      "minute": 3,
+      "samples": 59,
+      "rssP95MiB": 293.09,
+      "footprintP95MiB": 161.67
+    },
+    {
+      "minute": 4,
+      "samples": 60,
+      "rssP95MiB": 293.14,
+      "footprintP95MiB": 161.66
+    },
+    {
+      "minute": 5,
+      "samples": 60,
+      "rssP95MiB": 293.11,
+      "footprintP95MiB": 161.8
+    }
+  ]
+}

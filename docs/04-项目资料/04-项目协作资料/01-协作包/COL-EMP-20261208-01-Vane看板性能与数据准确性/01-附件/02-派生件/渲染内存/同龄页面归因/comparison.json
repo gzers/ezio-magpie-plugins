@@ -1,0 +1,1254 @@
+{
+  "1-os-idle vs 2-os-burst": {
+    "renderer-rss-P95-busy": {
+      "idle": 236.344,
+      "burst": 274.656,
+      "delta": 38.312,
+      "shiftFromPre": 38.671
+    },
+    "renderer-rss-P95-matched": {
+      "idle": 246.25,
+      "burst": 293.547,
+      "delta": 47.297,
+      "shiftFromPre": 47.656
+    },
+    "renderer-rss-P95-lastMinute": {
+      "idle": 246.312,
+      "burst": 293.594,
+      "delta": 47.282,
+      "shiftFromPre": 47.641
+    },
+    "renderer-footprint-P95-busy": {
+      "idle": 120.377,
+      "burst": 155.83,
+      "delta": 35.453,
+      "shiftFromPre": 35.734
+    },
+    "renderer-footprint-P95-matched": {
+      "idle": 120.97,
+      "burst": 160.424,
+      "delta": 39.454,
+      "shiftFromPre": 39.735
+    },
+    "renderer-footprint-P95-lastMinute": {
+      "idle": 121.189,
+      "burst": 160.158,
+      "delta": 38.969,
+      "shiftFromPre": 39.25
+    },
+    "gpu-rss-P95-busy": {
+      "idle": 123.688,
+      "burst": 205.172,
+      "delta": 81.484,
+      "shiftFromPre": 79.155
+    },
+    "gpu-rss-P95-matched": {
+      "idle": 135.656,
+      "burst": 213.812,
+      "delta": 78.156,
+      "shiftFromPre": 75.827
+    },
+    "gpu-rss-P95-lastMinute": {
+      "idle": 135.703,
+      "burst": 212.766,
+      "delta": 77.063,
+      "shiftFromPre": 74.734
+    },
+    "gpu-footprint-P95-busy": {
+      "idle": 304.486,
+      "burst": 794.174,
+      "delta": 489.688,
+      "shiftFromPre": 452.625
+    },
+    "gpu-footprint-P95-matched": {
+      "idle": 321.423,
+      "burst": 389.814,
+      "delta": 68.391,
+      "shiftFromPre": 31.328
+    },
+    "gpu-footprint-P95-lastMinute": {
+      "idle": 330.173,
+      "burst": 387.158,
+      "delta": 56.985,
+      "shiftFromPre": 19.922
+    }
+  },
+  "4-os-idle vs 3-os-burst": {
+    "renderer-rss-P95-busy": {
+      "idle": 241.469,
+      "burst": 283.484,
+      "delta": 42.015,
+      "shiftFromPre": 45.858
+    },
+    "renderer-rss-P95-matched": {
+      "idle": 251.75,
+      "burst": 313.656,
+      "delta": 61.906,
+      "shiftFromPre": 65.749
+    },
+    "renderer-rss-P95-lastMinute": {
+      "idle": 251.75,
+      "burst": 314.203,
+      "delta": 62.453,
+      "shiftFromPre": 66.296
+    },
+    "renderer-footprint-P95-busy": {
+      "idle": 122.174,
+      "burst": 166.705,
+      "delta": 44.531,
+      "shiftFromPre": 44.812
+    },
+    "renderer-footprint-P95-matched": {
+      "idle": 120.924,
+      "burst": 180.97,
+      "delta": 60.046,
+      "shiftFromPre": 60.327
+    },
+    "renderer-footprint-P95-lastMinute": {
+      "idle": 120.705,
+      "burst": 181.283,
+      "delta": 60.578,
+      "shiftFromPre": 60.859
+    },
+    "gpu-rss-P95-busy": {
+      "idle": 123.969,
+      "burst": 202.938,
+      "delta": 78.969,
+      "shiftFromPre": 80.469
+    },
+    "gpu-rss-P95-matched": {
+      "idle": 135.328,
+      "burst": 209.25,
+      "delta": 73.922,
+      "shiftFromPre": 75.422
+    },
+    "gpu-rss-P95-lastMinute": {
+      "idle": 135.312,
+      "burst": 209.281,
+      "delta": 73.969,
+      "shiftFromPre": 75.469
+    },
+    "gpu-footprint-P95-busy": {
+      "idle": 316.251,
+      "burst": 765.986,
+      "delta": 449.735,
+      "shiftFromPre": 467.813
+    },
+    "gpu-footprint-P95-matched": {
+      "idle": 326.001,
+      "burst": 385.174,
+      "delta": 59.173,
+      "shiftFromPre": 77.251
+    },
+    "gpu-footprint-P95-lastMinute": {
+      "idle": 319.205,
+      "burst": 380.424,
+      "delta": 61.219,
+      "shiftFromPre": 79.297
+    }
+  },
+  "6-infra-idle vs 5-infra-burst": {
+    "renderer-rss-P95-busy": {
+      "idle": 276.609,
+      "burst": 308.312,
+      "delta": 31.703,
+      "shiftFromPre": 42.813
+    },
+    "renderer-rss-P95-matched": {
+      "idle": 285.469,
+      "burst": 335.531,
+      "delta": 50.062,
+      "shiftFromPre": 61.172
+    },
+    "renderer-rss-P95-lastMinute": {
+      "idle": 285.484,
+      "burst": 335.469,
+      "delta": 49.985,
+      "shiftFromPre": 61.095
+    },
+    "renderer-footprint-P95-busy": {
+      "idle": 139.705,
+      "burst": 169.924,
+      "delta": 30.219,
+      "shiftFromPre": 39.985
+    },
+    "renderer-footprint-P95-matched": {
+      "idle": 134.346,
+      "burst": 178.549,
+      "delta": 44.203,
+      "shiftFromPre": 53.969
+    },
+    "renderer-footprint-P95-lastMinute": {
+      "idle": 136.58,
+      "burst": 177.533,
+      "delta": 40.953,
+      "shiftFromPre": 50.719
+    },
+    "gpu-rss-P95-busy": {
+      "idle": 143.062,
+      "burst": 226.469,
+      "delta": 83.407,
+      "shiftFromPre": 91.22
+    },
+    "gpu-rss-P95-matched": {
+      "idle": 152.438,
+      "burst": 234.312,
+      "delta": 81.874,
+      "shiftFromPre": 89.687
+    },
+    "gpu-rss-P95-lastMinute": {
+      "idle": 152.422,
+      "burst": 223.156,
+      "delta": 70.734,
+      "shiftFromPre": 78.547
+    },
+    "gpu-footprint-P95-busy": {
+      "idle": 321.173,
+      "burst": 784.767,
+      "delta": 463.594,
+      "shiftFromPre": 487.969
+    },
+    "gpu-footprint-P95-matched": {
+      "idle": 329.876,
+      "burst": 385.189,
+      "delta": 55.313,
+      "shiftFromPre": 79.688
+    },
+    "gpu-footprint-P95-lastMinute": {
+      "idle": 328.126,
+      "burst": 382.236,
+      "delta": 54.11,
+      "shiftFromPre": 78.485
+    },
+    "renderer-blinkCapacity-active": {
+      "idle": 59.25,
+      "burst": 72.704,
+      "delta": 13.454,
+      "shiftFromPre": 13.829
+    },
+    "renderer-blinkCapacity-after60": {
+      "idle": 59.25,
+      "burst": 97.75,
+      "delta": 38.5,
+      "shiftFromPre": 38.875
+    },
+    "renderer-blinkCapacity-after300": {
+      "idle": 59.25,
+      "burst": 97.75,
+      "delta": 38.5,
+      "shiftFromPre": 38.875
+    },
+    "renderer-blinkObjects-active": {
+      "idle": 12.406,
+      "burst": 11.877,
+      "delta": -0.529,
+      "shiftFromPre": 0.348
+    },
+    "renderer-blinkObjects-after60": {
+      "idle": 13.046,
+      "burst": 14.414,
+      "delta": 1.368,
+      "shiftFromPre": 2.245
+    },
+    "renderer-blinkObjects-after300": {
+      "idle": 14.465,
+      "burst": 4.848,
+      "delta": -9.617,
+      "shiftFromPre": -8.74
+    },
+    "renderer-tiles-active": {
+      "idle": 68.844,
+      "burst": 270.094,
+      "delta": 201.25,
+      "shiftFromPre": 201.922
+    },
+    "renderer-tiles-after60": {
+      "idle": 68.844,
+      "burst": 75.422,
+      "delta": 6.578,
+      "shiftFromPre": 7.25
+    },
+    "renderer-tiles-after300": {
+      "idle": 68.656,
+      "burst": 75.422,
+      "delta": 6.766,
+      "shiftFromPre": 7.438
+    },
+    "renderer-compositor-active": {
+      "idle": 68.844,
+      "burst": 270.094,
+      "delta": 201.25,
+      "shiftFromPre": 201.922
+    },
+    "renderer-compositor-after60": {
+      "idle": 68.844,
+      "burst": 75.422,
+      "delta": 6.578,
+      "shiftFromPre": 7.25
+    },
+    "renderer-compositor-after300": {
+      "idle": 68.656,
+      "burst": 75.422,
+      "delta": 6.766,
+      "shiftFromPre": 7.438
+    },
+    "renderer-canvas-active": {
+      "idle": 5.585,
+      "burst": 5.585,
+      "delta": 0.0,
+      "shiftFromPre": -0.09
+    },
+    "renderer-canvas-after60": {
+      "idle": 5.585,
+      "burst": 5.585,
+      "delta": 0.0,
+      "shiftFromPre": -0.09
+    },
+    "renderer-canvas-after300": {
+      "idle": 5.585,
+      "burst": 7.785,
+      "delta": 2.2,
+      "shiftFromPre": 2.11
+    },
+    "renderer-skia-active": {
+      "idle": 0.173,
+      "burst": 0.152,
+      "delta": -0.021,
+      "shiftFromPre": 0.015
+    },
+    "renderer-skia-after60": {
+      "idle": 0.173,
+      "burst": 0.156,
+      "delta": -0.017,
+      "shiftFromPre": 0.019
+    },
+    "renderer-skia-after300": {
+      "idle": 0.157,
+      "burst": 0.14,
+      "delta": -0.017,
+      "shiftFromPre": 0.019
+    },
+    "renderer-sharedMemory-active": {
+      "idle": 2.684,
+      "burst": 2.723,
+      "delta": 0.039,
+      "shiftFromPre": -0.023
+    },
+    "renderer-sharedMemory-after60": {
+      "idle": 2.684,
+      "burst": 2.723,
+      "delta": 0.039,
+      "shiftFromPre": -0.023
+    },
+    "renderer-sharedMemory-after300": {
+      "idle": 2.692,
+      "burst": 2.723,
+      "delta": 0.031,
+      "shiftFromPre": -0.031
+    },
+    "renderer-transferBuffers-active": {
+      "idle": 32.062,
+      "burst": 32.062,
+      "delta": 0.0,
+      "shiftFromPre": 0.0
+    },
+    "renderer-transferBuffers-after60": {
+      "idle": 32.062,
+      "burst": 32.062,
+      "delta": 0.0,
+      "shiftFromPre": 0.0
+    },
+    "renderer-transferBuffers-after300": {
+      "idle": 32.062,
+      "burst": 32.062,
+      "delta": 0.0,
+      "shiftFromPre": 0.0
+    },
+    "renderer-v8Heap-active": {
+      "idle": 6.75,
+      "burst": 12.0,
+      "delta": 5.25,
+      "shiftFromPre": 6.25
+    },
+    "renderer-v8Heap-after60": {
+      "idle": 8.5,
+      "burst": 10.75,
+      "delta": 2.25,
+      "shiftFromPre": 3.25
+    },
+    "renderer-v8Heap-after300": {
+      "idle": 10.0,
+      "burst": 11.0,
+      "delta": 1.0,
+      "shiftFromPre": 2.0
+    },
+    "renderer-mallocObjects-active": {
+      "idle": 48.633,
+      "burst": 47.314,
+      "delta": -1.319,
+      "shiftFromPre": 6.579
+    },
+    "renderer-mallocObjects-after60": {
+      "idle": 46.41,
+      "burst": 41.767,
+      "delta": -4.643,
+      "shiftFromPre": 3.255
+    },
+    "renderer-mallocObjects-after300": {
+      "idle": 46.78,
+      "burst": 39.293,
+      "delta": -7.487,
+      "shiftFromPre": 0.411
+    },
+    "renderer-paAllocated-active": {
+      "idle": 47.892,
+      "burst": 46.846,
+      "delta": -1.046,
+      "shiftFromPre": 6.844
+    },
+    "renderer-paAllocated-after60": {
+      "idle": 45.669,
+      "burst": 41.036,
+      "delta": -4.633,
+      "shiftFromPre": 3.257
+    },
+    "renderer-paAllocated-after300": {
+      "idle": 46.039,
+      "burst": 38.561,
+      "delta": -7.478,
+      "shiftFromPre": 0.412
+    },
+    "renderer-paCommitted-active": {
+      "idle": 57.406,
+      "burst": 54.719,
+      "delta": -2.687,
+      "shiftFromPre": 5.954
+    },
+    "renderer-paCommitted-after60": {
+      "idle": 54.062,
+      "burst": 52.016,
+      "delta": -2.046,
+      "shiftFromPre": 6.595
+    },
+    "renderer-paCommitted-after300": {
+      "idle": 54.609,
+      "burst": 49.797,
+      "delta": -4.812,
+      "shiftFromPre": 3.829
+    },
+    "renderer-paObjects-active": {
+      "idle": 47.892,
+      "burst": 46.583,
+      "delta": -1.309,
+      "shiftFromPre": 6.588
+    },
+    "renderer-paObjects-after60": {
+      "idle": 45.669,
+      "burst": 41.036,
+      "delta": -4.633,
+      "shiftFromPre": 3.264
+    },
+    "renderer-paObjects-after300": {
+      "idle": 46.039,
+      "burst": 38.561,
+      "delta": -7.478,
+      "shiftFromPre": 0.419
+    },
+    "renderer-paDecommittable-active": {
+      "idle": 5.297,
+      "burst": 3.797,
+      "delta": -1.5,
+      "shiftFromPre": -0.578
+    },
+    "renderer-paDecommittable-after60": {
+      "idle": 4.219,
+      "burst": 5.906,
+      "delta": 1.687,
+      "shiftFromPre": 2.609
+    },
+    "renderer-paDecommittable-after300": {
+      "idle": 4.609,
+      "burst": 5.078,
+      "delta": 0.469,
+      "shiftFromPre": 1.391
+    },
+    "renderer-iosurface-active": null,
+    "renderer-iosurface-after60": null,
+    "renderer-iosurface-after300": null,
+    "renderer-skiaGpu-active": null,
+    "renderer-skiaGpu-after60": null,
+    "renderer-skiaGpu-after300": null,
+    "renderer-discardable-active": {
+      "idle": 0.016,
+      "burst": 0.016,
+      "delta": 0.0,
+      "shiftFromPre": 0.0
+    },
+    "renderer-discardable-after60": {
+      "idle": 0.016,
+      "burst": 0.016,
+      "delta": 0.0,
+      "shiftFromPre": 0.0
+    },
+    "renderer-discardable-after300": null,
+    "renderer-sharedImages-active": null,
+    "renderer-sharedImages-after60": null,
+    "renderer-sharedImages-after300": null,
+    "gpu-blinkCapacity-active": null,
+    "gpu-blinkCapacity-after60": null,
+    "gpu-blinkCapacity-after300": null,
+    "gpu-blinkObjects-active": null,
+    "gpu-blinkObjects-after60": null,
+    "gpu-blinkObjects-after300": null,
+    "gpu-tiles-active": null,
+    "gpu-tiles-after60": null,
+    "gpu-tiles-after300": null,
+    "gpu-compositor-active": null,
+    "gpu-compositor-after60": null,
+    "gpu-compositor-after300": null,
+    "gpu-canvas-active": null,
+    "gpu-canvas-after60": null,
+    "gpu-canvas-after300": null,
+    "gpu-skia-active": {
+      "idle": 28.012,
+      "burst": 46.724,
+      "delta": 18.712,
+      "shiftFromPre": 18.79
+    },
+    "gpu-skia-after60": {
+      "idle": 27.984,
+      "burst": 28.196,
+      "delta": 0.212,
+      "shiftFromPre": 0.29
+    },
+    "gpu-skia-after300": {
+      "idle": 28.046,
+      "burst": 28.261,
+      "delta": 0.215,
+      "shiftFromPre": 0.293
+    },
+    "gpu-sharedMemory-active": {
+      "idle": 2.411,
+      "burst": 2.45,
+      "delta": 0.039,
+      "shiftFromPre": 0.039
+    },
+    "gpu-sharedMemory-after60": {
+      "idle": 2.411,
+      "burst": 2.45,
+      "delta": 0.039,
+      "shiftFromPre": 0.039
+    },
+    "gpu-sharedMemory-after300": {
+      "idle": 2.411,
+      "burst": 2.45,
+      "delta": 0.039,
+      "shiftFromPre": 0.039
+    },
+    "gpu-transferBuffers-active": null,
+    "gpu-transferBuffers-after60": null,
+    "gpu-transferBuffers-after300": null,
+    "gpu-v8Heap-active": null,
+    "gpu-v8Heap-after60": null,
+    "gpu-v8Heap-after300": null,
+    "gpu-mallocObjects-active": {
+      "idle": 23.614,
+      "burst": 40.718,
+      "delta": 17.104,
+      "shiftFromPre": 18.936
+    },
+    "gpu-mallocObjects-after60": {
+      "idle": 30.538,
+      "burst": 37.565,
+      "delta": 7.027,
+      "shiftFromPre": 8.859
+    },
+    "gpu-mallocObjects-after300": {
+      "idle": 33.403,
+      "burst": 38.864,
+      "delta": 5.461,
+      "shiftFromPre": 7.293
+    },
+    "gpu-paAllocated-active": {
+      "idle": 23.053,
+      "burst": 40.159,
+      "delta": 17.106,
+      "shiftFromPre": 18.936
+    },
+    "gpu-paAllocated-after60": {
+      "idle": 29.916,
+      "burst": 36.944,
+      "delta": 7.028,
+      "shiftFromPre": 8.858
+    },
+    "gpu-paAllocated-after300": {
+      "idle": 32.78,
+      "burst": 38.242,
+      "delta": 5.462,
+      "shiftFromPre": 7.292
+    },
+    "gpu-paCommitted-active": {
+      "idle": 28.984,
+      "burst": 49.156,
+      "delta": 20.172,
+      "shiftFromPre": 23.062
+    },
+    "gpu-paCommitted-after60": {
+      "idle": 34.641,
+      "burst": 44.5,
+      "delta": 9.859,
+      "shiftFromPre": 12.749
+    },
+    "gpu-paCommitted-after300": {
+      "idle": 37.672,
+      "burst": 45.844,
+      "delta": 8.172,
+      "shiftFromPre": 11.062
+    },
+    "gpu-paObjects-active": {
+      "idle": 22.991,
+      "burst": 40.096,
+      "delta": 17.105,
+      "shiftFromPre": 18.935
+    },
+    "gpu-paObjects-after60": {
+      "idle": 29.916,
+      "burst": 36.944,
+      "delta": 7.028,
+      "shiftFromPre": 8.858
+    },
+    "gpu-paObjects-after300": {
+      "idle": 32.78,
+      "burst": 38.242,
+      "delta": 5.462,
+      "shiftFromPre": 7.292
+    },
+    "gpu-paDecommittable-active": {
+      "idle": 1.891,
+      "burst": 3.844,
+      "delta": 1.953,
+      "shiftFromPre": 2.406
+    },
+    "gpu-paDecommittable-after60": {
+      "idle": 0.016,
+      "burst": 0.281,
+      "delta": 0.265,
+      "shiftFromPre": 0.718
+    },
+    "gpu-paDecommittable-after300": {
+      "idle": 0.125,
+      "burst": 0.234,
+      "delta": 0.109,
+      "shiftFromPre": 0.562
+    },
+    "gpu-iosurface-active": {
+      "idle": 134.984,
+      "burst": 357.984,
+      "delta": 223.0,
+      "shiftFromPre": 223.562
+    },
+    "gpu-iosurface-after60": {
+      "idle": 134.984,
+      "burst": 141.656,
+      "delta": 6.672,
+      "shiftFromPre": 7.234
+    },
+    "gpu-iosurface-after300": {
+      "idle": 134.797,
+      "burst": 141.656,
+      "delta": 6.859,
+      "shiftFromPre": 7.421
+    },
+    "gpu-skiaGpu-active": {
+      "idle": 27.832,
+      "burst": 46.512,
+      "delta": 18.68,
+      "shiftFromPre": 18.746
+    },
+    "gpu-skiaGpu-after60": {
+      "idle": 27.803,
+      "burst": 27.981,
+      "delta": 0.178,
+      "shiftFromPre": 0.244
+    },
+    "gpu-skiaGpu-after300": {
+      "idle": 27.866,
+      "burst": 28.046,
+      "delta": 0.18,
+      "shiftFromPre": 0.246
+    },
+    "gpu-discardable-active": null,
+    "gpu-discardable-after60": null,
+    "gpu-discardable-after300": null,
+    "gpu-sharedImages-active": {
+      "idle": 134.607,
+      "burst": 366.903,
+      "delta": 232.296,
+      "shiftFromPre": 232.874
+    },
+    "gpu-sharedImages-after60": {
+      "idle": 134.607,
+      "burst": 141.263,
+      "delta": 6.656,
+      "shiftFromPre": 7.234
+    },
+    "gpu-sharedImages-after300": {
+      "idle": 134.42,
+      "burst": 141.263,
+      "delta": 6.843,
+      "shiftFromPre": 7.421
+    }
+  },
+  "7-infra-idle vs 8-infra-burst": {
+    "renderer-rss-P95-busy": {
+      "idle": 266.109,
+      "burst": 308.984,
+      "delta": 42.875,
+      "shiftFromPre": 42.312
+    },
+    "renderer-rss-P95-matched": {
+      "idle": 275.312,
+      "burst": 324.359,
+      "delta": 49.047,
+      "shiftFromPre": 48.484
+    },
+    "renderer-rss-P95-lastMinute": {
+      "idle": 219.953,
+      "burst": 324.359,
+      "delta": 104.406,
+      "shiftFromPre": 103.843
+    },
+    "renderer-footprint-P95-busy": {
+      "idle": 132.533,
+      "burst": 166.642,
+      "delta": 34.109,
+      "shiftFromPre": 33.734
+    },
+    "renderer-footprint-P95-matched": {
+      "idle": 126.892,
+      "burst": 166.721,
+      "delta": 39.829,
+      "shiftFromPre": 39.454
+    },
+    "renderer-footprint-P95-lastMinute": {
+      "idle": 126.377,
+      "burst": 165.689,
+      "delta": 39.312,
+      "shiftFromPre": 38.937
+    },
+    "gpu-rss-P95-busy": {
+      "idle": 137.672,
+      "burst": 225.703,
+      "delta": 88.031,
+      "shiftFromPre": 86.047
+    },
+    "gpu-rss-P95-matched": {
+      "idle": 148.172,
+      "burst": 225.016,
+      "delta": 76.844,
+      "shiftFromPre": 74.86
+    },
+    "gpu-rss-P95-lastMinute": {
+      "idle": 112.859,
+      "burst": 217.812,
+      "delta": 104.953,
+      "shiftFromPre": 102.969
+    },
+    "gpu-footprint-P95-busy": {
+      "idle": 312.048,
+      "burst": 779.158,
+      "delta": 467.11,
+      "shiftFromPre": 477.688
+    },
+    "gpu-footprint-P95-matched": {
+      "idle": 331.611,
+      "burst": 389.58,
+      "delta": 57.969,
+      "shiftFromPre": 68.547
+    },
+    "gpu-footprint-P95-lastMinute": {
+      "idle": 332.673,
+      "burst": 383.361,
+      "delta": 50.688,
+      "shiftFromPre": 61.266
+    },
+    "renderer-blinkCapacity-active": {
+      "idle": 59.375,
+      "burst": 71.579,
+      "delta": 12.204,
+      "shiftFromPre": 12.329
+    },
+    "renderer-blinkCapacity-after60": {
+      "idle": 59.375,
+      "burst": 85.0,
+      "delta": 25.625,
+      "shiftFromPre": 25.75
+    },
+    "renderer-blinkCapacity-after300": {
+      "idle": 59.375,
+      "burst": 85.0,
+      "delta": 25.625,
+      "shiftFromPre": 25.75
+    },
+    "renderer-blinkObjects-active": {
+      "idle": 10.055,
+      "burst": 11.842,
+      "delta": 1.787,
+      "shiftFromPre": 10.611
+    },
+    "renderer-blinkObjects-after60": {
+      "idle": 8.772,
+      "burst": 10.067,
+      "delta": 1.295,
+      "shiftFromPre": 10.119
+    },
+    "renderer-blinkObjects-after300": {
+      "idle": 20.143,
+      "burst": 12.201,
+      "delta": -7.942,
+      "shiftFromPre": 0.882
+    },
+    "renderer-tiles-active": {
+      "idle": 67.797,
+      "burst": 268.922,
+      "delta": 201.125,
+      "shiftFromPre": 200.516
+    },
+    "renderer-tiles-after60": {
+      "idle": 68.469,
+      "burst": 75.797,
+      "delta": 7.328,
+      "shiftFromPre": 6.719
+    },
+    "renderer-tiles-after300": {
+      "idle": 68.469,
+      "burst": 75.797,
+      "delta": 7.328,
+      "shiftFromPre": 6.719
+    },
+    "renderer-compositor-active": {
+      "idle": 67.797,
+      "burst": 268.922,
+      "delta": 201.125,
+      "shiftFromPre": 200.516
+    },
+    "renderer-compositor-after60": {
+      "idle": 68.469,
+      "burst": 75.797,
+      "delta": 7.328,
+      "shiftFromPre": 6.719
+    },
+    "renderer-compositor-after300": {
+      "idle": 68.469,
+      "burst": 75.797,
+      "delta": 7.328,
+      "shiftFromPre": 6.719
+    },
+    "renderer-canvas-active": {
+      "idle": 5.585,
+      "burst": 5.585,
+      "delta": 0.0,
+      "shiftFromPre": -0.09
+    },
+    "renderer-canvas-after60": {
+      "idle": 5.585,
+      "burst": 5.585,
+      "delta": 0.0,
+      "shiftFromPre": -0.09
+    },
+    "renderer-canvas-after300": {
+      "idle": 5.585,
+      "burst": 5.585,
+      "delta": 0.0,
+      "shiftFromPre": -0.09
+    },
+    "renderer-skia-active": {
+      "idle": 0.136,
+      "burst": 0.152,
+      "delta": 0.016,
+      "shiftFromPre": 0.015
+    },
+    "renderer-skia-after60": {
+      "idle": 0.136,
+      "burst": 0.155,
+      "delta": 0.019,
+      "shiftFromPre": 0.018
+    },
+    "renderer-skia-after300": {
+      "idle": 0.121,
+      "burst": 0.14,
+      "delta": 0.019,
+      "shiftFromPre": 0.018
+    },
+    "renderer-sharedMemory-active": {
+      "idle": 2.684,
+      "burst": 2.723,
+      "delta": 0.039,
+      "shiftFromPre": 0.039
+    },
+    "renderer-sharedMemory-after60": {
+      "idle": 2.684,
+      "burst": 2.723,
+      "delta": 0.039,
+      "shiftFromPre": 0.039
+    },
+    "renderer-sharedMemory-after300": {
+      "idle": 2.684,
+      "burst": 2.723,
+      "delta": 0.039,
+      "shiftFromPre": 0.039
+    },
+    "renderer-transferBuffers-active": {
+      "idle": 32.062,
+      "burst": 32.062,
+      "delta": 0.0,
+      "shiftFromPre": 0.0
+    },
+    "renderer-transferBuffers-after60": {
+      "idle": 32.062,
+      "burst": 32.062,
+      "delta": 0.0,
+      "shiftFromPre": 0.0
+    },
+    "renderer-transferBuffers-after300": {
+      "idle": 32.062,
+      "burst": 32.062,
+      "delta": 0.0,
+      "shiftFromPre": 0.0
+    },
+    "renderer-v8Heap-active": {
+      "idle": 6.109,
+      "burst": 12.0,
+      "delta": 5.891,
+      "shiftFromPre": 5.391
+    },
+    "renderer-v8Heap-after60": {
+      "idle": 7.25,
+      "burst": 10.5,
+      "delta": 3.25,
+      "shiftFromPre": 2.75
+    },
+    "renderer-v8Heap-after300": {
+      "idle": 10.0,
+      "burst": 10.5,
+      "delta": 0.5,
+      "shiftFromPre": 0.0
+    },
+    "renderer-mallocObjects-active": {
+      "idle": 40.222,
+      "burst": 47.13,
+      "delta": 6.908,
+      "shiftFromPre": 7.876
+    },
+    "renderer-mallocObjects-after60": {
+      "idle": 38.925,
+      "burst": 41.249,
+      "delta": 2.324,
+      "shiftFromPre": 3.292
+    },
+    "renderer-mallocObjects-after300": {
+      "idle": 40.36,
+      "burst": 41.447,
+      "delta": 1.087,
+      "shiftFromPre": 2.055
+    },
+    "renderer-paAllocated-active": {
+      "idle": 39.481,
+      "burst": 46.662,
+      "delta": 7.181,
+      "shiftFromPre": 8.14
+    },
+    "renderer-paAllocated-after60": {
+      "idle": 38.184,
+      "burst": 40.517,
+      "delta": 2.333,
+      "shiftFromPre": 3.292
+    },
+    "renderer-paAllocated-after300": {
+      "idle": 39.619,
+      "burst": 40.716,
+      "delta": 1.097,
+      "shiftFromPre": 2.056
+    },
+    "renderer-paCommitted-active": {
+      "idle": 49.844,
+      "burst": 56.953,
+      "delta": 7.109,
+      "shiftFromPre": 7.593
+    },
+    "renderer-paCommitted-after60": {
+      "idle": 45.953,
+      "burst": 51.359,
+      "delta": 5.406,
+      "shiftFromPre": 5.89
+    },
+    "renderer-paCommitted-after300": {
+      "idle": 47.625,
+      "burst": 51.672,
+      "delta": 4.047,
+      "shiftFromPre": 4.531
+    },
+    "renderer-paObjects-active": {
+      "idle": 39.481,
+      "burst": 46.398,
+      "delta": 6.917,
+      "shiftFromPre": 7.876
+    },
+    "renderer-paObjects-after60": {
+      "idle": 38.184,
+      "burst": 40.517,
+      "delta": 2.333,
+      "shiftFromPre": 3.292
+    },
+    "renderer-paObjects-after300": {
+      "idle": 39.619,
+      "burst": 40.716,
+      "delta": 1.097,
+      "shiftFromPre": 2.056
+    },
+    "renderer-paDecommittable-active": {
+      "idle": 5.891,
+      "burst": 5.5,
+      "delta": -0.391,
+      "shiftFromPre": -0.234
+    },
+    "renderer-paDecommittable-after60": {
+      "idle": 3.453,
+      "burst": 5.594,
+      "delta": 2.141,
+      "shiftFromPre": 2.298
+    },
+    "renderer-paDecommittable-after300": {
+      "idle": 3.906,
+      "burst": 5.859,
+      "delta": 1.953,
+      "shiftFromPre": 2.11
+    },
+    "renderer-iosurface-active": null,
+    "renderer-iosurface-after60": null,
+    "renderer-iosurface-after300": null,
+    "renderer-skiaGpu-active": null,
+    "renderer-skiaGpu-after60": null,
+    "renderer-skiaGpu-after300": null,
+    "renderer-discardable-active": {
+      "idle": 0.016,
+      "burst": 0.016,
+      "delta": 0.0,
+      "shiftFromPre": 0.0
+    },
+    "renderer-discardable-after60": {
+      "idle": 0.016,
+      "burst": 0.016,
+      "delta": 0.0,
+      "shiftFromPre": 0.0
+    },
+    "renderer-discardable-after300": null,
+    "renderer-sharedImages-active": null,
+    "renderer-sharedImages-after60": null,
+    "renderer-sharedImages-after300": null,
+    "gpu-blinkCapacity-active": null,
+    "gpu-blinkCapacity-after60": null,
+    "gpu-blinkCapacity-after300": null,
+    "gpu-blinkObjects-active": null,
+    "gpu-blinkObjects-after60": null,
+    "gpu-blinkObjects-after300": null,
+    "gpu-tiles-active": null,
+    "gpu-tiles-after60": null,
+    "gpu-tiles-after300": null,
+    "gpu-compositor-active": null,
+    "gpu-compositor-after60": null,
+    "gpu-compositor-after300": null,
+    "gpu-canvas-active": null,
+    "gpu-canvas-after60": null,
+    "gpu-canvas-after300": null,
+    "gpu-skia-active": {
+      "idle": 27.908,
+      "burst": 46.838,
+      "delta": 18.93,
+      "shiftFromPre": 18.833
+    },
+    "gpu-skia-after60": {
+      "idle": 27.989,
+      "burst": 28.168,
+      "delta": 0.179,
+      "shiftFromPre": 0.082
+    },
+    "gpu-skia-after300": {
+      "idle": 28.007,
+      "burst": 28.152,
+      "delta": 0.145,
+      "shiftFromPre": 0.048
+    },
+    "gpu-sharedMemory-active": {
+      "idle": 2.411,
+      "burst": 2.45,
+      "delta": 0.039,
+      "shiftFromPre": 0.039
+    },
+    "gpu-sharedMemory-after60": {
+      "idle": 2.411,
+      "burst": 2.45,
+      "delta": 0.039,
+      "shiftFromPre": 0.039
+    },
+    "gpu-sharedMemory-after300": {
+      "idle": 2.411,
+      "burst": 2.45,
+      "delta": 0.039,
+      "shiftFromPre": 0.039
+    },
+    "gpu-transferBuffers-active": null,
+    "gpu-transferBuffers-after60": null,
+    "gpu-transferBuffers-after300": null,
+    "gpu-v8Heap-active": null,
+    "gpu-v8Heap-after60": null,
+    "gpu-v8Heap-after300": null,
+    "gpu-mallocObjects-active": {
+      "idle": 22.221,
+      "burst": 40.779,
+      "delta": 18.558,
+      "shiftFromPre": 18.388
+    },
+    "gpu-mallocObjects-after60": {
+      "idle": 29.296,
+      "burst": 37.897,
+      "delta": 8.601,
+      "shiftFromPre": 8.431
+    },
+    "gpu-mallocObjects-after300": {
+      "idle": 32.229,
+      "burst": 38.784,
+      "delta": 6.555,
+      "shiftFromPre": 6.385
+    },
+    "gpu-paAllocated-active": {
+      "idle": 21.661,
+      "burst": 40.218,
+      "delta": 18.557,
+      "shiftFromPre": 18.387
+    },
+    "gpu-paAllocated-after60": {
+      "idle": 28.673,
+      "burst": 37.274,
+      "delta": 8.601,
+      "shiftFromPre": 8.431
+    },
+    "gpu-paAllocated-after300": {
+      "idle": 31.606,
+      "burst": 38.161,
+      "delta": 6.555,
+      "shiftFromPre": 6.385
+    },
+    "gpu-paCommitted-active": {
+      "idle": 27.203,
+      "burst": 48.969,
+      "delta": 21.766,
+      "shiftFromPre": 21.047
+    },
+    "gpu-paCommitted-after60": {
+      "idle": 32.891,
+      "burst": 44.891,
+      "delta": 12.0,
+      "shiftFromPre": 11.281
+    },
+    "gpu-paCommitted-after300": {
+      "idle": 35.766,
+      "burst": 46.078,
+      "delta": 10.312,
+      "shiftFromPre": 9.593
+    },
+    "gpu-paObjects-active": {
+      "idle": 21.598,
+      "burst": 40.156,
+      "delta": 18.558,
+      "shiftFromPre": 18.388
+    },
+    "gpu-paObjects-after60": {
+      "idle": 28.673,
+      "burst": 37.274,
+      "delta": 8.601,
+      "shiftFromPre": 8.431
+    },
+    "gpu-paObjects-after300": {
+      "idle": 31.606,
+      "burst": 38.161,
+      "delta": 6.555,
+      "shiftFromPre": 6.385
+    },
+    "gpu-paDecommittable-active": {
+      "idle": 1.938,
+      "burst": 3.797,
+      "delta": 1.859,
+      "shiftFromPre": 1.249
+    },
+    "gpu-paDecommittable-after60": {
+      "idle": 0.0,
+      "burst": 0.156,
+      "delta": 0.156,
+      "shiftFromPre": -0.454
+    },
+    "gpu-paDecommittable-after300": {
+      "idle": 0.062,
+      "burst": 0.109,
+      "delta": 0.047,
+      "shiftFromPre": -0.563
+    },
+    "gpu-iosurface-active": {
+      "idle": 133.938,
+      "burst": 358.688,
+      "delta": 224.75,
+      "shiftFromPre": 224.032
+    },
+    "gpu-iosurface-after60": {
+      "idle": 134.609,
+      "burst": 142.031,
+      "delta": 7.422,
+      "shiftFromPre": 6.704
+    },
+    "gpu-iosurface-after300": {
+      "idle": 134.609,
+      "burst": 142.031,
+      "delta": 7.422,
+      "shiftFromPre": 6.704
+    },
+    "gpu-skiaGpu-active": {
+      "idle": 27.749,
+      "burst": 46.637,
+      "delta": 18.888,
+      "shiftFromPre": 18.79
+    },
+    "gpu-skiaGpu-after60": {
+      "idle": 27.831,
+      "burst": 27.964,
+      "delta": 0.133,
+      "shiftFromPre": 0.035
+    },
+    "gpu-skiaGpu-after300": {
+      "idle": 27.848,
+      "burst": 27.948,
+      "delta": 0.1,
+      "shiftFromPre": 0.002
+    },
+    "gpu-discardable-active": null,
+    "gpu-discardable-after60": null,
+    "gpu-discardable-after300": null,
+    "gpu-sharedImages-active": {
+      "idle": 133.56,
+      "burst": 367.606,
+      "delta": 234.046,
+      "shiftFromPre": 233.343
+    },
+    "gpu-sharedImages-after60": {
+      "idle": 134.232,
+      "burst": 141.638,
+      "delta": 7.406,
+      "shiftFromPre": 6.703
+    },
+    "gpu-sharedImages-after300": {
+      "idle": 134.232,
+      "burst": 141.638,
+      "delta": 7.406,
+      "shiftFromPre": 6.703
+    }
+  }
+}

@@ -99,6 +99,300 @@
       "media_type": "video/webm"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/allocations.cjs",
+      "role": "derived",
+      "sha256": "265b56936d75e301bc5ad4f10b5ec7efbaf71947c1a67e02d31040b467e81135",
+      "size_bytes": 2590,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/anchors-1/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "21d6834c9fc7f0ac8704fc27a0bed72203eda6a8eb2ae006c08ebfa8fead9690",
+      "size_bytes": 7982,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/anchors-1/stages.jsonl.gz",
+      "role": "derived",
+      "sha256": "789eaccd91903ea8f3e34d35fd6a821ae73e7e4a7bdc4f39d979fc85255b0c23",
+      "size_bytes": 1270,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/anchors-2/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "9d772a8db75ee1b4e57d99e25a7cb6a15e771fdca109fe33e040c380b585874e",
+      "size_bytes": 7593,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/anchors-2/stages.jsonl.gz",
+      "role": "derived",
+      "sha256": "60e3363dac2ffe2662311679aa2932f76dd6a600e8b19853ef77a60fc56c1e64",
+      "size_bytes": 1283,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/anchors.patch",
+      "role": "derived",
+      "sha256": "3ff44966d7d5a27c0a6612111614d65bae2f92da7f5407f4bdf5b01a9f3e63df",
+      "size_bytes": 4549,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/baseline-1/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "81deecc9e168c5837a2f77e98e5e2f758cb4ff09a1448ad872ad861c4655ac75",
+      "size_bytes": 8035,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/baseline-1/stages.jsonl.gz",
+      "role": "derived",
+      "sha256": "bcf2658e5c14ead3b43d8e86a7d3987819bdc5b6f3c4a6d1c149956e7c440e1f",
+      "size_bytes": 1271,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/compare-images.py",
+      "role": "derived",
+      "sha256": "50beecf17937aeb05238c820a2bdd67abf186704ca8e962c14d0ff40770c627a",
+      "size_bytes": 660,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/coordinate-check.cjs",
+      "role": "derived",
+      "sha256": "aadb7191b56f76f53954c7b8668f692c124d9cafab5f315384c0e78e7a2e5622",
+      "size_bytes": 2264,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/coordinates.json",
+      "role": "derived",
+      "sha256": "854634ebf40e550e0593e618eb503bf66400406007bb178b4f94240a7ffcd314",
+      "size_bytes": 142,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/curves.patch",
+      "role": "derived",
+      "sha256": "a5ebdcf468b02b5a8864b31f96874054d85b6d952a8182f7b8154f5683f40ade",
+      "size_bytes": 2107,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/desktop-entry.log",
+      "role": "derived",
+      "sha256": "d667c4b3e527bf89c859bafba8826c0273cb588bc3351c9363e843be46b8ba76",
+      "size_bytes": 244,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/local-artifacts.json",
+      "role": "derived",
+      "sha256": "4bdacb1367367663621f55492dab6c1e105cf41538a5b9b494eddf99b4778bf2",
+      "size_bytes": 348,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/numeric.patch",
+      "role": "derived",
+      "sha256": "5beb42e37c7069afdd5ebc2c2130c86a049d35cd282d38475cd01176426c5ac8",
+      "size_bytes": 4898,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/score.py",
+      "role": "derived",
+      "sha256": "be77119e1e1363f911aed32b468c5cdf67b4a7063f2db976bf12b520b6d79438",
+      "size_bytes": 2159,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/scores.json",
+      "role": "derived",
+      "sha256": "cd2d687fad0c370d814b3843738113f942da07ee833c1055acc223b37876f08d",
+      "size_bytes": 3105,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/unit.log",
+      "role": "derived",
+      "sha256": "064fd0ab64ae44b806e5918be73389f3e2ca169e704c1ac5ed2b141a45e16da8",
+      "size_bytes": 3118,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/visual-matrix.cjs",
+      "role": "derived",
+      "sha256": "c2c129e04e06e12630be915a18dfda148ab9a22ae20546083d03964f1a0301db",
+      "size_bytes": 4863,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/windows-run.json",
+      "role": "derived",
+      "sha256": "1ceb0ee8eea1c71015eacf7b52534e08b1b5e18b15e5481dd650f5421752c7a9",
+      "size_bytes": 156,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/windows.log",
+      "role": "derived",
+      "sha256": "8302a699cf2883452eadd026fb6c54120a720148f0b1a8e65f53769b82329e4b",
+      "size_bytes": 686,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/board-sha256.json",
+      "role": "derived",
+      "sha256": "f862918effc84b0725963440e626a7921b63c5033ec6baf743ac65dca3665975",
+      "size_bytes": 168,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/build.py",
+      "role": "derived",
+      "sha256": "0127df373041a5f44194b0e34c012697e0a237c7af6ec99a23c7e186f297b396",
+      "size_bytes": 2395,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/churn.cjs",
+      "role": "derived",
+      "sha256": "c551d389afeb5b15ce0ec5248d55b6a465199ce1c21ed6fbb0566d48b21001fe",
+      "size_bytes": 3845,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/churn.jsonl",
+      "role": "derived",
+      "sha256": "3bd23daf7503abe68347bb888c20db05f1f4bfee33a3546aa64e193621a0d432",
+      "size_bytes": 32648,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/continuity.cjs",
+      "role": "derived",
+      "sha256": "dba27f82f75b745ddc43527fefdb1690f6fb62d0683bdc47b258b617fc7c3bf7",
+      "size_bytes": 3204,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/continuity.jsonl",
+      "role": "derived",
+      "sha256": "79f6aa53dae372c2ad507669cadcd7b72687d0e474ade3dc27eafaa98b96f760",
+      "size_bytes": 240,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/mem-baseline/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "e902c49493e2adf2bbd8b222a4b0277d6d59b02d2d99d39c61d57f8f36c55d1c",
+      "size_bytes": 7981,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/mem-baseline/stages.jsonl",
+      "role": "derived",
+      "sha256": "705950e3c13d0265650c2370cd1857b92a4312a7de80b1854b438ff4b66b6891",
+      "size_bytes": 7536,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/mem-candidate/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "5a6b3a6d4231c36fc7858a53dc6afb00ddedbd6e6f9064c1aba31bf3c5a37ede",
+      "size_bytes": 7943,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/mem-candidate/stages.jsonl",
+      "role": "derived",
+      "sha256": "f394a29dd3732107965472a515da8d26bfb8fdacb279383086b11a15ad758649",
+      "size_bytes": 7534,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/mem-repeat-baseline/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "9f136dbae5b9f9e057cf1cdfad297f461967bea20b0afced9643d58c3a87df84",
+      "size_bytes": 7682,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/mem-repeat-baseline/stages.jsonl",
+      "role": "derived",
+      "sha256": "dc6a8c78db626caba0aacbef3c3f65a690542d2832eabcec34d497c2dcf52466",
+      "size_bytes": 7534,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/mem-repeat-candidate/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "dc7865c54f643abefee46332534ac8380e5a16b82c990265309cab309ff7a0ab",
+      "size_bytes": 7491,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/mem-repeat-candidate/stages.jsonl",
+      "role": "derived",
+      "sha256": "2f6e0ab4446ae4484216929ef14d2270e42f0033bee387a038b0fd27fd8d1a56",
+      "size_bytes": 7534,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/pixels.log",
+      "role": "derived",
+      "sha256": "516b5a20dbcd922e9d712eee593c043f8bbee070aaa3ae08e88e8e46e962d585",
+      "size_bytes": 1888,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/recovery.json",
+      "role": "derived",
+      "sha256": "4229f295bbcb6776571796127859cf42e4e23cc9f8a8aff63e4f454e555f102e",
+      "size_bytes": 2349,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/recovery.py",
+      "role": "derived",
+      "sha256": "428bb6b041288cd343584127185a15245d8f78f611620cff42e5820f4322551e",
+      "size_bytes": 1120,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/reduce.py",
+      "role": "derived",
+      "sha256": "98a7e16028cabf5557ba4913fbce9de9df9cf0f919f2d616203a67a2fcba8616",
+      "size_bytes": 2038,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/results.json",
+      "role": "derived",
+      "sha256": "7023fe6efeaa7f15914e8f9d480606802ecf93ac6899f714ddc619458360d708",
+      "size_bytes": 4409,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/rss.py",
+      "role": "derived",
+      "sha256": "b81ee705d6a2831dc6eb73645e8adf551dbad43c55bc661aef7296ceebe55f01",
+      "size_bytes": 1106,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/SVG图元复用/sequence.cjs",
+      "role": "derived",
+      "sha256": "69b607d0e1646a9f366c6e23254880407071cf6b27febb5c7d3da408a2bd7df5",
+      "size_bytes": 8903,
+      "media_type": "text/javascript"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/long-builtin-stars.jsonl.gz",
       "role": "derived",
       "sha256": "0527705f581ddf84c56d27f944d2bd2812fa3566bd29c8481bf9a6bec0594f98",
@@ -183,6 +477,279 @@
       "media_type": "application/x-ndjson"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/a-os-rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "b68bd66011448619f576eb9cff193510dfd830875a3c49e8390210df7fed2ecb",
+      "size_bytes": 17831,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/a-os-stages.jsonl",
+      "role": "derived",
+      "sha256": "8e410fc5ebd8a7defe89bb138bbf80b772d3310be9bbd54f2376a71478a8c99d",
+      "size_bytes": 2365,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra-allocators.json.gz",
+      "role": "derived",
+      "sha256": "d44a1f5408ecfe2c20d125515ae96cdca04279d3008ba60bb405698b95d644d8",
+      "size_bytes": 7567,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra-rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "14cf959feed150278a1943ba22bec1499767ee9cfd2a48f1463fee3ddb240ffe",
+      "size_bytes": 18540,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra-stages.jsonl",
+      "role": "derived",
+      "sha256": "cbf8d5beeb0cff503788e9c3f90606d94c6168573a46e736b7de14c0037bd188",
+      "size_bytes": 4319,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra/blank.json.gz",
+      "role": "derived",
+      "sha256": "1b9e1eb56dcf30bb27ead1272225929c09b91fa7a15c09610b81a5c628436fc6",
+      "size_bytes": 17229,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra/busy.json.gz",
+      "role": "derived",
+      "sha256": "0bd22ce21c9ea35e2e9d53dc260e9ae3e653af835fbd0978354f4f8812296aef",
+      "size_bytes": 35546,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra/gc.json.gz",
+      "role": "derived",
+      "sha256": "5abd6eb545e649f80e8081dbd0135a502a8705e81ed4052ecb9810cf9e971c95",
+      "size_bytes": 33509,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra/idle.json.gz",
+      "role": "derived",
+      "sha256": "01b7e6e6db95a48f707cd4c9ad84a4e7a39c505756133810182ca935f6f42e10",
+      "size_bytes": 33538,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra/pressure.json.gz",
+      "role": "derived",
+      "sha256": "7513e52f9bbb4843f4fa7a8002262dbc201a537f1101e4a5a686ca1cc029de81",
+      "size_bytes": 33815,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra/r1.json.gz",
+      "role": "derived",
+      "sha256": "f7fa532325417aaad5bc48c927bf4621a9847f3d11539a3c2ff72238692b2d09",
+      "size_bytes": 33667,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra/r14.json.gz",
+      "role": "derived",
+      "sha256": "aa58e2a3af0890f3f259d37af16814061133ac896f51c552cbc555cd39652d49",
+      "size_bytes": 33435,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra/r15.json.gz",
+      "role": "derived",
+      "sha256": "7d6b0b27f64b5911fa767d8d748ec41bbbc4dd7718b1a29bebc4ab00a06da930",
+      "size_bytes": 33734,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/b-infra/r5.json.gz",
+      "role": "derived",
+      "sha256": "0f06dfd12d3ed7b2a6e707c4c010951b637fb22a936c3d3d5522fe770a88f035",
+      "size_bytes": 33888,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra-allocators.json.gz",
+      "role": "derived",
+      "sha256": "9e24203f4676fcb4a0a14143078fb84fc112954dac449ece15819e2fab4b9d37",
+      "size_bytes": 8058,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra-rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "94e1c7531b11d47a0060b51625c41a543e60229a18d5d0dce80b7d217cb59d6f",
+      "size_bytes": 17957,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra-stages.jsonl",
+      "role": "derived",
+      "sha256": "2d43c5854e0e3f0be56ef6d47d27fcd1179da3a864c2ed6107c918004f021710",
+      "size_bytes": 4326,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra/blank.json.gz",
+      "role": "derived",
+      "sha256": "701ad21bad4d9d893b2097e9a15608691874e9a50080a83ff0508734b531d6ba",
+      "size_bytes": 17237,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra/busy.json.gz",
+      "role": "derived",
+      "sha256": "d846f961ff6f47bfd7040d5cde43c7986694594b611ce75ab771b53bb71573a0",
+      "size_bytes": 34439,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra/gc.json.gz",
+      "role": "derived",
+      "sha256": "917321d204bf18311feb7b06dbcf09c906680cfe9661fbc38f070c5d5450da57",
+      "size_bytes": 34059,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra/idle.json.gz",
+      "role": "derived",
+      "sha256": "7d1b5420b83088c0569767ebad0b88312444d4ed7f15e0a2eff826be3a2fe388",
+      "size_bytes": 34230,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra/pressure.json.gz",
+      "role": "derived",
+      "sha256": "404a8e7dd87ae0fc0727f7ad05c661eac2d89668545d8f66ddbf5fc250bbeb2c",
+      "size_bytes": 33951,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra/r1.json.gz",
+      "role": "derived",
+      "sha256": "5b43c41d10e41af0fe5e41e99262b467476c0c894c76c27f7e34c741f78e548d",
+      "size_bytes": 34166,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra/r14.json.gz",
+      "role": "derived",
+      "sha256": "f3500da3d12b329ce9469ef7398f73cb53fefff86053bad7605ee39376634b92",
+      "size_bytes": 33963,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra/r15.json.gz",
+      "role": "derived",
+      "sha256": "88af478e1120d7f19e9aa30efa645cc78cbb2f57a8d2b73fb883f2df7a984273",
+      "size_bytes": 32239,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/c-infra/r5.json.gz",
+      "role": "derived",
+      "sha256": "cbdf24a9c98d87e3b0644278d56974474256c1dae60d2f48163cc941c9e27986",
+      "size_bytes": 34038,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/d-os-rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "0d5d91342570e5fe982b3b0a7b8e1c1dd783235c6be1e27430080c384ad16f2a",
+      "size_bytes": 18546,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/d-os-stages.jsonl",
+      "role": "derived",
+      "sha256": "2500fbbf8d645cb615a7265bf3fab4aeb19c58545aa17cc0db1dcf3a8b588738",
+      "size_bytes": 2365,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/experiment.cjs",
+      "role": "derived",
+      "sha256": "8fe95032af0c86f025b6317608bd3fa70ef0f89f8aeee83859688e3d6597807c",
+      "size_bytes": 9537,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/mutations.cjs",
+      "role": "derived",
+      "sha256": "050d9d52b3d66c903a7978078ee16685993783b3505bf3e69f911964966184a1",
+      "size_bytes": 3268,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/mutations.jsonl",
+      "role": "derived",
+      "sha256": "4097b5405dba539ea7b1b4dcaea1db08dcccf4ec84efac6d9cb44009fda77e3c",
+      "size_bytes": 5065,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/plot.py",
+      "role": "derived",
+      "sha256": "41d17da43769f9921ed382e7a7b86bb51f576105636869bb73a3d8ee075315c4",
+      "size_bytes": 2192,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/reduce.py",
+      "role": "derived",
+      "sha256": "82fcc9f8a665d16acfa74cb280eadceee28f3ec948de3b84b653e0c819eb9657",
+      "size_bytes": 7253,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/rss.py",
+      "role": "derived",
+      "sha256": "b81ee705d6a2831dc6eb73645e8adf551dbad43c55bc661aef7296ceebe55f01",
+      "size_bytes": 1106,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/serial-rss.png",
+      "role": "derived",
+      "sha256": "cdf517ebe53f506ba7e4bfada2fc364c9c2ab38756b57f30f2a4505ad1afbb96",
+      "size_bytes": 132033,
+      "media_type": "image/png"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/source.patch.gz",
+      "role": "derived",
+      "sha256": "b03c39c0e62a2affd48ac9572d29fd533a9df154866bd8d38238fabb92603bb4",
+      "size_bytes": 5480,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/source.sha256.json",
+      "role": "derived",
+      "sha256": "9628c67379bf93fa1b3ae1f228b01c50c8657036caa5f327bdbc49431bcd24d2",
+      "size_bytes": 14211,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/verify.py",
+      "role": "derived",
+      "sha256": "a85eff71b962b1b033a0d0b1153178ff421935d8dcf6b79729712ab84a10b8a0",
+      "size_bytes": 1279,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/单副屏串行归因/windows.json",
+      "role": "derived",
+      "sha256": "df7a027eff266dc6e0d70d8fb3dcede2707830f3ec91320c19639ba1243f2d41",
+      "size_bytes": 28975,
+      "media_type": "application/json"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/单副屏对照.cjs",
       "role": "derived",
       "sha256": "86eb0c7bd75b4e7a1383f398c1faffbd079f2c4628dd8525cf711046e73740a2",
@@ -197,6 +764,475 @@
       "media_type": "application/x-ndjson"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/1-os-idle/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "e1a05b083fb52d3a9f772f67dcfe03ef9f8f9f19dd37d9da1c09724b6da1c25b",
+      "size_bytes": 8308,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/1-os-idle/stages.jsonl",
+      "role": "derived",
+      "sha256": "96552455a7e30cbc6b8a31bb12533b517ba1941a742bc1567c00c82158f0b582",
+      "size_bytes": 9820,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/2-os-burst/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "15dfd71ed4fae4a08e1594390bc74378cfe2a71dd88a3227c34d12bffa41ca18",
+      "size_bytes": 8597,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/2-os-burst/stages.jsonl",
+      "role": "derived",
+      "sha256": "44fbc698f36d5fb7cbc54be020cee6d521a15b91e0c2be5c7e586a4517b0fb4d",
+      "size_bytes": 9861,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/3-os-burst/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "75590813fa6efe8f83253180d6304e7d567886da41413b1713906388bb150972",
+      "size_bytes": 8453,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/3-os-burst/stages.jsonl",
+      "role": "derived",
+      "sha256": "656734ec9718993f49bd33c93adc5b5a4901ad30a758b74bd8eddd42ae363b89",
+      "size_bytes": 9860,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/4-os-idle/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "f4aab47463d35d03db8c7414bda39cad39cb259c70545dbcfd646421afc0ff5b",
+      "size_bytes": 8392,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/4-os-idle/stages.jsonl",
+      "role": "derived",
+      "sha256": "5a75ea3619a54a6c3045f37cec8b05b0cc9632e07763e06e1ca64f183bf2f4b3",
+      "size_bytes": 9826,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/5-infra-burst/active.json.gz",
+      "role": "derived",
+      "sha256": "13206b7dcb79635913a9368fb9169c9438371a9abcd3087d7f867448c2ffff20",
+      "size_bytes": 20720,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/5-infra-burst/after300.json.gz",
+      "role": "derived",
+      "sha256": "2c79902e4ea687725bd6e2a4a662fb628dcf5eaf2cc9f92595158d948aef5ade",
+      "size_bytes": 20567,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/5-infra-burst/after60.json.gz",
+      "role": "derived",
+      "sha256": "cf39413d775a7f40edce5d4ee40585cbb3a3c7eb503bcace70910a750b3e5808",
+      "size_bytes": 20629,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/5-infra-burst/before.json.gz",
+      "role": "derived",
+      "sha256": "b96c01c7caed53a7cad5f065514e2ce92fe3385a756c95ddb50976f6daef58d6",
+      "size_bytes": 20621,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/5-infra-burst/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "cb51905bd0db0a8c1d9ffefb0491896d9b84f26ec19cf5ada803dad6eed0475a",
+      "size_bytes": 8872,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/5-infra-burst/stages.jsonl",
+      "role": "derived",
+      "sha256": "e65b68c95cfbfae4d521901b395505d039575d232449d16837074c34af6e1a4e",
+      "size_bytes": 10749,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/6-infra-idle/active.json.gz",
+      "role": "derived",
+      "sha256": "095049e5de5ad52316a93798c1cbb56ec906966e4f57138ef06290277cb37e19",
+      "size_bytes": 20741,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/6-infra-idle/after300.json.gz",
+      "role": "derived",
+      "sha256": "12ca4fb0da59ed8a1c0630dfcd7981a0c5db02acce7d59c620342eff5c5f1b53",
+      "size_bytes": 20773,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/6-infra-idle/after60.json.gz",
+      "role": "derived",
+      "sha256": "a05b024e41a6cd49b7bdf09333fd79ed26dfae42b4a5f79888065106001730ba",
+      "size_bytes": 20729,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/6-infra-idle/before.json.gz",
+      "role": "derived",
+      "sha256": "9ac03df56d0d7cf29b97935e5e52edd830be7d75dbf5486d82a01e6b8cca5091",
+      "size_bytes": 20754,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/6-infra-idle/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "3369ff52a30a7993d6f4aad29091f48bd91b676ceb1c477ab52dd1097aa8651b",
+      "size_bytes": 8678,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/6-infra-idle/stages.jsonl",
+      "role": "derived",
+      "sha256": "d9cdcbe714c152db3047094d2a9e4d26b09372ff57906c86f020f9a1fc3d2bce",
+      "size_bytes": 10698,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/7-infra-idle/active.json.gz",
+      "role": "derived",
+      "sha256": "5293fabaa23122ec726b2efe82d761725d7f9323e975a702d9cc78c2b3368c26",
+      "size_bytes": 20568,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/7-infra-idle/after300.json.gz",
+      "role": "derived",
+      "sha256": "22a35b85924398f04b861bbc6d6bd158d490c269c8e67b32998cf94c159e5dbc",
+      "size_bytes": 20656,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/7-infra-idle/after60.json.gz",
+      "role": "derived",
+      "sha256": "be152c8b535ff2fc6582f02eb8439621ee3f01a4ffa63170a8240a8c4e20daf4",
+      "size_bytes": 20546,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/7-infra-idle/before.json.gz",
+      "role": "derived",
+      "sha256": "2fd2c25bd871cf0147c0f8eece1dbed81cf84fe9b994f101429cee5e593b9366",
+      "size_bytes": 20658,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/7-infra-idle/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "99b8439e5fcb389a88663a45da5860a99b7897093f59c00d0484e4c13fda5432",
+      "size_bytes": 8992,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/7-infra-idle/stages.jsonl",
+      "role": "derived",
+      "sha256": "090819e78b0940ecf1c7d2f28ec893e255e5607c00b5685837253407bf7cebab",
+      "size_bytes": 10706,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/8-infra-burst/active.json.gz",
+      "role": "derived",
+      "sha256": "870b3f04c7ef4857c81ed85c3339c5314c325e0b03652e9ed1adf215dfefe0c0",
+      "size_bytes": 20694,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/8-infra-burst/after300.json.gz",
+      "role": "derived",
+      "sha256": "9b5fce10b03df5b018e0ee012f58e3dcc0a081ffb00b474f0e313903502e3b69",
+      "size_bytes": 20633,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/8-infra-burst/after60.json.gz",
+      "role": "derived",
+      "sha256": "844bf75d6fd66f0187a30f234dec6c440e9ee4099daacf52754c817f489ec0cc",
+      "size_bytes": 20636,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/8-infra-burst/before.json.gz",
+      "role": "derived",
+      "sha256": "7238090181247556cbc741e9cea4f5cac83d4eb379ff12dd81f1efe1519494d2",
+      "size_bytes": 19130,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/8-infra-burst/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "32a955b9748876a27f49b65542c55b6b5d531b590e9de0fce61a21c5a10ae031",
+      "size_bytes": 8925,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/8-infra-burst/stages.jsonl",
+      "role": "derived",
+      "sha256": "3b23150d0dfc2359977e60f1fa16638a81c60150c00b665efaccdcf92a081593",
+      "size_bytes": 10751,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/blink-types.json",
+      "role": "derived",
+      "sha256": "b366c554f44b149843d5c0f9477f37aea13cf177276643829bd76a185a9a7c35",
+      "size_bytes": 2594922,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/blink-types.py",
+      "role": "derived",
+      "sha256": "0a76c061950e3e4f38935e05fba3b878f680efd2d2c54efe5ce7cef42afb8d88",
+      "size_bytes": 1115,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/comparison.json",
+      "role": "derived",
+      "sha256": "78691be443d79d2a11cba9f9a2b278947c4ae3398ecd560d11dca685f146294a",
+      "size_bytes": 29628,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/comparison.py",
+      "role": "derived",
+      "sha256": "62ba1c6e0954281bbf697086a4005f4d47c67639c1f8687d7d1dbd953c789ff9",
+      "size_bytes": 1278,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/dom-diff.cjs",
+      "role": "derived",
+      "sha256": "d660b02b3ad92aa7d56119feb1b41aa6240934ced40dcce6fc9fda7788633e6f",
+      "size_bytes": 2577,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/dom-diff.json",
+      "role": "derived",
+      "sha256": "2c3e658cb32aa777582408e5ed00871651c6aa6662a8513d14ac890b4fa8d9cd",
+      "size_bytes": 403,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/excluded-run.json",
+      "role": "derived",
+      "sha256": "c0547d069d4df2672664ac45ac217c70a150e4319865af258ea3a980e38af8b0",
+      "size_bytes": 428,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/matched.cjs",
+      "role": "derived",
+      "sha256": "8b6febf07d12d492e1ef73fe835ef10231645f45718a3534f929c5397b27f4ba",
+      "size_bytes": 9719,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/rss.py",
+      "role": "derived",
+      "sha256": "b81ee705d6a2831dc6eb73645e8adf551dbad43c55bc661aef7296ceebe55f01",
+      "size_bytes": 1106,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/summarize.py",
+      "role": "derived",
+      "sha256": "7cfbeea96723c0c38bcf012e7f99069bf0d53ad9b6027396c74a9fe039e6878c",
+      "size_bytes": 5216,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/同龄页面归因/summary.json",
+      "role": "derived",
+      "sha256": "1950100bc777d408ae6f4144f641a59d727fef85b7b2363f63194bb65d1b73d9",
+      "size_bytes": 52356,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-final-rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "f9c4f3314ec8bbbf14a0b36a4240f400e0196188976e7a6ab51d46f36d1f598f",
+      "size_bytes": 17803,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-final-stages.jsonl",
+      "role": "derived",
+      "sha256": "fce5d16e11eb176123e78f16ccae3f26ba14ad38b5f845c7ab086bdf08d6715c",
+      "size_bytes": 2364,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra-allocators.json.gz",
+      "role": "derived",
+      "sha256": "6814ec0072bdd69897d04a2b15a6fe75d281a69a2fe5983592f6cf1ca1470fa3",
+      "size_bytes": 7824,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra-rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "da8fdaa32b224a33341fe84cb331bf19abd7f17bd270140106dbfff296c9d219",
+      "size_bytes": 16963,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra-stages.jsonl",
+      "role": "derived",
+      "sha256": "b43489129e9c91c303c73ad04a7bf3d237d127255b051b68dd67730abe5d19a7",
+      "size_bytes": 4327,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra/blank.json.gz",
+      "role": "derived",
+      "sha256": "c39ff8aa93db91a3cf55f895ae5a24cc074b7f7ba376daa214505de82b928b1a",
+      "size_bytes": 17237,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra/busy.json.gz",
+      "role": "derived",
+      "sha256": "38226bac59490b29ae5aa53a899d3c7881ec54372a99420093a7f3f39fa0a58a",
+      "size_bytes": 35907,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra/gc.json.gz",
+      "role": "derived",
+      "sha256": "63f622c99bef391054c83a31c9f4d81049b99c1fa0357a54d5ddf63ff94855f8",
+      "size_bytes": 34179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra/idle.json.gz",
+      "role": "derived",
+      "sha256": "4cd09c25ffd5ffd1f876a55c46ac718ee909524a42df84ab8fbdf3d5e13a7f9e",
+      "size_bytes": 35611,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra/pressure.json.gz",
+      "role": "derived",
+      "sha256": "3fec941e107a81272190df2625d273fa47d5baffe27e713af8864b21d00990f4",
+      "size_bytes": 33641,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra/r1.json.gz",
+      "role": "derived",
+      "sha256": "cc40a031e38cfc14c884e15cd755c18b598098a9ef83f4e692aee6f094754010",
+      "size_bytes": 34076,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra/r14.json.gz",
+      "role": "derived",
+      "sha256": "34313737b3543b744f3111b38d30db518d0f9943173870b02b950e56d2e9d702",
+      "size_bytes": 34138,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra/r15.json.gz",
+      "role": "derived",
+      "sha256": "0f1b5908bbee25a34355ff3a91a0ca532580e971fe3fc2f09d30b57786a3d6f6",
+      "size_bytes": 33986,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/candidate-infra/r5.json.gz",
+      "role": "derived",
+      "sha256": "00c08200a19db24eb469be752b08579db8ae764c4f3f64f3882e904b80c184b3",
+      "size_bytes": 33820,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/control-final-rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "9ffa3a16e37859f43b72273be4809d654d885987a6f69a1099cadff14cb45fe7",
+      "size_bytes": 17391,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/control-final-stages.jsonl",
+      "role": "derived",
+      "sha256": "76ee25b17b097aad63f8030758f9b9baa4c94b8617fa9933a6d4e70a2e7f9567",
+      "size_bytes": 2365,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/geometry.cjs",
+      "role": "derived",
+      "sha256": "3bbf182fe13872418c3f230222dd37e0a177b9cc80b927b77285a34f536ba25b",
+      "size_bytes": 4709,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/geometry.jsonl",
+      "role": "derived",
+      "sha256": "914c3a3bb518db1cc26d2c707c958e7119716c74e17cb51c1ff61a4744e1498b",
+      "size_bytes": 1458,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/lead-transform.patch",
+      "role": "derived",
+      "sha256": "70a2e709013465dab5989de6923b595afe11abf66961b6874b539d42426c8018",
+      "size_bytes": 1233,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/mutations-candidate.jsonl",
+      "role": "derived",
+      "sha256": "0a11a49028f771df2d9d249a7da6c846932eb017c137cc115068e4ba9cf65f02",
+      "size_bytes": 5012,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/mutations-control.jsonl",
+      "role": "derived",
+      "sha256": "25cc1cd5813fb1037dbde9bfa4313e50949b684e287245458e4c665680c776a8",
+      "size_bytes": 5007,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/pixels.log",
+      "role": "derived",
+      "sha256": "516b5a20dbcd922e9d712eee593c043f8bbee070aaa3ae08e88e8e46e962d585",
+      "size_bytes": 1888,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/rss-windows.json",
+      "role": "derived",
+      "sha256": "e828635ba52bd870d5d0337e097dec232856122a1d1fb4a5691099e2a8a81234",
+      "size_bytes": 21774,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/回传首簇/sources.json",
+      "role": "derived",
+      "sha256": "2a55585ba19c356c99665236bbb3a3e6a88631760451878dda8568d9a430bcfd",
+      "size_bytes": 235,
+      "media_type": "application/json"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/固定姿态光学层.json",
       "role": "derived",
       "sha256": "a89f4d50dc4612761603b4d8dec96d08f326dae08bd537ecfd3dcd589019e557",
@@ -208,6 +1244,1406 @@
       "role": "derived",
       "sha256": "bc78b209d93edf7f35159ed8d3a12975656b8ce13f00f7927c1aadd0c13b1db0",
       "size_bytes": 10823,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-1-control/all12.json.gz",
+      "role": "derived",
+      "sha256": "d27203a79afa50acb0867cfb7e9b5d2ca6ecaccb81d15e0120500938b5052574",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-1-control/before.json.gz",
+      "role": "derived",
+      "sha256": "3dce482f6c479de874458fd8164d6ce80d6d64a2fca290b71fec17753328b46b",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-1-control/plus10.json.gz",
+      "role": "derived",
+      "sha256": "e6d940f9b233bd06e764dcf03de9a70658b81b6b3a764aba5c0e9f5fa02cf669",
+      "size_bytes": 182,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-1-control/plus2.json.gz",
+      "role": "derived",
+      "sha256": "74d838853a91bb60e3f65bde2163b25bf2aab52e939ccf7aa51f33376d9df821",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-1-control/plus60.json.gz",
+      "role": "derived",
+      "sha256": "36e494c36a78195067c7bfa93854dde93206dbcb812cf454fe830fe636e71c80",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-1-control/stages.jsonl",
+      "role": "derived",
+      "sha256": "d601cdea5d872866cdaf2a8f3b6514d4de4c3cdc035299746f0c6dc75e5b5c21",
+      "size_bytes": 12711,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-1-control/zero.json.gz",
+      "role": "derived",
+      "sha256": "530a9218d88fbb27ce7a9e92115fdc3eb5b8ebe7353492ff6a17bc687f3f6c8b",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-2-nodes/all12.json.gz",
+      "role": "derived",
+      "sha256": "c45b2bab5e651c1c797708480e4b3d2ccd1337e69bab24bf0ce870fee0d00fb2",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-2-nodes/before.json.gz",
+      "role": "derived",
+      "sha256": "888a65b3f5a6d5ef57574f3460d579ce9420e1fa93c6bab69f04c6ea7f0c0c9a",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-2-nodes/plus10.json.gz",
+      "role": "derived",
+      "sha256": "a36171316bb3dee3ea59cf6bb3c99a583755b6b2a81fed365f3bf3bfbdf1a3e1",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-2-nodes/plus2.json.gz",
+      "role": "derived",
+      "sha256": "3fc411907bfdff9e599fd9bc08ec6152e97f19286efb81af792cf29bc3457645",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-2-nodes/plus60.json.gz",
+      "role": "derived",
+      "sha256": "96ff7c488cc549d215ae1af25925f0ed88cda47519e335158ed11bc3eba45976",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-2-nodes/stages.jsonl",
+      "role": "derived",
+      "sha256": "8b62572c3726448bfc2c3984410c1a042e46ccca5209da206fc7cba577ede26f",
+      "size_bytes": 12735,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-2-nodes/zero.json.gz",
+      "role": "derived",
+      "sha256": "aed5acc919f14b59b259695c9bd2e25bde01ef716ed3f8657912d90598548ca0",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-3-paths/all12.json.gz",
+      "role": "derived",
+      "sha256": "d45d97fd311f846e10186bcb6057b6e628f93edf481df0087be2fd6ee6754af6",
+      "size_bytes": 182,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-3-paths/before.json.gz",
+      "role": "derived",
+      "sha256": "cbbad2f612b57b424712de7b087f28ad5bbeb0fe79816dee018fe36245e0d1fb",
+      "size_bytes": 178,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-3-paths/plus10.json.gz",
+      "role": "derived",
+      "sha256": "2ad559df28a4bc7d28dd17199c5351791f4a0a52a5e788443bef01a19ce80721",
+      "size_bytes": 181,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-3-paths/plus2.json.gz",
+      "role": "derived",
+      "sha256": "a66a0adbe81a178f7a32999f53867b8e0197f65db1d0dcf489d4e96045ab7e08",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-3-paths/plus60.json.gz",
+      "role": "derived",
+      "sha256": "04869c2115d251d57cea8e0c7da42827162803dee265027e90c543067363521f",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-3-paths/stages.jsonl",
+      "role": "derived",
+      "sha256": "7ad8eec33454d451e72145333f38d01ac7cf5575e5b869c9e086584bb980be40",
+      "size_bytes": 12700,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-3-paths/zero.json.gz",
+      "role": "derived",
+      "sha256": "48db0b159330e5194501b5f7593fdb94cc686b551e54db16661d77b2ee226703",
+      "size_bytes": 182,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-4-optics/all12.json.gz",
+      "role": "derived",
+      "sha256": "c4a6466bfbcfca28b6245a0df307908f1a4e5032bf27c4032699df6c9691cde0",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-4-optics/before.json.gz",
+      "role": "derived",
+      "sha256": "4e9c5c7f669ea8c01b1d6167ca9eeca9a862aeb8d5bd4ad876a393fbca0feefd",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-4-optics/plus10.json.gz",
+      "role": "derived",
+      "sha256": "165bb5c6acf06200a43bcb92f0460b341757b9fd0beacf627ab311578a8b3299",
+      "size_bytes": 178,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-4-optics/plus2.json.gz",
+      "role": "derived",
+      "sha256": "b88c7aee486334d8f9774283d029a413cb2af084fffc356e9ebe3d7bf8492c10",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-4-optics/plus60.json.gz",
+      "role": "derived",
+      "sha256": "d28241161f5fc1528741f428c800cb4c98d5ac387be6290e2a8a5d92e84e79e6",
+      "size_bytes": 182,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-4-optics/stages.jsonl",
+      "role": "derived",
+      "sha256": "07cf847b574ddee3ee0d3427dbad1c628b67372a61e093d3d3398470dba460e3",
+      "size_bytes": 12718,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-4-optics/zero.json.gz",
+      "role": "derived",
+      "sha256": "30e84b87bf851d206d1a7b070f22a706c921016781bfd3e65fdb0ad2da77b272",
+      "size_bytes": 178,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-5-optics/all12.json.gz",
+      "role": "derived",
+      "sha256": "79311d03ad7209ab413c5f98bddd9b8c501961c2eb182776bc99970748c21baf",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-5-optics/before.json.gz",
+      "role": "derived",
+      "sha256": "eb01716a3ac4f14d70e8a412c43bf722daf3e0b2dd7f3f1c79dd2446475b8b64",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-5-optics/plus10.json.gz",
+      "role": "derived",
+      "sha256": "729cc69338d5f497c053a463fc365c7ab599bb4169a221bf13d78f1a06cfdd40",
+      "size_bytes": 178,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-5-optics/plus2.json.gz",
+      "role": "derived",
+      "sha256": "830855b6db5d40f4ff0108748263129aa63ea25cd38a9d3e02d91b14e7393f47",
+      "size_bytes": 182,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-5-optics/plus60.json.gz",
+      "role": "derived",
+      "sha256": "fbeece793ff43a4110ef027fba092c6cd4525452ffad7f45ed554d798db4187c",
+      "size_bytes": 178,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-5-optics/stages.jsonl",
+      "role": "derived",
+      "sha256": "5b3523448d54432d0c9378e877b7e28d1a93163af38bdd072ab7c667920253d5",
+      "size_bytes": 12732,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-5-optics/zero.json.gz",
+      "role": "derived",
+      "sha256": "e1dd94ca5d7ca696357572c25a183ced1072293e6ad9933c3e4267bb1b14093d",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-6-paths/all12.json.gz",
+      "role": "derived",
+      "sha256": "ccdef3682625db294016d26da38fe58ffe99ca6f0797c06ca400f32675ac67c8",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-6-paths/before.json.gz",
+      "role": "derived",
+      "sha256": "dd4f5a68549cfc9ef496a91b9331e2acb17bb5ac9d7b6c51b0f1fb360fe45fbb",
+      "size_bytes": 178,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-6-paths/plus10.json.gz",
+      "role": "derived",
+      "sha256": "f183b0c24f4e0d05fc5e1bd85c4a3f878bd7ee850218c4dcc5364fdb7e61aa09",
+      "size_bytes": 178,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-6-paths/plus2.json.gz",
+      "role": "derived",
+      "sha256": "3e0fe1698bc517e92df0d7783cf96262f39ea675e45183584260c05a660a81e2",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-6-paths/plus60.json.gz",
+      "role": "derived",
+      "sha256": "d96c675994f92cfde560beaa545a482a9897ca3c03f159bdfe3a47d2ed06cf68",
+      "size_bytes": 181,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-6-paths/stages.jsonl",
+      "role": "derived",
+      "sha256": "9498f09f5aa63db38bc12580930392fb8779c0ed75da7a08a96793d466f23402",
+      "size_bytes": 12703,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-6-paths/zero.json.gz",
+      "role": "derived",
+      "sha256": "4634b1218612ff01612d57dbecbcf700ce5c99bffde5afdf7f23b6bd429cdbd7",
+      "size_bytes": 182,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-7-nodes/all12.json.gz",
+      "role": "derived",
+      "sha256": "cb4372bf70809f97313a6a2df5261a90d29b199bc97677921f3d519788cb68e6",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-7-nodes/before.json.gz",
+      "role": "derived",
+      "sha256": "d74020a77dbd57fabeda0855278ffeb508c451f927cfc179ed733bb9e67c9290",
+      "size_bytes": 177,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-7-nodes/plus10.json.gz",
+      "role": "derived",
+      "sha256": "c6b8889b546a64822552348d93366b69a230d71da2b8d8d4eebccf50d5d23aff",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-7-nodes/plus2.json.gz",
+      "role": "derived",
+      "sha256": "232d060855c4c7b2f2c1ee48f997e821ecb0502204cd3f999350a834bfef8f1c",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-7-nodes/plus60.json.gz",
+      "role": "derived",
+      "sha256": "c979e343a8d5daca98ee1cb827323f021df611dd254f11523e8683d000169d1e",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-7-nodes/stages.jsonl",
+      "role": "derived",
+      "sha256": "dbc895a25c67aca22eb39de5e1552c8a9a086c014231179e7f4f2db70cf9ea8d",
+      "size_bytes": 12712,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-7-nodes/zero.json.gz",
+      "role": "derived",
+      "sha256": "3e8efbdbd4a354c672bea28d54ff8a3faa654dd8f8d8bf1276fcac247f0a69fc",
+      "size_bytes": 181,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-8-control/all12.json.gz",
+      "role": "derived",
+      "sha256": "ab138bd16e5bf89b7f51a9b4f27ee345cb86b07225a1c4f9008b2af627034e4c",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-8-control/before.json.gz",
+      "role": "derived",
+      "sha256": "7407f975df3c28f82209520fccf1453e7de1e65d114c2c4e94b121d0c0c523a2",
+      "size_bytes": 177,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-8-control/plus10.json.gz",
+      "role": "derived",
+      "sha256": "9afe727ffcf0c4c484f3acc417d796628b74c9d1d1374883e1fa7dcc51428acc",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-8-control/plus2.json.gz",
+      "role": "derived",
+      "sha256": "d7d4b59ec4fe3ee90af377d76552686289fc4c2aea09de4285995d876d20ca4c",
+      "size_bytes": 180,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-8-control/plus60.json.gz",
+      "role": "derived",
+      "sha256": "ecefa051d8b4a56aa388b589532690c0f464f93a70bffbed647346c2c01089b6",
+      "size_bytes": 181,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-8-control/stages.jsonl",
+      "role": "derived",
+      "sha256": "c1bf47be5292578b1292a9e444da423026bf3d3964c42a65584fa98f087c0cc2",
+      "size_bytes": 12750,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/infra-8-control/zero.json.gz",
+      "role": "derived",
+      "sha256": "37ed8ddf185ff74808a898f4cbda0cb160a9e2a9606a8c4edca5f3e01fd37b04",
+      "size_bytes": 179,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/input.json",
+      "role": "derived",
+      "sha256": "5edb93ee0fdd34f4ee1d55d41a17bc2d1aa1554cf74b4e47d82764b1ce87b21a",
+      "size_bytes": 562,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/measure.cjs",
+      "role": "derived",
+      "sha256": "3a6b49b8e9302ef02e495925a262bfba916357f82773144b9baf4ef6d031c3e5",
+      "size_bytes": 10387,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-1-control/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "adfbdf86f9385044502cf739f6edde1e32005d7e322c9422e8d1258c7a31be0b",
+      "size_bytes": 8049,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-1-control/stages.jsonl",
+      "role": "derived",
+      "sha256": "231328d1dcf4b787448cf00a83f546208da88082478e50d4e8b80b02f5f801ff",
+      "size_bytes": 12044,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-2-optics/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "8fbefa252a624eaa79d70d5a12f35acc2e628bac44b3af7b3d697534ae6602be",
+      "size_bytes": 8267,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-2-optics/stages.jsonl",
+      "role": "derived",
+      "sha256": "32e1a510af692b5e33f32ec7252ff8b7628736a78ac4b74307e81ef51258a4b9",
+      "size_bytes": 12034,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-3-paths/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "59fb28910467bc80e8e393936123b152a2bbb7183d5c8b88d9d11a2a61c545b6",
+      "size_bytes": 6711,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-3-paths/stages.jsonl",
+      "role": "derived",
+      "sha256": "5a31e8e45b38893bb331ce02510518f27c8466e4f4ce7e42baac8e719fac9456",
+      "size_bytes": 12007,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-4-nodes/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "37bd7ab42ba0c8bcfe4f5a15f37ec80e2a2227cf7da6bd6fffbbaaedffbf7283",
+      "size_bytes": 7988,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-4-nodes/stages.jsonl",
+      "role": "derived",
+      "sha256": "c5c635b759ba1e974e0437cc62db04a45c444f2678a002109245874db661b37b",
+      "size_bytes": 12017,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-5-nodes/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "14101502e5e4240d174ba0116aa8242d150f5805929a359635263782d25bb9f8",
+      "size_bytes": 7885,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-5-nodes/stages.jsonl",
+      "role": "derived",
+      "sha256": "07fad9faa26dcab0a8173e021c37662192a28c4901744364e94a45efc5dd9383",
+      "size_bytes": 12025,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-6-paths/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "8828f808edb930861be181766b0a3238037b1f62dc922114e5995a0ae603fc41",
+      "size_bytes": 6210,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-6-paths/stages.jsonl",
+      "role": "derived",
+      "sha256": "933bd611f51ce1af33bfe75c92bf91123be87ab2ee56fe89dece2ab706141ddc",
+      "size_bytes": 12036,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-7-optics/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "02df2b98be0c08dd50e50b2fb772cb097a83e62f1345f367e04a9b3eeb0c61ce",
+      "size_bytes": 8046,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-7-optics/stages.jsonl",
+      "role": "derived",
+      "sha256": "57db0e82d7ce5f7c19ad1e1bc86b98bd2d6d2c921b75747416504fd9a1f59d77",
+      "size_bytes": 12043,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-8-control/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "c4f7c7001a36d19cf5f8f560efaf99ea1a6a5e8c87008eb53cd5763e7db02e1b",
+      "size_bytes": 7975,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/os-8-control/stages.jsonl",
+      "role": "derived",
+      "sha256": "4dfa55727778e8cf4534b6af3cce1961ed3774c72fd12c785c7df19845c25d3e",
+      "size_bytes": 12056,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/pixels.jsonl",
+      "role": "derived",
+      "sha256": "516b5a20dbcd922e9d712eee593c043f8bbee070aaa3ae08e88e8e46e962d585",
+      "size_bytes": 1888,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/prepare.py",
+      "role": "derived",
+      "sha256": "e126449cb479b78ac28d5d3e4a19fdf15ada6ee03c628936f0bdbac45ada3fea",
+      "size_bytes": 1913,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/reduce.py",
+      "role": "derived",
+      "sha256": "841302a318138f5c890a699128d6950f7f61fa36ff3d5d08aa0698933b656bfe",
+      "size_bytes": 4746,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/results.json",
+      "role": "derived",
+      "sha256": "9d7806e40cbe8405591cc40b34f6fbe9b6aefa641dfffaecdb5715609501cb8a",
+      "size_bytes": 20913,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/rss.py",
+      "role": "derived",
+      "sha256": "b81ee705d6a2831dc6eb73645e8adf551dbad43c55bc661aef7296ceebe55f01",
+      "size_bytes": 1106,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/run.py",
+      "role": "derived",
+      "sha256": "e48e873b57e605cdbf30a68d1ac61267514c273dfa1ac1cdc7f7b7411480cf5d",
+      "size_bytes": 909,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零帧分项/verify.py",
+      "role": "derived",
+      "sha256": "86fea2f0f6b19bf8a55aefaf93f2e37c2af00fbb888112749c0f611e75a7f83d",
+      "size_bytes": 1865,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/all12.json.gz",
+      "role": "derived",
+      "sha256": "6252c04db5051c5283f04489429a32d7292ef54553d8209d3ef035cfa40bd004",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/before.json.gz",
+      "role": "derived",
+      "sha256": "fc65d919eeb356d291a72a1b87fc97418cc63c5d6eb8e9df06f6724c83f0775b",
+      "size_bytes": 173,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/left0.json.gz",
+      "role": "derived",
+      "sha256": "9990f7c376ee2e98f2392cf80dd8321c16f24b1d9b8750446ac5fe9ac66cfaa5",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/left1.json.gz",
+      "role": "derived",
+      "sha256": "2d38e545eb4b687f656eb073f27cb273cd3a618981565f56f6ffba12a95167c6",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/left11.json.gz",
+      "role": "derived",
+      "sha256": "26fdc643191c501f35f8c911be19fef4f97efc93634fbad197a7d0d9a074ba3c",
+      "size_bytes": 177,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/left3.json.gz",
+      "role": "derived",
+      "sha256": "5eb108e3b35b497efa4603590f0eaa82bb273af84d7e6c30ddbb0e170bd0c181",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/left6.json.gz",
+      "role": "derived",
+      "sha256": "b164769d4dc97e3f593d6ff53535e86453b089ac031587a93abf595c5c9e4106",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/plus10.json.gz",
+      "role": "derived",
+      "sha256": "73cf6aff4a772c43f6b05f27b3ed0d3c72f58c26ddbf98755dd2b6101a179207",
+      "size_bytes": 177,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/plus2.json.gz",
+      "role": "derived",
+      "sha256": "ac3f484f97ca923bd2fdee17231f4f4a670966cda18745aca039e4a8e4d3c407",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/plus30.json.gz",
+      "role": "derived",
+      "sha256": "e6647392302b032111ba13929c3d17890bc65350826c532984b155665711f23a",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/plus60.json.gz",
+      "role": "derived",
+      "sha256": "57dde5db778aacb379c4982117184889a0ddc15ea0ba75e689e36bb3c7f3b401",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "e8fe8d897129bcd281f4dddba2db25c528f4d9dd14a72233f57e9b11535601b8",
+      "size_bytes": 4417,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/a-burst/stages.jsonl",
+      "role": "derived",
+      "sha256": "fcab6a960041de74e3f665893d443c7deb105caef49a570c924095740672ea4e",
+      "size_bytes": 15082,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/all12.json.gz",
+      "role": "derived",
+      "sha256": "3eb4bae0d26505d7a1943c3994cf08fba89204da55067cdf5ecc459b3c8e5035",
+      "size_bytes": 173,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/before.json.gz",
+      "role": "derived",
+      "sha256": "0a5c2415cce3e63bd13df045d2ee17ddf80a55b463e19adb30801a435f71e631",
+      "size_bytes": 171,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/left0.json.gz",
+      "role": "derived",
+      "sha256": "f5466574b3ffeea1fdf68e9b875fc9a014affdb662508e558e395779312be328",
+      "size_bytes": 173,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/left1.json.gz",
+      "role": "derived",
+      "sha256": "0e965a706a3eba5b9e1e2d19f1d37913db2dc86a36e3876e3386f8a630d1fc53",
+      "size_bytes": 173,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/left11.json.gz",
+      "role": "derived",
+      "sha256": "e3e87c7a16c935289326bace5d1dbd9b784775f52de2da39ab3b798aa9e5a7a3",
+      "size_bytes": 172,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/left3.json.gz",
+      "role": "derived",
+      "sha256": "233ae36df4702667d43f0be3be2921ace4391ff18650e283da4492fecd9d359c",
+      "size_bytes": 173,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/left6.json.gz",
+      "role": "derived",
+      "sha256": "e3e87c7a16c935289326bace5d1dbd9b784775f52de2da39ab3b798aa9e5a7a3",
+      "size_bytes": 172,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/plus10.json.gz",
+      "role": "derived",
+      "sha256": "4b369acf09703f399b3a78f9345b350fbb4c58773c4b8e0242f3d02b213050f9",
+      "size_bytes": 171,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/plus2.json.gz",
+      "role": "derived",
+      "sha256": "87af9b7adb925237d5111f3f5ee442bd92eeb11fc26f22068958c1f2c4ea8875",
+      "size_bytes": 171,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/plus30.json.gz",
+      "role": "derived",
+      "sha256": "e100bd5b84518cd0fb87d5f502c6ebcccdebfa7c0756d8ac5ee5c0e18d293f93",
+      "size_bytes": 171,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/plus60.json.gz",
+      "role": "derived",
+      "sha256": "3866910cad217b054de7a236451c67f88899473b78f69d6d36435acababb2e40",
+      "size_bytes": 171,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "a6212704acadcb711863c3269a645be0054f61c406b1fd4fc93db8d1888b4b07",
+      "size_bytes": 4749,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/b-idle/stages.jsonl",
+      "role": "derived",
+      "sha256": "12561ce487dc887b19a7b95f0ca733a961d288ff3fdfcf33e41dcb43a0a57dbc",
+      "size_bytes": 15016,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/baseline-scopes.jsonl",
+      "role": "derived",
+      "sha256": "cd28468cc2dd2a4aace4d9c57119df30e13338762fd845f8d2a8ae87498a385f",
+      "size_bytes": 92294,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/all12.json.gz",
+      "role": "derived",
+      "sha256": "fa5f4efc1bc17f3cd85cee47851801d7c56162fbf504bb375081296cc58ff8fb",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/before.json.gz",
+      "role": "derived",
+      "sha256": "f2e1848b51c10e06abf6a76418d85f45466e13987d288b5cbd3c340788abb23a",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/left0.json.gz",
+      "role": "derived",
+      "sha256": "ae496636e5791e8f9a3a266d978aba19b49af2ed66ec43839b33054855fbb5f1",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/left1.json.gz",
+      "role": "derived",
+      "sha256": "c9dda4095eac38e50f26434f847ded9cbc9d15c71bc6fa8312d86e23e4f038e4",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/left11.json.gz",
+      "role": "derived",
+      "sha256": "e3d57b27e65ed0df6e460a541d5deea884c0b02b58ac26fef25bfda219c60c54",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/left3.json.gz",
+      "role": "derived",
+      "sha256": "2dd6e459e67ce24f582a18812e3545dd4a7d6d97baaaedf698ee861220c7c971",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/left6.json.gz",
+      "role": "derived",
+      "sha256": "aabc980eae610a3a2b40b424eb1ef5e1eadcf4a7564405999148012d6ac3dfc7",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/plus10.json.gz",
+      "role": "derived",
+      "sha256": "803e9f0d9f49d7fcd2bd0f2f6cb2ac260a017b7a6efa9362af01d5da9588aed6",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/plus2.json.gz",
+      "role": "derived",
+      "sha256": "fef694558b835bc83acafcf6d13d060ab4ef79d60733a8844e61cf7aa12cfa6f",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/plus30.json.gz",
+      "role": "derived",
+      "sha256": "0ad8bfcc3c0dbaa9434f0371ab9dc273136f23530c9c64afbc2785f1307da6be",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/plus60.json.gz",
+      "role": "derived",
+      "sha256": "a4148df40f8502f22243f627448a4a057217c885d73f6eacbee9e5e5a868b7cf",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "2bac601bb4c6238021a32a9853af3bec8a44fc93eb2f223433cdb75c28e8bd8a",
+      "size_bytes": 4564,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/c-burst/stages.jsonl",
+      "role": "derived",
+      "sha256": "ab7b22c3367cee1a092099ab3ca86e7ca73da33da93572974421757d1d3c4d30",
+      "size_bytes": 15082,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/calls.jsonl",
+      "role": "derived",
+      "sha256": "374116e1d95889a65398ae7216881641e246070682c1d4638ea54950b2fd320d",
+      "size_bytes": 146598,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/derive.py",
+      "role": "derived",
+      "sha256": "ea3bddfaa5d603169458ac7b0682eefe587ecf5024584ce1ef759506b47ad851",
+      "size_bytes": 6245,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/exit.cjs",
+      "role": "derived",
+      "sha256": "8e948838bc2d1cc140710a3de9426b0a0d76fe1def09133341d62d3b6dfeef58",
+      "size_bytes": 9780,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/hold.cjs",
+      "role": "derived",
+      "sha256": "2d958ecb98987deb7d2ed71fe397d90cb3cfc537689ba3e4e259d69356d09501",
+      "size_bytes": 10382,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/matched.cjs",
+      "role": "derived",
+      "sha256": "8b6febf07d12d492e1ef73fe835ef10231645f45718a3534f929c5397b27f4ba",
+      "size_bytes": 9719,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/observe.cjs",
+      "role": "derived",
+      "sha256": "c1d282d916367db23cd3f6d9434a35f28b9461e1e52e2d41c0b8d3eb1b116dc7",
+      "size_bytes": 3795,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/os-base1/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "d00223b8be07e90cbfcfa53bc60ea9ac570e9c7cb54e02710f14db8002408e8a",
+      "size_bytes": 8163,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/os-base1/stages.jsonl",
+      "role": "derived",
+      "sha256": "2f05ee7fa5dab6f697bd67fe649f93a7e2616f76d8736090d24b357226f7f478",
+      "size_bytes": 9857,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/os-base2/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "75c495592a2c89d0c5951c6072ed13d6426cbf95454b939cb4434234a538c82e",
+      "size_bytes": 7921,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/os-base2/stages.jsonl",
+      "role": "derived",
+      "sha256": "17d6ac14b56a5263d8b98d8841b7bd66aebc5b5a310301c148fbdec65b05793c",
+      "size_bytes": 9869,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/os-variant1/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "d14d9c4a762cd23f4f74963465faae6b1e25ae64ea04605c167ae7dae0785c00",
+      "size_bytes": 8263,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/os-variant1/stages.jsonl",
+      "role": "derived",
+      "sha256": "0bd6df5146f6dc65a206a1df0b40c25b40a09fd64cfc616fbf7804aa355b8d01",
+      "size_bytes": 9869,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/os-variant2/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "7c0371d9db6cbe0e302e702bde9c4a8d88678dc519ba73957bbd879594075110",
+      "size_bytes": 7717,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/os-variant2/stages.jsonl",
+      "role": "derived",
+      "sha256": "5fead501ab316eb548dfadb13e0c8a79df3db2df07ac65422e21d4adf9be8d1b",
+      "size_bytes": 9864,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/panels.cjs",
+      "role": "derived",
+      "sha256": "38d742daf692af46bfcacf03236256379ce3609fc0c39bdcf75c9703f38f5a96",
+      "size_bytes": 2966,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/panels.jsonl",
+      "role": "derived",
+      "sha256": "02123a724804391cbc8d1ea85bc8d5fdc488164a9aac6cb9baa34b8ca710a853",
+      "size_bytes": 204,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/pixels.jsonl",
+      "role": "derived",
+      "sha256": "516b5a20dbcd922e9d712eee593c043f8bbee070aaa3ae08e88e8e46e962d585",
+      "size_bytes": 1888,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/prepare.py",
+      "role": "derived",
+      "sha256": "97b9cf78c1fdf3dab044d7396b99f35344b67d2c9760afc6c68626a6ce11cd64",
+      "size_bytes": 1162,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/all12.json.gz",
+      "role": "derived",
+      "sha256": "4c02a5993cd8647dcdb09275bde321858b9de9ae2fdfb97c24c824834c2b674b",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/before.json.gz",
+      "role": "derived",
+      "sha256": "44ab63c7987d7c06c9f290e0b5a768bbf9873e8c7c13523458adf14246a46a59",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/left0.json.gz",
+      "role": "derived",
+      "sha256": "55b90e452f8833db3dbb3c57778b2e4b30ce202e935cb5357236fbc887c5566a",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/left1.json.gz",
+      "role": "derived",
+      "sha256": "b6073d7365709d4ec6d095a0dc8f7c53daf62d2fd9d29e41c20f00f45e609b87",
+      "size_bytes": 177,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/left11.json.gz",
+      "role": "derived",
+      "sha256": "92638e487bff488463e1b5eaf13c2c48d6708aefe22ea28adb4a1d1d5541fb9a",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/left3.json.gz",
+      "role": "derived",
+      "sha256": "97e945b84f98c7cec4a32e122ef30be2e7aff43063f1e23d427dbe9a9a1616de",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/left6.json.gz",
+      "role": "derived",
+      "sha256": "5a6afe5d29e161c18036c93067425e6452d1553fd6bd6c7d2fb640c18636032d",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/plus10.json.gz",
+      "role": "derived",
+      "sha256": "1d9c3dbf8bd300cc06c643bb2408e2aa4ceb2e12ca904dc739b32db04b054ecc",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/plus2.json.gz",
+      "role": "derived",
+      "sha256": "98143fca5ef43cfd903ca1482694b67e4ab43cf61dcf77b413bc8872f88cd2d2",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/plus30.json.gz",
+      "role": "derived",
+      "sha256": "f400d3dfcb56471fdeae1466d6a62636657fac2dc525175c36a44551ba6fb730",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/plus60.json.gz",
+      "role": "derived",
+      "sha256": "6c9b4d84b0f0608879a5d51db62d25b70d53d3c52d7105510dfd80ab83756e2f",
+      "size_bytes": 177,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "4a3cc3ef55b18e0a97b9793fc181aa1efa661bc35458baa8b11139eee80a1c30",
+      "size_bytes": 3887,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-1-hold/stages.jsonl",
+      "role": "derived",
+      "sha256": "aca42a192b11e0009ec1a2c297c89e0ae9defce88fe481da8335449d54f4be37",
+      "size_bytes": 15174,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/all12.json.gz",
+      "role": "derived",
+      "sha256": "2d4b62267dc78ba9858efac9b98bec513425934a8922ae3bb18aeb97e965fccf",
+      "size_bytes": 177,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/before.json.gz",
+      "role": "derived",
+      "sha256": "9ab40f41c945876057e43f3c6febeebc9b752213ccad305ea5d904d8abed97c3",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/left0.json.gz",
+      "role": "derived",
+      "sha256": "984a6e206eae92cf28f4042cd3be6e5fd3db5402f395374a8566033169b03ea3",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/left1.json.gz",
+      "role": "derived",
+      "sha256": "a93d4a44c2d0e8208d296378988b6c1505a169b288b7dee7445cf971b50180f3",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/left11.json.gz",
+      "role": "derived",
+      "sha256": "f219580eb6dc186764a5994866045f0b576729e3ac91a4063350e2be57cdad09",
+      "size_bytes": 177,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/left3.json.gz",
+      "role": "derived",
+      "sha256": "78c8d6c0ac6d38de1acfa986d5b8f053462ca584342b20d8bc688297aa45017e",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/left6.json.gz",
+      "role": "derived",
+      "sha256": "88c5ea0f2258ec93e3b194fa50c7a779beda55e83325c38b3bee9ac385151001",
+      "size_bytes": 178,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/plus10.json.gz",
+      "role": "derived",
+      "sha256": "ac1822423e22fe3e8a32de73def4d89d0763d804aeb3117a91af91f43c532040",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/plus2.json.gz",
+      "role": "derived",
+      "sha256": "cddca44409e5052c83e4277b37940b56cd7d4d0db8e4b59beb1fecb3be2e0b84",
+      "size_bytes": 178,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/plus30.json.gz",
+      "role": "derived",
+      "sha256": "df2b78591da59be36e7d941f0a50da67e6a8babc9a7b6ee0e8d2e37ebe0ccda6",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/plus60.json.gz",
+      "role": "derived",
+      "sha256": "2c557e5b62a773cb900a08632b8e1f0d66a8daef51ad4685e3edf56cce998597",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "c1fe30c8ac703767d7c9c7cd542cdee478d7a3692e31c1dc6231f3e5eedf5487",
+      "size_bytes": 4613,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-2-run/stages.jsonl",
+      "role": "derived",
+      "sha256": "eda58b0faea5a734610b977b4a942d7decb4997aec1fa1b60926f863e09fcb69",
+      "size_bytes": 15167,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/all12.json.gz",
+      "role": "derived",
+      "sha256": "9d0570cc3a6239c62f440f8d87c3f5482e44645e08e010e496ecd1932a33bd55",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/before.json.gz",
+      "role": "derived",
+      "sha256": "1ec359ae2803569c02622489b6f4799b8adc426b07b4be81d38645d2be85aa2a",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/left0.json.gz",
+      "role": "derived",
+      "sha256": "352912bebf19f8da799e94f0b32a0c72f7a232c2c51f646128e4c8b5462d39c7",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/left1.json.gz",
+      "role": "derived",
+      "sha256": "cad8cec48af294badd7dba3a37214a1a53c14f6d14e9786e05f0eb645ac7a92f",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/left11.json.gz",
+      "role": "derived",
+      "sha256": "a29798ee44b8342fc57ae19a295892b32839c046484988b91b6cb9d35e0012e3",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/left3.json.gz",
+      "role": "derived",
+      "sha256": "786498e0bc9139563417b346967d3aa31b27f036c86797d5c081042a155ff4e7",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/left6.json.gz",
+      "role": "derived",
+      "sha256": "381a67a559f5fdb80b3a88a391d7ff81c544ab6b01799282646903198ec342f7",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/plus10.json.gz",
+      "role": "derived",
+      "sha256": "b7df86b8a6fa2a1f7dcca91330dfa64d7cc75c051e8adc1e96c72183251270ac",
+      "size_bytes": 174,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/plus2.json.gz",
+      "role": "derived",
+      "sha256": "471209558b954ad59852bb05c2dfd4736a628fda6ae5c36c40a258fdad5c786b",
+      "size_bytes": 177,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/plus30.json.gz",
+      "role": "derived",
+      "sha256": "44e117034be13e55087e4c6483ffa0fc43b35250b7f534ca47534dbd48981109",
+      "size_bytes": 176,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/plus60.json.gz",
+      "role": "derived",
+      "sha256": "06b011857ff95389dfa22456df8d002c72fc0e3fdce2301995a96a3485c3e5ca",
+      "size_bytes": 175,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "275de9a902c07ac1aeeb52983b4eebd7ddccf16f00e78781f8d18c6e79b4f47c",
+      "size_bytes": 3860,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/probe-3-hold/stages.jsonl",
+      "role": "derived",
+      "sha256": "34afbf0ab4157b83b9b18ec6d9755685657c8631a1cc194f75e0045e7b811695",
+      "size_bytes": 15151,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/render-pixels.patch.gz",
+      "role": "derived",
+      "sha256": "5bbfb29619029c66303f4eddfa37e88b7b6699ed9319db7afed8659e3bd346af",
+      "size_bytes": 564,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/results.json",
+      "role": "derived",
+      "sha256": "f0b8f188dff4bd3b955f23b8615bb433704cbace3590f94acd4c613a16f2b894",
+      "size_bytes": 26540,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/rss.py",
+      "role": "derived",
+      "sha256": "b81ee705d6a2831dc6eb73645e8adf551dbad43c55bc661aef7296ceebe55f01",
+      "size_bytes": 1106,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/scopes.cjs",
+      "role": "derived",
+      "sha256": "4e60ada440aeb5b891a4eb66b353c2c174761425316afd11921566f8594a05fb",
+      "size_bytes": 3937,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/source-sha256.json",
+      "role": "derived",
+      "sha256": "e4388073288a76cec9843944315240743a64c313423af60d79aca223db7bf98c",
+      "size_bytes": 17708,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/variant-calls.jsonl",
+      "role": "derived",
+      "sha256": "9ebb969d41abb5bb237f95712b555eb6c7207314f527f129f956852b10d57f39",
+      "size_bytes": 110726,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/variant-scopes.jsonl",
+      "role": "derived",
+      "sha256": "3cf4b8d015b59f2ac5a0158249f0829c5dfe33fa5a5c3e8db7be2ef8f12a86e3",
+      "size_bytes": 93261,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/归零时序与重绘/verify.py",
+      "role": "derived",
+      "sha256": "576ce1211341313b13fc5221a9f2ee20ae3d43eb1f46ca41b6fc6468e92d9c2a",
+      "size_bytes": 2067,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/control1.jsonl.gz",
+      "role": "derived",
+      "sha256": "c8d019c627cad0d8e99cf24b405a2c571e5ab2bf70ce2da6114051460d834be3",
+      "size_bytes": 14287,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/control2.jsonl.gz",
+      "role": "derived",
+      "sha256": "80e900c0728f92975780126f9e8f10102a6c2d64963d7e5802e76ea16bbd3b93",
+      "size_bytes": 14096,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/frozen1.jsonl.gz",
+      "role": "derived",
+      "sha256": "0a098a5dcad2f8bdba02058d4c149dab00a146a1097c7800284c0a2dd3ba44c4",
+      "size_bytes": 13456,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/frozen2.jsonl.gz",
+      "role": "derived",
+      "sha256": "90e2141d59d1c85def16c9ef6b36df1fce2accd20b0e2ed843d65421463c463e",
+      "size_bytes": 13373,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/trace-control-retry.jsonl.gz",
+      "role": "derived",
+      "sha256": "4aabce24ffcab30bbeed500b7145c0b7639839a2440a3cfd7d76d58b7c598845",
+      "size_bytes": 12516,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/trace-frozen.jsonl.gz",
+      "role": "derived",
+      "sha256": "856d577d5ad930b8486667b42a485746ead9f2b082cb5734c2c867df2595e665",
+      "size_bytes": 13552,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/vane-curve-pictures.cjs",
+      "role": "derived",
+      "sha256": "2d60a02465d121c122fc277dc0b28207383d4093c0402f259960c7ed3658e9d8",
+      "size_bytes": 2493,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/vane-curve-report.py",
+      "role": "derived",
+      "sha256": "801d6ee30b9290a1a1a7c1b5efc50620a06769130060dedc91de9a3786aac8dd",
+      "size_bytes": 2859,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/vane-curve-validation.cjs",
+      "role": "derived",
+      "sha256": "ff062fc5a68304cd4410dfca367c48215467db4a69f4923f7f00ae21dced3c67",
+      "size_bytes": 7299,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/visual-control.jsonl.gz",
+      "role": "derived",
+      "sha256": "610d4a41f2a09a16a737839bff185a1d4368e12bd51d8623ca0c163f1a5b80a9",
+      "size_bytes": 1210,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/visual-frozen.jsonl.gz",
+      "role": "derived",
+      "sha256": "43f727bc739af0d037acab74012388925c69355f9a25c1eebbe123aae442d389",
+      "size_bytes": 1211,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/快照差异.patch.gz",
+      "role": "derived",
+      "sha256": "e9e2d36e3423868fae01313b87a7a2f6580968691617ec76ea8710d03cf06e25",
+      "size_bytes": 4803,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/快照指纹.json",
+      "role": "derived",
+      "sha256": "25ebc9fba169ce241abe66eb84824d943db4bdf6d0f4f3646044122d59761b1c",
+      "size_bytes": 468,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/曲线写入对照/汇总.json",
+      "role": "derived",
+      "sha256": "23131425aba4f00b6145e7347410dbd2011937b736e0667e10863eb312cf511b",
+      "size_bytes": 1908,
       "media_type": "application/json"
     },
     {
@@ -230,6 +2666,216 @@
       "sha256": "515dbd9d3e2c275b7eb643082b61fecef5911f8a5a4ee424231a74b2cb39e7e4",
       "size_bytes": 1250,
       "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/allocations.cjs",
+      "role": "derived",
+      "sha256": "f7d47b1ff3f400d62dfbe38ebb2d983f90ed45ed34710a4c46fd70f288f965e1",
+      "size_bytes": 1669,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/allocations.jsonl",
+      "role": "derived",
+      "sha256": "2654ec7debe7a4513268d7b13fced4ab0cd42348ee73ce82ce0bf402c9df1b5a",
+      "size_bytes": 102935,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/compare-geometry.py",
+      "role": "derived",
+      "sha256": "884ab366ec83c45f376b129d0bd42df9c31a88a62dcddff6926c80f77a2c30f6",
+      "size_bytes": 1250,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/geometry-summary.jsonl",
+      "role": "derived",
+      "sha256": "299ae1931ea5684e1f3a404132011ef3af01492ea7f23734d1baf9cf75624ce6",
+      "size_bytes": 1878,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/geometry.cjs",
+      "role": "derived",
+      "sha256": "3aa532def4bba26b0f89be4ad0c3f5910da90d1498958983c2f468a10d27eee0",
+      "size_bytes": 3771,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/geometry.jsonl",
+      "role": "derived",
+      "sha256": "ae8e39b6c0a3daa16d02b997ee26c84b2231ff742d49b3e9be7ec7aede6fe4fc",
+      "size_bytes": 61409,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/memory-summary.json",
+      "role": "derived",
+      "sha256": "2f2f6fd31e5299005435695aa502174c805e3b74b164b30fde8ece18e14667c2",
+      "size_bytes": 1582,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/prepare.py",
+      "role": "derived",
+      "sha256": "e8f7b80d328fe043158e78d9187a6cceb8c4a0b4838c6ac1a668d522e8e83111",
+      "size_bytes": 1475,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/profile.cjs",
+      "role": "derived",
+      "sha256": "b17d6391049d8967d6069106c3f4f796239d0031a001a225a022b5c39ea4e977",
+      "size_bytes": 8888,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/rss.py",
+      "role": "derived",
+      "sha256": "b81ee705d6a2831dc6eb73645e8adf551dbad43c55bc661aef7296ceebe55f01",
+      "size_bytes": 1106,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-1-baseline/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "841a11472fc7495677662a5251a5cbcde986618e6a577f5d32c9f4eb9b8b3939",
+      "size_bytes": 2117,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-1-baseline/stages.jsonl",
+      "role": "derived",
+      "sha256": "a52ffe40b65d971294af24d17635962e46b91b0e823fb354b60c6cc3f6e6f6be",
+      "size_bytes": 2585,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-2-stationary/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "d30f12ed8bbcdec7d5e05c1337f3e68ad37758da61ad823139076ffa46f6950a",
+      "size_bytes": 1973,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-2-stationary/stages.jsonl",
+      "role": "derived",
+      "sha256": "b427aa0a0cfbafb4f9ed9b616916225a9c1c736f3c041ee4bb6e89174b3258a3",
+      "size_bytes": 2589,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-3-icons/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "f9eac9a4c062a1b564cffce934fa02fd05b3eb9d3778ea86caabb231446453e2",
+      "size_bytes": 1921,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-3-icons/stages.jsonl",
+      "role": "derived",
+      "sha256": "170e86e33dfd683d34323b5b5d101600d4a8e8e71ef8c150af2e0a687da7b1da",
+      "size_bytes": 2585,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-4-group/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "306ac0c20cf5c6a4edee523d1304450587a4f617de41fd79251423ccd84d0612",
+      "size_bytes": 1946,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-4-group/stages.jsonl",
+      "role": "derived",
+      "sha256": "c5e048f354a401795a6dfea4c41effd479d60ca7a026b61807defb9b9122373f",
+      "size_bytes": 2588,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-5-group/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "0782a28114a341978dd0625f3555ef7b4adfb5326812d0ef9562480d938e50ae",
+      "size_bytes": 1988,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-5-group/stages.jsonl",
+      "role": "derived",
+      "sha256": "d736bf35bf8d932f45b5fe96bed5dedbd1a1379adc329a4c4e7ceb3589598ae1",
+      "size_bytes": 2588,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-6-icons/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "5ba09dc7e502f021942c0b09aaac5657feb2f43fbf00a95b24cbe2e99a622726",
+      "size_bytes": 2005,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-6-icons/stages.jsonl",
+      "role": "derived",
+      "sha256": "20e9dc32b2cde90a58d637e801a12721b99fd67af167684326b022c89ced05e8",
+      "size_bytes": 2585,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-7-stationary/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "fc73047942e91b5c5579bd1c1d0e39e8ccbd686c12a3c6c6df354eb4632ba62f",
+      "size_bytes": 2134,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-7-stationary/stages.jsonl",
+      "role": "derived",
+      "sha256": "693c1694a35f60df947fad4daec51610cea65ab7db42263de4e98895397be462",
+      "size_bytes": 2588,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-8-baseline/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "d1e387e9fb0a64bcb3d74620a29fe59475ec7e78312796e405a62bda0ae3e2f6",
+      "size_bytes": 2023,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/run-8-baseline/stages.jsonl",
+      "role": "derived",
+      "sha256": "d8c67b48881427a0d67ebe37951dd7bea64e133492d40c02b998a405195ba84f",
+      "size_bytes": 2586,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/sources.json",
+      "role": "derived",
+      "sha256": "79670bc3987ba6e6bed58302766a72f157617578399b4e04525c153c2ff060e7",
+      "size_bytes": 1187,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/summarize.py",
+      "role": "derived",
+      "sha256": "1e0965f12a080ce0f939b20b70b9bd18619d022048fb8c2fe97db0a60ee481a0",
+      "size_bytes": 1416,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/writes.cjs",
+      "role": "derived",
+      "sha256": "527c5f300216ef81402bd8e053eb1875875afb7a06ad3dbf8eb90a6f5fcf47da",
+      "size_bytes": 2214,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/节点位移/writes.jsonl",
+      "role": "derived",
+      "sha256": "8e8fa5c6aeec2a337cd85afdbe80d467a1ea77539a5042edebd0a9fa05d7f355",
+      "size_bytes": 1100,
+      "media_type": "application/x-ndjson"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/逐层取样.cjs",
@@ -442,10 +3088,80 @@
       "media_type": "text/markdown"
     },
     {
+      "path": "03-迭代资料/2026-12-09/07-Vane-0.4.6-SVG曲线写入对照.md",
+      "role": "discussion",
+      "sha256": "444e9ee537cf582bb9af49c221d440c542596795ffb75b4d1d5b1e90137115e6",
+      "size_bytes": 5415,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/08-Vane-0.4.6-单副屏串行内存归因.md",
+      "role": "discussion",
+      "sha256": "d3ff4571c6c5a70a614003c68fa7d09477216e7d3e9a77495d60d21b3e8ed988",
+      "size_bytes": 12490,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/09-Vane-0.4.6-回传首簇位移对照.md",
+      "role": "discussion",
+      "sha256": "49491d30e63ced213777ce94736f853fba4bc806fb6704bc846d04ccc00dad3f",
+      "size_bytes": 5240,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/10-Vane-0.4.6-节点文字与图标位移成本隔离.md",
+      "role": "discussion",
+      "sha256": "759d26f053dd7c35c6ce3af2a051d5e70f59e4a4a0d9c9301a7f4b5870148da1",
+      "size_bytes": 6191,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/11-Vane-0.4.6-SVG图元复用与内存恢复.md",
+      "role": "discussion",
+      "sha256": "f3d2fdf1146edc2e6167c66b54cfbb8ef0c4061da32f3e8c27ac3772cdc356b1",
+      "size_bytes": 6947,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/12-Vane-0.4.6-同龄页面内存归因.md",
+      "role": "discussion",
+      "sha256": "845f6c7c0fe9c047e52129b7d68b7d1ce622a03c6b6558ae84951354606d0d7f",
+      "size_bytes": 11061,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/13-Vane-0.4.6-请求归零时序与重绘分配.md",
+      "role": "discussion",
+      "sha256": "ab66a3abfa5ada33f097bfb479e361478c725ab4d1dc42fd6c7df4a016b711ef",
+      "size_bytes": 10975,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/14-Vane-0.4.6-归零后逐帧渲染分项对照.md",
+      "role": "discussion",
+      "sha256": "841e8b8aa131864258aae482c5e59a65d45abb2a815984da6b2e4ae62577eee3",
+      "size_bytes": 9117,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/15-Vane-0.4.6-通用渲染优化实施与验收清单.md",
+      "role": "discussion",
+      "sha256": "427de718c21148da432134206bfd890222897abd286d7e9ef6ae95e77c2fa4d4",
+      "size_bytes": 8674,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "03-迭代资料/2026-12-09/16-Vane-0.4.6-通用渲染候选实测.md",
+      "role": "discussion",
+      "media_type": "text/markdown",
+      "sha256": "19529b40c32c5874a7babccf102ce6e6d5db41a31ab56009922d6b591d152e01",
+      "size_bytes": 1805
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "534984fbc9740811a825cb6c2ccfa179510ca3f935acd18be6bab9ad27eac111",
-      "size_bytes": 1906,
+      "sha256": "30b180a376c2494206c4d1a83220160d50f493332e4a25a18d1ff83b55146995",
+      "size_bytes": 4822,
       "media_type": "text/markdown"
     }
   ]

@@ -1,0 +1,2202 @@
+{
+  "1-os-idle": {
+    "start": 1796802950425,
+    "end": 1796803315983,
+    "windows": {
+      "pre": {
+        "renderer": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 232.719,
+            "95": 234.406,
+            "100": 234.406
+          },
+          "footprint": {
+            "50": 117.283,
+            "95": 118.955,
+            "100": 118.955
+          }
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 119.359,
+            "95": 120.359,
+            "100": 120.359
+          },
+          "footprint": {
+            "50": 301.97,
+            "95": 330.064,
+            "100": 330.064
+          }
+        }
+      },
+      "busy": {
+        "renderer": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 235.953,
+            "95": 236.344,
+            "100": 236.344
+          },
+          "footprint": {
+            "50": 120.002,
+            "95": 120.377,
+            "100": 120.377
+          }
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 122.953,
+            "95": 123.688,
+            "100": 123.688
+          },
+          "footprint": {
+            "50": 296.767,
+            "95": 304.486,
+            "100": 304.486
+          }
+        }
+      },
+      "matched": {
+        "renderer": {
+          "n": 298,
+          "maxGapSec": 1.02,
+          "rss": {
+            "50": 245.219,
+            "95": 246.25,
+            "100": 246.453
+          },
+          "footprint": {
+            "50": 119.83,
+            "95": 120.97,
+            "100": 121.345
+          }
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapSec": 1.02,
+          "rss": {
+            "50": 134.344,
+            "95": 135.656,
+            "100": 135.859
+          },
+          "footprint": {
+            "50": 306.455,
+            "95": 321.423,
+            "100": 330.58
+          }
+        }
+      },
+      "lastMinute": {
+        "renderer": {
+          "n": 59,
+          "maxGapSec": 1.02,
+          "rss": {
+            "50": 246.25,
+            "95": 246.312,
+            "100": 246.453
+          },
+          "footprint": {
+            "50": 120.892,
+            "95": 121.189,
+            "100": 121.345
+          }
+        },
+        "gpu": {
+          "n": 59,
+          "maxGapSec": 1.02,
+          "rss": {
+            "50": 135.656,
+            "95": 135.703,
+            "100": 135.859
+          },
+          "footprint": {
+            "50": 314.501,
+            "95": 330.173,
+            "100": 330.58
+          }
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapSec": 1.02,
+          "rss": {
+            "50": 244.703,
+            "95": 246.25,
+            "100": 246.453
+          },
+          "footprint": {
+            "50": 119.658,
+            "95": 120.955,
+            "100": 121.345
+          }
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapSec": 1.02,
+          "rss": {
+            "50": 133.969,
+            "95": 135.656,
+            "100": 135.859
+          },
+          "footprint": {
+            "50": 306.455,
+            "95": 322.126,
+            "100": 416.017
+          }
+        }
+      }
+    },
+    "views": {
+      "before": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 2.3907870904965547
+      },
+      "active": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 7.553239587236961
+      },
+      "after60": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 21.972580191747948
+      },
+      "after300": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 64.69653125415115
+      }
+    }
+  },
+  "2-os-burst": {
+    "start": 1796803317503,
+    "end": 1796803683237,
+    "windows": {
+      "pre": {
+        "renderer": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 232.781,
+            "95": 234.047,
+            "100": 234.047
+          },
+          "footprint": {
+            "50": 117.424,
+            "95": 118.674,
+            "100": 118.674
+          }
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 120.5,
+            "95": 122.688,
+            "100": 122.688
+          },
+          "footprint": {
+            "50": 316.033,
+            "95": 367.127,
+            "100": 367.127
+          }
+        }
+      },
+      "busy": {
+        "renderer": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 273.719,
+            "95": 274.656,
+            "100": 274.656
+          },
+          "footprint": {
+            "50": 154.892,
+            "95": 155.83,
+            "100": 155.83
+          }
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 200.203,
+            "95": 205.172,
+            "100": 205.172
+          },
+          "footprint": {
+            "50": 757.549,
+            "95": 794.174,
+            "100": 794.174
+          }
+        }
+      },
+      "matched": {
+        "renderer": {
+          "n": 298,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 293.297,
+            "95": 293.547,
+            "100": 293.594
+          },
+          "footprint": {
+            "50": 160.002,
+            "95": 160.424,
+            "100": 162.814
+          }
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 212.672,
+            "95": 213.812,
+            "100": 213.875
+          },
+          "footprint": {
+            "50": 379.533,
+            "95": 389.814,
+            "100": 443.205
+          }
+        }
+      },
+      "lastMinute": {
+        "renderer": {
+          "n": 59,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 293.359,
+            "95": 293.594,
+            "100": 293.594
+          },
+          "footprint": {
+            "50": 159.83,
+            "95": 160.158,
+            "100": 160.252
+          }
+        },
+        "gpu": {
+          "n": 59,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 212.688,
+            "95": 212.766,
+            "100": 212.797
+          },
+          "footprint": {
+            "50": 379.799,
+            "95": 387.158,
+            "100": 395.924
+          }
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 293.219,
+            "95": 293.531,
+            "100": 293.594
+          },
+          "footprint": {
+            "50": 159.939,
+            "95": 160.392,
+            "100": 162.814
+          }
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 211.891,
+            "95": 213.797,
+            "100": 213.875
+          },
+          "footprint": {
+            "50": 379.814,
+            "95": 698.08,
+            "100": 794.174
+          }
+        }
+      }
+    },
+    "views": {
+      "before": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 2.3948544058016323
+      },
+      "active": {
+        "documentElements": 1830,
+        "svgElements": 759,
+        "angle": 10.734699400682965
+      },
+      "after60": {
+        "documentElements": 1158,
+        "svgElements": 93,
+        "angle": 28.30792256924526
+      },
+      "after300": {
+        "documentElements": 1158,
+        "svgElements": 93,
+        "angle": 71.03482882313536
+      }
+    }
+  },
+  "3-os-burst": {
+    "start": 1796803684544,
+    "end": 1796804050092,
+    "windows": {
+      "pre": {
+        "renderer": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 232.688,
+            "95": 234.938,
+            "100": 234.938
+          },
+          "footprint": {
+            "50": 117.095,
+            "95": 119.33,
+            "100": 119.33
+          }
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 117.328,
+            "95": 120.0,
+            "100": 120.0
+          },
+          "footprint": {
+            "50": 309.798,
+            "95": 375.095,
+            "100": 375.095
+          }
+        }
+      },
+      "busy": {
+        "renderer": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 279.141,
+            "95": 283.484,
+            "100": 283.484
+          },
+          "footprint": {
+            "50": 162.502,
+            "95": 166.705,
+            "100": 166.705
+          }
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 196.016,
+            "95": 202.938,
+            "100": 202.938
+          },
+          "footprint": {
+            "50": 751.97,
+            "95": 765.986,
+            "100": 765.986
+          }
+        }
+      },
+      "matched": {
+        "renderer": {
+          "n": 299,
+          "maxGapSec": 1.02,
+          "rss": {
+            "50": 312.156,
+            "95": 313.656,
+            "100": 314.266
+          },
+          "footprint": {
+            "50": 179.502,
+            "95": 180.97,
+            "100": 184.314
+          }
+        },
+        "gpu": {
+          "n": 299,
+          "maxGapSec": 1.02,
+          "rss": {
+            "50": 209.109,
+            "95": 209.25,
+            "100": 209.297
+          },
+          "footprint": {
+            "50": 370.392,
+            "95": 385.174,
+            "100": 471.236
+          }
+        }
+      },
+      "lastMinute": {
+        "renderer": {
+          "n": 60,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 312.469,
+            "95": 314.203,
+            "100": 314.266
+          },
+          "footprint": {
+            "50": 179.986,
+            "95": 181.283,
+            "100": 181.502
+          }
+        },
+        "gpu": {
+          "n": 60,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 209.203,
+            "95": 209.281,
+            "100": 209.281
+          },
+          "footprint": {
+            "50": 368.955,
+            "95": 380.424,
+            "100": 380.517
+          }
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapSec": 1.02,
+          "rss": {
+            "50": 311.922,
+            "95": 313.656,
+            "100": 314.266
+          },
+          "footprint": {
+            "50": 179.267,
+            "95": 180.892,
+            "100": 184.314
+          }
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapSec": 1.02,
+          "rss": {
+            "50": 207.234,
+            "95": 209.234,
+            "100": 209.297
+          },
+          "footprint": {
+            "50": 370.736,
+            "95": 697.83,
+            "100": 765.986
+          }
+        }
+      }
+    },
+    "views": {
+      "before": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 2.419154101365387
+      },
+      "active": {
+        "documentElements": 1830,
+        "svgElements": 759,
+        "angle": 10.756072877222802
+      },
+      "after60": {
+        "documentElements": 1158,
+        "svgElements": 93,
+        "angle": 28.332169555865477
+      },
+      "after300": {
+        "documentElements": 1158,
+        "svgElements": 93,
+        "angle": 71.05909361211384
+      }
+    }
+  },
+  "4-os-idle": {
+    "start": 1796805911676,
+    "end": 1796806277087,
+    "windows": {
+      "pre": {
+        "renderer": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 236.812,
+            "95": 238.781,
+            "100": 238.781
+          },
+          "footprint": {
+            "50": 117.658,
+            "95": 119.611,
+            "100": 119.611
+          }
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 120.203,
+            "95": 121.5,
+            "100": 121.5
+          },
+          "footprint": {
+            "50": 308.142,
+            "95": 393.173,
+            "100": 393.173
+          }
+        }
+      },
+      "busy": {
+        "renderer": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 241.125,
+            "95": 241.469,
+            "100": 241.469
+          },
+          "footprint": {
+            "50": 121.845,
+            "95": 122.174,
+            "100": 122.174
+          }
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 123.359,
+            "95": 123.969,
+            "100": 123.969
+          },
+          "footprint": {
+            "50": 308.642,
+            "95": 316.251,
+            "100": 316.251
+          }
+        }
+      },
+      "matched": {
+        "renderer": {
+          "n": 299,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 251.359,
+            "95": 251.75,
+            "100": 251.781
+          },
+          "footprint": {
+            "50": 120.502,
+            "95": 120.924,
+            "100": 122.267
+          }
+        },
+        "gpu": {
+          "n": 299,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 135.203,
+            "95": 135.328,
+            "100": 135.406
+          },
+          "footprint": {
+            "50": 317.111,
+            "95": 326.001,
+            "100": 334.658
+          }
+        }
+      },
+      "lastMinute": {
+        "renderer": {
+          "n": 60,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 251.688,
+            "95": 251.75,
+            "100": 251.781
+          },
+          "footprint": {
+            "50": 120.486,
+            "95": 120.705,
+            "100": 120.752
+          }
+        },
+        "gpu": {
+          "n": 60,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 134.984,
+            "95": 135.312,
+            "100": 135.312
+          },
+          "footprint": {
+            "50": 315.705,
+            "95": 319.205,
+            "100": 323.423
+          }
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 251.203,
+            "95": 251.734,
+            "100": 251.781
+          },
+          "footprint": {
+            "50": 120.486,
+            "95": 121.83,
+            "100": 122.642
+          }
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 134.984,
+            "95": 135.312,
+            "100": 135.406
+          },
+          "footprint": {
+            "50": 316.626,
+            "95": 327.423,
+            "100": 469.798
+          }
+        }
+      }
+    },
+    "views": {
+      "before": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 2.4138835561012004
+      },
+      "active": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 7.5763716575583455
+      },
+      "after60": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 21.99569445971094
+      },
+      "after300": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 64.71964552211395
+      }
+    }
+  },
+  "5-infra-burst": {
+    "start": 1796804418192,
+    "end": 1796804783951,
+    "windows": {
+      "pre": {
+        "renderer": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 235.812,
+            "95": 257.109,
+            "100": 257.109
+          },
+          "footprint": {
+            "50": 117.095,
+            "95": 124.595,
+            "100": 124.595
+          }
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 116.062,
+            "95": 128.625,
+            "100": 128.625
+          },
+          "footprint": {
+            "50": 298.33,
+            "95": 364.126,
+            "100": 364.126
+          }
+        }
+      },
+      "busy": {
+        "renderer": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 296.188,
+            "95": 308.312,
+            "100": 308.312
+          },
+          "footprint": {
+            "50": 159.83,
+            "95": 169.924,
+            "100": 169.924
+          }
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 209.797,
+            "95": 226.469,
+            "100": 226.469
+          },
+          "footprint": {
+            "50": 741.158,
+            "95": 784.767,
+            "100": 784.767
+          }
+        }
+      },
+      "matched": {
+        "renderer": {
+          "n": 298,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 335.344,
+            "95": 335.531,
+            "100": 335.562
+          },
+          "footprint": {
+            "50": 177.267,
+            "95": 178.549,
+            "100": 182.158
+          }
+        },
+        "gpu": {
+          "n": 298,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 225.453,
+            "95": 234.312,
+            "100": 234.359
+          },
+          "footprint": {
+            "50": 376.752,
+            "95": 385.189,
+            "100": 442.58
+          }
+        }
+      },
+      "lastMinute": {
+        "renderer": {
+          "n": 59,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 305.531,
+            "95": 335.469,
+            "100": 335.531
+          },
+          "footprint": {
+            "50": 177.252,
+            "95": 177.533,
+            "100": 177.58
+          }
+        },
+        "gpu": {
+          "n": 59,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 180.422,
+            "95": 223.156,
+            "100": 225.453
+          },
+          "footprint": {
+            "50": 365.674,
+            "95": 382.236,
+            "100": 382.642
+          }
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 363,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 335.25,
+            "95": 335.531,
+            "100": 335.562
+          },
+          "footprint": {
+            "50": 177.205,
+            "95": 178.08,
+            "100": 182.158
+          }
+        },
+        "gpu": {
+          "n": 363,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 225.422,
+            "95": 234.297,
+            "100": 234.359
+          },
+          "footprint": {
+            "50": 377.236,
+            "95": 705.47,
+            "100": 784.767
+          }
+        }
+      }
+    },
+    "views": {
+      "before": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 2.3911604164410334
+      },
+      "active": {
+        "documentElements": 1830,
+        "svgElements": 759,
+        "angle": 10.728096645590997
+      },
+      "after60": {
+        "documentElements": 1158,
+        "svgElements": 93,
+        "angle": 28.3071663180815
+      },
+      "after300": {
+        "documentElements": 1158,
+        "svgElements": 93,
+        "angle": 71.03111738048173
+      }
+    },
+    "infra": {
+      "before": {
+        "renderer": {
+          "blinkCapacity": 58.875,
+          "blinkObjects": 8.202,
+          "tiles": 68.172,
+          "compositor": 68.172,
+          "canvas": 5.675,
+          "skia": 0.137,
+          "sharedMemory": 0.729,
+          "transferBuffers": 32.062,
+          "v8Heap": 5.5,
+          "mallocObjects": 38.123,
+          "paAllocated": 37.668,
+          "paCommitted": 47.359,
+          "paObjects": 37.383,
+          "paDecommittable": 5.328,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 27.996,
+          "sharedMemory": 0.651,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 19.183,
+          "paAllocated": 18.624,
+          "paCommitted": 23.844,
+          "paObjects": 18.562,
+          "paDecommittable": 1.844,
+          "iosurface": 134.422,
+          "skiaGpu": 27.828,
+          "discardable": null,
+          "sharedImages": 134.029
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2625,
+          "jsEventListeners": 135
+        },
+        "usedJs": 3.269
+      },
+      "active": {
+        "renderer": {
+          "blinkCapacity": 72.704,
+          "blinkObjects": 11.877,
+          "tiles": 270.094,
+          "compositor": 270.094,
+          "canvas": 5.585,
+          "skia": 0.152,
+          "sharedMemory": 2.723,
+          "transferBuffers": 32.062,
+          "v8Heap": 12.0,
+          "mallocObjects": 47.314,
+          "paAllocated": 46.846,
+          "paCommitted": 54.719,
+          "paObjects": 46.583,
+          "paDecommittable": 3.797,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 46.724,
+          "sharedMemory": 2.45,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 40.718,
+          "paAllocated": 40.159,
+          "paCommitted": 49.156,
+          "paObjects": 40.096,
+          "paDecommittable": 3.844,
+          "iosurface": 357.984,
+          "skiaGpu": 46.512,
+          "discardable": null,
+          "sharedImages": 366.903
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 3354,
+          "jsEventListeners": 135
+        },
+        "usedJs": 6.507
+      },
+      "after60": {
+        "renderer": {
+          "blinkCapacity": 97.75,
+          "blinkObjects": 14.414,
+          "tiles": 75.422,
+          "compositor": 75.422,
+          "canvas": 5.585,
+          "skia": 0.156,
+          "sharedMemory": 2.723,
+          "transferBuffers": 32.062,
+          "v8Heap": 10.75,
+          "mallocObjects": 41.767,
+          "paAllocated": 41.036,
+          "paCommitted": 52.016,
+          "paObjects": 41.036,
+          "paDecommittable": 5.906,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 28.196,
+          "sharedMemory": 2.45,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 37.565,
+          "paAllocated": 36.944,
+          "paCommitted": 44.5,
+          "paObjects": 36.944,
+          "paDecommittable": 0.281,
+          "iosurface": 141.656,
+          "skiaGpu": 27.981,
+          "discardable": null,
+          "sharedImages": 141.263
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2676,
+          "jsEventListeners": 135
+        },
+        "usedJs": 3.299
+      },
+      "after300": {
+        "renderer": {
+          "blinkCapacity": 97.75,
+          "blinkObjects": 4.848,
+          "tiles": 75.422,
+          "compositor": 75.422,
+          "canvas": 7.785,
+          "skia": 0.14,
+          "sharedMemory": 2.723,
+          "transferBuffers": 32.062,
+          "v8Heap": 11.0,
+          "mallocObjects": 39.293,
+          "paAllocated": 38.561,
+          "paCommitted": 49.797,
+          "paObjects": 38.561,
+          "paDecommittable": 5.078,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": null,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 28.261,
+          "sharedMemory": 2.45,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 38.864,
+          "paAllocated": 38.242,
+          "paCommitted": 45.844,
+          "paObjects": 38.242,
+          "paDecommittable": 0.234,
+          "iosurface": 141.656,
+          "skiaGpu": 28.046,
+          "discardable": null,
+          "sharedImages": 141.263
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2676,
+          "jsEventListeners": 135
+        },
+        "usedJs": 4.453
+      }
+    }
+  },
+  "6-infra-idle": {
+    "start": 1796804785020,
+    "end": 1796805150821,
+    "windows": {
+      "pre": {
+        "renderer": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 245.531,
+            "95": 268.219,
+            "100": 268.219
+          },
+          "footprint": {
+            "50": 125.783,
+            "95": 134.361,
+            "100": 134.361
+          }
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 123.531,
+            "95": 136.438,
+            "100": 136.438
+          },
+          "footprint": {
+            "50": 316.892,
+            "95": 388.501,
+            "100": 388.501
+          }
+        }
+      },
+      "busy": {
+        "renderer": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 270.203,
+            "95": 276.609,
+            "100": 276.609
+          },
+          "footprint": {
+            "50": 136.627,
+            "95": 139.705,
+            "100": 139.705
+          }
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 137.828,
+            "95": 143.062,
+            "100": 143.062
+          },
+          "footprint": {
+            "50": 319.189,
+            "95": 321.173,
+            "100": 321.173
+          }
+        }
+      },
+      "matched": {
+        "renderer": {
+          "n": 299,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 285.25,
+            "95": 285.469,
+            "100": 285.516
+          },
+          "footprint": {
+            "50": 133.439,
+            "95": 134.346,
+            "100": 136.877
+          }
+        },
+        "gpu": {
+          "n": 299,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 152.391,
+            "95": 152.438,
+            "100": 152.5
+          },
+          "footprint": {
+            "50": 323.58,
+            "95": 329.876,
+            "100": 335.142
+          }
+        }
+      },
+      "lastMinute": {
+        "renderer": {
+          "n": 60,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 285.422,
+            "95": 285.484,
+            "100": 285.516
+          },
+          "footprint": {
+            "50": 133.252,
+            "95": 136.58,
+            "100": 136.642
+          }
+        },
+        "gpu": {
+          "n": 60,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 152.391,
+            "95": 152.422,
+            "100": 152.5
+          },
+          "footprint": {
+            "50": 323.939,
+            "95": 328.126,
+            "100": 335.142
+          }
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 364,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 285.0,
+            "95": 285.422,
+            "100": 285.516
+          },
+          "footprint": {
+            "50": 133.471,
+            "95": 136.642,
+            "100": 140.111
+          }
+        },
+        "gpu": {
+          "n": 364,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 152.359,
+            "95": 152.422,
+            "100": 152.5
+          },
+          "footprint": {
+            "50": 322.83,
+            "95": 331.095,
+            "100": 487.892
+          }
+        }
+      }
+    },
+    "views": {
+      "before": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 2.3911253353143302
+      },
+      "active": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 7.55361343677148
+      },
+      "after60": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 21.97293623892405
+      },
+      "after300": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 64.69984249281683
+      }
+    },
+    "infra": {
+      "before": {
+        "renderer": {
+          "blinkCapacity": 59.25,
+          "blinkObjects": 9.079,
+          "tiles": 68.844,
+          "compositor": 68.844,
+          "canvas": 5.585,
+          "skia": 0.173,
+          "sharedMemory": 0.667,
+          "transferBuffers": 32.062,
+          "v8Heap": 6.5,
+          "mallocObjects": 46.021,
+          "paAllocated": 45.558,
+          "paCommitted": 56.0,
+          "paObjects": 45.28,
+          "paDecommittable": 6.25,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": 0.021,
+          "canvas": null,
+          "skia": 28.074,
+          "sharedMemory": 0.651,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 21.015,
+          "paAllocated": 20.454,
+          "paCommitted": 26.734,
+          "paObjects": 20.392,
+          "paDecommittable": 2.297,
+          "iosurface": 134.984,
+          "skiaGpu": 27.894,
+          "discardable": null,
+          "sharedImages": 134.607
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2625,
+          "jsEventListeners": 135
+        },
+        "usedJs": 3.051
+      },
+      "active": {
+        "renderer": {
+          "blinkCapacity": 59.25,
+          "blinkObjects": 12.406,
+          "tiles": 68.844,
+          "compositor": 68.844,
+          "canvas": 5.585,
+          "skia": 0.173,
+          "sharedMemory": 2.684,
+          "transferBuffers": 32.062,
+          "v8Heap": 6.75,
+          "mallocObjects": 48.633,
+          "paAllocated": 47.892,
+          "paCommitted": 57.406,
+          "paObjects": 47.892,
+          "paDecommittable": 5.297,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": 0.021,
+          "canvas": null,
+          "skia": 28.012,
+          "sharedMemory": 2.411,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 23.614,
+          "paAllocated": 23.053,
+          "paCommitted": 28.984,
+          "paObjects": 22.991,
+          "paDecommittable": 1.891,
+          "iosurface": 134.984,
+          "skiaGpu": 27.832,
+          "discardable": null,
+          "sharedImages": 134.607
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2625,
+          "jsEventListeners": 135
+        },
+        "usedJs": 2.597
+      },
+      "after60": {
+        "renderer": {
+          "blinkCapacity": 59.25,
+          "blinkObjects": 13.046,
+          "tiles": 68.844,
+          "compositor": 68.844,
+          "canvas": 5.585,
+          "skia": 0.173,
+          "sharedMemory": 2.684,
+          "transferBuffers": 32.062,
+          "v8Heap": 8.5,
+          "mallocObjects": 46.41,
+          "paAllocated": 45.669,
+          "paCommitted": 54.062,
+          "paObjects": 45.669,
+          "paDecommittable": 4.219,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": 0.021,
+          "canvas": null,
+          "skia": 27.984,
+          "sharedMemory": 2.411,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 30.538,
+          "paAllocated": 29.916,
+          "paCommitted": 34.641,
+          "paObjects": 29.916,
+          "paDecommittable": 0.016,
+          "iosurface": 134.984,
+          "skiaGpu": 27.803,
+          "discardable": null,
+          "sharedImages": 134.607
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2625,
+          "jsEventListeners": 135
+        },
+        "usedJs": 3.828
+      },
+      "after300": {
+        "renderer": {
+          "blinkCapacity": 59.25,
+          "blinkObjects": 14.465,
+          "tiles": 68.656,
+          "compositor": 68.656,
+          "canvas": 5.585,
+          "skia": 0.157,
+          "sharedMemory": 2.692,
+          "transferBuffers": 32.062,
+          "v8Heap": 10.0,
+          "mallocObjects": 46.78,
+          "paAllocated": 46.039,
+          "paCommitted": 54.609,
+          "paObjects": 46.039,
+          "paDecommittable": 4.609,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": null,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": 0.021,
+          "canvas": null,
+          "skia": 28.046,
+          "sharedMemory": 2.411,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 33.403,
+          "paAllocated": 32.78,
+          "paCommitted": 37.672,
+          "paObjects": 32.78,
+          "paDecommittable": 0.125,
+          "iosurface": 134.797,
+          "skiaGpu": 27.866,
+          "discardable": null,
+          "sharedImages": 134.42
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2625,
+          "jsEventListeners": 135
+        },
+        "usedJs": 2.91
+      }
+    }
+  },
+  "7-infra-idle": {
+    "start": 1796805151767,
+    "end": 1796805517536,
+    "windows": {
+      "pre": {
+        "renderer": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 235.75,
+            "95": 257.453,
+            "100": 257.453
+          },
+          "footprint": {
+            "50": 117.205,
+            "95": 124.252,
+            "100": 124.252
+          }
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 118.547,
+            "95": 130.828,
+            "100": 130.828
+          },
+          "footprint": {
+            "50": 299.236,
+            "95": 385.72,
+            "100": 385.72
+          }
+        }
+      },
+      "busy": {
+        "renderer": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 260.047,
+            "95": 266.109,
+            "100": 266.109
+          },
+          "footprint": {
+            "50": 127.408,
+            "95": 132.533,
+            "100": 132.533
+          }
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 132.156,
+            "95": 137.672,
+            "100": 137.672
+          },
+          "footprint": {
+            "50": 306.189,
+            "95": 312.048,
+            "100": 312.048
+          }
+        }
+      },
+      "matched": {
+        "renderer": {
+          "n": 299,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 269.688,
+            "95": 275.312,
+            "100": 275.375
+          },
+          "footprint": {
+            "50": 125.595,
+            "95": 126.892,
+            "100": 128.595
+          }
+        },
+        "gpu": {
+          "n": 299,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 144.516,
+            "95": 148.172,
+            "100": 148.203
+          },
+          "footprint": {
+            "50": 321.58,
+            "95": 331.611,
+            "100": 334.908
+          }
+        }
+      },
+      "lastMinute": {
+        "renderer": {
+          "n": 60,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 219.703,
+            "95": 219.953,
+            "100": 220.031
+          },
+          "footprint": {
+            "50": 126.127,
+            "95": 126.377,
+            "100": 126.502
+          }
+        },
+        "gpu": {
+          "n": 60,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 112.234,
+            "95": 112.859,
+            "100": 112.859
+          },
+          "footprint": {
+            "50": 322.47,
+            "95": 332.673,
+            "100": 334.908
+          }
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 364,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 267.359,
+            "95": 275.312,
+            "100": 275.375
+          },
+          "footprint": {
+            "50": 125.486,
+            "95": 128.502,
+            "100": 132.533
+          }
+        },
+        "gpu": {
+          "n": 364,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 141.047,
+            "95": 148.156,
+            "100": 148.203
+          },
+          "footprint": {
+            "50": 321.361,
+            "95": 332.673,
+            "100": 462.189
+          }
+        }
+      }
+    },
+    "views": {
+      "before": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 2.3939873262207514
+      },
+      "active": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 7.556475427677908
+      },
+      "after60": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 21.975798229830485
+      },
+      "after300": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 64.69976709459183
+      }
+    },
+    "infra": {
+      "before": {
+        "renderer": {
+          "blinkCapacity": 59.375,
+          "blinkObjects": 13.182,
+          "tiles": 67.797,
+          "compositor": 67.797,
+          "canvas": 5.585,
+          "skia": 0.136,
+          "sharedMemory": 0.729,
+          "transferBuffers": 32.062,
+          "v8Heap": 5.5,
+          "mallocObjects": 38.488,
+          "paAllocated": 38.033,
+          "paCommitted": 47.125,
+          "paObjects": 37.747,
+          "paDecommittable": 5.391,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 27.959,
+          "sharedMemory": 0.651,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 19.586,
+          "paAllocated": 19.025,
+          "paCommitted": 24.875,
+          "paObjects": 18.963,
+          "paDecommittable": 2.156,
+          "iosurface": 133.938,
+          "skiaGpu": 27.8,
+          "discardable": null,
+          "sharedImages": 133.56
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2625,
+          "jsEventListeners": 135
+        },
+        "usedJs": 2.472
+      },
+      "active": {
+        "renderer": {
+          "blinkCapacity": 59.375,
+          "blinkObjects": 10.055,
+          "tiles": 67.797,
+          "compositor": 67.797,
+          "canvas": 5.585,
+          "skia": 0.136,
+          "sharedMemory": 2.684,
+          "transferBuffers": 32.062,
+          "v8Heap": 6.109,
+          "mallocObjects": 40.222,
+          "paAllocated": 39.481,
+          "paCommitted": 49.844,
+          "paObjects": 39.481,
+          "paDecommittable": 5.891,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 27.908,
+          "sharedMemory": 2.411,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 22.221,
+          "paAllocated": 21.661,
+          "paCommitted": 27.203,
+          "paObjects": 21.598,
+          "paDecommittable": 1.938,
+          "iosurface": 133.938,
+          "skiaGpu": 27.749,
+          "discardable": null,
+          "sharedImages": 133.56
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2625,
+          "jsEventListeners": 135
+        },
+        "usedJs": 2.988
+      },
+      "after60": {
+        "renderer": {
+          "blinkCapacity": 59.375,
+          "blinkObjects": 8.772,
+          "tiles": 68.469,
+          "compositor": 68.469,
+          "canvas": 5.585,
+          "skia": 0.136,
+          "sharedMemory": 2.684,
+          "transferBuffers": 32.062,
+          "v8Heap": 7.25,
+          "mallocObjects": 38.925,
+          "paAllocated": 38.184,
+          "paCommitted": 45.953,
+          "paObjects": 38.184,
+          "paDecommittable": 3.453,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 27.989,
+          "sharedMemory": 2.411,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 29.296,
+          "paAllocated": 28.673,
+          "paCommitted": 32.891,
+          "paObjects": 28.673,
+          "paDecommittable": 0.0,
+          "iosurface": 134.609,
+          "skiaGpu": 27.831,
+          "discardable": null,
+          "sharedImages": 134.232
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2625,
+          "jsEventListeners": 135
+        },
+        "usedJs": 3.716
+      },
+      "after300": {
+        "renderer": {
+          "blinkCapacity": 59.375,
+          "blinkObjects": 20.143,
+          "tiles": 68.469,
+          "compositor": 68.469,
+          "canvas": 5.585,
+          "skia": 0.121,
+          "sharedMemory": 2.684,
+          "transferBuffers": 32.062,
+          "v8Heap": 10.0,
+          "mallocObjects": 40.36,
+          "paAllocated": 39.619,
+          "paCommitted": 47.625,
+          "paObjects": 39.619,
+          "paDecommittable": 3.906,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": null,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 28.007,
+          "sharedMemory": 2.411,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 32.229,
+          "paAllocated": 31.606,
+          "paCommitted": 35.766,
+          "paObjects": 31.606,
+          "paDecommittable": 0.062,
+          "iosurface": 134.609,
+          "skiaGpu": 27.848,
+          "discardable": null,
+          "sharedImages": 134.232
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2625,
+          "jsEventListeners": 135
+        },
+        "usedJs": 3.796
+      }
+    }
+  },
+  "8-infra-burst": {
+    "start": 1796805518503,
+    "end": 1796805884284,
+    "windows": {
+      "pre": {
+        "renderer": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 236.328,
+            "95": 258.016,
+            "100": 258.016
+          },
+          "footprint": {
+            "50": 117.361,
+            "95": 124.627,
+            "100": 124.627
+          }
+        },
+        "gpu": {
+          "n": 19,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 119.906,
+            "95": 132.812,
+            "100": 132.812
+          },
+          "footprint": {
+            "50": 313.955,
+            "95": 375.142,
+            "100": 375.142
+          }
+        }
+      },
+      "busy": {
+        "renderer": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 295.375,
+            "95": 308.984,
+            "100": 308.984
+          },
+          "footprint": {
+            "50": 160.689,
+            "95": 166.642,
+            "100": 166.642
+          }
+        },
+        "gpu": {
+          "n": 14,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 209.672,
+            "95": 225.703,
+            "100": 225.703
+          },
+          "footprint": {
+            "50": 756.752,
+            "95": 779.158,
+            "100": 779.158
+          }
+        }
+      },
+      "matched": {
+        "renderer": {
+          "n": 299,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 324.031,
+            "95": 324.359,
+            "100": 324.375
+          },
+          "footprint": {
+            "50": 165.517,
+            "95": 166.721,
+            "100": 170.127
+          }
+        },
+        "gpu": {
+          "n": 299,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 217.859,
+            "95": 225.016,
+            "100": 225.922
+          },
+          "footprint": {
+            "50": 378.408,
+            "95": 389.58,
+            "100": 444.377
+          }
+        }
+      },
+      "lastMinute": {
+        "renderer": {
+          "n": 60,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 262.672,
+            "95": 324.359,
+            "100": 324.359
+          },
+          "footprint": {
+            "50": 165.361,
+            "95": 165.689,
+            "100": 165.861
+          }
+        },
+        "gpu": {
+          "n": 60,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 155.375,
+            "95": 217.812,
+            "100": 217.812
+          },
+          "footprint": {
+            "50": 365.486,
+            "95": 383.361,
+            "100": 386.267
+          }
+        }
+      },
+      "observed": {
+        "renderer": {
+          "n": 364,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 323.922,
+            "95": 324.359,
+            "100": 324.375
+          },
+          "footprint": {
+            "50": 165.471,
+            "95": 166.721,
+            "100": 170.127
+          }
+        },
+        "gpu": {
+          "n": 364,
+          "maxGapSec": 1.01,
+          "rss": {
+            "50": 217.812,
+            "95": 225.25,
+            "100": 225.922
+          },
+          "footprint": {
+            "50": 379.096,
+            "95": 690.361,
+            "100": 779.158
+          }
+        }
+      }
+    },
+    "views": {
+      "before": {
+        "documentElements": 1136,
+        "svgElements": 93,
+        "angle": 2.394062200821694
+      },
+      "active": {
+        "documentElements": 1830,
+        "svgElements": 759,
+        "angle": 10.733872289117976
+      },
+      "after60": {
+        "documentElements": 1158,
+        "svgElements": 93,
+        "angle": 28.30707765532181
+      },
+      "after300": {
+        "documentElements": 1158,
+        "svgElements": 93,
+        "angle": 71.03398390921186
+      }
+    },
+    "infra": {
+      "before": {
+        "renderer": {
+          "blinkCapacity": 59.25,
+          "blinkObjects": 4.358,
+          "tiles": 68.406,
+          "compositor": 68.406,
+          "canvas": 5.675,
+          "skia": 0.137,
+          "sharedMemory": 0.729,
+          "transferBuffers": 32.062,
+          "v8Heap": 6.0,
+          "mallocObjects": 37.52,
+          "paAllocated": 37.074,
+          "paCommitted": 46.641,
+          "paObjects": 36.788,
+          "paDecommittable": 5.234,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 28.056,
+          "sharedMemory": 0.651,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 19.756,
+          "paAllocated": 19.195,
+          "paCommitted": 25.594,
+          "paObjects": 19.133,
+          "paDecommittable": 2.766,
+          "iosurface": 134.656,
+          "skiaGpu": 27.898,
+          "discardable": null,
+          "sharedImages": 134.263
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2625,
+          "jsEventListeners": 135
+        },
+        "usedJs": 2.482
+      },
+      "active": {
+        "renderer": {
+          "blinkCapacity": 71.579,
+          "blinkObjects": 11.842,
+          "tiles": 268.922,
+          "compositor": 268.922,
+          "canvas": 5.585,
+          "skia": 0.152,
+          "sharedMemory": 2.723,
+          "transferBuffers": 32.062,
+          "v8Heap": 12.0,
+          "mallocObjects": 47.13,
+          "paAllocated": 46.662,
+          "paCommitted": 56.953,
+          "paObjects": 46.398,
+          "paDecommittable": 5.5,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 46.838,
+          "sharedMemory": 2.45,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 40.779,
+          "paAllocated": 40.218,
+          "paCommitted": 48.969,
+          "paObjects": 40.156,
+          "paDecommittable": 3.797,
+          "iosurface": 358.688,
+          "skiaGpu": 46.637,
+          "discardable": null,
+          "sharedImages": 367.606
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 3354,
+          "jsEventListeners": 135
+        },
+        "usedJs": 6.599
+      },
+      "after60": {
+        "renderer": {
+          "blinkCapacity": 85.0,
+          "blinkObjects": 10.067,
+          "tiles": 75.797,
+          "compositor": 75.797,
+          "canvas": 5.585,
+          "skia": 0.155,
+          "sharedMemory": 2.723,
+          "transferBuffers": 32.062,
+          "v8Heap": 10.5,
+          "mallocObjects": 41.249,
+          "paAllocated": 40.517,
+          "paCommitted": 51.359,
+          "paObjects": 40.517,
+          "paDecommittable": 5.594,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": 0.016,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 28.168,
+          "sharedMemory": 2.45,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 37.897,
+          "paAllocated": 37.274,
+          "paCommitted": 44.891,
+          "paObjects": 37.274,
+          "paDecommittable": 0.156,
+          "iosurface": 142.031,
+          "skiaGpu": 27.964,
+          "discardable": null,
+          "sharedImages": 141.638
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2676,
+          "jsEventListeners": 135
+        },
+        "usedJs": 3.294
+      },
+      "after300": {
+        "renderer": {
+          "blinkCapacity": 85.0,
+          "blinkObjects": 12.201,
+          "tiles": 75.797,
+          "compositor": 75.797,
+          "canvas": 5.585,
+          "skia": 0.14,
+          "sharedMemory": 2.723,
+          "transferBuffers": 32.062,
+          "v8Heap": 10.5,
+          "mallocObjects": 41.447,
+          "paAllocated": 40.716,
+          "paCommitted": 51.672,
+          "paObjects": 40.716,
+          "paDecommittable": 5.859,
+          "iosurface": null,
+          "skiaGpu": null,
+          "discardable": null,
+          "sharedImages": null
+        },
+        "gpu": {
+          "blinkCapacity": null,
+          "blinkObjects": null,
+          "tiles": null,
+          "compositor": null,
+          "canvas": null,
+          "skia": 28.152,
+          "sharedMemory": 2.45,
+          "transferBuffers": null,
+          "v8Heap": null,
+          "mallocObjects": 38.784,
+          "paAllocated": 38.161,
+          "paCommitted": 46.078,
+          "paObjects": 38.161,
+          "paDecommittable": 0.109,
+          "iosurface": 142.031,
+          "skiaGpu": 27.948,
+          "discardable": null,
+          "sharedImages": 141.638
+        },
+        "dom": {
+          "documents": 7,
+          "nodes": 2676,
+          "jsEventListeners": 135
+        },
+        "usedJs": 3.685
+      }
+    }
+  }
+}

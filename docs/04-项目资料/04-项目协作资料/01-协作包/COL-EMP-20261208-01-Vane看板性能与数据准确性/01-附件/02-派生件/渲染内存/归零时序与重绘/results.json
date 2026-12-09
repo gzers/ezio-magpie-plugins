@@ -1,0 +1,1353 @@
+{
+  "a-burst": {
+    "before": {
+      "capacity": 59.125,
+      "objects": 10.501,
+      "tiles": 68.453,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 15,
+      "actualEnd": 15.489
+    },
+    "all12": {
+      "capacity": 74.392,
+      "objects": 22.198,
+      "tiles": 264.875,
+      "svg": 759,
+      "nodes": 1830,
+      "actualStart": 44.002,
+      "actualEnd": 44.468
+    },
+    "left11": {
+      "capacity": 74.25,
+      "objects": 19.222,
+      "tiles": 226.406,
+      "svg": 706,
+      "nodes": 1777,
+      "actualStart": 51.168,
+      "actualEnd": 51.635
+    },
+    "left6": {
+      "capacity": 74.25,
+      "objects": 23.918,
+      "tiles": 228.969,
+      "svg": 441,
+      "nodes": 1512,
+      "actualStart": 56.166,
+      "actualEnd": 56.63
+    },
+    "left3": {
+      "capacity": 74.25,
+      "objects": 14.202,
+      "tiles": 202.469,
+      "svg": 282,
+      "nodes": 1355,
+      "actualStart": 59.164,
+      "actualEnd": 59.614
+    },
+    "left1": {
+      "capacity": 74.25,
+      "objects": 19.841,
+      "tiles": 187.5,
+      "svg": 156,
+      "nodes": 1224,
+      "actualStart": 61.166,
+      "actualEnd": 61.621
+    },
+    "left0": {
+      "capacity": 74.25,
+      "objects": 9.788,
+      "tiles": 173.344,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 62.164,
+      "actualEnd": 62.601
+    },
+    "plus2": {
+      "capacity": 74.375,
+      "objects": 26.942,
+      "tiles": 154.203,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 64.001,
+      "actualEnd": 64.656
+    },
+    "plus10": {
+      "capacity": 102.125,
+      "objects": 9.769,
+      "tiles": 71.484,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 72.001,
+      "actualEnd": 72.433
+    },
+    "plus30": {
+      "capacity": 102.125,
+      "objects": 8.173,
+      "tiles": 71.484,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 92.001,
+      "actualEnd": 92.42
+    },
+    "plus60": {
+      "capacity": 102.125,
+      "objects": 19.739,
+      "tiles": 71.484,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 122.001,
+      "actualEnd": 122.443
+    }
+  },
+  "b-idle": {
+    "before": {
+      "capacity": 59.375,
+      "objects": 7.65,
+      "tiles": 56.922,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 15.001,
+      "actualEnd": 15.494
+    },
+    "all12": {
+      "capacity": 59.375,
+      "objects": 5.623,
+      "tiles": 56.922,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 44.001,
+      "actualEnd": 44.438
+    },
+    "left11": {
+      "capacity": 59.375,
+      "objects": 6.554,
+      "tiles": 56.922,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 51.011,
+      "actualEnd": 51.425
+    },
+    "left6": {
+      "capacity": 59.375,
+      "objects": 6.554,
+      "tiles": 56.922,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 56.009,
+      "actualEnd": 56.426
+    },
+    "left3": {
+      "capacity": 59.375,
+      "objects": 11.274,
+      "tiles": 56.922,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 59.008,
+      "actualEnd": 59.431
+    },
+    "left1": {
+      "capacity": 59.375,
+      "objects": 7.798,
+      "tiles": 60.828,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 61.008,
+      "actualEnd": 61.421
+    },
+    "left0": {
+      "capacity": 59.375,
+      "objects": 4.689,
+      "tiles": 60.828,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 62.008,
+      "actualEnd": 62.431
+    },
+    "plus2": {
+      "capacity": 59.375,
+      "objects": 7.676,
+      "tiles": 60.828,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 64,
+      "actualEnd": 64.42
+    },
+    "plus10": {
+      "capacity": 59.375,
+      "objects": 11.499,
+      "tiles": 56.922,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 72.001,
+      "actualEnd": 72.427
+    },
+    "plus30": {
+      "capacity": 59.375,
+      "objects": 4.752,
+      "tiles": 56.922,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 92.002,
+      "actualEnd": 92.421
+    },
+    "plus60": {
+      "capacity": 59.375,
+      "objects": 10.203,
+      "tiles": 60.828,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 121.999,
+      "actualEnd": 122.428
+    }
+  },
+  "c-burst": {
+    "before": {
+      "capacity": 58.125,
+      "objects": 5.718,
+      "tiles": 68.969,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 15.001,
+      "actualEnd": 15.495
+    },
+    "all12": {
+      "capacity": 66.704,
+      "objects": 11.773,
+      "tiles": 270.0,
+      "svg": 759,
+      "nodes": 1830,
+      "actualStart": 44.001,
+      "actualEnd": 44.454
+    },
+    "left11": {
+      "capacity": 66.688,
+      "objects": 26.451,
+      "tiles": 226.062,
+      "svg": 706,
+      "nodes": 1777,
+      "actualStart": 51.165,
+      "actualEnd": 51.636
+    },
+    "left6": {
+      "capacity": 66.688,
+      "objects": 26.041,
+      "tiles": 225.453,
+      "svg": 441,
+      "nodes": 1512,
+      "actualStart": 56.163,
+      "actualEnd": 56.624
+    },
+    "left3": {
+      "capacity": 66.625,
+      "objects": 8.261,
+      "tiles": 195.578,
+      "svg": 282,
+      "nodes": 1355,
+      "actualStart": 59.165,
+      "actualEnd": 59.602
+    },
+    "left1": {
+      "capacity": 66.625,
+      "objects": 7.931,
+      "tiles": 189.531,
+      "svg": 156,
+      "nodes": 1224,
+      "actualStart": 61.164,
+      "actualEnd": 61.606
+    },
+    "left0": {
+      "capacity": 66.625,
+      "objects": 17.047,
+      "tiles": 169.562,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 62.172,
+      "actualEnd": 62.628
+    },
+    "plus2": {
+      "capacity": 66.75,
+      "objects": 46.394,
+      "tiles": 151.906,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 64.002,
+      "actualEnd": 64.668
+    },
+    "plus10": {
+      "capacity": 91.5,
+      "objects": 8.268,
+      "tiles": 71.688,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 72.001,
+      "actualEnd": 72.422
+    },
+    "plus30": {
+      "capacity": 91.5,
+      "objects": 8.949,
+      "tiles": 71.688,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 92.002,
+      "actualEnd": 92.435
+    },
+    "plus60": {
+      "capacity": 91.5,
+      "objects": 14.047,
+      "tiles": 71.688,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 122,
+      "actualEnd": 122.437
+    }
+  },
+  "probe-1-hold": {
+    "before": {
+      "capacity": 59.125,
+      "objects": 6.281,
+      "tiles": 68.219,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 15.001,
+      "actualEnd": 15.485
+    },
+    "all12": {
+      "capacity": 76.267,
+      "objects": 29.259,
+      "tiles": 270.422,
+      "svg": 759,
+      "nodes": 1830,
+      "actualStart": 44.001,
+      "actualEnd": 44.473
+    },
+    "left11": {
+      "capacity": 76.188,
+      "objects": 28.172,
+      "tiles": 228.781,
+      "svg": 706,
+      "nodes": 1777,
+      "actualStart": 51.167,
+      "actualEnd": 51.836
+    },
+    "left6": {
+      "capacity": 76.125,
+      "objects": 10.173,
+      "tiles": 223.781,
+      "svg": 441,
+      "nodes": 1512,
+      "actualStart": 56.166,
+      "actualEnd": 56.614
+    },
+    "left3": {
+      "capacity": 76.125,
+      "objects": 14.858,
+      "tiles": 203.281,
+      "svg": 282,
+      "nodes": 1355,
+      "actualStart": 59.166,
+      "actualEnd": 59.614
+    },
+    "left1": {
+      "capacity": 76.125,
+      "objects": 8.01,
+      "tiles": 192.406,
+      "svg": 156,
+      "nodes": 1224,
+      "actualStart": 61.166,
+      "actualEnd": 61.624
+    },
+    "left0": {
+      "capacity": 76.125,
+      "objects": 17.843,
+      "tiles": 173.438,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 62.167,
+      "actualEnd": 62.645
+    },
+    "plus2": {
+      "capacity": 76.25,
+      "objects": 29.004,
+      "tiles": 157.031,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 64.001,
+      "actualEnd": 64.471
+    },
+    "plus10": {
+      "capacity": 32.094,
+      "objects": 6.73,
+      "tiles": 21.844,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 72.001,
+      "actualEnd": 72.421
+    },
+    "plus30": {
+      "capacity": 25.453,
+      "objects": 4.008,
+      "tiles": 21.844,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 92.002,
+      "actualEnd": 92.259
+    },
+    "plus60": {
+      "capacity": 25.547,
+      "objects": 4.044,
+      "tiles": 21.844,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 122.001,
+      "actualEnd": 122.257
+    },
+    "intervention": {
+      "held": true,
+      "angle": 17.185177012833922,
+      "graph": 93
+    }
+  },
+  "probe-2-run": {
+    "before": {
+      "capacity": 59.375,
+      "objects": 5.586,
+      "tiles": 68.031,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 15.001,
+      "actualEnd": 15.491
+    },
+    "all12": {
+      "capacity": 69.517,
+      "objects": 19.597,
+      "tiles": 269.375,
+      "svg": 759,
+      "nodes": 1830,
+      "actualStart": 44.001,
+      "actualEnd": 44.457
+    },
+    "left11": {
+      "capacity": 69.375,
+      "objects": 15.869,
+      "tiles": 229.531,
+      "svg": 706,
+      "nodes": 1777,
+      "actualStart": 51.17,
+      "actualEnd": 51.857
+    },
+    "left6": {
+      "capacity": 69.375,
+      "objects": 22.544,
+      "tiles": 234.703,
+      "svg": 441,
+      "nodes": 1512,
+      "actualStart": 56.169,
+      "actualEnd": 56.841
+    },
+    "left3": {
+      "capacity": 69.375,
+      "objects": 25.284,
+      "tiles": 206.094,
+      "svg": 282,
+      "nodes": 1355,
+      "actualStart": 59.174,
+      "actualEnd": 59.658
+    },
+    "left1": {
+      "capacity": 69.375,
+      "objects": 18.667,
+      "tiles": 191.25,
+      "svg": 156,
+      "nodes": 1224,
+      "actualStart": 61.165,
+      "actualEnd": 61.617
+    },
+    "left0": {
+      "capacity": 69.375,
+      "objects": 29.687,
+      "tiles": 175.547,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 62.163,
+      "actualEnd": 62.632
+    },
+    "plus2": {
+      "capacity": 69.5,
+      "objects": 57.632,
+      "tiles": 160.984,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 64.001,
+      "actualEnd": 64.648
+    },
+    "plus10": {
+      "capacity": 88.5,
+      "objects": 6.851,
+      "tiles": 71.688,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 72.002,
+      "actualEnd": 72.417
+    },
+    "plus30": {
+      "capacity": 88.5,
+      "objects": 5.577,
+      "tiles": 71.688,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 92,
+      "actualEnd": 92.262
+    },
+    "plus60": {
+      "capacity": 88.5,
+      "objects": 17.811,
+      "tiles": 71.688,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 122.002,
+      "actualEnd": 122.435
+    },
+    "intervention": {
+      "held": false,
+      "angle": 17.185966597568328,
+      "graph": 93
+    }
+  },
+  "probe-3-hold": {
+    "before": {
+      "capacity": 59.0,
+      "objects": 19.022,
+      "tiles": 68.469,
+      "svg": 93,
+      "nodes": 1136,
+      "actualStart": 15.001,
+      "actualEnd": 15.491
+    },
+    "all12": {
+      "capacity": 72.016,
+      "objects": 28.765,
+      "tiles": 269.469,
+      "svg": 759,
+      "nodes": 1830,
+      "actualStart": 44.001,
+      "actualEnd": 44.462
+    },
+    "left11": {
+      "capacity": 71.938,
+      "objects": 25.777,
+      "tiles": 230.172,
+      "svg": 706,
+      "nodes": 1777,
+      "actualStart": 51.166,
+      "actualEnd": 51.649
+    },
+    "left6": {
+      "capacity": 71.875,
+      "objects": 7.41,
+      "tiles": 215.75,
+      "svg": 441,
+      "nodes": 1512,
+      "actualStart": 56.164,
+      "actualEnd": 56.596
+    },
+    "left3": {
+      "capacity": 71.875,
+      "objects": 10.255,
+      "tiles": 202.062,
+      "svg": 282,
+      "nodes": 1355,
+      "actualStart": 59.163,
+      "actualEnd": 59.598
+    },
+    "left1": {
+      "capacity": 71.875,
+      "objects": 28.607,
+      "tiles": 195.219,
+      "svg": 156,
+      "nodes": 1224,
+      "actualStart": 61.164,
+      "actualEnd": 61.629
+    },
+    "left0": {
+      "capacity": 71.875,
+      "objects": 11.145,
+      "tiles": 166.422,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 62.163,
+      "actualEnd": 62.601
+    },
+    "plus2": {
+      "capacity": 72.0,
+      "objects": 60.282,
+      "tiles": 153.453,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 64,
+      "actualEnd": 64.633
+    },
+    "plus10": {
+      "capacity": 25.734,
+      "objects": 4.018,
+      "tiles": 22.109,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 72.001,
+      "actualEnd": 72.26
+    },
+    "plus30": {
+      "capacity": 25.734,
+      "objects": 4.051,
+      "tiles": 22.109,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 92,
+      "actualEnd": 92.251
+    },
+    "plus60": {
+      "capacity": 25.906,
+      "objects": 4.088,
+      "tiles": 22.109,
+      "svg": 93,
+      "nodes": 1158,
+      "actualStart": 122,
+      "actualEnd": 122.253
+    },
+    "intervention": {
+      "held": true,
+      "angle": 17.17707547045538,
+      "graph": 93
+    }
+  },
+  "os-base1": {
+    "pre": {
+      "renderer": {
+        "n": 19,
+        "p95": 237.86,
+        "peak": 237.86
+      },
+      "gpu": {
+        "n": 19,
+        "p95": 121.12,
+        "peak": 121.12
+      }
+    },
+    "busy": {
+      "renderer": {
+        "n": 14,
+        "p95": 276.88,
+        "peak": 276.88
+      },
+      "gpu": {
+        "n": 14,
+        "p95": 193.45,
+        "peak": 193.45
+      }
+    },
+    "recovery": {
+      "renderer": {
+        "n": 299,
+        "p95": 313.86,
+        "peak": 314.59
+      },
+      "gpu": {
+        "n": 299,
+        "p95": 198.31,
+        "peak": 198.92
+      }
+    },
+    "all": {
+      "renderer": {
+        "n": 364,
+        "p95": 313.86,
+        "peak": 314.59
+      },
+      "gpu": {
+        "n": 364,
+        "p95": 198.28,
+        "peak": 198.92
+      }
+    }
+  },
+  "os-variant1": {
+    "pre": {
+      "renderer": {
+        "n": 19,
+        "p95": 237.83,
+        "peak": 237.83
+      },
+      "gpu": {
+        "n": 19,
+        "p95": 118.83,
+        "peak": 118.83
+      }
+    },
+    "busy": {
+      "renderer": {
+        "n": 14,
+        "p95": 281.59,
+        "peak": 281.59
+      },
+      "gpu": {
+        "n": 14,
+        "p95": 199.06,
+        "peak": 199.06
+      }
+    },
+    "recovery": {
+      "renderer": {
+        "n": 299,
+        "p95": 306.14,
+        "peak": 306.16
+      },
+      "gpu": {
+        "n": 299,
+        "p95": 205.48,
+        "peak": 205.53
+      }
+    },
+    "all": {
+      "renderer": {
+        "n": 364,
+        "p95": 306.14,
+        "peak": 306.16
+      },
+      "gpu": {
+        "n": 364,
+        "p95": 205.48,
+        "peak": 205.53
+      }
+    }
+  },
+  "os-variant2": {
+    "pre": {
+      "renderer": {
+        "n": 19,
+        "p95": 238.47,
+        "peak": 238.47
+      },
+      "gpu": {
+        "n": 19,
+        "p95": 117.69,
+        "peak": 117.69
+      }
+    },
+    "busy": {
+      "renderer": {
+        "n": 14,
+        "p95": 285.66,
+        "peak": 285.66
+      },
+      "gpu": {
+        "n": 14,
+        "p95": 204.78,
+        "peak": 204.78
+      }
+    },
+    "recovery": {
+      "renderer": {
+        "n": 298,
+        "p95": 295.58,
+        "peak": 295.64
+      },
+      "gpu": {
+        "n": 298,
+        "p95": 211.52,
+        "peak": 211.56
+      }
+    },
+    "all": {
+      "renderer": {
+        "n": 363,
+        "p95": 295.44,
+        "peak": 295.64
+      },
+      "gpu": {
+        "n": 363,
+        "p95": 211.5,
+        "peak": 211.56
+      }
+    }
+  },
+  "os-base2": {
+    "pre": {
+      "renderer": {
+        "n": 19,
+        "p95": 238.73,
+        "peak": 238.73
+      },
+      "gpu": {
+        "n": 19,
+        "p95": 120.55,
+        "peak": 120.55
+      }
+    },
+    "busy": {
+      "renderer": {
+        "n": 14,
+        "p95": 290.88,
+        "peak": 290.88
+      },
+      "gpu": {
+        "n": 14,
+        "p95": 209.73,
+        "peak": 209.73
+      }
+    },
+    "recovery": {
+      "renderer": {
+        "n": 298,
+        "p95": 305.08,
+        "peak": 305.14
+      },
+      "gpu": {
+        "n": 298,
+        "p95": 216.06,
+        "peak": 216.19
+      }
+    },
+    "all": {
+      "renderer": {
+        "n": 363,
+        "p95": 305.05,
+        "peak": 305.14
+      },
+      "gpu": {
+        "n": 363,
+        "p95": 216.06,
+        "peak": 216.19
+      }
+    }
+  },
+  "baseline-serial": {
+    "enter": {
+      "calls": {
+        "scheduleRender": 27,
+        "renderRequestRows": 27,
+        "renderTraces": 27,
+        "renderNodeBank": 54,
+        "renderMap": 27,
+        "renderLedgerView": 27,
+        "renderModelReadings": 27,
+        "render": 27,
+        "drawWires": 27
+      },
+      "maxRenderPerFrame": 1,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 27,
+          "same": 26
+        },
+        "mobile-map": {
+          "n": 27,
+          "same": 15
+        },
+        "motion": {
+          "n": 27,
+          "same": 26
+        },
+        "wires": {
+          "n": 12,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 12,
+          "same": 0
+        }
+      }
+    },
+    "exit": {
+      "calls": {
+        "scheduleRender": 57,
+        "renderRequestRows": 48,
+        "renderTraces": 48,
+        "renderNodeBank": 96,
+        "renderMap": 48,
+        "renderLedgerView": 48,
+        "renderModelReadings": 48,
+        "render": 48,
+        "drawWires": 48
+      },
+      "maxRenderPerFrame": 1,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 48,
+          "same": 48
+        },
+        "mobile-map": {
+          "n": 48,
+          "same": 36
+        },
+        "motion": {
+          "n": 48,
+          "same": 48
+        },
+        "wires": {
+          "n": 12,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 12,
+          "same": 0
+        }
+      }
+    },
+    "zero2to10": {
+      "calls": {},
+      "maxRenderPerFrame": 0,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 0,
+          "same": 0
+        },
+        "mobile-map": {
+          "n": 0,
+          "same": 0
+        },
+        "motion": {
+          "n": 0,
+          "same": 0
+        },
+        "wires": {
+          "n": 0,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 0,
+          "same": 0
+        }
+      }
+    }
+  },
+  "baseline-batch": {
+    "enter": {
+      "calls": {
+        "scheduleRender": 27,
+        "renderRequestRows": 27,
+        "renderTraces": 27,
+        "renderNodeBank": 54,
+        "renderMap": 27,
+        "renderLedgerView": 27,
+        "renderModelReadings": 27,
+        "render": 27,
+        "drawWires": 27
+      },
+      "maxRenderPerFrame": 1,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 27,
+          "same": 26
+        },
+        "mobile-map": {
+          "n": 27,
+          "same": 15
+        },
+        "motion": {
+          "n": 27,
+          "same": 26
+        },
+        "wires": {
+          "n": 12,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 12,
+          "same": 0
+        }
+      }
+    },
+    "exit": {
+      "calls": {
+        "scheduleRender": 16,
+        "renderRequestRows": 4,
+        "renderTraces": 4,
+        "renderNodeBank": 8,
+        "renderMap": 4,
+        "renderLedgerView": 4,
+        "renderModelReadings": 4,
+        "render": 4,
+        "drawWires": 4
+      },
+      "maxRenderPerFrame": 1,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 4,
+          "same": 4
+        },
+        "mobile-map": {
+          "n": 4,
+          "same": 3
+        },
+        "motion": {
+          "n": 4,
+          "same": 4
+        },
+        "wires": {
+          "n": 1,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 1,
+          "same": 0
+        }
+      }
+    },
+    "zero2to10": {
+      "calls": {},
+      "maxRenderPerFrame": 0,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 0,
+          "same": 0
+        },
+        "mobile-map": {
+          "n": 0,
+          "same": 0
+        },
+        "motion": {
+          "n": 0,
+          "same": 0
+        },
+        "wires": {
+          "n": 0,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 0,
+          "same": 0
+        }
+      }
+    }
+  },
+  "baseline-scopes": {
+    "scheduleRender": {
+      "attributes": 0,
+      "attached": 0,
+      "detached": 0,
+      "text": 0,
+      "calls": 57
+    },
+    "renderRequestRows": {
+      "attributes": 45,
+      "attached": 672,
+      "detached": 669,
+      "text": 0,
+      "calls": 45
+    },
+    "renderTraces": {
+      "attributes": 0,
+      "attached": 0,
+      "detached": 0,
+      "text": 90,
+      "calls": 45
+    },
+    "renderNodeBank": {
+      "attributes": 1742,
+      "attached": 0,
+      "detached": 0,
+      "text": 1039,
+      "calls": 90
+    },
+    "renderMap": {
+      "attributes": 275,
+      "attached": 2025,
+      "detached": 2025,
+      "text": 360,
+      "calls": 45
+    },
+    "renderLedgerView": {
+      "attributes": 270,
+      "attached": 0,
+      "detached": 0,
+      "text": 0,
+      "calls": 45
+    },
+    "renderModelReadings": {
+      "attributes": 125,
+      "attached": 0,
+      "detached": 9,
+      "text": 0,
+      "calls": 45
+    },
+    "render": {
+      "attributes": 1305,
+      "attached": 1575,
+      "detached": 1575,
+      "text": 180,
+      "calls": 45
+    },
+    "drawWires": {
+      "attributes": 9448,
+      "attached": 8280,
+      "detached": 5580,
+      "text": 0,
+      "calls": 45
+    }
+  },
+  "variant-serial": {
+    "enter": {
+      "calls": {
+        "scheduleRender": 27,
+        "renderRequestRows": 27,
+        "renderTraces": 27,
+        "renderNodeBank": 54,
+        "renderMap": 27,
+        "renderLedgerView": 27,
+        "renderModelReadings": 27,
+        "render": 27,
+        "drawWires": 27
+      },
+      "maxRenderPerFrame": 1,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 0,
+          "same": 0
+        },
+        "mobile-map": {
+          "n": 12,
+          "same": 0
+        },
+        "motion": {
+          "n": 0,
+          "same": 0
+        },
+        "wires": {
+          "n": 12,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 12,
+          "same": 0
+        }
+      }
+    },
+    "exit": {
+      "calls": {
+        "scheduleRender": 57,
+        "renderRequestRows": 45,
+        "renderTraces": 45,
+        "renderNodeBank": 90,
+        "renderMap": 45,
+        "renderLedgerView": 45,
+        "renderModelReadings": 45,
+        "render": 45,
+        "drawWires": 45
+      },
+      "maxRenderPerFrame": 1,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 0,
+          "same": 0
+        },
+        "mobile-map": {
+          "n": 12,
+          "same": 0
+        },
+        "motion": {
+          "n": 0,
+          "same": 0
+        },
+        "wires": {
+          "n": 12,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 12,
+          "same": 0
+        }
+      }
+    },
+    "zero2to10": {
+      "calls": {},
+      "maxRenderPerFrame": 0,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 0,
+          "same": 0
+        },
+        "mobile-map": {
+          "n": 0,
+          "same": 0
+        },
+        "motion": {
+          "n": 0,
+          "same": 0
+        },
+        "wires": {
+          "n": 0,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 0,
+          "same": 0
+        }
+      }
+    }
+  },
+  "variant-batch": {
+    "enter": {
+      "calls": {
+        "scheduleRender": 27,
+        "renderRequestRows": 27,
+        "renderTraces": 27,
+        "renderNodeBank": 54,
+        "renderMap": 27,
+        "renderLedgerView": 27,
+        "renderModelReadings": 27,
+        "render": 27,
+        "drawWires": 27
+      },
+      "maxRenderPerFrame": 1,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 0,
+          "same": 0
+        },
+        "mobile-map": {
+          "n": 12,
+          "same": 0
+        },
+        "motion": {
+          "n": 0,
+          "same": 0
+        },
+        "wires": {
+          "n": 12,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 12,
+          "same": 0
+        }
+      }
+    },
+    "exit": {
+      "calls": {
+        "scheduleRender": 16,
+        "renderRequestRows": 3,
+        "renderTraces": 3,
+        "renderNodeBank": 6,
+        "renderMap": 3,
+        "renderLedgerView": 3,
+        "renderModelReadings": 3,
+        "render": 3,
+        "drawWires": 3
+      },
+      "maxRenderPerFrame": 1,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 0,
+          "same": 0
+        },
+        "mobile-map": {
+          "n": 1,
+          "same": 0
+        },
+        "motion": {
+          "n": 0,
+          "same": 0
+        },
+        "wires": {
+          "n": 1,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 1,
+          "same": 0
+        }
+      }
+    },
+    "zero2to10": {
+      "calls": {},
+      "maxRenderPerFrame": 0,
+      "htmlWrites": {
+        "archive-metrics": {
+          "n": 0,
+          "same": 0
+        },
+        "mobile-map": {
+          "n": 0,
+          "same": 0
+        },
+        "motion": {
+          "n": 0,
+          "same": 0
+        },
+        "wires": {
+          "n": 0,
+          "same": 0
+        },
+        "current-overlay": {
+          "n": 0,
+          "same": 0
+        }
+      }
+    }
+  },
+  "variant-scopes": {
+    "scheduleRender": {
+      "attributes": 0,
+      "attached": 0,
+      "detached": 0,
+      "text": 0,
+      "calls": 57
+    },
+    "renderRequestRows": {
+      "attributes": 45,
+      "attached": 672,
+      "detached": 669,
+      "text": 0,
+      "calls": 45
+    },
+    "renderTraces": {
+      "attributes": 0,
+      "attached": 0,
+      "detached": 0,
+      "text": 90,
+      "calls": 45
+    },
+    "renderNodeBank": {
+      "attributes": 1742,
+      "attached": 0,
+      "detached": 0,
+      "text": 1039,
+      "calls": 90
+    },
+    "renderMap": {
+      "attributes": 275,
+      "attached": 540,
+      "detached": 540,
+      "text": 360,
+      "calls": 45
+    },
+    "renderLedgerView": {
+      "attributes": 270,
+      "attached": 0,
+      "detached": 0,
+      "text": 0,
+      "calls": 45
+    },
+    "renderModelReadings": {
+      "attributes": 125,
+      "attached": 0,
+      "detached": 9,
+      "text": 0,
+      "calls": 45
+    },
+    "render": {
+      "attributes": 1305,
+      "attached": 0,
+      "detached": 0,
+      "text": 180,
+      "calls": 45
+    },
+    "drawWires": {
+      "attributes": 9399,
+      "attached": 8280,
+      "detached": 5580,
+      "text": 0,
+      "calls": 45
+    }
+  }
+}

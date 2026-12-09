@@ -1,0 +1,65 @@
+name: Vane optical sampling bounds
+on:
+  push:
+    branches: [qa/vane-0.4.6-route-surface]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Prepare the two isolated test trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/vane/results" "$RUNNER_TEMP/vane/driver"
+          echo "LAB=$RUNNER_TEMP/vane" >> "$GITHUB_ENV"
+          echo "VANE_BUN=$(command -v bun)" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
+          cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
+          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/crop"
+          python qa/render-surface/region-prepare.py "$RUNNER_TEMP/vane/crop"
+          cp -R "$RUNNER_TEMP/vane/crop" "$RUNNER_TEMP/vane/ab"
+          sed -i.bak "s/if (textureOnly) {/if (textureOnly \&\& globalThis.__vaneCrop) {/" "$RUNNER_TEMP/vane/ab/page/lens.js"
+          npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
+          python -m pip install --disable-pip-version-check Pillow==11.3.0
+          "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
+          if [[ ! -x '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' ]]; then
+            "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install msedge
+          fi
+          sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
+          uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
+          '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
+      - name: Compare full and cropped glass sampling in the same frame geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          node qa/render-surface/region-check.cjs "$LAB/ab" > "$LAB/results/regions.jsonl"
+      - name: Check real allocations when the node lenses share the original field
+        shell: bash
+        run: |
+          set -euo pipefail
+          for effect in builtin-stars fixture-filter; do
+            mkdir "$LAB/$effect"
+            VANE_REGION_EFFECT=$effect VANE_PILOT_PREFIX=$effect node qa/render-surface/region-pilot.cjs "$LAB" base/idle crop/idle crop/idle base/idle base/busy crop/busy crop/busy base/busy > "$LAB/results/$effect.jsonl"
+            cp "$LAB"/$effect-*.rss.jsonl "$LAB/results/"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vane-optical-regions
+          path: ${{ runner.temp }}/vane/results/
+          retention-days: 7

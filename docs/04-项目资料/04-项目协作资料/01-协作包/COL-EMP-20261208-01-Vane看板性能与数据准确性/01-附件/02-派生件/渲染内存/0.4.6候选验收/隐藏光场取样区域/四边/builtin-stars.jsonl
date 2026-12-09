@@ -1,0 +1,8 @@
+{"source":"base","caseId":"idle","name":"builtin-stars-0-base-idle.rss.jsonl","field":[583,900],"maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":5.52724690529244}
+{"source":"crop","caseId":"idle","name":"builtin-stars-1-crop-idle.rss.jsonl","field":[448,512],"maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.274109769602161}
+{"source":"crop","caseId":"idle","name":"builtin-stars-2-crop-idle.rss.jsonl","field":[448,512],"maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":5.719365244436179}
+{"source":"base","caseId":"idle","name":"builtin-stars-3-base-idle.rss.jsonl","field":[583,900],"maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":5.347289147711941}
+{"source":"base","caseId":"busy","name":"builtin-stars-4-base-busy.rss.jsonl","field":[583,900],"maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":11.303208639514256}
+{"source":"crop","caseId":"busy","name":"builtin-stars-5-crop-busy.rss.jsonl","field":[448,512],"maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":15.314510727612223}
+{"source":"crop","caseId":"busy","name":"builtin-stars-6-crop-busy.rss.jsonl","field":[448,512],"maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":15.067337548010313}
+{"source":"base","caseId":"busy","name":"builtin-stars-7-base-busy.rss.jsonl","field":[583,900],"maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":14.6695366943753}

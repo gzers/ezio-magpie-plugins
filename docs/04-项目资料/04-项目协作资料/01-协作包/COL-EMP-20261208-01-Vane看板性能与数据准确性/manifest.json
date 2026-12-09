@@ -1184,6 +1184,230 @@
       "media_type": "application/json"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/summary.json",
+      "role": "derived",
+      "sha256": "f086a0d4e7fced2dfc7412beb6977db8ab72d376ff75d7960cd317e9fccbd51f",
+      "size_bytes": 2541,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/builtin-stars-0-base-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "9dfb97b611d737effd9e2700d606ff2996ae7753c17224f5e90dd87298af1e40",
+      "size_bytes": 621,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/builtin-stars-1-crop-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "5406f7f561fa2a420bcfde9f7e53b8e1225a7c1da4d3b16503ace81d3526bb70",
+      "size_bytes": 616,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/builtin-stars-2-crop-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "a6f24105c04c70bf9010d654eb55d392afbe30c468ca832e038c61c5ba963c41",
+      "size_bytes": 607,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/builtin-stars-3-base-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "acf33de61e247238b61e1d20209984fdfc171021a27f1136645573b84c478b49",
+      "size_bytes": 613,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/builtin-stars-4-base-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "af7057bb56f08ffff963477d35817671d2215c73f4025eb6b8d6771f938cc841",
+      "size_bytes": 779,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/builtin-stars-5-crop-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "9b663bd4398f5e73d7543b4ec43356929adf2c9df9fd78c53e14f45e265a94ab",
+      "size_bytes": 763,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/builtin-stars-6-crop-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "16463e16ed3614bf899e21f811bac3261c2476105a17b9ef3f12510f0d7abd77",
+      "size_bytes": 767,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/builtin-stars-7-base-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "db87e0965c0f62921504bd2d590b23ae3b801a3485252795dd38ee7050519e92",
+      "size_bytes": 807,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/builtin-stars.jsonl",
+      "role": "derived",
+      "sha256": "53d797d8e51df11ba5f7bb60375eb4f7ff63e29985c7a0d5c1d0b05f5b8f5e5c",
+      "size_bytes": 1653,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/environment.txt",
+      "role": "derived",
+      "sha256": "216153afc038256e6c69f49b5522a55a197a65157241c0376b787e81ea328aa8",
+      "size_bytes": 104,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/fixture-filter-0-base-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "58df50d79c75092cc64546e018432e2f0696279e484142232476c9a8af9a0916",
+      "size_bytes": 629,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/fixture-filter-1-crop-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "ebeb96929cabc22372a87f322a648ddf24fb9769b6e50804087e099e599bcd23",
+      "size_bytes": 615,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/fixture-filter-2-crop-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "c66b299e1695169360aff9da15666c59cc1188087494b7d82d014e06efcba66a",
+      "size_bytes": 613,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/fixture-filter-3-base-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "308658fddc8995be2edabf7ff7a555dc27f6f8ee4f102fb7038a568877a051a5",
+      "size_bytes": 614,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/fixture-filter-4-base-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "be26872a194ddd133f748d914e16919e2674dedc2d715ff4ae6985ebdd496aff",
+      "size_bytes": 802,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/fixture-filter-5-crop-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "44acfc6ecbe1855ae98c9c5cc706f62f1e1111b7bd1841da70894e3e1f01693c",
+      "size_bytes": 790,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/fixture-filter-6-crop-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "2db0f62fb285566ae4bf89ecf42715094b2e5812019f7adfdd09dfa6347bcd83",
+      "size_bytes": 774,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/fixture-filter-7-base-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "8bff9c2cff20783004701577c7ec7bef92ad2b54c61a3dbc12f25567b14b87b2",
+      "size_bytes": 776,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/fixture-filter.jsonl",
+      "role": "derived",
+      "sha256": "3465653168433a0800848ca867d8d18079465a8028cd53d8a1c9249e06924b3c",
+      "size_bytes": 1665,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/prepare.py",
+      "role": "derived",
+      "sha256": "90f5955c10368dfa83b672b91dd775ebe6fe4b3f01f1f5fa5ecbcef572348e23",
+      "size_bytes": 2332,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/region-check.cjs",
+      "role": "derived",
+      "sha256": "745cb0cf79802398ddcdb2a10eeb741ecf0a19f39fdfbddd2619b8d335efdc03",
+      "size_bytes": 3808,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/region-pilot.cjs",
+      "role": "derived",
+      "sha256": "f3efef85caadee8b4eb7fc8b8fe3e5e80d49a6e49bb84138cdec79dbf5b2766b",
+      "size_bytes": 4261,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/regions.jsonl",
+      "role": "derived",
+      "sha256": "b1438ddc04e7fc28a9b7861dbb1d9dfd508fef156e08e7fe4f4550fdba00233e",
+      "size_bytes": 13606,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/variants-run.json",
+      "role": "derived",
+      "sha256": "9445f6bca8eb7583a315dfeb394487d9c6d190778cce510a830e20fc2052d13b",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/四边/workflow.yml",
+      "role": "derived",
+      "sha256": "a03e66bcae4c4021fbfadd8e3590091c628d0121870716a10907408bc6d33344",
+      "size_bytes": 3015,
+      "media_type": "application/octet-stream"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/固定原点/environment.txt",
+      "role": "derived",
+      "sha256": "216153afc038256e6c69f49b5522a55a197a65157241c0376b787e81ea328aa8",
+      "size_bytes": 104,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/固定原点/prepare.py",
+      "role": "derived",
+      "sha256": "cfd247e29b1c32ce2070fd39aba097ca93440f23ddeed479f73b58711bc735c6",
+      "size_bytes": 2346,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/固定原点/region-check.cjs",
+      "role": "derived",
+      "sha256": "7c8fed03a1ced424932b01d616a23b8185ac2da539b746f30ac687d7aaefe3ed",
+      "size_bytes": 4217,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/固定原点/regions.jsonl",
+      "role": "derived",
+      "sha256": "f283222fd706c5d565e2fc68c88ffa5aaf1dc1182a64dfd8b42d2c5ab78e1d01",
+      "size_bytes": 16078,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/固定原点/variants-run.json",
+      "role": "derived",
+      "sha256": "56a891ea90677fc84abadc91ca2d139e6994ff57178ba903ef17d940a36516f9",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/隐藏光场取样区域/固定原点/workflow.yml",
+      "role": "derived",
+      "sha256": "c3fcff2087cf6d71bcf10c4d05443e9f4958bea4761ed162a2cb4b6128b767d7",
+      "size_bytes": 2857,
+      "media_type": "application/octet-stream"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/首个并发阶段/observations.jsonl.gz",
       "role": "derived",
       "sha256": "f8bd31e967f2d7140460d5475b4e8c41a54e729b436713349ac7e6c5a208db17",
@@ -4134,8 +4358,8 @@
       "path": "03-迭代资料/2026-12-09/16-Vane-0.4.6-通用渲染候选实测.md",
       "role": "discussion",
       "media_type": "text/markdown",
-      "sha256": "50bd5b72b5f41190fd349258849c5fe348449703a1c76ac3817fc87c5e09b4af",
-      "size_bytes": 17487
+      "sha256": "8628e9d1363014bcdc0e61bdbda5fb2ea1b0a694b633cbab099ca0c4b6fdaf06",
+      "size_bytes": 18965
     },
     {
       "path": "README.md",

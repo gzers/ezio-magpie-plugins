@@ -1,0 +1,120 @@
+{
+  "四边": {
+    "total": 72,
+    "controlsMatched": 71,
+    "differentAfterCropping": 42,
+    "byEngine": {
+      "chromium": 18,
+      "webkit": 24
+    },
+    "exampleFull": [
+      583,
+      900
+    ],
+    "exampleCrop": [
+      448,
+      512
+    ]
+  },
+  "固定原点": {
+    "total": 72,
+    "controlsMatched": 71,
+    "differentAfterCropping": 24,
+    "byEngine": {
+      "chromium": 0,
+      "webkit": 24
+    },
+    "exampleFull": [
+      583,
+      900
+    ],
+    "exampleCrop": [
+      512,
+      640
+    ],
+    "maximumChangedPixels": 24,
+    "maximumChannelDelta": 4
+  },
+  "短测": {
+    "fixture-filter-3-base-idle.rss.jsonl": {
+      "samples": 40,
+      "p95MiB": 294.71,
+      "peakMiB": 295.68
+    },
+    "builtin-stars-3-base-idle.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 250.37,
+      "peakMiB": 250.67
+    },
+    "fixture-filter-0-base-idle.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 294.26,
+      "peakMiB": 294.47
+    },
+    "builtin-stars-0-base-idle.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 242.82,
+      "peakMiB": 243
+    },
+    "builtin-stars-2-crop-idle.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 241,
+      "peakMiB": 241.03
+    },
+    "fixture-filter-2-crop-idle.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 289.0,
+      "peakMiB": 289.37
+    },
+    "builtin-stars-1-crop-idle.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 239.68,
+      "peakMiB": 241.54
+    },
+    "fixture-filter-1-crop-idle.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 278.54,
+      "peakMiB": 280.41
+    },
+    "builtin-stars-7-base-busy.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 307.86,
+      "peakMiB": 308.46
+    },
+    "fixture-filter-7-base-busy.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 349.5,
+      "peakMiB": 351.39
+    },
+    "builtin-stars-4-base-busy.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 290.55,
+      "peakMiB": 291.06
+    },
+    "fixture-filter-4-base-busy.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 352.88,
+      "peakMiB": 353.8
+    },
+    "fixture-filter-6-crop-busy.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 337.86,
+      "peakMiB": 338.43
+    },
+    "builtin-stars-6-crop-busy.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 292.98,
+      "peakMiB": 293.46
+    },
+    "fixture-filter-5-crop-busy.rss.jsonl": {
+      "samples": 41,
+      "p95MiB": 346.54,
+      "peakMiB": 349.3
+    },
+    "builtin-stars-5-crop-busy.rss.jsonl": {
+      "samples": 40,
+      "p95MiB": 283.1,
+      "peakMiB": 284.44
+    }
+  }
+}

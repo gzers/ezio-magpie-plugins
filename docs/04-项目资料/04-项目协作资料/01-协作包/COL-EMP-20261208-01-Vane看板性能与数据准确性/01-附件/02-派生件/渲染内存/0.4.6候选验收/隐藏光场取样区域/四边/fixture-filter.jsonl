@@ -1,0 +1,8 @@
+{"source":"base","caseId":"idle","name":"fixture-filter-0-base-idle.rss.jsonl","field":[583,900],"maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":5.6916108441380455}
+{"source":"crop","caseId":"idle","name":"fixture-filter-1-crop-idle.rss.jsonl","field":[448,512],"maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":5.197467641259803}
+{"source":"crop","caseId":"idle","name":"fixture-filter-2-crop-idle.rss.jsonl","field":[448,512],"maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":5.350533365725538}
+{"source":"base","caseId":"idle","name":"fixture-filter-3-base-idle.rss.jsonl","field":[583,900],"maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":5.580457107263842}
+{"source":"base","caseId":"busy","name":"fixture-filter-4-base-busy.rss.jsonl","field":[583,900],"maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":11.660346812237082}
+{"source":"crop","caseId":"busy","name":"fixture-filter-5-crop-busy.rss.jsonl","field":[448,512],"maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":11.866106993880113}
+{"source":"crop","caseId":"busy","name":"fixture-filter-6-crop-busy.rss.jsonl","field":[448,512],"maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":12.108348920213118}
+{"source":"base","caseId":"busy","name":"fixture-filter-7-base-busy.rss.jsonl","field":[583,900],"maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":10.092347026502452}

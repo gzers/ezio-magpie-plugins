@@ -1,0 +1,68 @@
+name: Vane board and settings attachment
+on:
+  push:
+    branches: [qa/vane-0.4.6-route-surface]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Prepare the two isolated test trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/vane/results" "$RUNNER_TEMP/vane/driver"
+          echo "LAB=$RUNNER_TEMP/vane" >> "$GITHUB_ENV"
+          echo "VANE_BUN=$(command -v bun)" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
+          cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
+          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/detached"
+          python qa/render-surface/attachment.py "$RUNNER_TEMP/vane/detached"
+          npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
+          python -m pip install --disable-pip-version-check Pillow==11.3.0
+          "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
+          if [[ ! -x '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' ]]; then
+            "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install msedge
+          fi
+          sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
+          uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
+          '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
+      - name: Exercise unmodified settings on the same runner
+        run: node "$LAB/base/tests/options.cjs" > "$LAB/results/base-settings.log"
+      - name: Verify both engines and complete settings workflows
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node "$LAB/detached/tests/options.cjs" > "$LAB/results/settings.log"
+          node "$LAB/detached/tests/render-pixels.cjs" "$LAB/base" > "$LAB/results/pixels.jsonl"
+      - name: Measure the isolated renderer before and after opening the settings
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          i=0
+          for variant in base detached detached base; do
+            i=$((i+1))
+            node qa/render-surface/attachment-memory.cjs "$LAB/$variant" "$LAB/results/rss-$i.jsonl" "$variant" > "$LAB/results/memory-$i.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vane-editor-attachment
+          path: ${{ runner.temp }}/vane/results/
+          retention-days: 7

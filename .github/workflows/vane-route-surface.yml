@@ -1,4 +1,4 @@
-name: Vane configuration readback comparison
+name: Vane active appearance readback
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   compare:
     runs-on: macos-15-intel
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,8 +30,8 @@ jobs:
           echo "VANE_BUN=$(command -v bun)" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
-          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/conditional"
-          (cd "$RUNNER_TEMP/vane/conditional" && patch -p1 < "$GITHUB_WORKSPACE/qa/render-surface/readback.patch")
+          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/active"
+          (cd "$RUNNER_TEMP/vane/active" && patch -p1 < "$GITHUB_WORKSPACE/qa/render-surface/active.patch")
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
@@ -45,12 +45,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for variant in base conditional; do
-            node qa/render-surface/browser-readback.cjs "$LAB/$variant" "$variant" > "$LAB/results/$variant.jsonl"
+          for variant in base active; do
+            node qa/render-surface/active-browser.cjs "$LAB/$variant" "$variant" > "$LAB/results/$variant.jsonl"
+          done
+      - name: Measure the isolated renderer before and after opening the settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          i=0
+          for variant in base active active base; do
+            i=$((i+1))
+            node qa/render-surface/config-memory.cjs "$LAB/$variant" "$LAB/results/rss-$i.jsonl" "$variant" > "$LAB/results/memory-$i.json"
           done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-configuration-readback
+          name: vane-active-config
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

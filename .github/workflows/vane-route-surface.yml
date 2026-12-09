@@ -1,4 +1,4 @@
-name: Vane gallery memory and poster comparison
+name: Vane settings revision copy comparison
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   compare:
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,7 +31,7 @@ jobs:
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
           cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/active"
-          python qa/render-surface/gallery-prepare.py "$RUNNER_TEMP/vane/active"
+          python qa/render-surface/draft-prepare.py "$RUNNER_TEMP/vane/active"
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
@@ -41,20 +41,24 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Compare the actual thumbnail pixels on both engines
-        run: node qa/render-surface/gallery-check.cjs "$LAB/base" "$LAB/active" > "$LAB/results/gallery.jsonl"
-      - name: Compare repeated gallery switching on dedicated Edge
+      - name: Check unchanged settings and newly saved revisions
+        run: |
+          set -euo pipefail
+          for variant in base active; do
+            node qa/render-surface/draft-functional.cjs "$LAB/$variant" "$variant" > "$LAB/results/$variant-draft.jsonl"
+          done
+      - name: Compare open and close with the same stored revisions
         if: success() || failure()
         run: |
           set -euo pipefail
           i=0
           for tree in base active active base; do
             i=$((i+1))
-            node qa/render-surface/gallery-rss.cjs "$LAB/$tree" "$LAB/results/$i-$tree.rss.jsonl" switch > "$LAB/results/$i-$tree.json"
+            node qa/render-surface/draft-memory.cjs "$LAB/$tree" "$LAB/results/rss-$i.jsonl" "$tree" > "$LAB/results/$i-$tree.json"
           done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-gallery-resources
+          name: vane-draft-copies
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

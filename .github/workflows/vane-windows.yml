@@ -1,0 +1,70 @@
+name: Vane Windows desktop acceptance
+on:
+  push:
+    branches: [qa/vane-0.4.6-windows]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      MAGPIE_NO_INSTALL: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Download and verify release candidates and Magpie
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip --prefix=vane/ --output=vane-0.4.6.zip HEAD:plugins/page-vane package.json README.md index.mjs projection.mjs options configuration page
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c "import hashlib as h,json,zipfile as z; a=z.ZipFile('vane-0.4.6.zip'); rows={i.filename[5:]:h.sha256(a.read(i)).hexdigest() for i in a.infolist() if not i.is_dir()}; digest=h.sha256(json.dumps(rows,sort_keys=True,separators=(',',':')).encode()).hexdigest(); assert len(rows)==133 and digest=='d209af0a360b46df5ff1199932e09f869e64f4da50cc5745d288dda578e30284',digest"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release download vane-v0.4.5 --pattern vane-0.4.5.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release download v0.1.5916 --repo yetone/magpie --pattern magpie-windows-amd64.exe --pattern magpie-cli-windows-amd64.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $files = @{'vane-0.4.5.zip'='d1d5cd6d9f594cdc822b836a6b0d4965b9f746ddcd8c32328eb03385bb4849ab'; 'magpie-windows-amd64.exe'='f1f31727c493b13e5d490802e84d85dfbea4dfa86156c4c1d13d85ce30c3668e'; 'magpie-cli-windows-amd64.exe'='55ad286547511a1e73e239abd7abddef5cda290e948617bdfce905ff2aa647bc'}
+          foreach ($file in $files.Keys) { if ((Get-FileHash $file).Hash -ne $files[$file]) { throw "Checksum mismatch: $file" } }
+          Expand-Archive vane-0.4.5.zip -DestinationPath installed
+      - name: Install test driver
+        run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - name: Open native Magpie, standalone Edge and settings
+        shell: pwsh
+        run: |
+          $env:MAGPIE_BUN=(Get-Command bun).Source
+          $env:XDG_CONFIG_HOME=Join-Path $env:RUNNER_TEMP vane-profile
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9222'
+          $vendor=Start-Process python -ArgumentList 'plugins/page-vane/tests/windows-vendor.py' -PassThru
+          for ($i=0; $i -lt 15; $i++) { try { $null=Invoke-RestMethod 'http://127.0.0.1:34991/v1/models'; break } catch { Start-Sleep -Seconds 1 } }
+          .\magpie-cli-windows-amd64.exe provider add fixture url=http://127.0.0.1:34991/v1 key=fixture models=m
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\magpie-cli-windows-amd64.exe plugin add (Resolve-Path installed/vane).Path
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $old=Start-Process .\magpie-cli-windows-amd64.exe -ArgumentList 'web','--gateway','--no-open','--addr','127.0.0.1:34992' -PassThru
+          $base='http://127.0.0.1:43691'
+          for ($i=0; $i -lt 60; $i++) { try { $version=(Invoke-RestMethod "$base/ready" -TimeoutSec 1).version; if ($version -eq '0.4.5') { break } } catch {} ; Start-Sleep -Seconds 1 }
+          if ($version -ne '0.4.5') { throw '0.4.5 service did not start' }
+          $body=(Invoke-WebRequest "$base/").Content
+          $env:VANE_TEST_PRIOR_KEY=[regex]::Match($body,'<meta name="vane-api" content="([^"]+)"').Groups[1].Value
+          if (!$env:VANE_TEST_PRIOR_KEY) { throw 'No old settings key' }
+          $headers=@{'X-Vane-Key'=$env:VANE_TEST_PRIOR_KEY}
+          $cfg=Invoke-RestMethod "$base/api/config?scope=embedded" -Headers $headers
+          $patch=@{generation=$cfg.generation;general=@{standalone=@{window='all'}}} | ConvertTo-Json -Depth 5
+          $null=Invoke-RestMethod "$base/api/config?scope=embedded" -Headers $headers -Method Post -ContentType 'application/json' -Body $patch
+          $probe=Start-Process node -ArgumentList 'plugins/page-vane/tests/windows-upgrade-page.cjs' -PassThru -NoNewWindow
+          for ($i=0; $i -lt 45; $i++) { if (Test-Path prior-page.ready) { break }; if ($probe.HasExited) { throw 'Prior page failed to load' }; Start-Sleep -Seconds 1 }
+          if (!(Test-Path prior-page.ready)) { throw 'Prior page readiness timed out' }
+          taskkill /F /T /PID $old.Id
+          $old.WaitForExit()
+          Expand-Archive vane-0.4.6.zip -DestinationPath installed -Force
+          $app=Start-Process .\magpie-windows-amd64.exe -ArgumentList 'gui' -PassThru
+          if (!$probe.WaitForExit(180000) -or $probe.ExitCode -ne 0) { throw 'Existing standalone page did not recover' }
+          node plugins/page-vane/tests/windows-desktop.cjs
+          exit $LASTEXITCODE

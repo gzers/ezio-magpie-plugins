@@ -778,6 +778,34 @@
       "media_type": "text/javascript"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/浏览器核验/base.jsonl",
+      "role": "derived",
+      "sha256": "bbc8a7ea3e68ba71a3de99f5726d809789406b82b530be422cf081aaf1dd5cbc",
+      "size_bytes": 652,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/浏览器核验/browser-readback.cjs",
+      "role": "derived",
+      "sha256": "d25b816d68e86644d97f01e020d19470267e6f54dd2d929aaa7bb7cf2596aa86",
+      "size_bytes": 4435,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/浏览器核验/conditional.jsonl",
+      "role": "derived",
+      "sha256": "f45cbfcff9c1c7d9b6043f487c0f399856f121ae975be4149d64906a84268de7",
+      "size_bytes": 652,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/配置回读/浏览器核验/variants-run.json",
+      "role": "derived",
+      "sha256": "d0b11ac22d7e9609ad1c4fdbf12f0e96be71b376dd05d7f68e675b0da1ba04f3",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/首个并发阶段/observations.jsonl.gz",
       "role": "derived",
       "sha256": "f8bd31e967f2d7140460d5475b4e8c41a54e729b436713349ac7e6c5a208db17",
@@ -3728,8 +3756,8 @@
       "path": "03-迭代资料/2026-12-09/16-Vane-0.4.6-通用渲染候选实测.md",
       "role": "discussion",
       "media_type": "text/markdown",
-      "sha256": "fce225cb96b47174160752f24d595df4c9de72e03eb79947f93a4234b92f358f",
-      "size_bytes": 11487
+      "sha256": "0fa65e7a93fafb8109458546f34d2f0e0b16e5832e7f7224fd584c2f2601ff8b",
+      "size_bytes": 12077
     },
     {
       "path": "README.md",

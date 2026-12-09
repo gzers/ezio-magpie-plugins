@@ -1,0 +1,4 @@
+{"kind":"conditional","engine":"chromium","scope":"standalone","revisions":24,"focused":10,"unchangedResponseBodyBytes":0,"updatedRevision":24,"visibleVersions":24}
+{"kind":"conditional","engine":"chromium","scope":"embedded","revisions":24,"focused":10,"unchangedResponseBodyBytes":0,"updatedRevision":24,"visibleVersions":24}
+{"kind":"conditional","engine":"webkit","scope":"standalone","revisions":24,"focused":10,"unchangedResponseBodyBytes":0,"updatedRevision":24,"visibleVersions":24}
+{"kind":"conditional","engine":"webkit","scope":"embedded","revisions":24,"focused":10,"unchangedResponseBodyBytes":0,"updatedRevision":24,"visibleVersions":24}

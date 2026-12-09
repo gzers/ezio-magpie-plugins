@@ -1,0 +1,10 @@
+{
+  "name": "magpie-vane",
+  "version": "0.4.5",
+  "tarball": "https://registry.npmjs.org/magpie-vane/-/magpie-vane-0.4.5.tgz",
+  "integrity": "sha512-pgUF2hxAGEsz1f1jnnf3/33vowOdd6cdop0zeOBCPio2oNo1ooFFoYA3Ahxyqx0HhqmNHMXI67oGm6MKR9m3bA==",
+  "bytes": 263530,
+  "sha256": "bd57a25c1f4fdc436707bb06006ee9ff1cc0611f21cc5c4dc053c94f5cf0c8f7",
+  "registryTime": "2026-12-09T02:34:00.505Z",
+  "latestAtCheck": "0.4.5"
+}

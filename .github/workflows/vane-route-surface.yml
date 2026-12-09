@@ -1,4 +1,4 @@
-name: Vane optical sampling bounds
+name: Vane board and settings attachment
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -30,10 +30,8 @@ jobs:
           echo "VANE_BUN=$(command -v bun)" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
-          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/crop"
-          python qa/render-surface/region-prepare.py "$RUNNER_TEMP/vane/crop"
-          cp -R "$RUNNER_TEMP/vane/crop" "$RUNNER_TEMP/vane/ab"
-          sed -i.bak "s/if (textureOnly) {/if (textureOnly \&\& globalThis.__vaneCrop) {/" "$RUNNER_TEMP/vane/ab/page/lens.js"
+          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/detached"
+          python qa/render-surface/attachment.py "$RUNNER_TEMP/vane/detached"
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
@@ -43,18 +41,24 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Compare full and cropped glass sampling in the same frame geometry
+      - name: Verify both engines and complete settings workflows
         shell: bash
         run: |
           set -euo pipefail
-          node qa/render-surface/region-check.cjs "$LAB/ab" > "$LAB/results/regions.jsonl"
-      - name: Check the pixel contract against restored controls
+          node "$LAB/detached/tests/options.cjs" > "$LAB/results/settings.log"
+          node "$LAB/detached/tests/render-pixels.cjs" "$LAB/base" > "$LAB/results/pixels.jsonl"
+      - name: Measure the isolated renderer before and after opening the settings
         shell: bash
         run: |
-          python -c "import json,os,pathlib; rows=list(map(json.loads,(pathlib.Path(os.environ['LAB'])/'results/regions.jsonl').read_text().splitlines())); assert len(rows)==72; assert not [r for r in rows if r['differences'] and not r['control']], 'visible glass differs'"
+          set -euo pipefail
+          i=0
+          for variant in base detached detached base; do
+            i=$((i+1))
+            node qa/render-surface/attachment-memory.cjs "$LAB/$variant" "$LAB/results/rss-$i.jsonl" "$variant" > "$LAB/results/memory-$i.json"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-optical-regions
+          name: vane-editor-attachment
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

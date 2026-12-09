@@ -17,8 +17,8 @@ async function test(engine,source) {
     await page.addInitScript(()=>{
       let seed=271828;Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
       const draw=CanvasRenderingContext2D.prototype.drawImage;
-      window.surfaces={direct:0,offscreen:0,copy:0};window.painted=new WeakMap();
-      CanvasRenderingContext2D.prototype.drawImage=function(source,...args){const result=draw.call(this,source,...args);if(this.canvas.width===360 && this.canvas.height===165){const card=this.canvas.closest('[data-look-id]');if(card){window.surfaces[source instanceof HTMLCanvasElement?'copy':'direct']++;window.painted.set(this.canvas,document.documentElement.dataset.theme);}else window.surfaces.offscreen++;}return result;};
+      const scratch=new WeakSet(); window.surfaces={direct:0,offscreen:0,copy:0,uniqueScratch:0};window.painted=new WeakMap();
+      CanvasRenderingContext2D.prototype.drawImage=function(source,...args){const result=draw.call(this,source,...args);if(this.canvas.width===360 && this.canvas.height===165){const card=this.canvas.closest('[data-look-id]');if(card){window.surfaces[source instanceof HTMLCanvasElement?'copy':'direct']++;window.painted.set(this.canvas,document.documentElement.dataset.theme);}else {window.surfaces.offscreen++;if(!scratch.has(this.canvas)){scratch.add(this.canvas);window.surfaces.uniqueScratch++;}}}return result;};
     });
     await page.goto(fx.url);await page.getByRole('button',{name:'设置',exact:true}).click();await page.getByRole('tab',{name:'外观方案',exact:true}).click();
     const hashes={};
@@ -36,4 +36,4 @@ async function test(engine,source) {
     assert.deepEqual(errors,[]);return {engine:engine.name(),hashes,surfaces:await page.evaluate(()=>window.surfaces)};
   } finally {await browser?.close();fx.stop();}
 }
-(async()=>{for(const engine of [chromium,webkit]){let baseline;for(const source of process.argv.slice(2)){const result=await test(engine,path.resolve(source));console.log(JSON.stringify({source:path.basename(source),...result}));if(!baseline){baseline=result;assert(result.surfaces.offscreen>0);}else{assert.deepEqual(result.hashes,baseline.hashes);assert.equal(result.surfaces.offscreen,0);assert.equal(result.surfaces.copy,0);assert(result.surfaces.direct>=18);}}}})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{for(const engine of [chromium,webkit]){let baseline;for(const source of process.argv.slice(2)){const result=await test(engine,path.resolve(source));console.log(JSON.stringify({source:path.basename(source),...result}));if(!baseline){baseline=result;assert(result.surfaces.offscreen>0);}else{assert.deepEqual(result.hashes,baseline.hashes);assert.equal(result.surfaces.uniqueScratch,1);assert.equal(result.surfaces.direct,0);assert(result.surfaces.copy>=18);}}}})().catch(e=>{console.error(e);process.exitCode=1;});

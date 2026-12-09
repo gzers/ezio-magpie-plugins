@@ -100,3 +100,20 @@ s=s[:a]+'''    const shown = rows.filter(v => filter === 'all' || filter === opt
     close(false)
     observer.disconnect()
     for (const card of [...grid.children]) removeCard(card)'''+s[b:];p.write_text(s)
+s=p.read_text().replace('  const previews = new WeakMap()', '  const previews = new WeakMap()\n  let raster')
+a=s.index("      const ctx = canvas.getContext('2d')");b=s.index('      preview.image = null',a)
+s=s[:a]+'''      // Keep the same two raster steps for SVG masks on both engines. Only the visible cards retain pixels.
+      if (!raster) {
+        raster = document.createElement('canvas')
+        raster.width = canvas.width
+        raster.height = canvas.height
+      }
+      const frame = raster.getContext('2d')
+      frame.clearRect(0, 0, raster.width, raster.height)
+      frame.drawImage(image, (raster.width - width) / 2, (raster.height - height) / 2, width, height)
+      const ctx = canvas.getContext('2d')
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(raster, 0, 0)
+'''+s[b:];s=s.replace('    for (const card of [...grid.children]) removeCard(card)', '''    for (const card of [...grid.children]) removeCard(card)
+    if (raster) raster.width = 0
+    raster = null''');p.write_text(s)

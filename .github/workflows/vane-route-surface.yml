@@ -41,13 +41,17 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
+      - name: Exercise unmodified settings on the same runner
+        run: node "$LAB/base/tests/options.cjs" > "$LAB/results/base-settings.log"
       - name: Verify both engines and complete settings workflows
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
           node "$LAB/detached/tests/options.cjs" > "$LAB/results/settings.log"
           node "$LAB/detached/tests/render-pixels.cjs" "$LAB/base" > "$LAB/results/pixels.jsonl"
       - name: Measure the isolated renderer before and after opening the settings
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail

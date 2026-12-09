@@ -16,6 +16,12 @@ async function run() {
   await page.locator('button[data-plugin-page]').filter({ hasText: /Vane/i }).first().click({timeout:45000});
   const board = page.frameLocator('iframe.plugin-frame:not(.plugin-panel-frame)');
   const settings = board.getByRole('button', { name: '设置', exact: true });
+  const oldHeaders={'X-Vane-Key':process.env.VANE_TEST_PRIOR_KEY,'Content-Type':'application/json'};
+  const priorConfig=await fetch(service+'api/config?scope=standalone',{headers:oldHeaders});
+  assert.equal(priorConfig.status,200);
+  const saved=await priorConfig.json();assert.equal(saved.options.window,'all');
+  const draft=await fetch(service+'api/config?scope=embedded',{method:'POST',headers:oldHeaders,body:JSON.stringify({generation:saved.generation,general:{embedded:{window:'6'}}})});
+  assert.equal(draft.status,200);console.log('Old preferences and cross-version draft write passed');
   await settings.click();
   assert.equal(await board.locator('meta[name=vane-version]').getAttribute('content'), '0.4.5');
   const dialog = board.getByRole('dialog', { name:'设置', exact:true });

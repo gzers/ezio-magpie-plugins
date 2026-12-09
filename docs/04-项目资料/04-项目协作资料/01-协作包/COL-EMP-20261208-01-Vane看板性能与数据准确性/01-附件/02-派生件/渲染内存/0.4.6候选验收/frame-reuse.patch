@@ -1,0 +1,112 @@
+--- a/page/board.js
++++ b/page/board.js
+@@ -599,20 +599,19 @@
+   const minGap = Math.min(52, Math.max(36, route.entry.amplitude * 8))
+   const capacity = length >= minGap * 4 ? 4 : length >= minGap * 2 ? 2 : 1
+   const count = Math.min(spec.fronts, capacity)
+-  const signature = `${tier}-${count}`
+   let blend = clock.train
+-  if (!blend || blend.signature !== signature) {
++  if (!blend || blend.tier !== tier || blend.count !== count) {
+     const levels = trainPhases.map((_, i) => Number(i < count))
+     const gaps = [0, 1, 2].map((i) => spec.gaps[i] ?? 0)
+     const tails = gaps.map((gap) => Number(gap > 0))
+     const target = [...levels, ...tails, ...gaps, spec.ribbon]
+     const from = blend ? blend.values.slice() : target
+-    blend = clock.train = { signature, target, from, values: from.slice(), started: blend ? clock.elapsed : clock.elapsed - trainFadeMs }
++    blend = clock.train = { tier, count, target, from, values: from.slice(), started: blend ? clock.elapsed : clock.elapsed - trainFadeMs }
+   }
+   const t = Math.min(1, Math.max(0, (clock.elapsed - blend.started) / trainFadeMs))
+   const eased = t * t * (3 - 2 * t)
+   for (let i = 0; i < blend.values.length; i++) blend.values[i] = blend.from[i] + (blend.target[i] - blend.from[i]) * eased
+-  return { tier, count, values: blend.values }
++  return blend
+ }
+ function updateOpacity(element, strength) {
+   const opacity = strength.toFixed(3)
+@@ -749,7 +748,7 @@
+     paintBranch(edge, seconds)
+     if (edge.distances) edge.length = measureCurrent(edge)
+   }
+-  const replying = []
++  let replies = 0, lastReply = null, rate = null
+   for (const route of paintedFlows) {
+     // The request clock starts once the two endpoints and their branches are ready.
+     const connection = Math.min(route.clientEdge.traffic, route.providerEdge?.traffic ?? 1)
+@@ -760,7 +759,9 @@
+     if (connection === 0) continue
+     route.rate = advanceFlow(route, dt, visualDt)
+     if (!route.replay && route.returning && flowInFocus(route)) {
+-      replying.push(route)
++      replies++
++      lastReply = route
++      if (Number.isFinite(route.rate)) rate = rate === null ? route.rate : Math.max(rate, route.rate)
+       route.clientEdge.liveTraffic = Math.max(route.clientEdge.liveTraffic, connection)
+       if (route.providerEdge) route.providerEdge.liveTraffic = Math.max(route.providerEdge.liveTraffic, connection)
+     }
+@@ -771,12 +772,10 @@
+       edge.livePortOpacity = edge.liveTraffic
+     }
+   }
+-  const rates = replying.map(route => route.rate).filter(Number.isFinite)
+-  const rate = rates.length ? Math.max(...rates) : null
+-  showFlowRate(replying.length === 1 ? replying[0] : null)
++  showFlowRate(replies === 1 ? lastReply : null)
+   setFlightRate(rate)
+   if (hubMotion.point) {
+-    paintOrbit(hubReady && state.ambient !== 'off' ? sample : 0, replying.length > 0, rate)
++    paintOrbit(hubReady && state.ambient !== 'off' ? sample : 0, replies > 0, rate)
+     lensStudy?.paint(orbitClock.angle, hubMotion, wireEdges, paintedFlows, state.theme, sample, reducedMotion)
+   }
+   if (floating) flowFrame = requestAnimationFrame(paintCurrent)
+--- a/page/lens.js
++++ b/page/lens.js
+@@ -12,6 +12,9 @@
+   let surfaces = new Map()
+   let width, height, scaleX, scaleY, plotLeft, plotTop, span
+   const washes = new Map()
++  const lensBands = [[1, 2.65], [.93, 2.06], [.86, 1.50], [.77, 1.1], [.66, .86]]
++  const lights = []
++  const focusPoint = { x: 0, y: 0 }
+   let opticalElapsed = 0
+   const pool = { x: 0, y: 0, level: 0, tint: null, strength: null }
+   const backdrop = document.getElementById('vane-effect-backdrop')
+@@ -232,7 +235,7 @@
+     }
+     ctx.clearRect(0, 0, size, size)
+     // Shrinking samples towards the centre emulate a convex section. The rim gathers a wider field.
+-    for (const [radius, reach] of [[1, 2.65], [.93, 2.06], [.86, 1.50], [.77, 1.1], [.66, .86]]) {
++    for (const [radius, reach] of lensBands) {
+       const d = diameter * reach
+       ctx.save()
+       ctx.beginPath()
+@@ -274,7 +277,7 @@
+     elapsedMs = opticalElapsed
+     opticalElapsed = 0
+     const mix = staticPose ? 1 : -Math.expm1(-elapsedMs / 115)
+-    const lights = []
++    lights.length = 0
+     let weight = 0, x = 0, y = 0
+     for (const route of routes) {
+       if (route.connection < 1) continue
+@@ -288,7 +291,11 @@
+       }
+     }
+     const light = theme === 'light'
+-    paintField(angle, hub.point, weight ? { x: x / weight, y: y / weight } : null, light, mix)
++    if (weight) {
++      focusPoint.x = x / weight
++      focusPoint.y = y / weight
++    }
++    paintField(angle, hub.point, weight ? focusPoint : null, light, mix)
+     if (backgroundMotion.paint) {
+       const gain = pool.strength.toFixed(3)
+       if (backdrop.style.getPropertyValue('--background-state-gain') !== gain) backdrop.style.setProperty('--background-state-gain',gain)
+@@ -306,6 +313,7 @@
+     const glass = surfaces.get('gateway')
+     const incident = plumage.paint(hub.point, glass.diameter / 2, lights, routes.some(route => route.replay), elapsedMs, staticPose, flightBlend.current[0])
+     paintLens(glass, hub.point.x, hub.point.y, incident, mix, hub.light.firstElementChild, light)
++    lights.length = 0
+   }
+   return { layout, paint, signal: plumage.signal,
+     setEffect(kind,light) {

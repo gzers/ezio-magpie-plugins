@@ -1,0 +1,7 @@
+{"name": "board-observed", "exit": 1}
+{"name": "regrouped-chromium", "exit": 0}
+{"name": "regrouped-webkit", "exit": 0}
+{"name": "install-tgz-with-npm", "exit": 0}
+{"name": "upgrade-tgz-with-npm-chromium", "exit": 0}
+{"name": "upgrade-tgz-with-npm-webkit", "exit": 0}
+{"name": "board-observed-repeat", "exit": 0}

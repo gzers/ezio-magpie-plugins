@@ -1,0 +1,6 @@
+{"source":"base","caseId":"idle","name":"pilot-0-base-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.8335850097056925}
+{"source":"curves","caseId":"idle","name":"pilot-1-curves-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.834254692539689}
+{"source":"typed","caseId":"idle","name":"pilot-2-typed-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":true,"angle":6.838108379528037}
+{"source":"typed","caseId":"busy","name":"pilot-3-typed-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":true,"angle":13.57976864286026}
+{"source":"curves","caseId":"busy","name":"pilot-4-curves-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":13.573978862132682}
+{"source":"base","caseId":"busy","name":"pilot-5-base-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":13.56559848919622}

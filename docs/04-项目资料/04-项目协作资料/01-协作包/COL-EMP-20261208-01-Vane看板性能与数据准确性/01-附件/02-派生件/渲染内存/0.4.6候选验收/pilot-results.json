@@ -1,0 +1,152 @@
+[
+  {
+    "source": "base",
+    "case": "idle",
+    "samples": 40,
+    "seconds": 39.04,
+    "rendererPeak": 255.34,
+    "gpuPeak": 116.94,
+    "servicePeak": 49.08,
+    "coordinateError": 0
+  },
+  {
+    "source": "curves",
+    "case": "idle",
+    "samples": 40,
+    "seconds": 39.04,
+    "rendererPeak": 252.84,
+    "gpuPeak": 122.56,
+    "servicePeak": 49.16,
+    "coordinateError": 0
+  },
+  {
+    "source": "typed",
+    "case": "idle",
+    "samples": 40,
+    "seconds": 39.04,
+    "rendererPeak": 249.86,
+    "gpuPeak": 116.8,
+    "servicePeak": 49.52,
+    "coordinateError": 0
+  },
+  {
+    "source": "typed",
+    "case": "busy",
+    "samples": 40,
+    "seconds": 39.03,
+    "rendererPeak": 319.94,
+    "gpuPeak": 179.89,
+    "servicePeak": 51.3,
+    "coordinateError": 0
+  },
+  {
+    "source": "curves",
+    "case": "busy",
+    "samples": 40,
+    "seconds": 39.03,
+    "rendererPeak": 322.09,
+    "gpuPeak": 180.34,
+    "servicePeak": 50.48,
+    "coordinateError": 0
+  },
+  {
+    "source": "base",
+    "case": "busy",
+    "samples": 40,
+    "seconds": 39.04,
+    "rendererPeak": 326.78,
+    "gpuPeak": 179.72,
+    "servicePeak": 51.22,
+    "coordinateError": 0
+  },
+  {
+    "source": "optical",
+    "case": "idle",
+    "samples": 40,
+    "seconds": 39.04,
+    "rendererPeak": 247.33,
+    "gpuPeak": 116.72,
+    "servicePeak": 49.47,
+    "coordinateError": 0
+  },
+  {
+    "source": "optical",
+    "case": "busy",
+    "samples": 40,
+    "seconds": 39.04,
+    "rendererPeak": 309.89,
+    "gpuPeak": 184.92,
+    "servicePeak": 51.66,
+    "coordinateError": 0
+  },
+  {
+    "source": "base-layer",
+    "case": "idle",
+    "samples": 40,
+    "seconds": 39.04,
+    "rendererPeak": 243.89,
+    "gpuPeak": 118.58,
+    "servicePeak": 48.97,
+    "coordinateError": 0
+  },
+  {
+    "source": "base-layer",
+    "case": "busy",
+    "samples": 40,
+    "seconds": 39.03,
+    "rendererPeak": 324.33,
+    "gpuPeak": 181.98,
+    "servicePeak": 50.61,
+    "coordinateError": 0
+  },
+  {
+    "source": "axes",
+    "case": "idle",
+    "samples": 40,
+    "seconds": 39.04,
+    "rendererPeak": 255.91,
+    "gpuPeak": 118.25,
+    "servicePeak": 49.52,
+    "coordinateError": 0
+  },
+  {
+    "source": "frame-reuse",
+    "case": "idle",
+    "samples": 40,
+    "seconds": 39.07,
+    "rendererPeak": 256.78,
+    "gpuPeak": 117.52,
+    "servicePeak": 48.89,
+    "coordinateError": 0
+  },
+  {
+    "source": "base",
+    "case": "still",
+    "samples": 40,
+    "seconds": 39.07,
+    "rendererPeak": 183.08,
+    "gpuPeak": 105.47,
+    "servicePeak": 48.75,
+    "coordinateError": 0
+  },
+  {
+    "source": "frame-reuse",
+    "case": "busy",
+    "samples": 40,
+    "seconds": 39.07,
+    "rendererPeak": 329.45,
+    "gpuPeak": 183.16,
+    "servicePeak": 50.86,
+    "coordinateError": 0
+  },
+  {
+    "source": "axes",
+    "case": "busy",
+    "samples": 40,
+    "seconds": 39.07,
+    "rendererPeak": 324.61,
+    "gpuPeak": 175.36,
+    "servicePeak": 50.3,
+    "coordinateError": 0
+  }
+]

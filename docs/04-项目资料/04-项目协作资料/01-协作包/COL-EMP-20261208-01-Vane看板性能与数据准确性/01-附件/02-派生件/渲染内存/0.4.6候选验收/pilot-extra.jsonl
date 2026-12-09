@@ -1,0 +1,9 @@
+{"source":"optical","caseId":"idle","name":"extra-0-optical-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.833131049567302}
+{"source":"optical","caseId":"busy","name":"extra-1-optical-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":13.579738448664271}
+{"source":"base-layer","caseId":"idle","name":"extra-2-base-layer-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.832721595324749}
+{"source":"base-layer","caseId":"busy","name":"extra-3-base-layer-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":13.554012470022812}
+{"source":"axes","caseId":"idle","name":"extra-4-axes-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.829800437755528}
+{"source":"frame-reuse","caseId":"idle","name":"extra-5-frame-reuse-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.832691226595619}
+{"source":"base","caseId":"still","name":"extra-6-base-still.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":0}
+{"source":"frame-reuse","caseId":"busy","name":"extra-7-frame-reuse-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":13.59723345455342}
+{"source":"axes","caseId":"busy","name":"extra-8-axes-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":13.560095815130602}

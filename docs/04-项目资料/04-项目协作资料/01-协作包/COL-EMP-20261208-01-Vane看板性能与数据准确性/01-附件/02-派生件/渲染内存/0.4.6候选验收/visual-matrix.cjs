@@ -20,7 +20,7 @@ async function sample(scope, theme) {
     const html=await (await fetch(fx.url)).text();
     const headers={'X-Vane-Key':/name="vane-api" content="([^"]+)"/.exec(html)[1],'Content-Type':'application/json'};
     const api=`${fx.url}api/config?scope=${scope}`;
-    browser=await chromium.launch({channel:'msedge'});
+    browser=await chromium.launch({channel:'msedge',args:scope==='embedded'?['--force-device-scale-factor=2']:[]});
     const page=await browser.newPage({colorScheme:theme,reducedMotion:'reduce',deviceScaleFactor:2,viewport:scope==='embedded'?{width:1100,height:760}:{width:800,height:1237}});
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.addInitScript(()=>{let seed=44;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};});
@@ -37,13 +37,13 @@ async function sample(scope, theme) {
       assert.equal((await (await fetch(api,{headers})).json()).appearance.active,active);
       await board.evaluate(()=>window.dispatchEvent(new Event('focus')));
       await board.waitForFunction(({active,theme})=>document.querySelector('[data-look-list]')?.value===active && state.theme===theme && archiveState==='ready' && wireEdges.length===6,{active,theme});
-      await board.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.querySelectorAll('img[src]:not([hidden])')].map(i=>i.decode()));});
+      await board.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.querySelectorAll('img[src]:not([hidden])')].filter(i=>i.getClientRects().length && i.getAttribute('src')).map(i=>i.decode()));});
       await delay(800);
       const rendered=await board.evaluate(()=>{
         const r=document.querySelector('#vane-effect-backdrop').getBoundingClientRect();
-        return {scope:document.documentElement.dataset.presentation,theme:state.theme,base:document.documentElement.dataset.base,area:[r.left,r.top,r.width,r.height],viewport:[innerWidth,innerHeight],canvas:[...document.querySelectorAll('.glass-field,.glass-sample')].map(c=>[c.width,c.height]),effective:document.querySelector('.look-timeline:not([hidden])')?.shadowRoot?.querySelector('svg')?.dataset.vaneEffect || (document.querySelector('.look-timeline:not([hidden])')?'silk':document.querySelector('.stage-optics').dataset.liveEffect || (document.querySelector('#vane-effect-backdrop img:not([hidden])[src]')?'image':'default'))};
+        return {scope:document.documentElement.dataset.presentation,theme:state.theme,base:document.documentElement.dataset.base,area:[r.left,r.top,r.width,r.height],viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,canvas:[...document.querySelectorAll('.glass-field,.glass-sample')].map(c=>[c.width,c.height]),effective:document.querySelector('.look-timeline:not([hidden])')?.shadowRoot?.querySelector('svg')?.dataset.vaneEffect || (document.querySelector('.look-timeline:not([hidden])')?'silk':document.querySelector('.stage-optics').dataset.liveEffect || (document.querySelector('#vane-effect-backdrop img:not([hidden])[src]')?'image':'default'))};
       });
-      assert.equal(rendered.scope,scope);assert.equal(rendered.base,scope==='embedded'?'off':'on');
+      assert.equal(rendered.dpr,2);assert.equal(rendered.scope,scope);assert.equal(rendered.base,scope==='embedded'?'off':'on');
       assert.deepEqual(rendered.area,[0,0,...rendered.viewport]);assert.equal(rendered.canvas.length,8);
       assert.equal(rendered.effective,({default:'default','builtin-stars':'starfield','builtin-wave':'silk','builtin-halo':'halo','builtin-reflection':'reflection'})[active]||'image');
       const file=`${scope}-${theme}-${active.replace(':','-')}.png`;await page.screenshot({path:path.join(output,file)});

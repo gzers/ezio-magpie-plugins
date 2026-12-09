@@ -1,0 +1,39 @@
+--- a/page/topology/ports.js
++++ b/page/topology/ports.js
+@@ -215,17 +215,25 @@
+   }
+   edge.driftX = x - edge.relayoutX * blend
+   edge.driftY = y - edge.relayoutY * blend
+-  shift.x = Math.round(x * 100) / 100
+-  shift.y = Math.round(y * 100) / 100
+-  const transform = `translate(${shift.x}px, ${shift.y}px)`
+-  if (edge.transform !== transform) {
+-    // Keep the hit target fixed. Inherited per-frame CSS variables invalidate the whole card.
+-    for (const part of edge.driftingParts) part.style.transform = transform
+-    edge.transform = transform
+-  }
+-  edge.port.x = edge.x + shift.x
+-  edge.port.y = edge.y + shift.y
+-  edge.light.style.transform = `translate(${edge.port.x + edge.centerOffset}px, ${edge.port.y}px)`
++  const dx = Math.round(x * 100) / 100
++  const dy = Math.round(y * 100) / 100
++  // The two coordinates repeat independently. Keep each CSS value on its own axis;
++  // moving the light uses the same rounded displacement as the artwork and the wire.
++  if (!edge.positioned || dx !== shift.x) {
++    const horizontal = `translateX(${dx}px)`
++    for (const part of edge.driftingParts) part.style.transform = horizontal
++    edge.port.x = edge.x + dx
++    edge.light.style.transform = `translateX(${edge.port.x + edge.centerOffset}px)`
++    shift.x = dx
++  }
++  if (!edge.positioned || dy !== shift.y) {
++    const vertical = `0 ${dy}px`
++    for (const part of edge.driftingParts) part.style.translate = vertical
++    edge.port.y = edge.y + dy
++    edge.light.style.translate = `0 ${edge.port.y}px`
++    shift.y = dy
++  }
++  edge.positioned = true
+ }
+ function paintBranch(edge, t) {
+   if (!edge.connected) return

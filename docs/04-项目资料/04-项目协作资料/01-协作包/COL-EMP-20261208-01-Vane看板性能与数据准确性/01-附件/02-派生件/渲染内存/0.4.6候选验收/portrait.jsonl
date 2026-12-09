@@ -1,0 +1,6 @@
+{"screen":{"x":0,"y":30,"width":648,"height":1152,"display":[3200,1350]},"browser":"156.0.8078.4"}
+{"name":"one-return","elapsed":2,"motion":"on","p95":6.3,"over25":0,"callbacks":330,"browserCpu":105.4,"rssMiB":1419,"machineGPU":51}
+{"name":"shared","elapsed":2,"motion":"on","p95":6.5,"over25":0,"callbacks":331,"browserCpu":97.8,"rssMiB":1484,"machineGPU":56}
+{"name":"distributed","elapsed":2,"motion":"on","p95":6.5,"over25":0,"callbacks":331,"browserCpu":97.8,"rssMiB":1503,"machineGPU":52}
+{"name":"paused","elapsed":2,"motion":"off","p95":6.6,"over25":0,"callbacks":331,"browserCpu":11.5,"rssMiB":1520,"machineGPU":47}
+{"hideAndRestore":true,"streams":1}

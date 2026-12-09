@@ -1,0 +1,181 @@
+{
+  "embedded-dark-builtin-halo.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-dark-builtin-reflection.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-dark-builtin-stars.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-dark-builtin-wave.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-dark-default.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-dark-fixture-filter-1.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-dark-fixture-independent-1.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-dark-fixture-managed-1.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-dark-fixture-static-1.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-light-builtin-halo.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-light-builtin-reflection.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-light-builtin-stars.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-light-builtin-wave.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-light-default.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-light-fixture-filter-1.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-light-fixture-independent-1.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-light-fixture-managed-1.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "embedded-light-fixture-static-1.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "standalone-dark-builtin-halo.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "standalone-dark-builtin-reflection.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "standalone-dark-builtin-stars.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "standalone-dark-builtin-wave.png": {
+    "maxChannelError": 16,
+    "highDifferenceBounds": null
+  },
+  "standalone-dark-default.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "standalone-dark-fixture-filter-1.png": {
+    "maxChannelError": 41,
+    "highDifferenceBounds": [
+      356,
+      1014,
+      394,
+      1496
+    ]
+  },
+  "standalone-dark-fixture-independent-1.png": {
+    "maxChannelError": 41,
+    "highDifferenceBounds": [
+      356,
+      1014,
+      394,
+      1496
+    ]
+  },
+  "standalone-dark-fixture-managed-1.png": {
+    "maxChannelError": 30,
+    "highDifferenceBounds": [
+      356,
+      1014,
+      393,
+      1496
+    ]
+  },
+  "standalone-dark-fixture-static-1.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "standalone-light-builtin-halo.png": {
+    "maxChannelError": 16,
+    "highDifferenceBounds": null
+  },
+  "standalone-light-builtin-reflection.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "standalone-light-builtin-stars.png": {
+    "maxChannelError": 16,
+    "highDifferenceBounds": null
+  },
+  "standalone-light-builtin-wave.png": {
+    "maxChannelError": 0,
+    "highDifferenceBounds": null
+  },
+  "standalone-light-default.png": {
+    "maxChannelError": 16,
+    "highDifferenceBounds": null
+  },
+  "standalone-light-fixture-filter-1.png": {
+    "maxChannelError": 31,
+    "highDifferenceBounds": [
+      356,
+      1014,
+      393,
+      1496
+    ]
+  },
+  "standalone-light-fixture-independent-1.png": {
+    "maxChannelError": 31,
+    "highDifferenceBounds": [
+      356,
+      1014,
+      393,
+      1496
+    ]
+  },
+  "standalone-light-fixture-managed-1.png": {
+    "maxChannelError": 24,
+    "highDifferenceBounds": [
+      356,
+      1486,
+      366,
+      1496
+    ]
+  },
+  "standalone-light-fixture-static-1.png": {
+    "maxChannelError": 31,
+    "highDifferenceBounds": [
+      356,
+      1014,
+      393,
+      1496
+    ]
+  }
+}

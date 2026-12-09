@@ -24,7 +24,8 @@ def score(directory):
         times=[start]+[t for t,_ in series]+[stop];span=(stop-start)/1000;maxgap=round(max(b-a for a,b in zip(times,times[1:]))/1000,3)
         assert len(series)>=.9*span-1 and maxgap<5,(directory,role,span,len(series),maxgap)
         vals=sorted(proc['rss']/2**20 for _,proc in series)
-        return dict(n=len(vals),p95=round(vals[math.ceil(len(vals)*.95)-1],2),peak=round(vals[-1],2),maxGapSeconds=maxgap)
+        footprints=sorted(proc['footprint']/2**20 for _,proc in series)
+        return dict(n=len(vals),p95=round(vals[math.ceil(len(vals)*.95)-1],2),peak=round(vals[-1],2),footprintP95=round(footprints[math.ceil(len(vals)*.95)-1],2),maxGapSeconds=maxgap)
     return {role:{label:window(role,start,stop) for label,start,stop in [('pre',ready+5000,ready+24000),('active',ready+37000,ready+51000),('recovery',end-300000,end),('all',at('navigation'),end)]} for role in ['renderer','gpu']}
 
 if __name__=='__main__':print(json.dumps({Path(p).name:score(Path(p)) for p in sys.argv[1:]},ensure_ascii=False,indent=2))

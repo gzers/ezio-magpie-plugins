@@ -1,0 +1,12 @@
+--- a/page/settings/appearance.css
++++ b/page/settings/appearance.css
+@@ -139,3 +139,9 @@
+ #vane-appearance > .vane-appearance-scope { width:min(calc(100% - 2 * var(--settings-inset)),1280px); box-sizing:border-box; margin:0 auto; padding-block:14px 4px; }
+ @media (min-width: 800px) { #vane-appearance > .vane-appearance-scope { width:min(calc(100% - 28px),1280px); } }
+ .look-library-note { flex-basis:100%; margin:0; }
++
++/* Paint the configured page colour on the root canvas. Negative-z decorative layers
++   then share the root stacking context with the board's normal-flow content. */
++:root[data-design='lens'][data-base='on'] { background: var(--board-base-dark, #121b26); }
++:root[data-design='lens'][data-base='on'][data-theme='light'] { background: var(--board-base-light, #dce7e9); }
++:root[data-design='lens'][data-base] body { isolation: auto; background: transparent; }

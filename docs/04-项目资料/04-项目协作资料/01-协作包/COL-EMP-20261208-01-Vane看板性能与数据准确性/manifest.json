@@ -101,9 +101,16 @@
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/allocations.cjs",
       "role": "derived",
-      "sha256": "265b56936d75e301bc5ad4f10b5ec7efbaf71947c1a67e02d31040b467e81135",
-      "size_bytes": 2590,
+      "sha256": "cf97be685f4f4548e98ebcdce8f9ec5c33728769046a968dd270273d6bb57618",
+      "size_bytes": 3514,
       "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/allocations.jsonl",
+      "role": "derived",
+      "sha256": "51fb6139921956b0ebe35946f3b05d86b488ff60e1010e6f19e7084d504f23a1",
+      "size_bytes": 4875,
+      "media_type": "application/x-ndjson"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/anchors-1/rss.jsonl.gz",
@@ -134,10 +141,45 @@
       "media_type": "application/gzip"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/anchors-geometry.jsonl",
+      "role": "derived",
+      "sha256": "77a705789dd27d635c472ced0936bca0a70dde5cfef788b33e2d1f838f8a32c0",
+      "size_bytes": 64894,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/anchors-pixels.jsonl",
+      "role": "derived",
+      "sha256": "516b5a20dbcd922e9d712eee593c043f8bbee070aaa3ae08e88e8e46e962d585",
+      "size_bytes": 1888,
+      "media_type": "application/x-ndjson"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/anchors.patch",
       "role": "derived",
       "sha256": "3ff44966d7d5a27c0a6612111614d65bae2f92da7f5407f4bdf5b01a9f3e63df",
       "size_bytes": 4549,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/appearance-lifecycle.log",
+      "role": "derived",
+      "sha256": "e945171f96993b2b2c373bb3d9a0fbf4b145460492ad52fa997cffac56b98111",
+      "size_bytes": 242,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/axes.patch",
+      "role": "derived",
+      "sha256": "a71b0174a1c8415b7d225433f9a6bdd2a3ae63136160d687e2ce060cae4ca859",
+      "size_bytes": 1646,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/base-layer.patch",
+      "role": "derived",
+      "sha256": "8f669d4ebfd6f24e18c4a269eaa8200a6baafc813feab4e4523c5f0681883196",
+      "size_bytes": 886,
       "media_type": "text/x-diff"
     },
     {
@@ -155,11 +197,53 @@
       "media_type": "application/gzip"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/baseline-2/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "b87fdf94ea3953791a34f770360418c76d9391512c0e609cfe36e1120e5e24a5",
+      "size_bytes": 7841,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/baseline-2/stages.jsonl.gz",
+      "role": "derived",
+      "sha256": "e647c700c34342bb7c60f2d35ea799ebb5c95da2ff9eac31a9b9687b8cb67c22",
+      "size_bytes": 1257,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/baseline-3/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "9ba70fd74f1fc1c0e38142870c952b44da97313f16ba5b18bf4aad9804b2acfa",
+      "size_bytes": 7717,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/baseline-3/stages.jsonl.gz",
+      "role": "derived",
+      "sha256": "55f38d084658549cd57260744a5c4421d1b5613287ee0654d9616719777c8d12",
+      "size_bytes": 1282,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/board-observed-repeat.log",
+      "role": "derived",
+      "sha256": "a18f36f0f7f178c55a3ad5dafab241720ded34ebea1c88e2498a63e0a4433d74",
+      "size_bytes": 318,
+      "media_type": "text/plain"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/compare-images.py",
       "role": "derived",
       "sha256": "50beecf17937aeb05238c820a2bdd67abf186704ca8e962c14d0ff40770c627a",
       "size_bytes": 660,
       "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/contours.cjs",
+      "role": "derived",
+      "sha256": "a44164c01b923f51eb26638df23b3a436822c3ea0eb10f3ca40aacc9227458a0",
+      "size_bytes": 1016,
+      "media_type": "text/javascript"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/coordinate-check.cjs",
@@ -190,11 +274,165 @@
       "media_type": "text/plain"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/display-response.log",
+      "role": "derived",
+      "sha256": "21888907a91308692d93bb9caf17833d8736b66a4c1c243fa0376c50ee1254d4",
+      "size_bytes": 8747,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/extra-0-optical-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "c229adba3b60ddff60253dab90142353d9b65fd7d9e5a6b26c40c15476d663d9",
+      "size_bytes": 606,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/extra-1-optical-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "c8b39b3d32d52aad430607c73d1298469d2d0c3182644966fa110aa90f085344",
+      "size_bytes": 656,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/extra-2-base-layer-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "fc6d823883115cb016c30ee9198ca769f5a46145d4de7204399a0c59dbdf5ba3",
+      "size_bytes": 605,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/extra-3-base-layer-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "f18c14b9a530f060a1ecc566ece98e994e41cff278c08a9645f75dd334705cda",
+      "size_bytes": 646,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/extra-4-axes-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "b02035fee6f19841d9fb60d2d42c954a7062f7fad4fd887e2a2071dcc104f730",
+      "size_bytes": 606,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/extra-5-frame-reuse-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "c9dbcb7495e678690a16de67f2fb3a50198fc2b5702d1a9e011077be79fa1b8b",
+      "size_bytes": 602,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/extra-6-base-still.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "591c564a30f12965944f5f7397d430576b9e5e4d2a1115234a38f38f20e4df36",
+      "size_bytes": 426,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/extra-7-frame-reuse-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "0a9c1bfb4ac26c696c3558944638c990810d4ac93011dab6b88717e3c5ed86ba",
+      "size_bytes": 650,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/extra-8-axes-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "e22e29952fa101d7d0eb4769a235516c513376a97c2377244cb2a3cc40704cd4",
+      "size_bytes": 659,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/frame-reuse.patch",
+      "role": "derived",
+      "sha256": "02d8cdd4f0cc8682504041069b0075e3347600ce2214a55f5207805ca3326b37",
+      "size_bytes": 5268,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/geometry.cjs",
+      "role": "derived",
+      "sha256": "f3ed283a9394a774684cf9784eb57bce23bcc49ea4b638f5cf9f3bb49e6e7f95",
+      "size_bytes": 3915,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/image-regions.json",
+      "role": "derived",
+      "sha256": "ada4db2215522d35c20fd53dcd8ab2948615363cf6123b46c37ed0f01d5a358f",
+      "size_bytes": 4172,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/layers.cjs",
+      "role": "derived",
+      "sha256": "192bac2d78055dece9f52f684a07b46f38b2a207257a0625458288d434f9a3fc",
+      "size_bytes": 2307,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/layers.jsonl",
+      "role": "derived",
+      "sha256": "bf722772bf29f27084ebd0e1b7d031ab66b96f0da379c6cd0a91f1c0a7441b0c",
+      "size_bytes": 11215,
+      "media_type": "application/x-ndjson"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/local-artifacts.json",
       "role": "derived",
       "sha256": "4bdacb1367367663621f55492dab6c1e105cf41538a5b9b494eddf99b4778bf2",
       "size_bytes": 348,
       "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/matrix-contact.jpg",
+      "role": "derived",
+      "sha256": "cd28cd75bf38d181a315dfe2e7939f5e7489f86095c6e46c012a9603e18ee018",
+      "size_bytes": 77346,
+      "media_type": "image/jpeg"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/model-readings.log",
+      "role": "derived",
+      "sha256": "f8a7280d21e539b15c9cbe7f91fe86ec540bd74712f83caa1da851d2baaa01a1",
+      "size_bytes": 276,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/numeric-1/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "713dfc4b0b563ae5641938f8f2f48f58e0e34f7bd3db2b7cc1e66eae4f71e06f",
+      "size_bytes": 7812,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/numeric-1/stages.jsonl.gz",
+      "role": "derived",
+      "sha256": "d4a4333a6a8343d28bfbfb15aefa87dbaebdbaa1465c9802c13a384757f1fcdd",
+      "size_bytes": 1281,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/numeric-2/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "69c024cf2447103e3d3e6a7be0594b4053741ff36fe917012aa19529ac0d3c4f",
+      "size_bytes": 7894,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/numeric-2/stages.jsonl.gz",
+      "role": "derived",
+      "sha256": "896662d183d8ac75da5e03733939cc8d8c4725240fbeda486004315cfffd1269",
+      "size_bytes": 1273,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/numeric-pixels.jsonl",
+      "role": "derived",
+      "sha256": "7308229d9ad692109fdb4ef05165030bf585b90d7dd7a0e85e2bfb683e2261b1",
+      "size_bytes": 2152,
+      "media_type": "application/x-ndjson"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/numeric.patch",
@@ -204,18 +442,179 @@
       "media_type": "text/x-diff"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/optical.patch",
+      "role": "derived",
+      "sha256": "c43958abcb83647d7e84e23ed2c777fcaf1cab36a47ce9ca9b221df5cedef9bb",
+      "size_bytes": 12924,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/options.log",
+      "role": "derived",
+      "sha256": "319017064f19064c1d3c249db7649cd53f8b79e48d56750582736b451ab072c8",
+      "size_bytes": 206,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot-0-base-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "a3a5db8bcb7d3e3d86ade7b21af98fe2a801551896e335c5fe98c788bb643fba",
+      "size_bytes": 604,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot-1-curves-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "f744c870d2225712f0107f55c3b3bcdf67505c73b17e270ba54f339550954c01",
+      "size_bytes": 608,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot-2-typed-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "26da4e806577df0072dc22210e6c401ef9665b7aec92ab816db255fe05773df4",
+      "size_bytes": 612,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot-3-typed-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "bda53b6a97599217e0459c5a908aceffdd1f474280e102929c3cd7c45ce97f38",
+      "size_bytes": 636,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot-4-curves-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "f12908c64400a5ddb116faa6aa9fcedd573d7e793753d07fc1c604993b5aabb0",
+      "size_bytes": 644,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot-5-base-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "fc73ceec03c54cdc8b0c55d1a44186b2ec912929fe4dcd45c3c4ae0d480ba91b",
+      "size_bytes": 652,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot-extra.jsonl",
+      "role": "derived",
+      "sha256": "30dc9edcdafc209c1288320bfeaec719fcdea8b87f36a434d6565b23c0a98ef1",
+      "size_bytes": 1677,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot-results.json",
+      "role": "derived",
+      "sha256": "8333312aea1b6fb314df287c877603f3c681bf70430c933a65757f28c46c367d",
+      "size_bytes": 2949,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot-summary.py",
+      "role": "derived",
+      "sha256": "60244c95915062bd6083893ee360536fe98459a12e4d16a699579409bbd3ba14",
+      "size_bytes": 1074,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot.cjs",
+      "role": "derived",
+      "sha256": "05ec0035ff482e98871a925b0131cd7580a41d795c26d018e36e7d5a90641b72",
+      "size_bytes": 3282,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/pilot.jsonl",
+      "role": "derived",
+      "sha256": "3d391cb7f125104dd3ef8c9d9daa56d8b14879f2573d8ff5fdebb92b62d083d5",
+      "size_bytes": 1097,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/portrait.jsonl",
+      "role": "derived",
+      "sha256": "3de21ad6279d23beea5e6756acd318daf9c70e465d1fb3383595fcfd311139a9",
+      "size_bytes": 662,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/qualify-record.py",
+      "role": "derived",
+      "sha256": "244e5861330f41d692eec7958c17ab5ddb84f63a59a59b120ee53afd8502af9e",
+      "size_bytes": 2018,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/qualify.py",
+      "role": "derived",
+      "sha256": "426501f50fc70bd3e26493b65441ca7b8dd94f6a3ff83dfb0602f8df59fa357d",
+      "size_bytes": 1771,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/regression-status.jsonl",
+      "role": "derived",
+      "sha256": "84ecea486969108667ad24959f3ae0125f1c3c1d3c1fb0e5e10928fe5010fed0",
+      "size_bytes": 888,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/render-pixels.log",
+      "role": "derived",
+      "sha256": "516b5a20dbcd922e9d712eee593c043f8bbee070aaa3ae08e88e8e46e962d585",
+      "size_bytes": 1888,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/retry.jsonl",
+      "role": "derived",
+      "sha256": "3f7e4ad02ea3128c53418a824c2f9caa1a4dd8cd4163e4dcce4c04f4f84d97c4",
+      "size_bytes": 313,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/route-detail.log",
+      "role": "derived",
+      "sha256": "16f36b12d107057dbda35dc75fe1ce32ac58d0b00cd5f6fef49664b5dab54aee",
+      "size_bytes": 608,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/schema-check.json",
+      "role": "derived",
+      "sha256": "81c8c27f5671ccb382614ce76826f5161503e6abbe29c86bf64b4cdf18f4e1ae",
+      "size_bytes": 122,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/schema-check.mjs",
+      "role": "derived",
+      "sha256": "f18334d3563f63ff0749ae654f09a5c6fbbe0e044d1ab1d75671d5c6ad88aad9",
+      "size_bytes": 1737,
+      "media_type": "text/javascript"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/score.py",
       "role": "derived",
-      "sha256": "be77119e1e1363f911aed32b468c5cdf67b4a7063f2db976bf12b520b6d79438",
-      "size_bytes": 2159,
+      "sha256": "6f61e842abe89f36f86e88e5b7f1d846b74843f3657f3c02642fdb8ccb326b02",
+      "size_bytes": 2292,
       "media_type": "text/x-python"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/scores.json",
       "role": "derived",
-      "sha256": "cd2d687fad0c370d814b3843738113f942da07ee833c1055acc223b37876f08d",
-      "size_bytes": 3105,
+      "sha256": "352c49bb767788e9434d791b5ebd84f2da4271c20de6aabbfa10061aa5bc92b4",
+      "size_bytes": 9036,
       "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/typed.patch",
+      "role": "derived",
+      "sha256": "168373d6cb7aeda089f10bf8157e891c0cf08d99995355f16b1ce1e9a782204b",
+      "size_bytes": 5669,
+      "media_type": "text/x-diff"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/unit.log",
@@ -225,11 +624,39 @@
       "media_type": "text/plain"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/verified-checks.json",
+      "role": "derived",
+      "sha256": "7c319f472fd0f935f9dbc19821226b642bf5723c93a9ae948a0f721c21bceb9c",
+      "size_bytes": 10851,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/visual-candidate.jsonl",
+      "role": "derived",
+      "sha256": "b86a5dd502c8bff07e2bc722ac726f24466cddf05ce4a96c4ea64fe0d25266d7",
+      "size_bytes": 10794,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/visual-comparison.jsonl",
+      "role": "derived",
+      "sha256": "fa3dd7b98c05618a7f3fe5d6f36cdd609959423e0d66ca7e3d61cb14e38b774a",
+      "size_bytes": 5549,
+      "media_type": "application/x-ndjson"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/visual-matrix.cjs",
       "role": "derived",
-      "sha256": "c2c129e04e06e12630be915a18dfda148ab9a22ae20546083d03964f1a0301db",
-      "size_bytes": 4863,
+      "sha256": "e92bac0d0be853a5ab36a309d000a0e8ba55ad85a1ceb91f2a61d03bc4110d72",
+      "size_bytes": 5036,
       "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/visual-reference.jsonl",
+      "role": "derived",
+      "sha256": "0edd6de36fabf13153ad81f634345827d4658962e2fb97460981280352a02316",
+      "size_bytes": 10614,
+      "media_type": "application/x-ndjson"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/windows-run.json",
@@ -3146,22 +3573,22 @@
     {
       "path": "03-迭代资料/2026-12-09/15-Vane-0.4.6-通用渲染优化实施与验收清单.md",
       "role": "discussion",
-      "sha256": "427de718c21148da432134206bfd890222897abd286d7e9ef6ae95e77c2fa4d4",
-      "size_bytes": 8674,
+      "sha256": "fe4aab3fb4dd12376dbcb9fa021083a4e72c2c4fcf153d2b6bd71c801e07da90",
+      "size_bytes": 8767,
       "media_type": "text/markdown"
     },
     {
       "path": "03-迭代资料/2026-12-09/16-Vane-0.4.6-通用渲染候选实测.md",
       "role": "discussion",
       "media_type": "text/markdown",
-      "sha256": "19529b40c32c5874a7babccf102ce6e6d5db41a31ab56009922d6b591d152e01",
-      "size_bytes": 1805
+      "sha256": "f71c3d549426f633a28a4f4df857a9e69c704fb28d870880aa14d7763f36a8cb",
+      "size_bytes": 7931
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "30b180a376c2494206c4d1a83220160d50f493332e4a25a18d1ff83b55146995",
-      "size_bytes": 4822,
+      "sha256": "254b604bc2db33d597bd816d865ed67859cc96e1492765fe138d253304b58e40",
+      "size_bytes": 4834,
       "media_type": "text/markdown"
     }
   ]

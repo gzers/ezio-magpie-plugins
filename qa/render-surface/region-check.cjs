@@ -19,18 +19,19 @@ async function trial(browser, theme, busy){
     for(const id of ['default','builtin-stars','builtin-wave',...imports.map(row=>row.id),'builtin-halo','default']){
       await select(id);await page.evaluate(()=>dispatchEvent(new Event('focus')));await page.waitForFunction(id=>document.querySelector('[data-look-list]').value===id,id);
       const shots=await page.evaluate(async()=>{
-        await document.fonts.ready;const now=performance.now();const out=[];
+        await document.fonts.ready;const now=performance.now();const out=[];const baseline=new Map();
         for(const enabled of [false,true,false]){
           globalThis.__vaneCrop=enabled;paintCurrent(now);paintCurrent(now);
           const stage=document.querySelector('.glass-field');const canvases=[...document.querySelectorAll('.glass-sample')];
           if(getComputedStyle(stage).visibility!=='hidden')canvases.unshift(stage);
-          const samples=await Promise.all(canvases.map(async c=>{const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const h=new Uint8Array(await crypto.subtle.digest('SHA-256',data));return {id:c.closest('.node-card')?.dataset.node||c.className,width:c.width,height:c.height,hash:Array.from(h).map(n=>n.toString(16).padStart(2,'0')).join('')};}));
+          const samples=await Promise.all(canvases.map(async c=>{const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let pixels=0,max=0;const original=baseline.get(c);if(!original)baseline.set(c,data);else for(let i=0;i<data.length;i+=4){let delta=0;for(let k=0;k<4;k++)delta=Math.max(delta,Math.abs(data[i+k]-original[i+k]));if(delta)pixels++;max=Math.max(max,delta);}
+          const h=new Uint8Array(await crypto.subtle.digest('SHA-256',data));return {pixels,max,id:c.closest('.node-card')?.dataset.node||c.className,width:c.width,height:c.height,hash:Array.from(h).map(n=>n.toString(16).padStart(2,'0')).join('')};}));
           out.push({field:[stage.width,stage.height],visible:getComputedStyle(stage).visibility!=='hidden',samples});
         }return out;
       });
       const mismatch=(a,b)=>a.samples.filter((r,i)=>r.hash!==b.samples[i].hash || r.id!==b.samples[i].id).map(r=>r.id);const [a,b,c]=shots;const diff=mismatch(a,b),control=mismatch(a,c);
       assert(a.visible?b.field.join()===a.field.join():b.field[0]*b.field[1]<a.field[0]*a.field[1]);
-      console.log(JSON.stringify({engine:browser.browserType().name(),theme,busy,id,full:a.field,selected:b.field,visible:a.visible,canvases:a.samples.length,differences:diff,control}));
+      console.log(JSON.stringify({engine:browser.browserType().name(),theme,busy,id,full:a.field,selected:b.field,visible:a.visible,canvases:a.samples.length,changedPixels:b.samples.reduce((n,c)=>n+c.pixels,0),maxChannelDifference:Math.max(...b.samples.map(c=>c.max)),differences:diff,control}));
     }
     assert.deepEqual(errors,[]);
   }finally{await page?.close();fx.stop();}

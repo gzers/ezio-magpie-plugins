@@ -21,6 +21,7 @@ p=Path(sys.argv[1])/'page/lens.js';s=p.read_text();a='  let opticalElapsed = 0';
       x0 = Math.max(0,Math.floor(x0/64)*64); y0 = Math.max(0,Math.floor(y0/64)*64)
       x1 = Math.min(rasterWidth,Math.ceil(x1/64)*64); y1 = Math.min(rasterHeight,Math.ceil(y1/64)*64)
     }
+    x0=0;y0=0
     left=x0;top=y0
     const w=Math.max(1,x1-x0), h=Math.max(1,y1-y0)
     if (stage.width!==w) stage.width=w

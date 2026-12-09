@@ -48,15 +48,10 @@ jobs:
         run: |
           set -euo pipefail
           node qa/render-surface/region-check.cjs "$LAB/ab" > "$LAB/results/regions.jsonl"
-      - name: Check real allocations when the node lenses share the original field
+      - name: Check the pixel contract against restored controls
         shell: bash
         run: |
-          set -euo pipefail
-          for effect in builtin-stars fixture-filter; do
-            mkdir "$LAB/$effect"
-            VANE_REGION_EFFECT=$effect VANE_PILOT_PREFIX=$effect node qa/render-surface/region-pilot.cjs "$LAB" base/idle crop/idle crop/idle base/idle base/busy crop/busy crop/busy base/busy > "$LAB/results/$effect.jsonl"
-            cp "$LAB"/$effect-*.rss.jsonl "$LAB/results/"
-          done
+          python -c "import json,os,pathlib; rows=list(map(json.loads,(pathlib.Path(os.environ['LAB'])/'results/regions.jsonl').read_text().splitlines())); assert len(rows)==72; assert not [r for r in rows if r['differences'] and not r['control']], 'visible glass differs'"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

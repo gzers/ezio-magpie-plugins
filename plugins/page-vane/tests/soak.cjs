@@ -25,7 +25,12 @@ const stages = Object.fromEntries(phases.map((phase, index) => [phase, index]));
 const viewports = { embedded: { width: 1100, height: 760 }, standalone: { width: 800, height: 1237 } };
 const providers = ['brook', 'lake', 'river'];
 
+let nativeRSS;
 async function residentMemory(ids) {
+  if (process.platform === 'darwin') {
+    nativeRSS ??= require('./macos-rss.cjs')();
+    return nativeRSS.read(ids);
+  }
   for (let retry = 0; ; retry++) {
     try {
       const rows = execFileSync('/bin/ps', ['-o', 'pid=,rss=', '-p', ids.join(',')], { encoding: 'utf8' });
@@ -259,4 +264,4 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+main().finally(() => nativeRSS?.close()).catch(error => { console.error(error); process.exitCode = 1; });

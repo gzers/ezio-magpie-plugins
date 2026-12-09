@@ -1,4 +1,4 @@
-name: Vane gallery resource snapshots
+name: Vane 0.4.6 integrated settings regression
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -7,11 +7,12 @@ permissions:
 jobs:
   compare:
     runs-on: macos-15-intel
-    timeout-minutes: 50
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -29,9 +30,11 @@ jobs:
           echo "LAB=$RUNNER_TEMP/vane" >> "$GITHUB_ENV"
           echo "VANE_BUN=$(command -v bun)" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
-          cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
-          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/active"
-          python qa/render-surface/gallery-prepare.py "$RUNNER_TEMP/vane/active"
+          cp -R plugins/page-vane "$RUNNER_TEMP/vane/candidate"
+          mkdir -p "$RUNNER_TEMP/vane/base"
+          git show "$(git rev-parse HEAD^)":plugins/page-vane/page/settings/appearance-gallery.js > "$RUNNER_TEMP/vane/old-gallery.js"
+          cp -R plugins/page-vane/. "$RUNNER_TEMP/vane/base/"
+          cp "$RUNNER_TEMP/vane/old-gallery.js" "$RUNNER_TEMP/vane/base/page/settings/appearance-gallery.js"
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
@@ -41,15 +44,20 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Trace only detailed allocator dumps at the three boundaries
+      - name: Validate full settings, both presentation modes and gallery artwork
+        shell: bash
         run: |
           set -euo pipefail
-          for arm in idle settings switch; do
-            node qa/render-surface/gallery-resource.cjs "$LAB/base" "$LAB/results/$arm.rss.jsonl" "$arm" > "$LAB/results/$arm.json"
+          cd "$LAB/candidate"
+          for test in options appearance-lifecycle render-layers; do
+            node "tests/$test.cjs" > "$LAB/results/$test.log" 2>&1 || { cat "$LAB/results/$test.log"; exit 1; }
           done
+          cd "$GITHUB_WORKSPACE"
+          node qa/render-surface/draft-functional.cjs "$LAB/candidate" active > "$LAB/results/revisions.jsonl"
+          node qa/render-surface/gallery-check.cjs "$LAB/base" "$LAB/candidate" > "$LAB/results/gallery.jsonl"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-gallery-tracing
+          name: vane-settings-integration
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

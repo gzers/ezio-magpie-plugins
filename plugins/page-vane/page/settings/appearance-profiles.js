@@ -199,6 +199,11 @@ const vaneLooks = (() => {
       data.versions = [...presets, ...data.versions.filter(v=>!presetIds.has(v.id))]
       importedId = null; title.value = active().name; effect = active().effect; setTokens(active().tokens); status.textContent = ''; listVersions(); draw()
     }
+    function pendingChanges(savedVersions) {
+      const saved = new Set(savedVersions.map(version => version.id))
+      const versions = snapshots().filter(version => !presetIds.has(version.id) && !saved.has(version.id))
+      return { active: data.active, versions }
+    }
     function draft() { return {name:title.value.trim() || active().name,settings:values(controls.read()),tokens:{...tokens},effect} }
     function save() {
       const next = draft(), previous = active()
@@ -305,7 +310,7 @@ const vaneLooks = (() => {
     window.addEventListener('vane-viewchange',draw);motionPreference.addEventListener('change',draw)
     setTokens(); list.replaceChildren(); mountVaneSelects(host)
     load()
-    return {load,save,draw,openNew,openDetail:gallery.edit,dismiss:gallery.dismiss,activateDefault:()=>activate('default'),setVisible(value){browsing=value;gallery.setVisible(value);if(value)gallery.show();draw()},snapshot:()=>structuredClone(data),draft}
+    return {load,save,draw,openNew,openDetail:gallery.edit,dismiss:gallery.dismiss,activateDefault:()=>activate('default'),setVisible(value){browsing=value;gallery.setVisible(value);if(value)gallery.show();draw()},activeId:()=>data.active,pendingChanges,draft}
   }
   return {mount}
 })()

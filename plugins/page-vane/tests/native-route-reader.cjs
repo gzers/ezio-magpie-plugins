@@ -81,7 +81,16 @@ async function readNative(page, id, { phase = 'terminal', model, time } = {}) {
         label: read(part, '.k'), value: read(part, '.v'),
       })) }),
     }));
-    const candidates = all(view, '.rt-accts > li:not(.rt-gap)').map(item => ({
+    // Magpie groups seats under request-model headings when several routes are expanded.
+    const seats = all(view, '.rt-accts > li:not(.rt-gap)');
+    const grouped = seats.some(item => item.matches('.rt-sub.rt-route'));
+    const requested = read(row, '.asked .m');
+    let selectedGroup = !grouped;
+    const candidates = seats.filter(item => {
+      if (!item.matches('.rt-sub.rt-route')) return selectedGroup;
+      selectedGroup = read(item, '.mdl') === requested;
+      return false;
+    }).map(item => ({
       kind: item.className, provider: read(item, '.prov'), who: read(item, '.who'),
       model: read(item, '.mdl'), outcome: read(item, '.pick'), text: text(item),
     }));

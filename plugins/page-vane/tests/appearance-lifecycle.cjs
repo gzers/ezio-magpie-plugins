@@ -60,10 +60,16 @@ async function check(engine) {
     }
     await captureStyle.evaluate(style => style.remove());
     const before = await board.locator('canvas').count();
-    for (let i = 0; i < 3; i++) {
+    const cycles = 15;
+    for (let i = 0; i < cycles; i++) {
+      const version = versions[i % versions.length];
+      await page.emulateMedia({ colorScheme: i % 2 ? 'light' : 'dark' });
+      await select(version.id);
+      await notify(true);
+      await waitSelected(version.id);
       await board.getByRole('button', { name: '设置', exact: true }).click();
       await board.getByRole('tab', { name: '外观方案', exact: true }).click();
-      const card = board.locator('[data-look-id="fixture-managed:1"]');
+      const card = board.locator(`[data-look-id="${version.id}"]`);
       await card.hover();
       await card.click();
       await board.locator('.vane-look-sample img[src]').waitFor();
@@ -72,7 +78,7 @@ async function check(engine) {
       assert.equal(await board.locator('canvas').count(), before);
     }
     assert.deepEqual(errors, []);
-    console.log(`${engine.name()} ${browser.version()} · static, independent and managed SVG, host hide/show, three gallery cycles: passed`);
+    console.log(`${engine.name()} ${browser.version()} · static, independent and managed SVG, host hide/show, ${cycles} theme, appearance and gallery cycles: passed`);
   } finally { await browser?.close(); fixture.stop(); }
 }
 (async () => { for (const engine of [chromium, webkit]) await check(engine); })().catch(error => { console.error(error); process.exitCode = 1; });

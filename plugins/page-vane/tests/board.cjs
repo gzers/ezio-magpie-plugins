@@ -95,12 +95,17 @@ async function openingSequence(browser, fixture) {
               turn: matrix.m33, x: matrix.m41, y: matrix.m42, lens: Number(getComputedStyle(lens).opacity),
               ripple: Number(getComputedStyle(ring).opacity), ports, lights });
           }
-          if (samples.length < 380) requestAnimationFrame(sample);
+          const last = samples.at(-1);
+          if (last?.lights.length === 4 && Object.values(last.ports).every(port => port.presence === 1)) {
+            window.openingSampleComplete = true;
+          } else requestAnimationFrame(sample);
         }
         requestAnimationFrame(sample);
       });
       await page.goto(fixture.url);
       await page.waitForFunction(() => [...document.querySelectorAll('.current-marker')].filter(marker => Number(marker.style.opacity) > .5).length === 4);
+      // The observer can run before the board paints the fourth route in the same frame.
+      await page.waitForFunction(() => window.openingSampleComplete);
       await page.waitForFunction(() => [...document.querySelectorAll('#plot .node-card')]
         .every(card => Number(card.style.getPropertyValue('--port-presence')) === 1));
       const observed = await page.evaluate(() => ({ samples: openingSamples,

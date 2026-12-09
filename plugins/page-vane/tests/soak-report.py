@@ -1,5 +1,6 @@
 """Summarize a full two-hour Edge run from soak.cjs on a dedicated browser per page."""
 import argparse
+from datetime import datetime
 import json
 import math
 from pathlib import Path
@@ -9,7 +10,52 @@ def p95(values):
     return sorted(values)[math.ceil(len(values) * 0.95) - 1]
 
 
-def summarize(path):
+def scored_window(samples, start, end, pid):
+    selected = [r for r in samples if start <= r['time'] < end]
+    times = [start] + [r['time'] for r in selected] + [end]
+    gap = max(b - a for a, b in zip(times, times[1:]))
+    if len(selected) < .9 * (end - start) / 1000 - 1 or gap >= 5000:
+        raise ValueError(f'Incomplete 1 Hz coverage ({len(selected)} samples, maximum gap {gap} ms)')
+    values = [r['memory'][str(pid)] for r in selected]
+    return {'samples': len(values), 'maxGapMs': gap, 'p95MiB': p95(values), 'peakMiB': max(values)}
+
+
+def natural_budget(result, rows, path):
+    if any(r.get('channel') != 'msedge' or r['dpi'] != 2 or any(r[k] for k in ('classic','staticStars','softwareCanvas')) for r in rows):
+        raise ValueError('Natural budget requires the standard Edge rendering path at DPR 2')
+    if any(p['viewport'] != [800, 1237] or p['dpr'] != 2 for r in rows for p in r['surfaces'] if p['scope'] == 'standalone'):
+        raise ValueError('Unexpected standalone viewport')
+    if any(p['collected'] for r in rows for p in r['surfaces']):
+        raise ValueError('Forced GC invalidates natural recovery scoring')
+    with path.open() as source:
+        samples = [json.loads(line) for line in source]
+    identities = {(r['renderer'], r['gpu'], r['servicePid']) for r in samples}
+    if len(identities) != 1:
+        raise ValueError(f'{path} has missing or changing process identities')
+    renderer, gpu, service = identities.pop()
+    if any(r['service']['pid'] != service or not any(
+            p['scope'] == 'standalone' and renderer in p['rendererIds'] and str(gpu) in p['gpuMemory']
+            for p in r['surfaces']) for r in rows):
+        raise ValueError('The OS samples and page observations refer to different processes')
+    result['standalonePid'] = renderer
+    gates = {}
+    for phase in ['idle', 'busy', 'recovery']:
+        stage = [r for r in rows if r['phase'] == phase]
+        start = stage[0]['phaseStart']
+        end = round(datetime.fromisoformat(stage[-1]['time'].replace('Z','+00:00')).timestamp() * 1000)
+        dense = {key: {'full': scored_window(samples, start, end, pid),
+                       'lastFiveMinutes': scored_window(samples, end - 300000, end, pid)}
+                 for key, pid in [('renderer', renderer), ('gpu', gpu), ('service', service)]}
+        result['phases'][phase]['sampledAt1Hz'] = dense
+        if phase != 'busy':
+            gates[phase + 'P95'] = dense['renderer']['lastFiveMinutes']['p95MiB'] <= 200
+    result['sampledPeakMiB'] = max(r['memory'][str(renderer)] for r in samples)
+    gates['sampledPeak'] = result['sampledPeakMiB'] <= 300
+    result['budget'] = gates
+    result['measurement'] = 'standalone page PID, absolute RSS sampled at 1 Hz, natural recovery'
+
+
+def summarize(path, require_natural=False):
     with path.open() as source:
         rows = [json.loads(line) for line in source if line.strip()]
     if not rows or rows[-1].get('completed') is not True:
@@ -50,19 +96,22 @@ def summarize(path):
                             'endDomNodes': pages[-1]['domNodes'], 'frameWindowP95MedianMs': sorted(p['frameP95Ms'] for p in pages)[len(pages)//2],
                             'frameWindowP95MaxMs': max(p['frameP95Ms'] for p in pages),
                             'groupCorePercent': round(100 * (pages[-1]['rendererCpuSeconds'] - pages[0]['rendererCpuSeconds']) / (elapsed[-1] - elapsed[0]), 1)}
-    if len(ids) != 1:
+    if not require_natural and len(ids) != 1:
         raise ValueError(f'{path} changed the dominant standalone renderer PID')
     result['standalonePid'] = next(iter(ids))
     result['budget'] = {'idleP95': result['phases']['idle']['standalone']['tailP95MiB'] <= 200,
                         'recoveryP95': result['phases']['recovery']['standalone']['tailP95MiB'] <= 200,
                         'sampledPeak': max(p['standalone']['peakMiB'] for p in result['phases'].values()) <= 300}
+    if require_natural:
+        natural_budget(result, rows, path.with_suffix('.rss.jsonl'))
     return result
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('logs', nargs='+', type=Path)
+    parser.add_argument('--natural', action='store_true', help='Require 1 Hz page PID samples and no forced GC')
     args = parser.parse_args()
-    results = [summarize(path) for path in args.logs]
+    results = [summarize(path, args.natural) for path in args.logs]
     print(json.dumps(results, ensure_ascii=False, indent=2))
     raise SystemExit(0 if all(all(r['budget'].values()) for r in results) else 1)

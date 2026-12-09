@@ -10,6 +10,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core')
 const serve = require('./serve-fixture.cjs');
 
 const source = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+const candidateVersion = require(path.join(source, 'package.json')).version;
 const stageSeconds = Number(process.argv[3] || 900);
 const sampleSeconds = Number(process.env.VANE_SOAK_INTERVAL || 30);
 const channel = process.env.VANE_SOAK_CHANNEL || undefined;
@@ -30,7 +31,7 @@ async function residentMemory(ids) {
       const rows = execFileSync('/bin/ps', ['-o', 'pid=,rss=', '-p', ids.join(',')], { encoding: 'utf8' });
       return Object.fromEntries(rows.trim().split('\n').map(line => {
         const [pid, kib] = line.trim().split(/\s+/).map(Number);
-        return [pid, round(kib / 1024)];
+        return [pid, kib / 1024];
       }));
     } catch (error) {
       if (error.code !== 'EAGAIN' || retry >= 8) throw error;
@@ -47,6 +48,8 @@ function energy(ids) {
 
 async function surface(scope, url) {
   const args = ['--disable-background-timer-throttling', '--disable-renderer-backgrounding'];
+  // Edge can start the sandboxed host frame in a separate renderer at the native scale.
+  if (scope === 'embedded') args.push(`--force-device-scale-factor=${dpi}`);
   if (softwareCanvas) args.push('--disable-accelerated-2d-canvas');
   const browser = await chromium.launch({ channel, args });
   try {
@@ -111,6 +114,7 @@ async function observe(surface, expected, collect = false) {
     frames.sort((a, b) => a - b);
     const timeline = document.querySelector('.look-timeline:not([hidden])')?.shadowRoot?.querySelector('svg');
     return { version: document.querySelector('meta[name="vane-version"]').content,
+      viewport: [innerWidth, innerHeight], dpr: devicePixelRatio,
       active: Number(document.querySelector('#live-metric-value').textContent),
       archived: Number(document.querySelector('#metrics .metric-value').textContent.replaceAll(',', '')),
       nodes: document.querySelectorAll('#plot .node-card').length,
@@ -140,6 +144,9 @@ async function observe(surface, expected, collect = false) {
   const { metrics } = await render.send('Performance.getMetrics');
   const measurement = Object.fromEntries(metrics.map(({ name, value }) => [name, value]));
   Object.assign(reading, { jsHeapMiB: round(measurement.JSHeapUsedSize / 2 ** 20), domNodes: measurement.Nodes, collected: collect });
+  assert.equal(reading.version, candidateVersion);
+  assert.equal(reading.dpr, dpi);
+  assert.deepEqual(reading.viewport, [viewports[scope].width, viewports[scope].height]);
   assert.equal(reading.active, expected);
   assert.equal(reading.markers, expected);
   assert.equal(reading.nodes, 6, 'Three agents and three providers stay on the board');
@@ -151,10 +158,12 @@ async function observe(surface, expected, collect = false) {
 }
 
 async function main() {
+  assert(!(process.env.VANE_SOAK_RSS_FILE && process.env.VANE_SOAK_GC === '1'), 'Measure forced GC in a separate run');
   assert.ok(Number.isFinite(stageSeconds) && stageSeconds >= 3);
   assert.ok(Number.isFinite(sampleSeconds) && sampleSeconds >= 2);
   const fixture = await serve([], 900, source);
   const clients = [];
+  let stopSampler;
   let serial = 0;
   const book = fixtureRoutes(-100, providers.length).map(row => ({ ...row,
     t: row.time, ms: 1520, ttft_ms: 350, in: 20, out: 12, status: 200,
@@ -195,6 +204,10 @@ async function main() {
       assert.equal(stored.appearance.active, selection.active);
     }
     for (const scope of Object.keys(viewports)) clients.push(await surface(scope, fixture.url));
+    if (process.env.VANE_SOAK_RSS_FILE) {
+      stopSampler = await require('./soak-rss.cjs')(process.env.VANE_SOAK_RSS_FILE,
+        clients.find(client => client.scope === 'standalone'), fixture.bun.pid, residentMemory);
+    }
     const started = Date.now();
     let active = [];
     for (const phase of phases) {
@@ -213,10 +226,10 @@ async function main() {
           active = [...active.slice(3), ...startRoutes(3)];
           await waitValues(markerCount);
         }
-        const memoryCheckpoint = sample === 0 || Date.now() >= deadline;
+        const memoryCheckpoint = process.env.VANE_SOAK_GC === '1' && (sample === 0 || Date.now() >= deadline);
         const surfaces = await Promise.all(clients.map(client => observe(client, markerCount, memoryCheckpoint)));
-        console.log(JSON.stringify({ os: `${os.platform()} ${os.arch()} ${os.release()}`, dpi, appearance, staticStars, classic, softwareCanvas, time: new Date().toISOString(),
-          elapsedSeconds: round((Date.now() - started) / 1000), phase, sample, phaseIndex: stages[phase], streams: fixture.fake.streamCount(),
+        console.log(JSON.stringify({ os: `${os.platform()} ${os.arch()} ${os.release()}`, dpi, appearance, channel, staticStars, classic, softwareCanvas, time: new Date().toISOString(),
+          elapsedSeconds: round((Date.now() - started) / 1000), phase, phaseStart, sample, phaseIndex: stages[phase], streams: fixture.fake.streamCount(),
           service: { pid: fixture.bun.pid, rssMiB: (await residentMemory([fixture.bun.pid]))[fixture.bun.pid], energyJ: energy([fixture.bun.pid]) }, surfaces }));
         assert.equal(fixture.fake.streamCount(), 2);
         sample++;
@@ -238,8 +251,11 @@ async function main() {
     await waitValues(0);
     console.log(JSON.stringify({ completed: true, archived: book.length, response, elapsedSeconds: round((Date.now() - started) / 1000) }));
   } finally {
-    await Promise.all(clients.map(client => client.browser.close()));
-    fixture.stop();
+    try { await stopSampler?.(); }
+    finally {
+      try { await Promise.all(clients.map(client => client.browser.close())); }
+      finally { fixture.stop(); }
+    }
   }
 }
 

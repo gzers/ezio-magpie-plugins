@@ -1,4 +1,4 @@
-name: Vane active appearance readback
+name: Vane light-field frame transfer
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -30,8 +30,9 @@ jobs:
           echo "VANE_BUN=$(command -v bun)" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
-          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/active"
-          (cd "$RUNNER_TEMP/vane/active" && patch -p1 < "$GITHUB_WORKSPACE/qa/render-surface/active.patch")
+          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/transfer"
+          python qa/render-surface/frame-transfer.py "$RUNNER_TEMP/vane/transfer"
+          python qa/render-surface/frame-pixels.py "$RUNNER_TEMP/vane/transfer"
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
@@ -41,25 +42,20 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Check foreground reads and complete editor readback
+      - name: Compare both backends at the same animation pose
         shell: bash
         run: |
           set -euo pipefail
-          for variant in base active; do
-            node qa/render-surface/active-browser.cjs "$LAB/$variant" "$variant" > "$LAB/results/$variant.jsonl"
-          done
-      - name: Measure the isolated renderer before and after opening the settings
+          node "$LAB/transfer/tests/render-pixels.cjs" "$LAB/base" > "$LAB/results/pixels.jsonl"
+      - name: Measure unchanged visuals in forward and reverse order
         shell: bash
         run: |
           set -euo pipefail
-          i=0
-          for variant in base active active base; do
-            i=$((i+1))
-            node qa/render-surface/config-memory.cjs "$LAB/$variant" "$LAB/results/rss-$i.jsonl" "$variant" > "$LAB/results/memory-$i.json"
-          done
+          node qa/render-surface/frame-pilot.cjs "$LAB" base/idle transfer/idle transfer/idle base/idle base/busy transfer/busy transfer/busy base/busy > "$LAB/results/samples.jsonl"
+          cp "$LAB"/pilot-*.rss.jsonl "$LAB/results/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-active-config
+          name: vane-frame-transfer
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

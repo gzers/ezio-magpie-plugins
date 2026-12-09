@@ -1,4 +1,4 @@
-name: Vane isolated route surface comparison
+name: Vane configuration readback comparison
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -30,7 +30,8 @@ jobs:
           echo "VANE_BUN=$(command -v bun)" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
-          python qa/render-surface/prepare.py "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/merged"
+          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/conditional"
+          (cd "$RUNNER_TEMP/vane/conditional" && patch -p1 < "$GITHUB_WORKSPACE/qa/render-surface/readback.patch")
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
@@ -40,16 +41,16 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Compare rendering and hit targets
+      - name: Check foreground reads and complete editor readback
         shell: bash
         run: |
           set -euo pipefail
-          node qa/render-surface/stacking-variants.cjs "$LAB/base" "$LAB/stills" > "$LAB/results/stacking.jsonl"
-          python qa/render-surface/pixel-variants.py "$LAB/stills" > "$LAB/results/pixels.jsonl"
-          node "$LAB/merged/tests/render-layers.cjs" > "$LAB/results/layers.log"
+          for variant in base conditional; do
+            node qa/render-surface/browser-readback.cjs "$LAB/$variant" "$variant" > "$LAB/results/$variant.jsonl"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-route-surface-comparison
+          name: vane-configuration-readback
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

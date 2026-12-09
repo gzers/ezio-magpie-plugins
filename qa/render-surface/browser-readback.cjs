@@ -26,7 +26,7 @@ async function trial(engine,scope){
   let totalBytes=0;
   for(let i=0;i<10;i++){const response=await activateWindow();assert.equal(response.status(),kind==='base'?200:204);if(response.status()===200){const raw=await response.body();assert.equal(JSON.parse(raw).appearance.versions.length,24);totalBytes+=raw.length;}}
   await activate('synthetic:24');const changed=await activateWindow();assert.equal(changed.status(),200);const j=await changed.json();assert.equal(j.appearance.versions.length,24);await selected('synthetic:24');
-  const openResponse=page.waitForResponse(isConfig);await board.getByRole('button',{name:'设置',exact:true}).click();const opened=await openResponse;assert.equal(opened.status(),200);assert.equal((await opened.json()).appearance.versions.length,24);
+  const openResponse=page.waitForResponse(r=>isConfig(r) && !new URL(r.url()).searchParams.has('knownGeneration')); await board.getByRole('button',{name:'设置',exact:true}).click();const opened=await openResponse;assert.equal(opened.status(),200);assert.equal((await opened.json()).appearance.versions.length,24);
   await board.getByRole('tab',{name:'外观方案',exact:true}).click();await board.locator('[data-look-id="synthetic:24"]').click();const list=board.locator('[data-look-list]');assert.equal(await list.locator('option').count(),24);assert.equal(await list.inputValue(),'synthetic:24');
   await board.getByRole('button',{name:'返回看板',exact:true}).click();await board.waitForFunction(()=>!document.querySelector('#vane-options').open);assert.deepEqual(errors,[]);
   console.log(JSON.stringify({kind,engine:engine.name(),scope,revisions:24,focused:10,unchangedResponseBodyBytes:totalBytes,updatedRevision:24,visibleVersions:24}));

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createOptionsStore, magpieDirectory, profileDirectory } from './options/store.mjs';
 import { activity, archive, summary, supportedWindow, trace, providerCatalog } from './projection.mjs';
@@ -15,7 +15,9 @@ import manifest from './package.json' with { type: 'json' };
 
 const port = manifest.magpie.page.service.port;
 const page = fileURLToPath(new URL('./page/', import.meta.url));
-const assets = new Set(readdirSync(page, { recursive: true }).filter(path => /\.(?:js|css|svg|json|md)$/.test(path)));
+const assets = new Set(readdirSync(page, { recursive: true })
+  .filter(path => /\.(?:js|css|svg|json|md)$/.test(path))
+  .map(path => path.split(sep).join('/')));
 const origin = `http://127.0.0.1:${port}`;
 const snapshotPath = '/v1/magpie/route-events/snapshot';
 const recoveryScript = readFileSync(`${page}recover.js`, 'utf8');
@@ -90,7 +92,7 @@ function start(base, { storage, legacy, tools }, input) {
   const nonce = legacy.serviceKey(instance.legacy);
   // These releases share the config API. Permit their existing settings page
   // to finish saving as the live board reloads with this release's key.
-  const previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3'].map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
+  const previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3', '0.4.4', '0.4.5'].map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
   storage.read();
   const board = Bun.file(`${page}board.html`).text();
   const html = async scope => (await board).replace('<!--VANE_API-->',

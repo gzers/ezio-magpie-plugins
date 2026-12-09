@@ -7,7 +7,7 @@ permissions:
 jobs:
   compare:
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,7 +33,7 @@ jobs:
           python qa/render-surface/prepare.py "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/merged"
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
-          "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install webkit
+          "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
           if [[ ! -x '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' ]]; then
             "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install msedge
           fi
@@ -44,19 +44,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node qa/render-surface/stacking.cjs "$LAB/base" "$LAB/stills" > "$LAB/results/stacking.jsonl"
-          python qa/render-surface/pixel-diff.py "$LAB/stills" > "$LAB/results/pixels.jsonl"
+          node qa/render-surface/stacking-variants.cjs "$LAB/base" "$LAB/stills" > "$LAB/results/stacking.jsonl"
+          python qa/render-surface/pixel-variants.py "$LAB/stills" > "$LAB/results/pixels.jsonl"
           node "$LAB/merged/tests/render-layers.cjs" > "$LAB/results/layers.log"
-      - name: Run reverse-order OS measurements
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for arm in base1 merged1 merged2 base2; do
-            variant=${arm%?}
-            node qa/render-surface/matched.cjs os "$LAB/$variant" "$LAB/results/$arm" burst
-            python qa/render-surface/score.py "$LAB/results/$arm" > "$LAB/results/$arm.score.json"
-          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

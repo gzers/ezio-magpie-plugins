@@ -1,0 +1,14 @@
+[
+  {
+    "case": "run-1",
+    "renderer": 98600,
+    "samples": 59,
+    "peakMiB": 315.3
+  },
+  {
+    "case": "run-2",
+    "renderer": 98743,
+    "samples": 59,
+    "peakMiB": 300.52
+  }
+]

@@ -32,5 +32,22 @@
       "sampledPeak": false
     },
     "archived": 253
+  },
+  {
+    "effect": "fixture-filter",
+    "title": "导入复杂滤镜",
+    "source": "a303d2c",
+    "rendererPid": 86990,
+    "elapsedSeconds": 7206.24,
+    "idleP95MiB": 280.984375,
+    "busyPeakMiB": 324.515625,
+    "recoveryP95MiB": 314.109375,
+    "sampledPeakMiB": 334.46875,
+    "budget": {
+      "idleP95": false,
+      "recoveryP95": false,
+      "sampledPeak": false
+    },
+    "archived": 253
   }
 ]

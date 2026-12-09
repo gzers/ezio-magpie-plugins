@@ -1,0 +1,1 @@
+{"completed":true,"cycles":15,"beforeCanvases":8,"afterCanvases":8,"renderer":97676,"phases":[{"name":"before","start":1796853315154,"end":1796853615157,"n":299,"maxGapMs":1003,"p95MiB":260.65625},{"name":"after","start":1796853620158,"end":1796853920162,"n":300,"maxGapMs":1004,"p95MiB":348.90625}]}

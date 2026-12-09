@@ -1,0 +1,302 @@
+[
+  {
+    "effect": "builtin-reflection",
+    "exit": 0,
+    "completed": true,
+    "archived": 22,
+    "phases": {
+      "idle": [
+        {
+          "name": "embedded",
+          "selected": "builtin-reflection",
+          "mode": "reflection",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "builtin-reflection",
+          "mode": "reflection",
+          "advanced": true
+        }
+      ],
+      "busy": [
+        {
+          "name": "embedded",
+          "selected": "builtin-reflection",
+          "mode": "reflection",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "builtin-reflection",
+          "mode": "reflection",
+          "advanced": true
+        }
+      ],
+      "recovery": [
+        {
+          "name": "embedded",
+          "selected": "builtin-reflection",
+          "mode": "reflection",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "builtin-reflection",
+          "mode": "reflection",
+          "advanced": true
+        }
+      ]
+    }
+  },
+  {
+    "effect": "builtin-wave",
+    "exit": 0,
+    "completed": true,
+    "archived": 22,
+    "phases": {
+      "idle": [
+        {
+          "name": "embedded",
+          "selected": "builtin-wave",
+          "mode": "silk",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "builtin-wave",
+          "mode": "silk",
+          "advanced": true
+        }
+      ],
+      "busy": [
+        {
+          "name": "embedded",
+          "selected": "builtin-wave",
+          "mode": "silk",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "builtin-wave",
+          "mode": "silk",
+          "advanced": true
+        }
+      ],
+      "recovery": [
+        {
+          "name": "embedded",
+          "selected": "builtin-wave",
+          "mode": "silk",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "builtin-wave",
+          "mode": "silk",
+          "advanced": true
+        }
+      ]
+    }
+  },
+  {
+    "effect": "builtin-halo",
+    "exit": 0,
+    "completed": true,
+    "archived": 22,
+    "phases": {
+      "idle": [
+        {
+          "name": "embedded",
+          "selected": "builtin-halo",
+          "mode": "halo",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "builtin-halo",
+          "mode": "halo",
+          "advanced": true
+        }
+      ],
+      "busy": [
+        {
+          "name": "embedded",
+          "selected": "builtin-halo",
+          "mode": "halo",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "builtin-halo",
+          "mode": "halo",
+          "advanced": true
+        }
+      ],
+      "recovery": [
+        {
+          "name": "embedded",
+          "selected": "builtin-halo",
+          "mode": "halo",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "builtin-halo",
+          "mode": "halo",
+          "advanced": true
+        }
+      ]
+    }
+  },
+  {
+    "effect": "fixture-static",
+    "exit": 0,
+    "completed": true,
+    "archived": 22,
+    "phases": {
+      "idle": [
+        {
+          "name": "embedded",
+          "selected": "fixture-static:1",
+          "mode": "image",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "fixture-static:1",
+          "mode": "image",
+          "advanced": true
+        }
+      ],
+      "busy": [
+        {
+          "name": "embedded",
+          "selected": "fixture-static:1",
+          "mode": "image",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "fixture-static:1",
+          "mode": "image",
+          "advanced": true
+        }
+      ],
+      "recovery": [
+        {
+          "name": "embedded",
+          "selected": "fixture-static:1",
+          "mode": "image",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "fixture-static:1",
+          "mode": "image",
+          "advanced": true
+        }
+      ]
+    }
+  },
+  {
+    "effect": "fixture-managed",
+    "exit": 0,
+    "completed": true,
+    "archived": 22,
+    "phases": {
+      "idle": [
+        {
+          "name": "embedded",
+          "selected": "fixture-managed:1",
+          "mode": "image",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "fixture-managed:1",
+          "mode": "image",
+          "advanced": true
+        }
+      ],
+      "busy": [
+        {
+          "name": "embedded",
+          "selected": "fixture-managed:1",
+          "mode": "image",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "fixture-managed:1",
+          "mode": "image",
+          "advanced": true
+        }
+      ],
+      "recovery": [
+        {
+          "name": "embedded",
+          "selected": "fixture-managed:1",
+          "mode": "image",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "fixture-managed:1",
+          "mode": "image",
+          "advanced": true
+        }
+      ]
+    }
+  },
+  {
+    "effect": "fixture-independent",
+    "exit": 0,
+    "completed": true,
+    "archived": 22,
+    "phases": {
+      "idle": [
+        {
+          "name": "embedded",
+          "selected": "fixture-independent:1",
+          "mode": "image",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "fixture-independent:1",
+          "mode": "image",
+          "advanced": true
+        }
+      ],
+      "busy": [
+        {
+          "name": "embedded",
+          "selected": "fixture-independent:1",
+          "mode": "image",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "fixture-independent:1",
+          "mode": "image",
+          "advanced": true
+        }
+      ],
+      "recovery": [
+        {
+          "name": "embedded",
+          "selected": "fixture-independent:1",
+          "mode": "image",
+          "advanced": true
+        },
+        {
+          "name": "standalone",
+          "selected": "fixture-independent:1",
+          "mode": "image",
+          "advanced": true
+        }
+      ]
+    }
+  }
+]

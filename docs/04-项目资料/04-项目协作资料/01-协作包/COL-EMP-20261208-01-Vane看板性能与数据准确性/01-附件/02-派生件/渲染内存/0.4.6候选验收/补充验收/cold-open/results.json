@@ -1,0 +1,20 @@
+[
+  {
+    "run": 1,
+    "renderer": 98600,
+    "durationMs": 60009,
+    "n": 59,
+    "maxGapMs": 1011,
+    "peakMiB": 315.296875,
+    "p95MiB": 315.203125
+  },
+  {
+    "run": 2,
+    "renderer": 98743,
+    "durationMs": 60011,
+    "n": 59,
+    "maxGapMs": 1011,
+    "peakMiB": 300.515625,
+    "p95MiB": 300.453125
+  }
+]

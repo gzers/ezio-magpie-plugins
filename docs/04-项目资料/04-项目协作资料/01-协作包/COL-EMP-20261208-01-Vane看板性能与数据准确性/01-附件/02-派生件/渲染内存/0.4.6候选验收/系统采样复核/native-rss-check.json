@@ -1,0 +1,8 @@
+{
+  "stableProcess": {
+    "nativeMiB": 1.125,
+    "psMiB": 1.125
+  },
+  "concurrentQueries": true,
+  "exitedPidOmitted": true
+}

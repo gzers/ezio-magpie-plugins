@@ -981,6 +981,55 @@
       "media_type": "application/json"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/系统采样复核/builtin-stars.jsonl.gz",
+      "role": "derived",
+      "sha256": "54920b90c55fc96b35680f3c7b335aa535f2242efb76297c3c885dadaa438c76",
+      "size_bytes": 4113,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/系统采样复核/builtin-stars.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "da3ba95204b889e69ba4a7efde140ef45154c5ea3e01819dfe26e503aebef8d4",
+      "size_bytes": 5581,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/系统采样复核/native-rss-check.json",
+      "role": "derived",
+      "sha256": "37f8eff9da06bdca56b4fd81ee7cf9847032b287cab7630df8ea097fdc59ffa3",
+      "size_bytes": 129,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/系统采样复核/native-smoke.jsonl",
+      "role": "derived",
+      "sha256": "87355bf62eeed7976012be85752f03f225738fd47ea5bc310aa4385cfa70e846",
+      "size_bytes": 13806,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/系统采样复核/native-smoke.rss.jsonl",
+      "role": "derived",
+      "sha256": "38e9ea929f2eb6654d7abd92cea167ec4e10614a8c6fac2b8001f9611cbd7855",
+      "size_bytes": 2844,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/系统采样复核/中断原因.txt",
+      "role": "derived",
+      "sha256": "f5955ebd0523319f41221609652301b5c6d35a912b90955a8d88b30acc1de401",
+      "size_bytes": 122,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/系统采样复核/活动页面核对.json",
+      "role": "derived",
+      "sha256": "01a12b751e6c80163b274e17e47c11302cca527be48e29c4028b995408154295",
+      "size_bytes": 373,
+      "media_type": "application/json"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/补充验收/default-footprint.jsonl.gz",
       "role": "derived",
       "sha256": "08d48d633774d6664870debf8785b07668cddd5714a3b3d054f30670f448542e",
@@ -4085,8 +4134,8 @@
       "path": "03-迭代资料/2026-12-09/16-Vane-0.4.6-通用渲染候选实测.md",
       "role": "discussion",
       "media_type": "text/markdown",
-      "sha256": "cec8c0f477e4da396e6e364a31a88cad7115ccdc66e08c4b0fc1a1eb5e7c5ed7",
-      "size_bytes": 16510
+      "sha256": "50bd5b72b5f41190fd349258849c5fe348449703a1c76ac3817fc87c5e09b4af",
+      "size_bytes": 17487
     },
     {
       "path": "README.md",

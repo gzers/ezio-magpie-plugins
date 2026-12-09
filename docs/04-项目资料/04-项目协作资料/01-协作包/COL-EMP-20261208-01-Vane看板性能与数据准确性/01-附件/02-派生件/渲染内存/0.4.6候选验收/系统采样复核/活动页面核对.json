@@ -1,0 +1,20 @@
+{
+  "rendererPid": 73621,
+  "samples": [
+    {
+      "nativeBeforeMiB": 243.28125,
+      "psMiB": 243.28125,
+      "nativeAfterMiB": 243.28125
+    },
+    {
+      "nativeBeforeMiB": 243.28125,
+      "psMiB": 243.28125,
+      "nativeAfterMiB": 243.28125
+    },
+    {
+      "nativeBeforeMiB": 243.28125,
+      "psMiB": 243.28125,
+      "nativeAfterMiB": 243.28125
+    }
+  ]
+}

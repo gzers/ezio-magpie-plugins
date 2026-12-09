@@ -32,9 +32,8 @@ jobs:
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/candidate"
           mkdir -p "$RUNNER_TEMP/vane/base"
-          git show "$(git rev-parse HEAD^)":plugins/page-vane/page/settings/appearance-gallery.js > "$RUNNER_TEMP/vane/old-gallery.js"
           cp -R plugins/page-vane/. "$RUNNER_TEMP/vane/base/"
-          cp "$RUNNER_TEMP/vane/old-gallery.js" "$RUNNER_TEMP/vane/base/page/settings/appearance-gallery.js"
+          for n in appearance-gallery appearance-profiles editor; do cp "qa/render-surface/$n-base.js" "$RUNNER_TEMP/vane/base/page/settings/$n.js"; done
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
@@ -44,17 +43,19 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Validate full settings, both presentation modes and gallery artwork
+      - name: Check packaged controls, layers, revision saving and gallery pixels
         shell: bash
         run: |
           set -euo pipefail
-          cd "$LAB/candidate"
-          for test in options appearance-lifecycle render-layers; do
-            node "tests/$test.cjs" > "$LAB/results/$test.log" 2>&1 || { cat "$LAB/results/$test.log"; exit 1; }
-          done
-          cd "$GITHUB_WORKSPACE"
+          for test in options render-layers; do node "$LAB/candidate/tests/$test.cjs" > "$LAB/results/$test.log" 2>&1 || { cat "$LAB/results/$test.log"; exit 1; }; done
           node qa/render-surface/draft-functional.cjs "$LAB/candidate" active > "$LAB/results/revisions.jsonl"
           node qa/render-surface/gallery-check.cjs "$LAB/base" "$LAB/candidate" > "$LAB/results/gallery.jsonl"
+      - name: Compare static and animated backgrounds against the original product
+        if: success() || failure()
+        run: |
+          rc=0
+          for tree in base candidate; do node qa/render-surface/compare-lifecycle.cjs "$LAB/$tree" > "$LAB/results/$tree-lifecycle.log" 2>&1 || rc=1; done
+          exit "$rc"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

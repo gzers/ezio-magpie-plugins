@@ -708,6 +708,125 @@
       "media_type": "text/plain"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/active-browser.cjs",
+      "role": "derived",
+      "sha256": "46d3c8458e4be124ea1cf6608a74ce3b225ec29e80ad4e1fc6bb0d2947dc8991",
+      "size_bytes": 5882,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/active-service.mjs",
+      "role": "derived",
+      "sha256": "828a9df2b292f63f952122c5f2665655e2ec5480b45bbb3c3380435d9ded619a",
+      "size_bytes": 3225,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/active.jsonl",
+      "role": "derived",
+      "sha256": "371a643cd0893fb5487ef0b98af5d088e2dafa234fddc1dc4a88db19d009d235",
+      "size_bytes": 1038,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/active.patch",
+      "role": "derived",
+      "sha256": "589930ad760d5d956e4cc9296ab470e695ae5447538db697cde0e4fad8d5d4fc",
+      "size_bytes": 5927,
+      "media_type": "text/x-diff"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/base.jsonl",
+      "role": "derived",
+      "sha256": "ddec3827fc48aec5bb36ba5b2b178b9ace741895502d828f413dae9e09bb2e15",
+      "size_bytes": 1080,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/config-memory.cjs",
+      "role": "derived",
+      "sha256": "4603d6ed0506da26af3a459175e320f887b548b31a8c54479939e7db6ee62068",
+      "size_bytes": 4582,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/environment.txt",
+      "role": "derived",
+      "sha256": "216153afc038256e6c69f49b5522a55a197a65157241c0376b787e81ea328aa8",
+      "size_bytes": 104,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/memory-1.json",
+      "role": "derived",
+      "sha256": "9d258f9e50fa7640ca188d6f073bb2e0725d1dee30d96448df1f1ca5403aa8cb",
+      "size_bytes": 489,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/memory-2.json",
+      "role": "derived",
+      "sha256": "b7727f0a7b43196af94a3ebc5bd37d652b5a7e12aefc3b9e4a5056278bf389b3",
+      "size_bytes": 493,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/memory-3.json",
+      "role": "derived",
+      "sha256": "8e357c5708ebefcb2c2beea4e4a7ce8a8da22c277f5cc9fa74c98b56c745e3f1",
+      "size_bytes": 488,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/memory-4.json",
+      "role": "derived",
+      "sha256": "800f4d28038301f97f20c4eb80a9ab1f8f9e9340bf5e400c2d82d80d94c83cc2",
+      "size_bytes": 484,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/rss-1.jsonl.gz",
+      "role": "derived",
+      "sha256": "dc847a790174db4b4768d0be6fa752c5751c82717f5718fab0caffdd62964550",
+      "size_bytes": 1215,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/rss-2.jsonl.gz",
+      "role": "derived",
+      "sha256": "39e7fca58ae92c25230a30b45bf812d83c707271461659e534aa44ba871063c4",
+      "size_bytes": 1173,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/rss-3.jsonl.gz",
+      "role": "derived",
+      "sha256": "a6e7fcda4bd119c804fe8b868a31ff0daf3c494caade40f690507f3a7dfa0a4e",
+      "size_bytes": 1122,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/rss-4.jsonl.gz",
+      "role": "derived",
+      "sha256": "210b1097eca6c4340e9c10139cad74b9d55587c81053d20b3be64cc3e0056a12",
+      "size_bytes": 1116,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/service.json",
+      "role": "derived",
+      "sha256": "750685c700b1d9e009b7ec50b872b92d90e4b2dd52d0ce528ad9719a61361e1b",
+      "size_bytes": 529,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/按启用版本读取/variants-run.json",
+      "role": "derived",
+      "sha256": "d2ef4c633deb927bf4197f9ed81e1ad4ca67a8e130b4e98f7c5ca57694c83686",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/补充验收/default-footprint.jsonl.gz",
       "role": "derived",
       "sha256": "08d48d633774d6664870debf8785b07668cddd5714a3b3d054f30670f448542e",
@@ -3812,8 +3931,8 @@
       "path": "03-迭代资料/2026-12-09/16-Vane-0.4.6-通用渲染候选实测.md",
       "role": "discussion",
       "media_type": "text/markdown",
-      "sha256": "4b2a9273d018006ad4671bf11793c2b4f250bae33d65d67b54800975039e594f",
-      "size_bytes": 13679
+      "sha256": "f9e7c849294b80d1dd4a65eceedee39b9e0c6f33127594e5421063c686169257",
+      "size_bytes": 15167
     },
     {
       "path": "README.md",

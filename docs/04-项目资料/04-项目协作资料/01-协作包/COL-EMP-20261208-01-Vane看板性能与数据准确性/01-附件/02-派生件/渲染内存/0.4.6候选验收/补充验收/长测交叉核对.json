@@ -75,5 +75,97 @@
         }
       }
     }
+  },
+  "builtin-stars": {
+    "renderer": 73621,
+    "end": {
+      "completed": true,
+      "archived": 253,
+      "response": [
+        {
+          "scope": "embedded",
+          "observedAfterMs": 26.33
+        },
+        {
+          "scope": "standalone",
+          "observedAfterMs": 26.37
+        }
+      ],
+      "elapsedSeconds": 7206.24
+    },
+    "phases": {
+      "idle": {
+        "twoPageCheckpoints": 81,
+        "clockAdvancedBoth": true,
+        "appearancePerView": {
+          "embedded": "builtin-stars",
+          "standalone": "builtin-stars"
+        },
+        "footprintCheckpoints": 80,
+        "firstFootprintSecondsIntoPhase": 24.6,
+        "physicalFootprintMiB": {
+          "renderer": {
+            "p95": 128.05,
+            "sampledPeak": 128.24
+          },
+          "gpu": {
+            "p95": 273.13,
+            "sampledPeak": 276.61
+          },
+          "servicePid": {
+            "p95": 17.16,
+            "sampledPeak": 17.92
+          }
+        }
+      },
+      "busy": {
+        "twoPageCheckpoints": 81,
+        "clockAdvancedBoth": true,
+        "appearancePerView": {
+          "embedded": "builtin-stars",
+          "standalone": "builtin-stars"
+        },
+        "footprintCheckpoints": 80,
+        "firstFootprintSecondsIntoPhase": 24.0,
+        "physicalFootprintMiB": {
+          "renderer": {
+            "p95": 193.95,
+            "sampledPeak": 194.53
+          },
+          "gpu": {
+            "p95": 402.42,
+            "sampledPeak": 474.42
+          },
+          "servicePid": {
+            "p95": 19.86,
+            "sampledPeak": 20.22
+          }
+        }
+      },
+      "recovery": {
+        "twoPageCheckpoints": 81,
+        "clockAdvancedBoth": true,
+        "appearancePerView": {
+          "embedded": "builtin-stars",
+          "standalone": "builtin-stars"
+        },
+        "footprintCheckpoints": 80,
+        "firstFootprintSecondsIntoPhase": 22.0,
+        "physicalFootprintMiB": {
+          "renderer": {
+            "p95": 247.44,
+            "sampledPeak": 247.81
+          },
+          "gpu": {
+            "p95": 312.08,
+            "sampledPeak": 314.75
+          },
+          "servicePid": {
+            "p95": 20.55,
+            "sampledPeak": 20.55
+          }
+        }
+      }
+    }
   }
 }

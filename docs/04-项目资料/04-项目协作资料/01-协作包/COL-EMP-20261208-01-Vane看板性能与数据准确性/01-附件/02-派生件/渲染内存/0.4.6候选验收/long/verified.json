@@ -15,5 +15,22 @@
       "sampledPeak": false
     },
     "archived": 253
+  },
+  {
+    "effect": "builtin-stars",
+    "title": "星空",
+    "source": "a303d2c",
+    "rendererPid": 73621,
+    "elapsedSeconds": 7206.24,
+    "idleP95MiB": 250.171875,
+    "busyPeakMiB": 325.1875,
+    "recoveryP95MiB": 369.578125,
+    "sampledPeakMiB": 385.078125,
+    "budget": {
+      "idleP95": false,
+      "recoveryP95": false,
+      "sampledPeak": false
+    },
+    "archived": 253
   }
 ]

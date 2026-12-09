@@ -1,0 +1,32 @@
+[
+  {
+    "appearance": "default",
+    "phase": "idle",
+    "stageSeconds": 2401.05,
+    "lastFiveMinutes": {
+      "samples": 299,
+      "maxGapMs": 1002,
+      "p95MiB": 226.375,
+      "peakMiB": 226.375
+    },
+    "full": {
+      "samples": 2398,
+      "maxGapMs": 1007,
+      "p95MiB": 256.234375,
+      "peakMiB": 256.3125
+    },
+    "gpuLastFive": {
+      "samples": 299,
+      "maxGapMs": 1002,
+      "p95MiB": 107.640625,
+      "peakMiB": 107.65625
+    },
+    "serviceLastFive": {
+      "samples": 299,
+      "maxGapMs": 1002,
+      "p95MiB": 42.640625,
+      "peakMiB": 42.640625
+    },
+    "wholeRunCompleted": false
+  }
+]

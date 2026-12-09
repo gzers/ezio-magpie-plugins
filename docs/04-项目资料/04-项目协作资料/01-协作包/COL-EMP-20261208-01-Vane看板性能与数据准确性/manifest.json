@@ -715,6 +715,27 @@
       "media_type": "text/javascript"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/首个空闲阶段/observations.jsonl.gz",
+      "role": "derived",
+      "sha256": "698a82197dd7a002a06b6d827e572d2c515b88d9493b2343c197b84687845b2c",
+      "size_bytes": 5917,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/首个空闲阶段/result.json",
+      "role": "derived",
+      "sha256": "b2b8675c5e18c53e6e7089cd1216182c78412df4f97c45c2b49e21911704909b",
+      "size_bytes": 633,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6候选验收/首个空闲阶段/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "fa16deef7ab9f0b50d30aa890e3b0ed4bee0c1a60621eaf60078cd737b1aa998",
+      "size_bytes": 15074,
+      "media_type": "application/gzip"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/SVG图元复用/board-sha256.json",
       "role": "derived",
       "sha256": "f862918effc84b0725963440e626a7921b63c5033ec6baf743ac65dca3665975",
@@ -3623,8 +3644,8 @@
       "path": "03-迭代资料/2026-12-09/16-Vane-0.4.6-通用渲染候选实测.md",
       "role": "discussion",
       "media_type": "text/markdown",
-      "sha256": "1f48d7513c32afadcaea12a23019764b19896404f5957128830746da444d928a",
-      "size_bytes": 9486
+      "sha256": "8f8f016c3b4f9a75ca6d082ca711bf8f0462d23ec6e352a77a11e7c4abeb6eea",
+      "size_bytes": 10167
     },
     {
       "path": "README.md",

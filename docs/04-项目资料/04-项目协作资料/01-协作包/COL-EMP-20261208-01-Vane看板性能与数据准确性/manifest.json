@@ -1922,7 +1922,7 @@
       "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/public.json",
       "role": "derived",
       "size_bytes": 331,
-      "sha256": "a7c73015e36f2e4fc08d09fdb73f41f5ea5367fea89efc8d40553fdb6d88df0f",
+      "sha256": "e0e5cf1be9c647e9c4c4caf0ff2d3e86e3eee0afa61d80203e5673ceee34826e",
       "media_type": "application/json"
     },
     {
@@ -6569,8 +6569,8 @@
     {
       "path": "03-迭代资料/2026-12-09/15-Vane-0.4.6-通用渲染优化实施与验收清单.md",
       "role": "discussion",
-      "sha256": "a914624cacb97311441a9ab54303d8a6e5029e460c7fdf295ea1d0b04a09cca0",
-      "size_bytes": 10035,
+      "sha256": "41e0c8936572cc56a3c90874928d65dba7ad430461d50cc7cbd4bb436db16e61",
+      "size_bytes": 10503,
       "media_type": "text/markdown"
     },
     {
@@ -6583,15 +6583,15 @@
     {
       "path": "03-迭代资料/2026-12-10/17-Vane-0.4.6-外观资源与同龄副屏实测.md",
       "role": "derived",
-      "size_bytes": 12086,
-      "sha256": "7af6aef02c5bb28fa250576ed68576be40c6feca4c57a7f5dc9837b1a07fd96e",
+      "size_bytes": 11996,
+      "sha256": "f8371753807ecd50f0651ea3f63be79a3859688fc2959bd567096af7cfcc1cfd",
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "01e58059f911e658c82350bc74e6c13fec83c9c14330098991839319af7ff870",
-      "size_bytes": 5114,
+      "sha256": "4c555f20b8e54a56d9a5a60efe95ef3a06841dbc0366e56a8aaf599e2aaba0f7",
+      "size_bytes": 5241,
       "media_type": "text/markdown"
     }
   ]

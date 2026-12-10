@@ -1,3 +1,4 @@
+import { resolveAction } from './plan-actions.js';
 const $ = (id) => document.getElementById(id);
 const text = (value) =>
   String(value ?? '').replace(
@@ -8,13 +9,20 @@ const nonce = document.querySelector('meta[name="control"]').content;
 const panel = $('panel');
 let state, preview, draft;
 async function call(action, input = {}) {
-  const response = await fetch('api/' + action, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Sync-Control': nonce },
-    body: JSON.stringify(input),
-  });
-  const result = await response.json();
-  if (!response.ok) throw Error(result.error || '操作失败');
+  let response, result;
+  try {
+    response = await fetch('api/' + action, {
+      method: 'POST', signal: AbortSignal.timeout(120_000),
+      headers: { 'Content-Type': 'application/json', 'X-Sync-Control': nonce },
+      body: JSON.stringify(input),
+    });
+    result = await response.json();
+  } catch (cause) {
+    const detail = response ? `（本机 HTTP ${response.status}）` : '';
+    throw Object.assign(Error(`未收到本机插件服务的完整响应${detail}，请检查 Plugin Sync 是否仍在运行。`),
+      { uncertain: action === 'apply', cause });
+  }
+  if (!response.ok) throw Object.assign(Error(result.error || `本机 HTTP ${response.status}`), { uncertain: !!result.uncertain });
   return result;
 }
 function message(value) {
@@ -31,6 +39,25 @@ function run(fn) {
       await fn(e);
     } catch (err) {
       message(err.message);
+    }
+  };
+}
+let operating = false;
+function operation(label, perform) {
+  return async (event) => {
+    if (operating) return;
+    if (event.currentTarget.id === 'testDav' && !$('davForm').reportValidity()) return;
+    operating = true;
+    const button = event.currentTarget;
+    const end = beginButtonActivity(button, label, document);
+    message(label);
+    try {
+      await perform(event);
+    } catch (error) {
+      message(`${label.replace(/^正在/, '')}失败。${error.message}`);
+    } finally {
+      end();
+      operating = false;
     }
   };
 }
@@ -73,6 +100,7 @@ function close() {
   panel.close();
 }
 panel.addEventListener('cancel', (e) => {
+  if (operating) { e.preventDefault(); return; }
   if (preview && panel.hasAttribute('data-sync-edit')) {
     e.preventDefault();
     close();
@@ -177,9 +205,10 @@ function drawItems() {
       .join('') || '<p>当前筛选下没有同步项。</p>';
 }
 $('sourceFilter').onchange = drawItems;
-$('refreshItems').onclick = run(async () => {
+$('refreshItems').onclick = operation('正在刷新', async () => {
   state = await call('refresh');
   draw();
+  message('同步内容已刷新');
 });
 $('custom').onclick = () => edit(null);
 function edit(item, bindingPlan = null) {
@@ -400,19 +429,18 @@ $('davForm').oninput = () => {
   $('davResult').textContent = '';
   $('saveDav').disabled = true;
 };
-$('testDav').onclick = run(async () => {
-  if (!$('davForm').reportValidity()) return;
+$('testDav').onclick = operation('正在测试连接', async () => {
   $('saveDav').disabled = true;
   $('davResult').textContent = '';
-  $('settingsMessage').textContent = '';
   const input = config();
   const { writeMode } = await call('test', input);
   if (JSON.stringify(input) !== JSON.stringify(config())) return;
   $('davResult').textContent =
     writeMode === 'lock' ? '连接通过，使用 WebDAV 独占锁保护写入。' : '连接通过，使用强 ETag 保护写入。';
+  $('settingsMessage').textContent = '';
   $('saveDav').disabled = false;
 });
-$('saveDav').onclick = run(async () => {
+$('saveDav').onclick = operation('正在保存连接', async () => {
   await call('connect', config());
   await refresh();
   settings();
@@ -433,6 +461,7 @@ $('undo').onclick = () =>
 async function startPreview(restore = false) {
   preview = await call('preview', { restore });
   draft = structuredClone(preview.rules);
+  message('');
   renderPreview();
 }
 async function returnToPreview() {
@@ -451,16 +480,7 @@ function renderPreview() {
   const scroll = panel.querySelector('.preview-items')?.scrollTop || 0;
   const selected = new Set(draft.selected);
   if (['ai-studio', 'gemini-web'].some((k) => selected.has(k))) selected.add('@gemini');
-  const effective = (r) => {
-    const dir = draft.directions[r.resource] || 'auto',
-      override = draft.files[r.key];
-    let a = override && override !== 'auto' ? override : r.action;
-    if (preview.restore) return r.remote && override !== 'skip' ? 'pull' : 'skip';
-    if (a === 'conflict' && dir !== 'auto') a = dir;
-    return (dir !== 'auto' && dir !== a) || (a === 'push' && !r.local) || (a === 'pull' && !r.remote)
-      ? 'skip'
-      : a;
-  };
+  const effective = (row) => resolveAction(row, draft, preview.restore);
   const unresolved = preview.rows.filter(
     (r) => selected.has(r.resource) && effective(r) === 'conflict',
   ).length;
@@ -491,7 +511,10 @@ function renderPreview() {
         .join('');
       const shared = i.sources
         .filter((s) => s.shared && i.resources.some((r) => selected.has(r.id)))
-        .map((s) => fold(i.package + s.id, '共用配置 · ' + s.file, pathDetails(s, '@gemini', i.package)))
+        .map((s) => {
+          const pending = preview.rows.filter(r => r.resource === '@gemini' && r.source === s.id && effective(r) === 'conflict').length;
+          return fold(i.package + s.id, `共用配置 · ${s.file}${pending ? ` · ${pending} 项待决定` : ''}`, pathDetails(s, '@gemini', i.package));
+        })
         .join('');
       return `<section class="vane-settings-section preview-package">${i.resources.length > 1 || i.adapter === 'snapshot-manifest' ? `<header class="package-heading"><h3>${text(i.name)}</h3></header>` : ''}${resources}${shared}${i.sources.some((s) => s.reason) && i.adapter !== 'snapshot-manifest' ? button('绑定本机路径', `data-bind="${text(i.package)}"`) : ''}</section>`;
     })
@@ -499,10 +522,13 @@ function renderPreview() {
   const all = preview.items.flatMap((i) =>
     i.resources.filter((r) => r.delivery !== 'manifest').map((r) => r.id),
   );
+  const blocked = !draft.selected.length ? '请勾选同步项。'
+    : !preview.available.some(k => selected.has(k)) ? '请先绑定所选项的本机路径。'
+    : unresolved ? '请展开标有待决定的路径或共用配置，选择文件处理方式。' : '';
   panelMode(
     'preview',
     preview.restore ? '从服务器恢复' : '同步内容预览',
-    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.length && all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items">${preview.issues.map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div><footer><span>${draft.selected.length} 项已选 · ${applicable} 项待应用 · ${unresolved} 项待决定</span>${errArea}${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${!preview.available.some((k) => selected.has(k)) || unresolved ? 'disabled' : ''}`)}</footer>`,
+    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.length && all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items">${preview.issues.map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div><footer><span>${draft.selected.length} 项已选 · ${applicable} 项待应用 · ${unresolved} 项待决定</span><small role="status" id="dialogMessage">${blocked}</small>${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${blocked ? 'disabled' : ''}`)}</footer>`,
   );
   panel.querySelector('.preview-items').scrollTop = scroll;
   $('allItems').indeterminate = all.some((k) => selected.has(k)) && !all.every((k) => selected.has(k));
@@ -519,19 +545,29 @@ function renderPreview() {
   if ($('batch'))
     $('batch').onchange = (e) => {
       if (!e.target.value) return;
-      for (const id of selected) draft.directions[id] = e.target.value;
+      for (const id of draft.selected) draft.directions[id] = e.target.value;
       renderPreview();
     };
-  $('apply').onclick = run(async () => {
-    const result = await call('apply', { plan: preview.id, rules: draft });
+  $('apply').onclick = operation(preview.restore ? '正在恢复' : '正在同步', async () => {
+    let result;
+    try {
+      result = await call('apply', { plan: preview.id, rules: draft });
+    } catch (error) {
+      if (!error.uncertain) throw error;
+      panelMode('dialog', '同步结果待核对', `<p>${text(error.message)}</p><p>核对将检查同步记录，并重新读取远端与本机差异。</p>${errArea}<footer>${button('核对并重新预览', 'id="recheck"')}</footer>`);
+      $('recheck').onclick = operation('正在核对', returnToPreview);
+      $('recheck').focus();
+      return;
+    }
     preview = null;
-    await refresh();
     panelMode(
       'dialog',
       '同步结果',
-      `<p>已推送 ${result.pushed} 项差异，已拉取 ${result.pulled} 项差异。</p><footer>${button('完成', 'id="done"')}</footer>`,
+      `<p>已推送 ${result.pushed} 项差异，已拉取 ${result.pulled} 项差异。</p>${errArea}<footer>${button('完成', 'id="done"')}</footer>`,
     );
     $('done').onclick = close;
+    $('done').focus();
+    try { await refresh(); } catch (error) { message(`同步已完成，状态刷新失败。${error.message}`); }
   });
 }
 $('content').addEventListener('change', (e) => {
@@ -544,8 +580,8 @@ $('content').addEventListener('change', (e) => {
   else return;
   renderPreview();
 });
-$('syncNow').onclick = $('preview').onclick = run(() => startPreview());
-$('restore').onclick = run(() => startPreview(true));
+$('syncNow').onclick = $('preview').onclick = operation('正在读取预览', () => startPreview());
+$('restore').onclick = operation('正在读取快照', () => startPreview(true));
 panel.addEventListener('close', () => {
   if (preview && !panel.open) {
     const id = preview.id;

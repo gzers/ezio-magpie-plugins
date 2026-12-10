@@ -102,7 +102,7 @@ footer { justify-content: flex-end; }
 }
 #panel { max-height: min(560px, calc(100dvh - 28px)); }
 #panel[open] { grid-template-rows: auto minmax(0, 1fr); }
-#panel:has(#done, #confirmUndo) { width: min(410px, calc(100% - 28px)); }
+#panel.vane-import-sheet:has(#done, #confirmUndo) { width: min(410px, calc(100% - 28px)); }
 #panel[data-plugin-settings] {
   position: absolute; inset: 0; width: min(100% - 2 * var(--settings-inset), var(--vane-settings-max)); margin-inline: auto; height: 100%;
   padding-block: var(--vane-gap-md); max-width: none; max-height: none;
@@ -244,3 +244,6 @@ footer { justify-content: flex-end; }
 .cli-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--vane-gap-sm); margin-bottom: 4px; }
 .cli-snippet { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--vane-gap-sm); padding: 6px 8px; border: 1px solid var(--settings-line); border-radius: var(--vane-radius-control); background: color-mix(in srgb, var(--text) 4%, transparent); }
 #panel .cli-snippet pre { align-self: center; min-width: 0; margin: 0; user-select: text; }
+
+/* Reserve space for activity text before a request changes the label. */
+:is(#apply,#refreshItems,#preview,#syncNow,#restore,#testDav,#saveDav,#recheck) { min-inline-size: 8em; }

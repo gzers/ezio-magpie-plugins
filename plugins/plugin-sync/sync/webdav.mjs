@@ -83,7 +83,12 @@ export function transport(config, fetcher = fetch) {
       return 'lock';
     },
     async read() {
-      const remote = await dav.get();
+      let remote;
+      try {
+        remote = await dav.get();
+      } catch (error) {
+        throw Error(`读取远端快照失败。${error.message}`, { cause: error });
+      }
       if (!remote) return { remote: null, snapshot: emptySnapshot() };
       const data = await openEnvelope(remote.bytes, config.phrase, magic);
       return {

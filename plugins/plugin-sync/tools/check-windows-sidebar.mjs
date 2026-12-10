@@ -59,8 +59,17 @@ try {
   await frame.getByRole('button', {name:'重试'}).click();
   await frame.locator('#rows .sync-card').first().waitFor({timeout: 35000});
   await frame.locator('#connection').click();
+  // Settings reuses the dialog and hides the most recent action's content.
+  const settingsWidth = () => frame.locator('#settingsHead').evaluate(el => el.getBoundingClientRect().width);
+  const initialWidth = await settingsWidth();
+  await frame.locator('#content').evaluate(el => {
+    const done = el.ownerDocument.createElement('button');
+    done.id = 'done';
+    el.append(done);
+  });
+  if (await settingsWidth() !== initialWidth) throw Error('Hidden sync result changed the settings width');
   await frame.locator('#tab-about').click();
-  await frame.getByText(/当前版本 · 0\.1\.2/).waitFor();
+  await frame.getByText(/当前版本 · 0\.1\.3/).waitFor();
   console.log('Windows desktop: unrelated HTTP 200 rejected, original port recovered with one click, About verified');
 } finally {
   if (holder.listening) holder.close();

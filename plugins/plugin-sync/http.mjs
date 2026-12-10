@@ -48,12 +48,12 @@ function listen(port, getService) {
       if (!name.startsWith('api/') || req.method !== 'POST') return new Response(null, { status: 404 });
       const supplied = Buffer.from(req.headers.get('X-Sync-Control') || '');
       if (!source || supplied.length !== nonce.length || !timingSafeEqual(supplied, Buffer.from(nonce)))
-        return new Response(null, { status: 403 });
+        return Response.json({ error: '页面授权已失效，请重新打开 Plugin Sync。' }, { status: 403, headers: cors });
       try {
         return Response.json(await service.execute(name.slice(4), await req.json()), { headers: cors });
       } catch (e) {
         return Response.json(
-          { error: e instanceof SyntaxError ? '配置内容无效' : e.message },
+          { error: e instanceof SyntaxError ? '配置内容无效' : e.message, uncertain: !!e.uncertain },
           { status: 400, headers: cors },
         );
       }

@@ -115,7 +115,13 @@ async function fixture(fn, options = {}) {
       },
     });
     const ca = await readFile(cert);
-    const fetcher = (url, opts) => fetch(url, { ...opts, tls: { ca }, proxy: null });
+    const fetcher = async (url, opts) => {
+      const snapshot = new URL(url).pathname.endsWith('/magpie-plugin-sync.v1');
+      if (snapshot && options.readFailure && opts.method === 'GET') return new Response(null, { status: 503 });
+      const response = await fetch(url, { ...opts, tls: { ca }, proxy: null });
+      if (snapshot && options.loseReceipt && opts.method === 'PUT' && response.ok) throw Error('connection closed');
+      return response;
+    };
     const dav = {
       url: `https://localhost:${server.port}/sync/`,
       account: 'test',
@@ -403,3 +409,55 @@ test('a newly written test file with a temporary weak ETag is re-read before cho
     expect(await a.run('test', dav)).toEqual({ ok: true, writeMode: 'etag' });
     expect(objects.size).toBe(0);
   }, { freshWeak: true }));
+
+for (const direction of ['push', 'pull']) test(`individual ${direction} settles shared registration just like batch selection`, async () =>
+  fixture(async ({ peer, dav, fetcher }) => {
+    const a = await peer('A'), b = await peer('B');
+    await a.connect();
+    await apply(a);
+    const registry = await read(b.profile, 'plugins.json');
+    registry.plugins[0].options.allowInsecureBaseURL = false;
+    await save(b.profile, 'plugins.json', registry);
+    await b.connect();
+    const plan = await b.run('preview');
+    const row = plan.rows.find(r => r.resource === '@gemini');
+    expect(row.action).toBe('conflict');
+    const { resolveAction } = await import('../sync/plan.mjs');
+    const rules = plan.rules;
+    rules.selected = ['ai-studio', 'gemini-web'];
+    rules.directions = { 'ai-studio': 'push', 'gemini-web': 'pull' };
+    expect(resolveAction(row, rules)).toBe('conflict');
+    expect(resolveAction(row, { ...rules, files: { [row.key]: 'pull' } })).toBe('pull');
+    await expect(b.run('apply', {plan: plan.id, rules})).rejects.toThrow('冲突');
+    for (const id of rules.selected) rules.directions[id] = direction;
+    expect(resolveAction(row, rules)).toBe(direction);
+    expect(resolveAction(row, { ...rules, directions: { ...rules.directions, '@gemini': direction } })).toBe(direction);
+    const result = await b.run('apply', {plan: plan.id, rules});
+    expect(result[direction === 'push' ? 'pushed' : 'pulled']).toBeGreaterThan(0);
+    expect((await read(b.profile, 'plugins.json')).plugins[0].options.allowInsecureBaseURL).toBe(direction === 'pull');
+    const snapshot = (await transport(dav, fetcher).read()).snapshot;
+    expect(snapshot.rules.directions).toEqual(rules.directions);
+    expect((await b.run('preview')).rows.some(r => r.resource === '@gemini')).toBe(false);
+  }));
+
+
+test('read errors preserve the plan and a lost committed write is reconciled without replaying it', async () => {
+  const failures = {};
+  await fixture(async ({ peer, dav, fetcher }) => {
+    const a = await peer('writer');
+    await a.connect();
+    const plan = await a.run('preview');
+    failures.readFailure = true;
+    await expect(a.run('apply', {plan: plan.id})).rejects.toThrow(/读取远端快照失败.*503/);
+    expect((await a.run('status')).pending).toBe(false);
+    failures.readFailure = false;
+    failures.loseReceipt = true;
+    await expect(a.run('apply', {plan: plan.id})).rejects.toMatchObject({uncertain: true});
+    expect((await a.run('status')).pending).toBe(true);
+    const client = transport(dav, fetcher);
+    const before = (await client.read()).remote.version;
+    expect((await a.run('preview')).rows).toHaveLength(0);
+    expect((await a.run('status')).pending).toBe(false);
+    expect((await client.read()).remote.version).toBe(before);
+  }, failures);
+});

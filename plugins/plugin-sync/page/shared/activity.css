@@ -1,0 +1,8 @@
+.vane-button[aria-busy="true"] { position: relative; cursor: progress; }
+.vane-button[data-waiting]::after {
+  content: ''; position: absolute; inset-inline-end: 3px; inset-block-start: 3px;
+  inline-size: 6px; block-size: 6px; border: 1.5px solid currentColor;
+  border-inline-end-color: transparent; border-radius: 50%; animation: vane-wait .8s linear infinite;
+}
+@keyframes vane-wait { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vane-button[data-waiting]::after { animation: none; } }

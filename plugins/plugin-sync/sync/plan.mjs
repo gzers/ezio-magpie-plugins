@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 export const keyOf = (resource, source, name) => JSON.stringify([resource, source, name]);
 export const signature = (value) => digest(JSON.stringify(value));
-export const directions = ['auto', 'push', 'pull', 'skip'];
+export { directions, resolveAction } from '../page/plan-actions.js';
 
 // An absent base value means the devices have never agreed on this file. Two
 // different existing copies must be reconciled explicitly on first contact.
@@ -25,17 +25,4 @@ export function differences(local, remote, base, available) {
     rows.push({ key, resource, source, name, action, local: here !== null, remote: there !== null });
   }
   return rows;
-}
-
-export function resolveAction(row, rules) {
-  const direction = rules.directions?.[row.resource] || 'auto';
-  const override = rules.files?.[row.key] || 'auto';
-  if (![direction, override].every((value) => directions.includes(value))) throw Error('未知的同步方式');
-  let choice = override !== 'auto' ? override : row.action;
-  if (choice === 'conflict' && direction !== 'auto') choice = direction;
-  if (direction !== 'auto' && choice !== direction) return 'skip';
-  // Push and pull copy an existing source. A missing file never instructs
-  // the other device to delete its copy, including during server recovery.
-  if ((choice === 'push' && !row.local) || (choice === 'pull' && !row.remote)) return 'skip';
-  return choice;
 }

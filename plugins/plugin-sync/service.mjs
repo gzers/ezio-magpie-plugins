@@ -126,7 +126,7 @@ export async function createService(
       items: await list(),
       devices,
       catalog,
-      version: '0.1.2',
+      version: '0.1.3',
     };
   }
   async function checkedBindings(item, changes) {
@@ -247,7 +247,7 @@ export async function createService(
     for (const row of rows) {
       if (!selected.has(row.resource)) continue;
       let action =
-        restore && row.remote && rules.files[row.key] !== 'skip' ? 'pull' : resolveAction(row, rules);
+        resolveAction(row, rules, restore);
       if (restore && action === 'push') throw Error('恢复操作只允许拉取或跳过');
       if (mode === 'receive' && action === 'push') action = 'skip';
       if (action === 'conflict') throw Error('有冲突尚未决定');
@@ -280,16 +280,23 @@ export async function createService(
       mayWrite ? { id, before: remote?.version ?? null } : null,
       changes,
     );
+    // The journal owns this attempt from here. A lost response must never
+    // allow the same preview to issue a second write.
+    draft = null;
     if (mayWrite) {
       try {
         await channel().write(next, remote);
       } catch (error) {
         if (error.status === 409) await log.cancel();
-        throw error;
+        if (error.status === 409) throw error;
+        throw Object.assign(Error(`远端写入回执待核对。${error.message}`), { uncertain: true });
       }
     }
-    await log.finish(pending, store);
-    draft = null;
+    try {
+      await log.finish(pending, store);
+    } catch (error) {
+      throw Object.assign(Error(`本机应用进度待核对。${error.message}`), { uncertain: true });
+    }
     return { pushed, pulled: pulls.length, at: changes.last, issues: local.issues };
   }
   function schedule() {

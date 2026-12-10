@@ -1,0 +1,17 @@
+{
+  "default": {
+    "idleP95": false,
+    "recoveryP95": false,
+    "sampledPeak": false
+  },
+  "builtin-stars": {
+    "idleP95": false,
+    "recoveryP95": false,
+    "sampledPeak": false
+  },
+  "fixture-filter": {
+    "idleP95": false,
+    "recoveryP95": false,
+    "sampledPeak": false
+  }
+}

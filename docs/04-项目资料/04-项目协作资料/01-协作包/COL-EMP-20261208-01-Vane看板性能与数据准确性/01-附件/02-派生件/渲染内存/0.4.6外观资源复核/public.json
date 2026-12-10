@@ -1,14 +1,15 @@
 {
-  "utc": "2026-12-10T04:39:47.179980+00:00",
+  "utc": "2026-12-10T06:39:37.015692+00:00",
   "registryLatest": "0.4.5",
   "registry046": false,
   "latestRelease": {
     "isDraft": false,
-    "publishedAt": "2026-12-09T02:14:23Z",
-    "tagName": "vane-v0.4.5"
+    "publishedAt": "2026-12-10T06:38:46Z",
+    "tagName": "vane-v0.4.6"
   },
-  "release046": false,
+  "release046": true,
   "tags": [
-    "efe79f64eae1d7fd0bbc28b52273ede744e6e01f\trefs/tags/vane-v0.4.5"
+    "efe79f64eae1d7fd0bbc28b52273ede744e6e01f\trefs/tags/vane-v0.4.5",
+    "720ab65af8094ee7a72c415f4c0a29860da5ed2e\trefs/tags/vane-v0.4.6"
   ]
 }

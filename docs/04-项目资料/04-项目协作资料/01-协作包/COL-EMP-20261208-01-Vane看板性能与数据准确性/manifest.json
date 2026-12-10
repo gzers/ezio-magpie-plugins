@@ -1921,8 +1921,8 @@
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/public.json",
       "role": "derived",
-      "size_bytes": 331,
-      "sha256": "68228896402adea266d5b702ef4fafdfa15818cdc2f4f2b5b52172923b4476c3",
+      "size_bytes": 401,
+      "sha256": "8cdca64889e43b59d0844d47d0b93838618d9715cdb4d5686776a8a28c2e0361",
       "media_type": "application/json"
     },
     {
@@ -3554,6 +3554,34 @@
       "role": "derived",
       "sha256": "a4ed336f3de0f0ef55156fe3481c3a7e9d0016d923b38cc4027d9f82c59b9f3c",
       "size_bytes": 8360,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/长测/fixture-filter.jsonl.gz",
+      "role": "derived",
+      "sha256": "e24e4dc58c3e70fd40cf172e538e62e59a9c7a82b73550ce0f8125bed6c65b3c",
+      "size_bytes": 16317,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/长测/fixture-filter.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "d6d1d6fb6ad11f68eb68cbd3847dbb8ea3bb88060c8b9f5b64025f8560992360",
+      "size_bytes": 50494,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/长测/fixture-filter.score.json",
+      "role": "derived",
+      "sha256": "e9b982b7bcf755dd304351d26c6ac5e20eb58133a4629c3fa2ab2128d9367bea",
+      "size_bytes": 8354,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/长测/gates.json",
+      "role": "derived",
+      "sha256": "8e9e6c20abcffbe87c6b3461190126853a1675d0c4d138a6816a3fcd1877e988",
+      "size_bytes": 295,
       "media_type": "application/json"
     },
     {
@@ -6604,8 +6632,8 @@
     {
       "path": "03-迭代资料/2026-12-10/17-Vane-0.4.6-外观资源与同龄副屏实测.md",
       "role": "derived",
-      "size_bytes": 12049,
-      "sha256": "3a9bbe4c5d80e26b2de02dfb3739e8ef55f4943ae1f458f6b7febdf3e9beca20",
+      "size_bytes": 12065,
+      "sha256": "d0272b78afc5192a72dd998cd5230da67cc260a662243c1cd7a40b458f0b11c9",
       "media_type": "text/markdown"
     },
     {

@@ -448,7 +448,10 @@ test('read errors preserve the plan and a lost committed write is reconciled wit
     await a.connect();
     const plan = await a.run('preview');
     failures.readFailure = true;
-    await expect(a.run('apply', {plan: plan.id})).rejects.toThrow(/读取远端快照失败.*503/);
+    await expect(a.run('apply', {plan: plan.id})).rejects.toMatchObject({
+      message: expect.stringMatching(/读取远端快照失败.*503/),
+      syncState: 'preview-read-failed',
+    });
     expect((await a.run('status')).pending).toBe(false);
     failures.readFailure = false;
     failures.loseReceipt = true;
@@ -456,8 +459,15 @@ test('read errors preserve the plan and a lost committed write is reconciled wit
     expect((await a.run('status')).pending).toBe(true);
     const client = transport(dav, fetcher);
     const before = (await client.read()).remote.version;
-    expect((await a.run('preview')).rows).toHaveLength(0);
+    failures.readFailure = true;
+    await expect(a.run('preview', { previousPlan: plan.id })).rejects.toMatchObject({ uncertain: true });
+    expect((await a.run('status')).pending).toBe(true);
+    failures.readFailure = false;
+    const rechecked = await a.run('preview', { previousPlan: plan.id });
+    expect(rechecked.rows).toHaveLength(0);
+    expect(rechecked.previousApplied).toBe(true);
     expect((await a.run('status')).pending).toBe(false);
+    await expect(a.run('apply', { plan: plan.id })).rejects.toMatchObject({ syncState: 'preview-stale' });
     expect((await client.read()).remote.version).toBe(before);
   }, failures);
 });

@@ -245,11 +245,5 @@ footer { justify-content: flex-end; }
 .cli-snippet { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--vane-gap-sm); padding: 6px 8px; border: 1px solid var(--settings-line); border-radius: var(--vane-radius-control); background: color-mix(in srgb, var(--text) 4%, transparent); }
 #panel .cli-snippet pre { align-self: center; min-width: 0; margin: 0; user-select: text; }
 
-/* Reserve space for activity text before a request changes the label. */
-/* Reserve the busy label, indicator and padding even before activation. */
-:is(#apply,#refreshItems,#preview,#syncNow,#restore,#testDav,#saveDav,#recheck) {
-  min-inline-size: calc(var(--busy-label-width, 4em) + 20px + 2 * var(--vane-gap-md) + 2px);
-}
-:is(#preview,#syncNow,#restore,#testDav,#saveDav) { --busy-label-width: 6em; }
 .sync-controls .vane-options-actions > div { display: flex; flex-wrap: wrap; gap: var(--vane-gap-sm); }
 #product[hidden] { display: none; }

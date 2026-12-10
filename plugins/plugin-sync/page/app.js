@@ -22,7 +22,9 @@ async function call(action, input = {}) {
     throw Object.assign(Error(`未收到本机插件服务的完整响应${detail}，请检查 Plugin Sync 是否仍在运行。`),
       { uncertain: action === 'apply', cause });
   }
-  if (!response.ok) throw Object.assign(Error(result.error || `本机 HTTP ${response.status}`), { uncertain: !!result.uncertain });
+  if (!response.ok) throw Object.assign(Error(result.error || `本机 HTTP ${response.status}`), {
+    uncertain: !!result.uncertain, syncState: result.syncState,
+  });
   return result;
 }
 function message(value) {
@@ -60,6 +62,11 @@ function operation(label, perform) {
       operating = false;
     }
   };
+}
+function bindOperation(id, label, perform) {
+  const control = $(id);
+  reserveButtonActivity(control, label);
+  control.onclick = operation(label, perform);
 }
 const options = (values, selected) =>
   Object.entries(values)
@@ -205,7 +212,7 @@ function drawItems() {
       .join('') || '<p>当前筛选下没有同步项。</p>';
 }
 $('sourceFilter').onchange = drawItems;
-$('refreshItems').onclick = operation('正在刷新', async () => {
+bindOperation('refreshItems', '正在刷新', async () => {
   state = await call('refresh');
   draw();
   message('同步内容已刷新');
@@ -429,7 +436,7 @@ $('davForm').oninput = () => {
   $('davResult').textContent = '';
   $('saveDav').disabled = true;
 };
-$('testDav').onclick = operation('正在测试连接', async () => {
+bindOperation('testDav', '正在测试连接', async () => {
   $('saveDav').disabled = true;
   $('davResult').textContent = '';
   const input = config();
@@ -440,7 +447,7 @@ $('testDav').onclick = operation('正在测试连接', async () => {
   $('settingsMessage').textContent = '';
   $('saveDav').disabled = false;
 });
-$('saveDav').onclick = operation('正在保存连接', async () => {
+bindOperation('saveDav', '正在保存连接', async () => {
   await call('connect', config());
   await refresh();
   settings();
@@ -459,23 +466,42 @@ $('undo').onclick = () =>
     () => call('undo'),
   );
 async function startPreview(restore = false) {
-  preview = await call('preview', { restore });
+  try {
+    preview = await call('preview', { restore });
+  } catch (error) {
+    message(error.uncertain
+      ? `${error.message} 可再次点击当前入口核对结果。`
+      : `预览读取失败。本次尚未提交同步。${error.message} 处理后可原位重试。`);
+    return;
+  }
   draft = structuredClone(preview.rules);
   message('');
   renderPreview();
 }
-async function returnToPreview() {
-  const next = await call('preview', { restore: preview.restore });
+async function returnToPreview(reason) {
+  const recheck = reason === 'recheck';
+  const next = await call('preview', { restore: preview.restore, ...(recheck && { previousPlan: preview.id }) });
   const valid = new Set(next.items.flatMap((i) => i.resources.map((r) => r.id)));
   next.rules.selected = draft.selected.filter((id) => valid.has(id));
   for (const id of [...valid, '@gemini'])
     if (draft.directions[id]) next.rules.directions[id] = draft.directions[id];
-  for (const r of next.rows) if (draft.files[r.key]) next.rules.files[r.key] = draft.files[r.key];
+  if (reason) next.rules.files = {};
+  else for (const r of next.rows) if (draft.files[r.key]) next.rules.files[r.key] = draft.files[r.key];
   preview = next;
   draft = structuredClone(next.rules);
-  renderPreview();
+  const note = recheck
+    ? `${next.previousApplied ? '已确认上次同步写入。' : '同步记录未能确认上次写入。'} 请检查当前差异和逐文件选择。`
+    : reason ? '已更新差异，请重新检查逐文件选择。' : '';
+  renderPreview(note);
 }
-function renderPreview() {
+function showPreviewRecovery(error) {
+  const recheck = error.uncertain;
+  panelMode('dialog', recheck ? '同步结果待核对' : '同步预览已失效',
+    `<p>${text(error.message)}</p><p>${recheck ? '写入可能已经发生。请先核对同步记录和当前差异。' : '本次未应用同步。重新读取差异后再确认同步。'}</p>${errArea}<footer>${button(recheck ? '核对并重新预览' : '重新预览', 'id="recheck"')}</footer>`);
+  bindOperation('recheck', recheck ? '正在核对' : '正在读取预览', () => returnToPreview(recheck ? 'recheck' : 'stale'));
+  $('recheck').focus();
+}
+function renderPreview(note = '') {
   const expanded = new Set([...panel.querySelectorAll('details[open]')].map((d) => d.dataset.fold));
   const scroll = panel.querySelector('.preview-items')?.scrollTop || 0;
   const selected = new Set(draft.selected);
@@ -528,7 +554,7 @@ function renderPreview() {
   panelMode(
     'preview',
     preview.restore ? '从服务器恢复' : '同步内容预览',
-    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.length && all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items">${preview.issues.map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div><footer><span>${draft.selected.length} 项已选 · ${applicable} 项待应用 · ${unresolved} 项待决定</span><small role="status" id="dialogMessage">${blocked}</small>${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${blocked ? 'disabled' : ''}`)}</footer>`,
+    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.length && all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items">${preview.issues.map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div><footer><span>${draft.selected.length} 项已选 · ${applicable} 项待应用 · ${unresolved} 项待决定</span><small role="status" id="dialogMessage">${text([note, blocked].filter(Boolean).join(' '))}</small>${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${blocked ? 'disabled' : ''}`)}</footer>`,
   );
   panel.querySelector('.preview-items').scrollTop = scroll;
   $('allItems').indeterminate = all.some((k) => selected.has(k)) && !all.every((k) => selected.has(k));
@@ -548,15 +574,16 @@ function renderPreview() {
       for (const id of draft.selected) draft.directions[id] = e.target.value;
       renderPreview();
     };
-  $('apply').onclick = operation(preview.restore ? '正在恢复' : '正在同步', async () => {
+  bindOperation('apply', preview.restore ? '正在恢复' : '正在同步', async () => {
     let result;
     try {
       result = await call('apply', { plan: preview.id, rules: draft });
     } catch (error) {
-      if (!error.uncertain) throw error;
-      panelMode('dialog', '同步结果待核对', `<p>${text(error.message)}</p><p>核对将检查同步记录，并重新读取远端与本机差异。</p>${errArea}<footer>${button('核对并重新预览', 'id="recheck"')}</footer>`);
-      $('recheck').onclick = operation('正在核对', returnToPreview);
-      $('recheck').focus();
+      if (error.uncertain || error.syncState === 'preview-stale') showPreviewRecovery(error);
+      else if (error.syncState === 'preview-read-failed') {
+        const action = preview.restore ? '确认恢复' : '同步';
+        message(`尚未开始写入。${error.message} 可原位点击「${action}」重试，当前选择已保留。`);
+      } else throw error;
       return;
     }
     preview = null;
@@ -580,8 +607,8 @@ $('content').addEventListener('change', (e) => {
   else return;
   renderPreview();
 });
-$('syncNow').onclick = $('preview').onclick = operation('正在读取预览', () => startPreview());
-$('restore').onclick = operation('正在读取快照', () => startPreview(true));
+for (const id of ['syncNow', 'preview']) bindOperation(id, '正在读取预览', () => startPreview());
+bindOperation('restore', '正在读取快照', () => startPreview(true));
 panel.addEventListener('close', () => {
   if (preview && !panel.open) {
     const id = preview.id;

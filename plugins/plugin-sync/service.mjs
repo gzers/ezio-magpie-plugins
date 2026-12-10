@@ -48,6 +48,8 @@ function report(state, items) {
   };
 }
 const intersects = (a, b) => a === b || a.startsWith(b + path.sep) || b.startsWith(a + path.sep);
+const stalePreview = (message) => Object.assign(Error(message), { syncState: 'preview-stale' });
+const pendingResult = (message, cause) => Object.assign(Error(`${message}${cause.message}`, { cause }), { uncertain: true });
 function connection(input, previous) {
   if (!plain(input) || typeof input.url !== 'string' || typeof input.account !== 'string')
     throw Error('请填写连接信息');
@@ -81,17 +83,28 @@ export async function createService(
   async function recover() {
     const pending = await log.pending();
     if (!pending) return;
-    if (pending.remoteVersion) {
-      const { snapshot, remote } = await channel().read();
-      if (!(snapshot.commits || []).includes(pending.remoteVersion.id)) {
-        if ((remote?.version ?? null) === pending.remoteVersion.before && pending.progress === 0) {
-          await log.cancel();
-          return;
+    try {
+      if (pending.remoteVersion) {
+        const { snapshot, remote } = await channel().read();
+        if (!(snapshot.commits || []).includes(pending.remoteVersion.id)) {
+          if ((remote?.version ?? null) === pending.remoteVersion.before && pending.progress === 0) {
+            await log.cancel();
+            return;
+          }
+          throw Error('上次上传的结果未能确认，请保留本机恢复记录并检查 WebDAV 版本');
         }
-        throw Error('上次上传的结果未能确认，请保留本机恢复记录并检查 WebDAV 版本');
       }
+      await log.finish(pending, store);
+    } catch (error) {
+      throw pendingResult('上次同步结果待核对。', error);
     }
-    await log.finish(pending, store);
+  }
+  async function readPreviewSnapshot() {
+    try {
+      return await channel().read();
+    } catch (error) {
+      throw Object.assign(error, { syncState: 'preview-read-failed' });
+    }
   }
   async function status() {
     const s = current();
@@ -126,7 +139,7 @@ export async function createService(
       items: await list(),
       devices,
       catalog,
-      version: '0.1.4',
+      version: '0.1.5',
     };
   }
   async function checkedBindings(item, changes) {
@@ -155,7 +168,7 @@ export async function createService(
   }
   async function preview(input = {}) {
     await recover();
-    const { remote, snapshot } = await channel().read();
+    const { remote, snapshot } = await readPreviewSnapshot();
     const s = current();
     if (!snapshot.devices[s.id]) throw Error('本机登记已移除，请重新登记设备并绑定本机路径');
     if (
@@ -204,11 +217,12 @@ export async function createService(
       rows,
       restore: !!input.restore,
     };
-    return { id, items, rules, rows, restore: !!input.restore, available: [...new Set([...local.available].map(key => JSON.parse(key)[0]))], issues: local.issues };
+    const previousApplied = typeof input.previousPlan === 'string' && s.lastAppliedPlan === input.previousPlan;
+    return { id, items, rules, rows, restore: !!input.restore, available: [...new Set([...local.available].map(key => JSON.parse(key)[0]))], issues: local.issues, previousApplied };
   }
   async function apply(input, mode = 'manual') {
     if (!draft || draft.id !== input.plan || clock() - draft.at > 15 * 60_000)
-      throw Error('计划已变化，请重新预览');
+      throw stalePreview('当前同步计划已失效，请重新预览。');
     const { items, selectable, remote, snapshot, local, rows, restore } = draft;
     const rules = rulesOf({
       ...draft.rules,
@@ -220,9 +234,9 @@ export async function createService(
       throw Error('请选择有效同步项');
     const selected = new Set(rules.selected);
     if (providerIds.some((id) => selected.has(id))) selected.add(commonResource);
-    const latest = await channel().read();
+    const latest = await readPreviewSnapshot();
     if ((latest.remote?.version ?? null) !== (remote?.version ?? null))
-      throw Error('服务器已变化，请重新预览');
+      throw stalePreview('远端快照已变化，请重新预览。');
     const activeItems = await discover(profile, { ...current(), rules });
     const check = await collect(profile, activeItems, rules.selected);
     if (!selected.size || ![...check.available].some((k) => selected.has(JSON.parse(k)[0])))
@@ -239,7 +253,7 @@ export async function createService(
       signature(items.map((i) => i.sources.map((s) => [s.location, s.reason]))) !==
         signature(activeItems.map((i) => i.sources.map((s) => [s.location, s.reason])))
     )
-      throw Error('本机内容或绑定已变化，请重新预览');
+      throw stalePreview('本机内容或绑定已变化，请重新预览。');
     const next = structuredClone(snapshot),
       pulls = [],
       base = { ...current().base };
@@ -272,6 +286,7 @@ export async function createService(
       base,
       rules,
       last: clock(),
+      lastAppliedPlan: draft.id,
       devices: mayWrite ? next.devices : snapshot.devices,
       rulesBase: signature(rules),
     };
@@ -287,15 +302,17 @@ export async function createService(
       try {
         await channel().write(next, remote);
       } catch (error) {
-        if (error.status === 409) await log.cancel();
-        if (error.status === 409) throw error;
-        throw Object.assign(Error(`远端写入回执待核对。${error.message}`), { uncertain: true });
+        if (error.status === 409) {
+          try { await log.cancel(); } catch (cause) { throw pendingResult('本机同步记录待核对。', cause); }
+          throw stalePreview('远端快照已变化或正在被其他设备写入，请重新预览。');
+        }
+        throw pendingResult('远端写入回执待核对。', error);
       }
     }
     try {
       await log.finish(pending, store);
     } catch (error) {
-      throw Object.assign(Error(`本机应用进度待核对。${error.message}`), { uncertain: true });
+      throw pendingResult('本机应用进度待核对。', error);
     }
     return { pushed, pulled: pulls.length, at: changes.last, issues: local.issues };
   }

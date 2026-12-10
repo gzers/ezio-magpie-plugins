@@ -53,7 +53,7 @@ function listen(port, getService) {
         return Response.json(await service.execute(name.slice(4), await req.json()), { headers: cors });
       } catch (e) {
         return Response.json(
-          { error: e instanceof SyntaxError ? '配置内容无效' : e.message, uncertain: !!e.uncertain },
+          { error: e instanceof SyntaxError ? '配置内容无效' : e.message, uncertain: !!e.uncertain, syncState: e.syncState },
           { status: 400, headers: cors },
         );
       }

@@ -1,0 +1,303 @@
+[
+  {
+    "appearance": "default",
+    "dpi": 2,
+    "os": "darwin arm64 27.2.0",
+    "browser": "158.0.4370.61",
+    "completed": true,
+    "archived": 253,
+    "response": [
+      {
+        "scope": "embedded",
+        "observedAfterMs": 28.64
+      },
+      {
+        "scope": "standalone",
+        "observedAfterMs": 26.37
+      }
+    ],
+    "elapsedSeconds": 7206.21,
+    "phases": {
+      "idle": {
+        "samples": 81,
+        "durationSeconds": 2399.99,
+        "serviceRssRangeMiB": [
+          49.4375,
+          52.71875
+        ],
+        "embedded": {
+          "tailSamples": 11,
+          "tailP95MiB": 255.515625,
+          "tailRangeMiB": [
+            255.4375,
+            255.515625
+          ],
+          "stationaryClockSamples": [],
+          "startMiB": 222.890625,
+          "endMiB": 255.515625,
+          "peakMiB": 255.71875,
+          "groupPeakMiB": 428.86,
+          "gpuPeakMiB": 134.46875,
+          "endCollectedHeapMiB": null,
+          "endDomNodes": 2681,
+          "frameWindowP95MedianMs": 16.700000000186265,
+          "frameWindowP95MaxMs": 16.800000000046566,
+          "groupCorePercent": 18.6
+        },
+        "standalone": {
+          "tailSamples": 11,
+          "tailP95MiB": 257.109375,
+          "tailRangeMiB": [
+            257.0625,
+            257.109375
+          ],
+          "stationaryClockSamples": [
+            0
+          ],
+          "startMiB": 203.078125,
+          "endMiB": 257.109375,
+          "peakMiB": 257.5625,
+          "groupPeakMiB": 320.61,
+          "gpuPeakMiB": 130.109375,
+          "endCollectedHeapMiB": null,
+          "endDomNodes": 2681,
+          "frameWindowP95MedianMs": 16.700000000186265,
+          "frameWindowP95MaxMs": 16.800000000046566,
+          "groupCorePercent": 18.0
+        },
+        "sampledAt1Hz": {
+          "renderer": {
+            "full": {
+              "samples": 2398,
+              "maxGapMs": 1003,
+              "p95MiB": 257.484375,
+              "peakMiB": 257.625
+            },
+            "lastFiveMinutes": {
+              "samples": 300,
+              "maxGapMs": 1002,
+              "p95MiB": 257.171875,
+              "peakMiB": 257.171875
+            }
+          },
+          "gpu": {
+            "full": {
+              "samples": 2398,
+              "maxGapMs": 1003,
+              "p95MiB": 130.046875,
+              "peakMiB": 130.109375
+            },
+            "lastFiveMinutes": {
+              "samples": 300,
+              "maxGapMs": 1002,
+              "p95MiB": 128.578125,
+              "peakMiB": 128.609375
+            }
+          },
+          "service": {
+            "full": {
+              "samples": 2398,
+              "maxGapMs": 1003,
+              "p95MiB": 52.609375,
+              "peakMiB": 52.71875
+            },
+            "lastFiveMinutes": {
+              "samples": 300,
+              "maxGapMs": 1002,
+              "p95MiB": 52.703125,
+              "peakMiB": 52.71875
+            }
+          }
+        }
+      },
+      "busy": {
+        "samples": 81,
+        "durationSeconds": 2399.99,
+        "serviceRssRangeMiB": [
+          52.84375,
+          68.359375
+        ],
+        "embedded": {
+          "tailSamples": 11,
+          "tailP95MiB": 322.21875,
+          "tailRangeMiB": [
+            320.09375,
+            322.21875
+          ],
+          "stationaryClockSamples": [],
+          "startMiB": 270.84375,
+          "endMiB": 322.21875,
+          "peakMiB": 322.21875,
+          "groupPeakMiB": 494.63,
+          "gpuPeakMiB": 209.609375,
+          "endCollectedHeapMiB": null,
+          "endDomNodes": 3612,
+          "frameWindowP95MedianMs": 16.700000000186265,
+          "frameWindowP95MaxMs": 16.800000000745058,
+          "groupCorePercent": 24.8
+        },
+        "standalone": {
+          "tailSamples": 11,
+          "tailP95MiB": 328.4375,
+          "tailRangeMiB": [
+            324.796875,
+            328.4375
+          ],
+          "stationaryClockSamples": [],
+          "startMiB": 271.671875,
+          "endMiB": 328.4375,
+          "peakMiB": 328.4375,
+          "groupPeakMiB": 392.08,
+          "gpuPeakMiB": 211.640625,
+          "endCollectedHeapMiB": null,
+          "endDomNodes": 3610,
+          "frameWindowP95MedianMs": 16.700000000186265,
+          "frameWindowP95MaxMs": 16.800000000279397,
+          "groupCorePercent": 24.7
+        },
+        "sampledAt1Hz": {
+          "renderer": {
+            "full": {
+              "samples": 2398,
+              "maxGapMs": 1002,
+              "p95MiB": 325.828125,
+              "peakMiB": 328.4375
+            },
+            "lastFiveMinutes": {
+              "samples": 299,
+              "maxGapMs": 1002,
+              "p95MiB": 327.1875,
+              "peakMiB": 328.4375
+            }
+          },
+          "gpu": {
+            "full": {
+              "samples": 2398,
+              "maxGapMs": 1002,
+              "p95MiB": 210.265625,
+              "peakMiB": 211.734375
+            },
+            "lastFiveMinutes": {
+              "samples": 299,
+              "maxGapMs": 1002,
+              "p95MiB": 210.171875,
+              "peakMiB": 210.328125
+            }
+          },
+          "service": {
+            "full": {
+              "samples": 2398,
+              "maxGapMs": 1002,
+              "p95MiB": 66.578125,
+              "peakMiB": 68.375
+            },
+            "lastFiveMinutes": {
+              "samples": 299,
+              "maxGapMs": 1002,
+              "p95MiB": 68.328125,
+              "peakMiB": 68.375
+            }
+          }
+        }
+      },
+      "recovery": {
+        "samples": 81,
+        "durationSeconds": 2399.99,
+        "serviceRssRangeMiB": [
+          63,
+          63.40625
+        ],
+        "embedded": {
+          "tailSamples": 11,
+          "tailP95MiB": 378.890625,
+          "tailRangeMiB": [
+            378.640625,
+            378.890625
+          ],
+          "stationaryClockSamples": [],
+          "startMiB": 339.703125,
+          "endMiB": 378.78125,
+          "peakMiB": 378.921875,
+          "groupPeakMiB": 551.34,
+          "gpuPeakMiB": 202.59375,
+          "endCollectedHeapMiB": null,
+          "endDomNodes": 2715,
+          "frameWindowP95MedianMs": 16.700000000186265,
+          "frameWindowP95MaxMs": 16.800000000745058,
+          "groupCorePercent": 19.1
+        },
+        "standalone": {
+          "tailSamples": 11,
+          "tailP95MiB": 368.21875,
+          "tailRangeMiB": [
+            367.828125,
+            368.21875
+          ],
+          "stationaryClockSamples": [],
+          "startMiB": 344.765625,
+          "endMiB": 368.21875,
+          "peakMiB": 368.21875,
+          "groupPeakMiB": 431.86,
+          "gpuPeakMiB": 208.359375,
+          "endCollectedHeapMiB": null,
+          "endDomNodes": 2715,
+          "frameWindowP95MedianMs": 16.700000000186265,
+          "frameWindowP95MaxMs": 16.800000000745058,
+          "groupCorePercent": 18.6
+        },
+        "sampledAt1Hz": {
+          "renderer": {
+            "full": {
+              "samples": 2399,
+              "maxGapMs": 1003,
+              "p95MiB": 367.90625,
+              "peakMiB": 368.28125
+            },
+            "lastFiveMinutes": {
+              "samples": 300,
+              "maxGapMs": 1002,
+              "p95MiB": 368.25,
+              "peakMiB": 368.28125
+            }
+          },
+          "gpu": {
+            "full": {
+              "samples": 2399,
+              "maxGapMs": 1003,
+              "p95MiB": 206.578125,
+              "peakMiB": 208.359375
+            },
+            "lastFiveMinutes": {
+              "samples": 300,
+              "maxGapMs": 1002,
+              "p95MiB": 193.09375,
+              "peakMiB": 193.140625
+            }
+          },
+          "service": {
+            "full": {
+              "samples": 2399,
+              "maxGapMs": 1003,
+              "p95MiB": 63.359375,
+              "peakMiB": 63.40625
+            },
+            "lastFiveMinutes": {
+              "samples": 300,
+              "maxGapMs": 1002,
+              "p95MiB": 63.375,
+              "peakMiB": 63.375
+            }
+          }
+        }
+      }
+    },
+    "standalonePid": 14126,
+    "budget": {
+      "idleP95": false,
+      "recoveryP95": false,
+      "sampledPeak": false
+    },
+    "sampledPeakMiB": 368.421875,
+    "measurement": "standalone page PID, absolute RSS sampled at 1 Hz, natural recovery"
+  }
+]

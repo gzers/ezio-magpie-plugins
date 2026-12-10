@@ -1,0 +1,54 @@
+{
+  "source": "720ab65af8094ee7a72c415f4c0a29860da5ed2e",
+  "soaks": [
+    {
+      "appearance": "default",
+      "observations": 243,
+      "archived": 253,
+      "seconds": 7206.21,
+      "idleP95": 257.171875,
+      "recoveryP95": 368.25,
+      "peak": 368.421875,
+      "reference": {
+        "idleP95": false,
+        "recoveryP95": false,
+        "sampledPeak": false
+      }
+    },
+    {
+      "appearance": "builtin-stars",
+      "observations": 243,
+      "archived": 253,
+      "seconds": 7206.24,
+      "idleP95": 279.125,
+      "recoveryP95": 358.3125,
+      "peak": 358.671875,
+      "reference": {
+        "idleP95": false,
+        "recoveryP95": false,
+        "sampledPeak": false
+      }
+    },
+    {
+      "appearance": "fixture-filter",
+      "observations": 243,
+      "archived": 253,
+      "seconds": 7206.22,
+      "idleP95": 282.453125,
+      "recoveryP95": 381.546875,
+      "peak": 381.875,
+      "reference": {
+        "idleP95": false,
+        "recoveryP95": false,
+        "sampledPeak": false
+      }
+    }
+  ],
+  "files": 133,
+  "sha256": {
+    "magpie-vane-0.4.6.tgz": "f1bb88d7fea87af933a47978877bdb73f65aa350d29843912cd1f1472f3acdf9",
+    "vane-0.4.6.zip": "94108eace7da2de1c351e8e72b743a5576219b6a303250239d5002ba34d63c93"
+  },
+  "functionalPassed": 16,
+  "windows": "https://github.com/gzers/ezio-magpie-plugins/actions/runs/48423546933"
+}

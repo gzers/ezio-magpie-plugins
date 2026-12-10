@@ -1,7 +1,7 @@
 {
-  "utc": "2026-12-10T06:39:37.015692+00:00",
-  "registryLatest": "0.4.5",
-  "registry046": false,
+  "utc": "2026-12-10T06:56:49.762002+00:00",
+  "registryLatest": "0.4.6",
+  "registry046": true,
   "latestRelease": {
     "isDraft": false,
     "publishedAt": "2026-12-10T06:38:46Z",

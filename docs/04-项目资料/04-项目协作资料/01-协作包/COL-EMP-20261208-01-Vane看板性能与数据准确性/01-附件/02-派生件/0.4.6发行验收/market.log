@@ -1,0 +1,14 @@
+magpie 0.1.6028
+安装前详情版本字段 []
+Magpie 发现页搜索 Vane、版本 0.4.6、README、安装响应 200、已安装列表与图标通过。
+市场安装的 133 个文件全部匹配正式包。
+Host CLI found tools 22
+Terminal ledger via Magpie CLI {"calls": 5, "errors": 2, "canceled": 1, "successRate": 0.5, "noncachedTokens": 233, "firstContentP50": 300, "timed": 2}
+chromium Magpie ledger → embedded / standalone [["5","233","50.0%","0.30s","0"],["5","233","50.0%","0.30s","0"]] handed-on provider tokens and share [["13","100.0%"],["13","100.0%"]]
+chromium color icon in installed list and detail, sidebar icon in light and dark
+chromium sidebar, host settings, CLI binding, ZIP export, display scopes and fullscreen controls
+webkit Magpie ledger → embedded / standalone [["5","233","50.0%","0.30s","0"],["5","233","50.0%","0.30s","0"]] handed-on provider tokens and share [["13","100.0%"],["13","100.0%"]]
+Hosted stream: both boards showed the returning request and archived the same 76 tokens as Magpie
+webkit color icon in installed list and detail, sidebar icon in light and dark
+webkit sidebar, host settings, CLI binding, ZIP export, display scopes and fullscreen controls
+CLI binding persisted after isolated Magpie restart: ZIP or directory

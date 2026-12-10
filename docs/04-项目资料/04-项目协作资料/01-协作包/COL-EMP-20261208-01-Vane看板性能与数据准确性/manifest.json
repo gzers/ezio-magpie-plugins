@@ -1,6 +1,62 @@
 {
   "files": [
     {
+      "path": "01-附件/02-派生件/0.4.6发行验收/acceptance.json",
+      "role": "derived",
+      "sha256": "62539e5abee20201451e2c0b14f2f185f4237d93e5deab8ab15a5a8e097872c9",
+      "size_bytes": 1376,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/0.4.6发行验收/check.py",
+      "role": "derived",
+      "sha256": "aa389039c88b58be71c12fdda9f0a7575df0d2b1091aa7cff14d279af1067b47",
+      "size_bytes": 2423,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/0.4.6发行验收/github.json",
+      "role": "derived",
+      "sha256": "5496f7b45d0abfe89bfa6296e8ac1a853a7a992620ac9bb0312bf7027136c060",
+      "size_bytes": 476,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/0.4.6发行验收/market.cjs",
+      "role": "derived",
+      "sha256": "e07b4c1bb7d651a82c1143605513732b8625117a6fc45c169124d95c9052f864",
+      "size_bytes": 2003,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/0.4.6发行验收/market.log",
+      "role": "derived",
+      "sha256": "383d975b94a2d6dfdc401f023d682d68722bc5273501f2b2575d90a9f91063a4",
+      "size_bytes": 1272,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/0.4.6发行验收/market.py",
+      "role": "derived",
+      "sha256": "3754850b48e41ce7e4bb88ee879cc6e463e8f912c5e8456758d4e7c716433e64",
+      "size_bytes": 3784,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/0.4.6发行验收/notes.md",
+      "role": "derived",
+      "sha256": "596f946f1c722fd4c270236584014c81c2c7d2f5ac1b4159b627cb612f8f930f",
+      "size_bytes": 528,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "01-附件/02-派生件/0.4.6发行验收/npm.json",
+      "role": "derived",
+      "sha256": "01a98f1a74b745579f3760c15a1d8f4bf2ab1aae9fc94df63afa3ca07e03d3b5",
+      "size_bytes": 378,
+      "media_type": "application/json"
+    },
+    {
       "path": "01-附件/02-派生件/双页对照/Chromium.json",
       "role": "derived",
       "sha256": "85c19c72fb28cbf93435ffa4ad31ba624a5c5b0a2243d90029cb7f16bb2edbbd",
@@ -1921,8 +1977,8 @@
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/public.json",
       "role": "derived",
-      "size_bytes": 401,
-      "sha256": "8cdca64889e43b59d0844d47d0b93838618d9715cdb4d5686776a8a28c2e0361",
+      "size_bytes": 400,
+      "sha256": "4e741dc37b25a1b250faab9fe43299b6d9de2d18eb8433458c6b1565e3f4e7e3",
       "media_type": "application/json"
     },
     {
@@ -6618,8 +6674,8 @@
     {
       "path": "03-迭代资料/2026-12-09/15-Vane-0.4.6-通用渲染优化实施与验收清单.md",
       "role": "discussion",
-      "sha256": "014d9e065ff64a0188581efe072c3093990ff2189d0a86ecadb10990dc053cde",
-      "size_bytes": 10479,
+      "sha256": "8b8649671c9ace8060a18141909a35455a6a303b3ef49d15370cd36e602da2da",
+      "size_bytes": 10794,
       "media_type": "text/markdown"
     },
     {
@@ -6632,15 +6688,15 @@
     {
       "path": "03-迭代资料/2026-12-10/17-Vane-0.4.6-外观资源与同龄副屏实测.md",
       "role": "derived",
-      "size_bytes": 12065,
-      "sha256": "d0272b78afc5192a72dd998cd5230da67cc260a662243c1cd7a40b458f0b11c9",
+      "size_bytes": 12380,
+      "sha256": "d7f913863df2430eff9ef50edd6e3d027ac5c174d999f10b684819927d6d53aa",
       "media_type": "text/markdown"
     },
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "4c555f20b8e54a56d9a5a60efe95ef3a06841dbc0366e56a8aaf599e2aaba0f7",
-      "size_bytes": 5241,
+      "sha256": "25b98f20f3527b7b3be3102482fe2cf757adc5180f87541015a2bedc16c768ea",
+      "size_bytes": 5550,
       "media_type": "text/markdown"
     }
   ]

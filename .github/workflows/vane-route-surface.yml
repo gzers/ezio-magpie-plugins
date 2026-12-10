@@ -1,4 +1,4 @@
-name: Vane full resolution renderer reference
+name: Vane packaged cross-effect regression
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -32,7 +32,7 @@ jobs:
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
           cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/active"
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
-          python -m pip install --disable-pip-version-check Pillow==11.3.0
+          python -m pip install --disable-pip-version-check Pillow==11.3.0 numpy
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
           if [[ ! -x '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' ]]; then
             "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install msedge
@@ -40,11 +40,20 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Compare functional page and same-resolution capture loop
-        run: node qa/render-surface/flat-probe.cjs "$LAB/base" "$LAB/results" > "$LAB/results/summary.jsonl"
+      - name: Check all nine backgrounds on the same visual matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in appearance-gallery appearance-profiles editor; do cp "qa/render-surface/$n-base.js" "$LAB/base/page/settings/$n.js"; done
+          anchor=$(node -e 'console.log(Date.now())')
+          for tree in base active; do node qa/render-surface/matrix-046.cjs "$LAB/$tree" "$LAB/visual-$tree" "$anchor" > "$LAB/results/$tree-visual.jsonl"; done
+          python qa/render-surface/matrix-rgba.py "$LAB/visual-base" "$LAB/visual-active" > "$LAB/results/visual-diff.jsonl"
+      - name: Recheck all renderers with live requests on both scopes
+        if: success() || failure()
+        run: python qa/render-surface/matrix-live.py "$LAB"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-flat-reference
+          name: vane-effect-matrix
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

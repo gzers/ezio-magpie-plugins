@@ -70,3 +70,32 @@ test('a host credential lock prevents any write until released', async () => {
     expect(second).toBe(true);
   } finally { await rm(root, {recursive:true, force:true}); }
 });
+
+test('journal re-reads the refreshed credential while locked, on apply and undo', async () => {
+  const { jsonChange, journal } = await import('../sync/transaction.mjs');
+  const { readFile, mkdir } = await import('node:fs/promises');
+  const root = await mkdtemp(join(tmpdir(), 'plugin-sync-refresh-'));
+  try {
+    const folder = join(root, 'plugin-sync'), file = join(root, 'plugin-auth.json');
+    await mkdir(folder);
+    const before = { unrelated: { refresh: 'fixture-initial' } };
+    const after = { ...before, selected: { key: 'fixture-selected' } };
+    await writeFile(file, JSON.stringify(before));
+    const log = journal(folder), store = {value:{}, save: async () => {}};
+    const pending = await log.prepare([jsonChange(file, before, after, {})], null, {});
+    for (const undo of [false, true]) {
+      await writeFile(file + '.lock', '', {flag:'wx'});
+      const action = undo ? log.revert(await log.undo(), store) : log.finish(pending, store);
+      await Bun.sleep(80);
+      const concurrent = JSON.parse(await readFile(file));
+      expect(Boolean(concurrent.selected)).toBe(undo);
+      concurrent.unrelated.refresh = undo ? 'fixture-after-undo' : 'fixture-rotated';
+      await writeFile(file, JSON.stringify(concurrent));
+      await unlink(file + '.lock');
+      await action;
+      const actual = JSON.parse(await readFile(file));
+      expect(actual.unrelated).toEqual(concurrent.unrelated);
+      expect(Boolean(actual.selected)).toBe(!undo);
+    }
+  } finally { await rm(root, {recursive:true, force:true}); }
+});

@@ -113,7 +113,9 @@ try {
     await mkdir(stage);
     await mkdir(dist, { recursive: true });
     for (const item of ['package.json', 'README.md', 'index.mjs', ...target.files, 'page']) {
-      await cp(join(plugin, item), join(stage, item), { recursive: true });
+      await cp(join(plugin, item), join(stage, item), { recursive: true,
+        filter: source => name !== 'plugin-sync' || source !== join(plugin, 'page', '.runtime'),
+      });
     }
     const filename = `${directory}-${version}.zip`;
     const artifact = join(dist, filename);

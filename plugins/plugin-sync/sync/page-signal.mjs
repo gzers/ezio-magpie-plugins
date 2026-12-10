@@ -1,6 +1,5 @@
-import { closeSync, fstatSync, lstatSync, mkdirSync, openSync, unlinkSync, writeSync } from 'node:fs';
+import { closeSync, fstatSync, lstatSync, mkdirSync, openSync, renameSync, unlinkSync, writeSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { renameSync } from 'node:fs';
 
 // Magpie's desktop iframe may read images from its own package, but cannot
 // fetch localhost. An inert one-pixel GIF reports a live owner without
@@ -25,10 +24,14 @@ export function publishReady(port, directory = new URL('../page/.runtime/', impo
   const timer = setInterval(() => {
     tick = tick % 255 + 1;
     gif.writeUInt16LE(tick, 6);
-    writeSync(fd, gif, 6, 2, 6);
+    try { writeSync(fd, gif, 6, 2, 6); }
+    catch { close(); }
   }, 1500);
   timer.unref();
+  let closed = false;
   function close() {
+    if (closed) return;
+    closed = true;
     clearInterval(timer);
     try {
       const ours = fstatSync(fd), current = lstatSync(file);

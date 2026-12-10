@@ -18,7 +18,8 @@
     "presets/",
     "sync/",
     "adapters/",
-    "page/"
+    "page/",
+    "!page/.runtime/**"
   ],
   "magpie": {
     "name": "Plugin Sync",

@@ -12,7 +12,11 @@ const temp = await mkdtemp(path.join(tmpdir(), 'ps-sidebar-'));
 const profile = path.join(temp, 'config', 'magpie');
 await mkdir(profile, { recursive: true });
 async function socket() {
-  const server = createServer(conn => conn.end('HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nother'));
+  const server = createServer(conn => {
+    conn.on('error', () => {});
+    conn.resume();
+    conn.end('HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nother', () => conn.destroy());
+  });
   await new Promise((ok, no) => server.once('error', no).listen(0, '127.0.0.1', ok));
   return server;
 }
@@ -27,14 +31,16 @@ const desktop = spawn(process.argv[2], ['gui', 'plugin-magpie-plugin-sync'], {
     WEBVIEW2_USER_DATA_FOLDER: path.join(temp, 'webview'),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}` }, stdio: 'ignore',
 });
+let browser;
 try {
-  let browser;
+  console.log('Magpie desktop launched', desktop.pid);
   for (let i = 0; i < 90 && !browser; i++) {
     await new Promise(done => setTimeout(done, 600));
     if (desktop.exitCode !== null) throw Error('Magpie exited during startup');
     try { browser = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`, { timeout: 700 }); } catch {}
   }
   if (!browser) throw Error('Magpie WebView2 did not open');
+  console.log('Connected to Windows WebView2');
   let page;
   for (let i = 0; i < 60 && !page; i++) {
     for (const tab of browser.contexts().flatMap(context => context.pages())) {
@@ -43,9 +49,12 @@ try {
     if (!page) await new Promise(done => setTimeout(done, 500));
   }
   if (!page) throw Error('Missing Plugin Sync sidebar entry');
+  page.setDefaultTimeout(15000);
+  console.log('Plugin sidebar entry found');
   await page.locator('button[data-plugin-page]').filter({hasText:'Plugin Sync'}).first().click();
   const frame = page.frameLocator('iframe.plugin-frame:visible').first();
   await frame.getByText(/未确认就绪/).waitFor({timeout: 25000});
+  console.log('Occupied port error visible');
   await new Promise(done => holder.close(done));
   await frame.getByRole('button', {name:'重试'}).click();
   await frame.locator('#rows .sync-card').first().waitFor({timeout: 35000});
@@ -55,5 +64,6 @@ try {
   console.log('Windows desktop: unrelated HTTP 200 rejected, original port recovered with one click, About verified');
 } finally {
   if (holder.listening) holder.close();
+  if (browser) await browser.close().catch(() => {});
   desktop.kill();
 }

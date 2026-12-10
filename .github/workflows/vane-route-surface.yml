@@ -1,4 +1,4 @@
-name: Vane low-latency canvas evaluation
+name: Vane lens aperture comparison
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -31,8 +31,8 @@ jobs:
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
           cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/transfer"
-          python qa/render-surface/present-prepare.py "$RUNNER_TEMP/vane/transfer"
-          python qa/render-surface/present-pixels.py "$RUNNER_TEMP/vane/transfer"
+          python qa/render-surface/aperture-prepare.py "$RUNNER_TEMP/vane/transfer"
+          python -c "import sys; from pathlib import Path; f=Path(sys.argv[1]); f.write_text(f.read_text().replace('await engine.launch()', \"await engine.launch(engine === chromium ? {channel: 'msedge'} : {})\"))" "$RUNNER_TEMP/vane/transfer/tests/render-pixels.cjs"
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
@@ -48,11 +48,11 @@ jobs:
         if: success() || failure()
         run: |
           set -euo pipefail
-          node qa/render-surface/present-pilot.cjs "$LAB" base/idle transfer/idle transfer/idle base/idle base/busy transfer/busy transfer/busy base/busy > "$LAB/results/samples.jsonl"
+          node qa/render-surface/aperture-pilot.cjs "$LAB" base/idle transfer/idle transfer/idle base/idle base/busy transfer/busy transfer/busy base/busy > "$LAB/results/samples.jsonl"
           cp "$LAB"/pilot-*.rss.jsonl "$LAB/results/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-low-latency
+          name: vane-aperture-paths
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

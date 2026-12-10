@@ -1,0 +1,1 @@
+compare	Compare lens pixels and SVG geometry on both engines	2026-12-10T01:54:41.3460800Z AssertionError [ERR_ASSERTION]: webkit dark idle RGBA or dimensions differ on field

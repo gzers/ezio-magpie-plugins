@@ -16,7 +16,7 @@ kind: REL
 | GitHub Release | ZIP 与校验清单已发布，已从 Release 回下载逐字节确认。[发行页](https://github.com/gzers/ezio-magpie-plugins/releases/tag/plugin-sync-v0.1.1) |
 | ZIP SHA-256 | `c1c9f255401c468bc9cffafce3281b4c47b3be149260bf9cafb7545cba5d01b2` |
 | npm 候选包 SHA-256 | `cc24b3a945afddd0f964ccf7b33e534ab8885eafdf84bef1952946a3031ff1e8` |
-| npm | 已发起 `magpie-plugin-sync@0.1.1` 公开发布，等待发布账户的浏览器验证。 |
-| Magpie 市场 | 已修订双语文件访问说明、目录图标及 README；目录修订 `50e010f`。等待上游维护者复审合并，再在干净配置档从「发现」搜索安装。[市场 PR #2283](https://github.com/magpie-community/plugins/pull/2283) |
+| npm | 已公开发布，`latest=0.1.1`。回下载 tarball 与候选逐字节一致，SHA-512 与 `dist.integrity` 相符。干净的 Magpie 配置档通过 npm 安装后，侧栏可打开，关于页显示 0.1.1。[npm 版本](https://www.npmjs.com/package/magpie-plugin-sync/v/0.1.1) |
+| Magpie 市场 | 已修订双语文件访问说明、目录图标及 README；目录修订 `50e010f`。上游维护者复审与合并待完成。干净配置档从「发现」搜索尚未见目录卡片，收录后须复验。[市场 PR #2283](https://github.com/magpie-community/plugins/pull/2283) |
 
 已开项目可固定到 `npm:magpie-plugin-sync@0.1.0` 回退。该版本不含本轮端口及并发写入修复。

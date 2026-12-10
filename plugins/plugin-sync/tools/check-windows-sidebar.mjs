@@ -1,13 +1,14 @@
 // Runs only on an isolated Windows CI runner. Drive the real Magpie WebView2
 // via its loopback debugging socket, with an empty profile and an occupied port.
 import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const { chromium } = await import(pathToFileURL(process.argv[3]).href);
+const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const temp = await mkdtemp(path.join(tmpdir(), 'ps-sidebar-'));
 const profile = path.join(temp, 'config', 'magpie');
 await mkdir(profile, { recursive: true });
@@ -72,7 +73,7 @@ try {
   });
   if (await settingsWidth() !== initialWidth) throw Error('Hidden sync result changed the settings width');
   await frame.locator('#tab-about').click();
-  await frame.getByText(/当前版本 · 0\.1\.4/).waitFor();
+  await frame.getByText(`当前版本 · ${version}`, { exact: true }).waitFor();
   console.log('Windows desktop: unrelated HTTP 200 rejected, original port recovered with one click, About verified');
 } finally {
   if (holder.listening) holder.close();

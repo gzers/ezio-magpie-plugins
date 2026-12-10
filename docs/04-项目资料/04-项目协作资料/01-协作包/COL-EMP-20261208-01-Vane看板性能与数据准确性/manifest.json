@@ -1922,7 +1922,7 @@
       "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/public.json",
       "role": "derived",
       "size_bytes": 331,
-      "sha256": "e0e5cf1be9c647e9c4c4caf0ff2d3e86e3eee0afa61d80203e5673ceee34826e",
+      "sha256": "68228896402adea266d5b702ef4fafdfa15818cdc2f4f2b5b52172923b4476c3",
       "media_type": "application/json"
     },
     {
@@ -3513,6 +3513,27 @@
       "sha256": "543dce97734db9f2f1e3ba7fd6bef0379a796bf6e2608426b992c454bd551b71",
       "size_bytes": 2637,
       "media_type": "application/yaml"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/长测/builtin-stars.jsonl.gz",
+      "role": "derived",
+      "sha256": "72eebff68c024d6a88aec2caf284f5b0e819f889a69a9c5105abd06975ee9d6e",
+      "size_bytes": 16613,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/长测/builtin-stars.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "259b48cb989f6e159becf93d0bdb6915be571b83981d9c06978b13d941417d95",
+      "size_bytes": 51112,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/长测/builtin-stars.score.json",
+      "role": "derived",
+      "sha256": "fad7033f09fe86f303aee49cf2cade936330dd5aa704caf645a8953ea913dc7b",
+      "size_bytes": 8324,
+      "media_type": "application/json"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/长测/default.jsonl.gz",
@@ -6583,8 +6604,8 @@
     {
       "path": "03-迭代资料/2026-12-10/17-Vane-0.4.6-外观资源与同龄副屏实测.md",
       "role": "derived",
-      "size_bytes": 11996,
-      "sha256": "f8371753807ecd50f0651ea3f63be79a3859688fc2959bd567096af7cfcc1cfd",
+      "size_bytes": 12049,
+      "sha256": "3a9bbe4c5d80e26b2de02dfb3739e8ef55f4943ae1f458f6b7febdf3e9beca20",
       "media_type": "text/markdown"
     },
     {

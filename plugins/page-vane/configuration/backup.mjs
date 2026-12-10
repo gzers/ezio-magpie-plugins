@@ -61,13 +61,14 @@ export function validateState(state, blob) {
   }
   const ids = new Set();
   for (const row of state.iconLibrary) {
-    exactFields(row, ['id','role','name','mime','digest','aliases','sourcePath'], '图标索引格式无效。');
+    exactFields(row, ['id','role','name','mime','digest','aliases','sourcePath','mainColor'], '图标索引格式无效。');
     if (!roles.includes(row.role) || typeof row.name !== 'string' || !row.name.trim() || row.name.length > 160 || !formats.includes(row.mime) || !digest.test(row.digest) || !Array.isArray(row.aliases)) throw Error('图标索引内容无效。');
     for (const id of [row.id, ...row.aliases]) {
       const key = `${row.role}:${id}`;
       if (typeof id !== 'string' || !resourceId.test(id) || ids.has(key)) throw Error('图标 ID 无效或重复。');
       ids.add(key);
     }
+    if (row.mainColor !== undefined && row.mainColor !== null && !/^#[0-9a-f]{6}$/i.test(row.mainColor)) throw Error('图标主色无效。');
     if (row.sourcePath !== undefined) cleanIconPath(row.sourcePath);
     raster(blob(row.digest), row.mime);
   }

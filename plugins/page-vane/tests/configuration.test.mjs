@@ -142,3 +142,32 @@ test('browser saves local icon references, and partial legacy JSON preserves omi
   expect(actual.bindings).toEqual(before.bindings);
   expect(actual.iconLibrary).toEqual(before.iconLibrary);
 }));
+
+test('derives and shares portable main colors, migrates old icons and respects manual overrides', () => fixture(async ({ storage, call, root }) => {
+  const assets = ['red.png','red.jpg','red.webp','transparent.png','neutral.png'].map((file, i) => ({
+    role: 'provider', id: `color-${i}`, name: file,
+    dataUrl: `data:image/${file.endsWith('jpg') ? 'jpeg' : file.split('.').pop()};base64,${readFileSync(new URL(`./fixtures/icon-colors/${file}`, import.meta.url)).toString('base64')}`,
+  }));
+  const manifest = { format: 'vane-icon-library', version: 1, assets, bindings: [{role:'provider', nodeId:'codex', iconId:'color-0'}, {role:'provider',nodeId:'demo-2',iconId:'color-0'}] };
+  const before = storage.read();
+  const preview = await call('icons_apply', { manifest, dry_run: true });
+  expect(preview.result.assets[0].mainColor).toBe('#e74028');
+  expect(storage.read()).toEqual(before);
+  await call('icons_apply', { manifest });
+  const rows = await call('icons_list', { role: 'provider', source: 'custom' });
+  expect(rows.map(row => row.mainColor)).toEqual(['#e74028','#e83f28','#e74129','#14aa5a',null]);
+  expect(rows[0].bindings).toBe(2);
+  await call('binding_set', { role:'provider',node_id:'codex',patch:{color:'#123456'} });
+  await call('icons_apply', { manifest: { ...manifest, assets: [{...assets[3],id:'color-0'}], bindings: [] }, overwrite:true });
+  expect((await call('icons_list',{role:'provider',source:'custom'}))[0].mainColor).toBe('#14aa5a');
+  expect((await call('bindings_list',{role:'provider',node_id:'codex'}))[0].color).toBe('#123456');
+  await call('binding_set',{role:'provider',node_id:'codex',patch:{color:null}});
+  expect((await call('bindings_list',{role:'provider',node_id:'codex'}))[0].color).toBeUndefined();
+  storage.update(undefined,state=>{delete state.iconLibrary[0].mainColor});
+  await call('icons_list',{role:'provider',source:'custom'});
+  expect(storage.read().iconLibrary[0].mainColor).toBe('#14aa5a');
+  const backup=loadBackup(createBackup(storage));
+  const restored=createConfiguration(join(root,'color-restore'));
+  restored.update(undefined,(state,addBlob)=>restoreBackup(state,addBlob,backup));
+  expect(restored.read().iconLibrary).toEqual(storage.read().iconLibrary);
+}));

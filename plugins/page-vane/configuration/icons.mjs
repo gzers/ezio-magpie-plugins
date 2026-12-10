@@ -8,7 +8,9 @@ const maxImage = 2 * 1024 * 1024;
 const maxImport = 16 * 1024 * 1024;
 const suffixes = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 const catalogSource = readFileSync(new URL('../page/shared/catalog.js', import.meta.url), 'utf8');
-const commonEntries = JSON.parse(runInNewContext(`${catalogSource}\nJSON.stringify(iconEntries)`));
+const paletteSource = readFileSync(new URL('../page/shared/icon-palette.js', import.meta.url), 'utf8');
+const colorSource = readFileSync(new URL('../page/shared/icon-colors.js', import.meta.url), 'utf8');
+const commonEntries = JSON.parse(runInNewContext(`${catalogSource}\n${paletteSource}\n${colorSource}\nJSON.stringify(iconEntries.map(entry => ({ ...entry, mainColor: vaneIconColors.builtin(iconFile(entry)) })))`));
 export function commonIcons(role) {
   return commonEntries.filter(({ key, group }) => group === role || (group === 'generic' &&
     (role === 'agent' ? !['generic:gateway', 'generic:local'].includes(key) : !['generic:terminal','generic:shared'].includes(key))));
@@ -136,10 +138,15 @@ export function setBinding(state, role, id, patch) {
     if (icon) next.iconId = `local:${icon.id}`;
     else if (commonIcon(role, patch.iconId)) next.iconId = patch.iconId;
     else throw Error('找不到同一分类中的图标。');
-    delete next.url;
+    delete next.url; delete next.urlColor;
   }
-  if (patch.url !== undefined) { next.url = patch.url; delete next.iconId; }
-  if (patch.auto) { delete next.iconId; delete next.url; }
+  if (patch.url !== undefined) {
+    next.url = patch.url; delete next.iconId;
+    const known = state.bindings.find(row => row.url === next.url && Object.hasOwn(row, 'urlColor'));
+    if (known) next.urlColor = known.urlColor;
+    else if (previous?.url !== next.url) delete next.urlColor;
+  }
+  if (patch.auto) { delete next.iconId; delete next.url; delete next.urlColor; }
   if (patch.color === null) delete next.color;
   else if (patch.color !== undefined) {
     if (typeof patch.color !== 'string' || !hex.test(patch.color)) throw Error('颜色须为 #RRGGBB。');
@@ -153,20 +160,27 @@ export function setBinding(state, role, id, patch) {
 }
 
 export function applyIcons(state, addBlob, input, knownNodes, overwrite = false) {
-  const result = { added: 0, reused: 0, bound: 0, kept: 0, skipped: 0, assets: [], bindings: [] };
-  for (const { id, role, name, mime, bytes, sourcePath } of input.assets) {
+  const result = { added: 0, replaced: 0, reused: 0, bound: 0, kept: 0, skipped: 0, assets: [], bindings: [] };
+  for (const { id, role, name, mime, bytes, sourcePath, mainColor } of input.assets) {
     const digest = hash(bytes);
     const existing = libraryIcon(state, role, id);
-    if (existing && existing.digest !== digest) throw Error(`图标 ID ${id} 已被同类图库中的其他图片使用。`);
+    if (existing && existing.digest !== digest) {
+      if (!overwrite) throw Error(`图标 ID ${id} 已被同类图库中的其他图片使用。`);
+      Object.assign(existing, { digest: addBlob(bytes), mime, name, mainColor, ...(sourcePath !== undefined && { sourcePath }) });
+      result.assets.push({ id, role, name, sourcePath, mainColor, status: 'replaced' });
+      result.replaced++;
+      continue;
+    }
     const image = existing || state.iconLibrary.find(icon => icon.role === role && icon.digest === digest);
     if (image) {
       if (!existing) image.aliases.push(id);
+      if (!Object.hasOwn(image, 'mainColor') && mainColor !== undefined) image.mainColor = mainColor;
       result.reused++;
     } else {
-      state.iconLibrary.push({ id, role, name, mime, digest: addBlob(bytes), aliases: [], ...(sourcePath !== undefined && { sourcePath }) });
+      state.iconLibrary.push({ id, role, name, mime, digest: addBlob(bytes), aliases: [], mainColor, ...(sourcePath !== undefined && { sourcePath }) });
       result.added++;
     }
-    result.assets.push({ id, role, name, sourcePath, status: image ? 'reuse' : 'add' });
+    result.assets.push({ id, role, name, sourcePath, mainColor, status: image ? 'reuse' : 'add' });
   }
   for (const row of input.bindings) {
     const icon = libraryIcon(state, row.role, localKey(row.iconId));

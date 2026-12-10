@@ -15,9 +15,9 @@ function mountVaneSettings() {
   const roleFor = group => group === 'agent' ? 'client' : group
   function unpack(options) {
     const icons = {}, colors = {}
-    for (const { role, id, source, value, color } of options.overrides) {
+    for (const { role, id, source, value, color, urlColor } of options.overrides) {
       const key = `${role === 'client' ? 'agent' : role}:${id}`
-      if (source) icons[key] = { mode: source, value }
+      if (source) icons[key] = { mode: source, value, ...(urlColor !== undefined && { urlColor }) }
       if (color) colors[key] = color
     }
     return { ...options, period: options.window, icons, colors }
@@ -29,7 +29,7 @@ function mountVaneSettings() {
       const separator = key.indexOf(':')
       const role = roleFor(key.slice(0, separator)), id = key.slice(separator + 1)
       const icon = settings.icons[key], color = settings.colors[key]
-      return { role, id, ...(icon && { source: icon.mode, value: icon.value }), ...(color && { color }) }
+      return { role, id, ...(icon && { source: icon.mode, value: icon.value, ...(icon.mode === 'url' && icon.urlColor !== undefined && { urlColor: icon.urlColor }) }), ...(color && { color }) }
     })
     return { ...values, schemaVersion, window: settings.period, overrides: rows }
   }
@@ -88,7 +88,14 @@ function mountVaneSettings() {
     }
     return response
   }
-  const readPersisted = async () => (await configurationRequest('config')).json()
+  async function readPersisted(deriveUrls = true) {
+    const next = await (await configurationRequest('config')).json()
+    if (!deriveUrls) return next
+    const urls = [...new Set(next.options.overrides.filter(row => row.source === 'url' && !Object.hasOwn(row, 'urlColor')).map(row => row.value))].slice(0, 32)
+    if (!urls.length) return next
+    const colors = await Promise.all(urls.map(async url => ({ url, color: await vaneIconColors.fromSource(url) })))
+    return (await configurationRequest('icon-colors', { method: 'POST', body: { colors } })).json()
+  }
   standalone.addEventListener('click', async () => {
     try {
       if (location.origin !== apiURL) throw Error('Remote Magpie')
@@ -418,7 +425,8 @@ function mountVaneSettings() {
     const entry = choice?.mode === 'library' ? iconsByKey.get(choice.value) || automatic[key] : automatic[key]
     const file = iconFile(entry || defaultNodeIcon(group, ''))
     const fallback = glyphSrc(file)
-    return { choice, entry, file, fallback, src: choice?.mode === 'url' ? choice.value
+    const mainColor = choice?.mode === 'url' ? choice.urlColor : choice?.mode === 'local' ? localIcons[group].get(choice.value)?.mainColor : vaneIconColors.builtin(file)
+    return { choice, entry, file, fallback, mainColor, src: choice?.mode === 'url' ? choice.value
       : choice?.mode === 'local' ? localIcons[group].get(choice.value)?.src || fallback : fallback }
   }
   function applyIcons(icons) {
@@ -543,13 +551,17 @@ function mountVaneSettings() {
   let opening = false
   function loadLibrary(index) {
     vaneLocalIconSources.clear()
+    vaneLocalIconColors.clear()
     for (const map of Object.values(localIcons)) map.clear()
     for (const entry of index) {
       const key = `local:${entry.id}`
       const params = new URLSearchParams({ digest: entry.digest, key: settingsKey })
       const src = `api/icon-image?${params}`
       localIcons[entry.role].set(key, { ...entry, key, src })
-      vaneLocalIconSources.set(`${roleFor(entry.role)}:${key}`, src)
+      for (const id of [entry.id, ...entry.aliases]) {
+        vaneLocalIconSources.set(`${roleFor(entry.role)}:local:${id}`, src)
+        vaneLocalIconColors.set(`${roleFor(entry.role)}:local:${id}`, entry.mainColor)
+      }
     }
   }
   let savedDraft
@@ -841,7 +853,7 @@ function mountVaneSettings() {
     const response = await configurationRequest('icon-change', { method: 'POST', body: { action, ...args, generation: configuration.generation, dry_run: preview } })
     const { result, generation } = await response.json()
     if (!preview) {
-      const latest = await readPersisted()
+      const latest = await readPersisted(false)
       if (latest.generation !== generation) {
         dialog.querySelector('[data-action=refresh]').hidden = false
         throw Error('图库已更新，其他入口随后修改了设置。请读取最新配置。')
@@ -860,7 +872,9 @@ function mountVaneSettings() {
   const openIconLibrary = () => mountVaneIconLibrary(dialog.querySelector('#vane-icons'), {
     dialog, endpoints, localIcons, automatic, retired: key => !iconsByKey.has(key), statuses: { ...endpointStatus, unobserved: '未接入' },
     binding: key => draftIcons[key], color: key => draftColors[key],
-    defaultColor: key => paletteColor(`--${nodeIconAccent(effectiveIcon(key, draftIcons).file)}`),
+    defaultColor: (key, choice) => vaneIconColors.accent(effectiveIcon(key, { ...draftIcons, [key]: choice }).mainColor, document.documentElement.dataset.theme === 'light') || paletteColor('--neutral'),
+    previewImage: (key, choice) => effectiveIcon(key, { ...draftIcons, [key]: choice }).src,
+    sampleUrl: url => vaneIconColors.fromSource(url, true),
     image: key => effectiveIcon(key, draftIcons).src,
     applyChoice(key, choice, color) {
       if (color) draftColors[key] = color

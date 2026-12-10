@@ -34,9 +34,9 @@ export function displayDefaults(options = defaultOptions, scope = 'embedded') {
 }
 
 export function legacyBindings(options) {
-  return options.overrides.map(({ role, id, source, value, color }) => ({
+  return options.overrides.map(({ role, id, source, value, color, urlColor }) => ({
     role: roleOf(role), nodeId: id, ...(['library', 'local'].includes(source) && { iconId: value }),
-    ...(source === 'url' && { url: value }), ...(color && { color }),
+    ...(source === 'url' && { url: value, ...(urlColor !== undefined && { urlColor }) }), ...(color && { color }),
   }));
 }
 
@@ -69,9 +69,9 @@ export function flatOptions(state, scope) {
   const { settings } = findVersion(state, active.profileId, active.revision);
   return { ...defaultOptions, ...settings, ...general,
     nodeDisplay: { ...nodeDisplay, pins: { client: nodeDisplay.pins.agent, provider: nodeDisplay.pins.provider } },
-    overrides: state.bindings.map(({ role, nodeId: id, iconId, url, color }) => ({ role: legacyRole(role), id,
+    overrides: state.bindings.map(({ role, nodeId: id, iconId, url, color, urlColor }) => ({ role: legacyRole(role), id,
       ...(iconId && { source: iconId.startsWith('local:') ? 'local' : 'library', value: iconId }),
-      ...(url && { source: 'url', value: url }), ...(color && { color }),
+      ...(url && { source: 'url', value: url, ...(urlColor !== undefined && { urlColor }) }), ...(color && { color }),
     })),
   };
 }
@@ -111,9 +111,10 @@ export function validateDisplay(scope, value) {
 }
 
 export function validateBinding(binding) {
-  exactFields(binding, ['role', 'nodeId', 'iconId', 'url', 'color'], '绑定字段无效。');
+  exactFields(binding, ['role', 'nodeId', 'iconId', 'url', 'color', 'urlColor'], '绑定字段无效。');
   if (!roles.includes(binding.role) || typeof binding.nodeId !== 'string' || !nodeId.test(binding.nodeId) || binding.nodeId !== binding.nodeId.trim()) throw Error('节点身份无效。');
   if (binding.color !== undefined && !hex.test(binding.color)) throw Error('节点颜色无效。');
+  if (binding.urlColor !== undefined && (!binding.url || (binding.urlColor !== null && !hex.test(binding.urlColor)))) throw Error('URL 图标主色无效。');
   if (binding.url !== undefined && (!validImageUrl(binding.url) || binding.iconId !== undefined)) throw Error('图片地址须为 HTTPS，且不能与图库图标同时指定。');
   if (binding.iconId !== undefined && (typeof binding.iconId !== 'string' || !/^(local|agent|provider|generic):[\w.-]{1,140}$/.test(binding.iconId))) throw Error('图标引用无效。');
   return binding;

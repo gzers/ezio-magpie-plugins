@@ -86,7 +86,7 @@ function mountVaneIconLibrary(host, options) {
     <p class="vil-missing-note" hidden></p>
     <div class="vil-pick-list" tabindex="0" role="region" aria-label="可选图标"></div>
     <details class="vil-extra"><summary>图片地址与节点配色</summary><div class="vil-extra-fields"><label>HTTPS 图片地址<input type="url" placeholder="https://…" autocomplete="off" spellcheck="false"></label><div><label>节点配色<input type="color"></label><button type="button" data-color-auto>跟随图标</button></div><p role="status"></p></div></details>
-    <footer class="vil-modal-foot"><button type="button" class="vil-quiet" data-use-auto>自动匹配</button><button type="button" class="vane-apply" data-use-icon>应用到节点</button></footer>`
+    <footer class="vil-modal-foot"><span class="vil-color-preview" aria-label="节点配色预览"><img alt=""></span><button type="button" class="vil-quiet" data-use-auto>自动匹配</button><button type="button" class="vane-apply" data-use-icon>应用到节点</button></footer>`
   const details = el('dialog', 'vil-dialog vil-detail')
   details.setAttribute('aria-labelledby', 'vil-asset-title')
   details.innerHTML = `<header class="vil-modal-head"><div><span class="vil-context"></span><h3 id="vil-asset-title">图标详情</h3></div><button type="button" class="vil-dismiss" aria-label="关闭图标详情">${icon('close')}</button></header>
@@ -205,7 +205,23 @@ function mountVaneIconLibrary(host, options) {
     activeFilters(picker, pickerFilter)
     drawAssets(pickList, pickerFilter, pickQuery.value, true)
   }
+  function previewColor() {
+    const color = currentColor || options.defaultColor(targetKey, selectedChoice)
+    colorInput.value = color
+    const preview = picker.querySelector('.vil-color-preview')
+    preview.style.setProperty('--preview-color', color)
+    const image = preview.querySelector('img')
+    const source = options.previewImage(targetKey, selectedChoice)
+    if (image.getAttribute('src') !== source) image.src = source
+  }
+  let pickGeneration = 0, pendingUrl
+  function sampleUrl(url) {
+    if (pendingUrl?.url !== url) pendingUrl = { url, color: options.sampleUrl(url) }
+    return pendingUrl.color
+  }
   function pick(key, preferred) {
+    pickGeneration++
+    pendingUrl = null
     targetKey = key
     role = key.slice(0, key.indexOf(':'))
     picker.querySelector('[data-use-auto]').textContent = role === 'provider' ? '使用默认图标' : '自动匹配'
@@ -213,7 +229,7 @@ function mountVaneIconLibrary(host, options) {
     if (!endpoint) return
     selectedChoice = preferred || options.binding(key) || null
     currentColor = options.color(key) || ''
-    colorInput.value = currentColor || options.defaultColor(key)
+    previewColor()
     picker.querySelector('[data-color-auto]').disabled = !currentColor
     urlInput.value = selectedChoice?.mode === 'url' ? selectedChoice.value : ''
     urlInput.removeAttribute('aria-invalid'); urlHint.textContent = ''; extra.open = !!urlInput.value
@@ -230,23 +246,29 @@ function mountVaneIconLibrary(host, options) {
   function pickEntry(key) {
     selectedChoice = { mode: options.localIcons[role].has(key) ? 'local' : 'library', value: key }
     urlInput.value = ''; urlInput.removeAttribute('aria-invalid'); urlHint.textContent = ''
+    previewColor()
     for (const b of pickList.querySelectorAll('[data-asset-key]')) b.setAttribute('aria-pressed', String(b.dataset.assetKey === key))
   }
-  picker.addEventListener('click', event => {
+  picker.addEventListener('click', async event => {
     const b = event.target.closest('button'); if (!b) return
     if (b.dataset.assetFilter) { pickerFilter = b.dataset.assetFilter; paintPicker(); pickList.scrollTop = 0; return }
     if (b.dataset.assetKey) return pickEntry(b.dataset.assetKey)
     if (b.hasAttribute('data-use-auto')) {
-      selectedChoice = null; urlInput.value = ''; urlInput.removeAttribute('aria-invalid'); urlHint.textContent = ''; pickerFilter = 'all'; pickQuery.value = ''; paintPicker(); return
+      selectedChoice = null; urlInput.value = ''; urlInput.removeAttribute('aria-invalid'); urlHint.textContent = ''; pickerFilter = 'all'; pickQuery.value = ''; paintPicker(); previewColor(); return
     }
-    if (b.hasAttribute('data-color-auto')) { currentColor = ''; colorInput.value = options.defaultColor(targetKey); b.disabled = true; return }
+    if (b.hasAttribute('data-color-auto')) { currentColor = ''; previewColor(); b.disabled = true; return }
     if (b.hasAttribute('data-use-icon')) {
       const typed = urlInput.value.trim()
       if (typed) {
         let parsed
         try { parsed = new URL(typed) } catch { /* report invalid input inline */ }
         if (!parsed || parsed.protocol !== 'https:' || parsed.username || parsed.password) { extra.open = true; urlInput.setAttribute('aria-invalid', 'true'); urlHint.textContent = '请输入不含用户名和密码的 HTTPS 图片地址。'; urlInput.focus(); return }
-        selectedChoice = { mode: 'url', value: parsed.href }
+        b.disabled = true
+        const generation = pickGeneration
+        const urlColor = await sampleUrl(parsed.href)
+        b.disabled = false
+        if (!picker.open || generation !== pickGeneration || urlInput.value.trim() !== typed) return
+        selectedChoice = { mode: 'url', value: parsed.href, urlColor }
       } else if (selectedChoice?.mode === 'url') selectedChoice = null
       options.applyChoice(targetKey, selectedChoice, currentColor)
       picker.close(); refresh(); options.say(`已更新 ${roleEntries[role].get(targetKey)?.name || targetKey.split(':').slice(1).join(':')} 的图标。`)
@@ -254,7 +276,17 @@ function mountVaneIconLibrary(host, options) {
   })
   pickQuery.oninput = () => { paintPicker(); pickList.scrollTop = 0 }
   urlInput.oninput = () => { urlInput.removeAttribute('aria-invalid'); urlHint.textContent = '' }
-  colorInput.oninput = () => { currentColor = colorInput.value; picker.querySelector('[data-color-auto]').disabled = false }
+  urlInput.onchange = async () => {
+    const typed = urlInput.value.trim(), generation = pickGeneration
+    let parsed
+    try { parsed = new URL(typed) } catch { return }
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return
+    const urlColor = await sampleUrl(parsed.href)
+    if (!picker.open || generation !== pickGeneration || urlInput.value.trim() !== typed) return
+    selectedChoice = { mode: 'url', value: parsed.href, urlColor }
+    previewColor()
+  }
+  colorInput.oninput = () => { currentColor = colorInput.value; previewColor(); picker.querySelector('[data-color-auto]').disabled = false }
   function inspect(key) {
     assetKey = key
     const custom = options.localIcons[role].has(key), entry = options.localIcons[role].get(key) || iconsByKey.get(key)

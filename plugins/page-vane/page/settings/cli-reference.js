@@ -11,7 +11,7 @@ const vaneCli = (() => {
       ['nodes_list', '查询节点', '可选 --role agent 或 provider。返回稳定 nodeId、名称和接入或启用状态。', '--role provider'],
       ['icons_list', '查询图标库', '可选 --role 和 --source common 或 custom。返回 iconId、名称、角色及绑定数量。', '--role provider --source custom'],
       ['bindings_list', '读取节点绑定', '可选 --role、--node_id。返回显式绑定及其来源、HTTPS 地址和自定义颜色。未绑定的节点通过 nodes_list 查看。', '--role provider --node_id my-channel'],
-      ['icons_apply', '批量导入图标和绑定', '任选 --manifest（JSON 对象）或 --file（同机清单文件）。assets 和 bindings 可单独或一起提供。示例引用库中已有的 my-icon。文件模式支持清单目录内的相对图片路径，跨机传图使用 dataUrl。--dry_run true 预检；显式覆盖已有绑定用 --overwrite true。返回新增、复用、改绑、跳过及错误项。', `--manifest '${JSON.stringify(manifest)}' --dry_run true`],
+      ['icons_apply', '批量导入图标和绑定', '任选 --manifest（JSON 对象）或 --file（同机清单文件）。assets 和 bindings 可单独或一起提供。示例引用库中已有的 my-icon。文件模式支持清单目录内的相对图片路径，跨机传图使用 dataUrl。--dry_run true 预检；显式覆盖已有绑定或同 ID 图片内容用 --overwrite true。返回新增、替换、复用、改绑、跳过及图标主色 mainColor。', `--manifest '${JSON.stringify(manifest)}' --dry_run true`],
       ['icon_rename', '重命名自定义图标', '必填 --role、--icon_id、--name。保留图标 ID 和已有绑定。', '--role provider --icon_id my-icon --name 我的渠道图标'],
       ['icon_remove', '移除自定义图标', '必填 --role、--icon_id。被引用时返回受影响节点。指定 --unbind true 后移除并恢复自动图标。', '--role provider --icon_id my-icon'],
       ['binding_set', '调整单个节点', '必填 --role、--node_id 与 --patch（JSON）。iconId、url、auto 三选一，也可单改 color；color 为 null 时恢复自动取色。支持 --dry_run true。', `--role provider --node_id my-channel --patch '{"auto":true}' --dry_run true`],

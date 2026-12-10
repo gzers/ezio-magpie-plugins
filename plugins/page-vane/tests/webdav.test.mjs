@@ -9,7 +9,7 @@ import { createToolController } from '../configuration/tools.mjs';
 import { createWebDAV } from '../configuration/webdav.mjs';
 
 const phrase = 'isolated test phrase';
-const png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGOIOrD2PwgzwBgAYDILGbSTeagAAAAASUVORK5CYII=';
+const png = (await readFile(new URL('./fixtures/icon-colors/red.png', import.meta.url))).toString('base64');
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/></svg>';
 const portable = ({generation,...content}) => content;
 

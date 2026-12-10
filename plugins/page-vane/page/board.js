@@ -997,13 +997,15 @@ function drawWires() {
   paintCurrent(performance.now())
 }
 function applyTheme() {
+  const previousTheme = state.theme
   document.documentElement.dataset.theme = state.theme = resolveTheme(state.themeMode)
   $('theme').innerHTML = icon({ system: 'system', light: 'sun', dark: 'moon' }[state.themeMode])
   $('theme').setAttribute('aria-label', `本页主题（${themeNames[state.themeMode]}）`)
   for (const button of $('theme-picker').querySelectorAll('[data-theme-choice]')) {
     button.setAttribute('aria-pressed', String(button.dataset.themeChoice === state.themeMode))
   }
-  if (lensStudy && hubMotion.point && !flowFrame) drawWires()
+  if (previousTheme !== state.theme && document.querySelector('.node-card')) render()
+  else if (lensStudy && hubMotion.point && !flowFrame) drawWires()
 }
 // Keep the outgoing panel out of layout and hit testing while its surface fades.
 let inspectedKey = '', detailAnimation

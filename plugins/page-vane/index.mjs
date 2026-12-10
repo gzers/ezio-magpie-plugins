@@ -92,7 +92,7 @@ function start(base, { storage, legacy, tools }, input) {
   const nonce = legacy.serviceKey(instance.legacy);
   // These releases share the config API. Permit their existing settings page
   // to finish saving as the live board reloads with this release's key.
-  const previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3', '0.4.4', '0.4.5', '0.4.6'].map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
+  const previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3', '0.4.4', '0.4.5', '0.4.6', '0.4.7'].map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
   storage.read();
   const board = Bun.file(`${page}board.html`).text();
   const html = async scope => (await board).replace('<!--VANE_API-->',
@@ -193,7 +193,7 @@ function start(base, { storage, legacy, tools }, input) {
         return Response.json({ error: error.status ? error.message : '无法读取同步配置。' }, { status: error.status || 500, headers: cors });
       }
     }
-    if (['api/config','api/backup','api/restore','api/icon-change','api/appearance-export'].includes(key)) {
+    if (['api/config','api/backup','api/restore','api/icon-change','api/icon-colors','api/appearance-export'].includes(key)) {
       try { return await settingsEndpoint({ key, req, url, headers: cors, storage, tools, nonce }); }
       catch (error) { return Response.json({ error: error.message }, { status: error.status || 400, headers: cors }); }
     }

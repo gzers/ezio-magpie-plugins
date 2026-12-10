@@ -1,3 +1,4 @@
+import { colorAssets, ensureIconColors } from './icon-colors.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { archive, activity, advisorRelations, ledgerFingerprint, providerCatalog, supportedWindow, trace } from '../projection.mjs';
@@ -107,12 +108,13 @@ export function createToolController({ storage, directory, gateway }) {
     const result = await nodes(ctx.abort);
     return { ...result, nodes: result.nodes.filter(row => !role || row.role === role) };
   });
-  define('icons_list', '列出通用和个人图库图标。', { role: roleArg, source: pick(['common','custom']) }, [], ({ role, source }) => {
+  define('icons_list', '列出通用和个人图库图标。', { role: roleArg, source: pick(['common','custom']) }, [], async ({ role, source }) => {
+    if (source !== 'common') await ensureIconColors(storage);
     const state = snapshot();
     const result = [];
     for (const kind of role ? [role] : roles) {
-      if (source !== 'custom') result.push(...commonIcons(kind).map(row => ({ role: kind, iconId: row.key, name: row.name, source: 'common' })));
-      if (source !== 'common') result.push(...state.iconLibrary.filter(row => row.role === kind).map(row => ({ role: kind, iconId: row.id, name: row.name, source: 'custom', aliases: row.aliases })));
+      if (source !== 'custom') result.push(...commonIcons(kind).map(row => ({ role: kind, iconId: row.key, name: row.name, source: 'common', mainColor: row.mainColor })));
+      if (source !== 'common') result.push(...state.iconLibrary.filter(row => row.role === kind).map(row => ({ role: kind, iconId: row.id, name: row.name, source: 'custom', aliases: row.aliases, mainColor: row.mainColor })));
     }
     return result.map(row => ({ ...row, bindings: state.bindings.filter(b => b.role === row.role && b.iconId === (row.source === 'custom' ? `local:${row.iconId}` : row.iconId)).length }));
   });
@@ -120,6 +122,7 @@ export function createToolController({ storage, directory, gateway }) {
     snapshot().bindings.filter(row => (!role || row.role === role) && (!id || row.nodeId === id)));
   define('icons_apply', '预检或导入 Vane 图标清单及节点绑定。', { manifest: object, file: string, overwrite: boolean, ...dry }, [], async (args, ctx) => {
     const input = prepareIcons(args);
+    await colorAssets(storage, input.assets);
     const directory = input.bindings.length ? (await nodes(ctx.abort)).nodes : [];
     return edit(args, (state, addBlob) => applyIcons(state, addBlob, input, new Set(directory.map(row => `${row.role}:${row.nodeId}`)), args.overwrite === true));
   });

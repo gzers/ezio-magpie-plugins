@@ -144,3 +144,11 @@
 
 /* The gateway and ambient field remain visible in a window awaiting traffic. */
 [data-design='lens'] #chart[data-mood='empty'] .gateway { opacity: .88; }
+
+/* Tint the glass over its sampled backing while keeping signal light and the hub independent. */
+[data-design='lens'] .plot .node-symbol::before {
+  background-color: color-mix(in srgb, var(--node-color, var(--neutral)) 14%, transparent);
+}
+[data-design='lens'][data-theme='light'] .plot .node-symbol::before {
+  background-color: color-mix(in srgb, var(--node-color, var(--neutral)) 10%, transparent);
+}

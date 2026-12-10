@@ -1,3 +1,4 @@
+import { ensureIconColors } from './icon-colors.mjs';
 import { createBackup, loadBackup, restoreBackup, backupLimit } from './backup.mjs';
 import { builtin, exactFields, findVersion, flatOptions, legacyBindings, mergeFields, scopes, validateBinding, validateDisplay } from './data.mjs';
 import { getAppearance, saveAppearance, saveEffect, validateAppearanceFields } from './appearance.mjs';
@@ -62,6 +63,9 @@ function saveBrowser(storage, payload, scope) {
             !(binding.iconId.startsWith('local:') && libraryIcon(state, binding.role, binding.iconId.slice(6)))) throw Error('节点引用了无效图标。');
         seen.add(key);
       }
+      const urlColors = new Map();
+      for (const row of [...state.bindings, ...bindings]) if (row.url && Object.hasOwn(row, 'urlColor')) urlColors.set(row.url, row.urlColor);
+      for (const row of bindings) if (row.url && urlColors.has(row.url)) row.urlColor = urlColors.get(row.url);
       state.bindings = bindings;
     }
     for (const key of scopes) {
@@ -87,9 +91,21 @@ export async function settingsEndpoint({ key, req, url, headers, storage, tools,
     const icon = storage.read().iconLibrary.find(row => row.digest === url.searchParams.get('digest'));
     return icon ? new Response(storage.blob(icon.digest), { headers: { ...headers, 'Content-Type': icon.mime } }) : new Response(null, { status: 404, headers });
   }
-  if (key === 'api/config' && req.method === 'GET') return reply(browserConfig(storage, scope));
+  if (key === 'api/config' && req.method === 'GET') {
+    await ensureIconColors(storage);
+    return reply(browserConfig(storage, scope));
+  }
   if (key === 'api/backup' && req.method === 'GET') return new Response(createBackup(storage), { headers: { ...headers, 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="vane-backup.zip"' } });
   if (req.method !== 'POST') return new Response(null, { status: 405, headers });
+  if (key === 'api/icon-colors') {
+    const { colors } = await req.json();
+    if (!Array.isArray(colors) || colors.length > 256 || colors.some(row => typeof row.url !== 'string' || row.color !== null && !/^#[0-9a-f]{6}$/i.test(row.color))) throw Error('图标主色无效。');
+    const byUrl = new Map(colors.map(row => [row.url, row.color]));
+    storage.update(undefined, state => {
+      for (const row of state.bindings) if (row.url && byUrl.has(row.url) && !Object.hasOwn(row, 'urlColor')) row.urlColor = byUrl.get(row.url);
+    });
+    return reply(browserConfig(storage, scope));
+  }
   if (key === 'api/config') {
     saveBrowser(storage, await req.json(), scope);
     return reply(browserConfig(storage, scope));

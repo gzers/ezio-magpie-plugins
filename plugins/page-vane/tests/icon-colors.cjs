@@ -1,0 +1,97 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const https = require('node:https');
+const { execFileSync } = require('node:child_process');
+const path = require('node:path');
+const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const serve = require('./serve-fixture.cjs');
+
+const red = fs.readFileSync(path.join(__dirname, 'fixtures/icon-colors/red.png'));
+async function verify(engine) {
+  const fixture = await serve();
+  const browser = await engine.launch();
+  const page = await browser.newPage({ colorScheme: 'dark', ignoreHTTPSErrors: true });
+  const tls = fs.mkdtempSync(path.join(os.tmpdir(),'vane-color-https-'));
+  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',path.join(tls,'key.pem'),'-out',path.join(tls,'cert.pem'),'-days','1','-subj','/CN=localhost'],{stdio:'ignore'});
+  const server = https.createServer({key:fs.readFileSync(path.join(tls,'key.pem')),cert:fs.readFileSync(path.join(tls,'cert.pem'))}, (_req,res)=>{res.writeHead(200,{'Content-Type':'image/png'});res.end(red)});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const noCors = `https://127.0.0.1:${server.address().port}/red.png`;
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(fixture.url);
+    await page.locator('#vane-settings-button').waitFor();
+    const api = (page, resource, body) => page.evaluate(async ({ resource, body }) => {
+      const key = document.querySelector('meta[name=vane-api]').content;
+      const response = await fetch(`api/${resource}`, { headers: { 'X-Vane-Key': key, 'Content-Type':'application/json' }, ...(body && { method:'POST', body:JSON.stringify(body) }) });
+      if (!response.ok) throw Error(await response.text());
+      return response.json();
+    }, {resource,body});
+    const config = await api(page,'config');
+    await api(page,'icon-change',{action:'icons_apply',generation:config.generation,manifest:{format:'vane-icon-library',version:1,assets:[{role:'provider',id:'red',name:'Test Red',dataUrl:'data:image/png;base64,'+red.toString('base64')}],bindings:[]}});
+    await page.reload();
+    await page.locator('#vane-settings-button').click();
+    const settings = page.getByRole('dialog',{name:'设置',exact:true});
+    await settings.getByRole('tab',{name:'节点图标',exact:true}).click();
+    await settings.getByRole('button',{name:'供应商',exact:true}).click();
+    for (const [kind, files] of [['single',path.join(__dirname,'fixtures/icon-colors/transparent.png')],['folder',path.join(__dirname,'fixtures/icon-colors')]]) {
+      await settings.locator('.vil-action-wrap > button').first().click();
+      const chooser = page.waitForEvent('filechooser');
+      await settings.locator(`[data-lib-io=${kind}]`).click();
+      await (await chooser).setFiles(files);
+      await page.locator('.vane-transfer-dialog[open]').waitFor();
+      await page.locator('.vane-transfer-dialog[open] .vane-apply').click();
+      await page.locator('.vane-transfer-dialog').waitFor({state:'hidden'});
+    }
+    const imported = (await api(page,'config')).icons;
+    assert(imported.some(icon=>icon.mainColor==='#14aa5a'));
+    assert(imported.some(icon=>icon.mainColor==='#e83f28'));
+    assert(imported.some(icon=>icon.mainColor===null));
+    await settings.getByRole('tab',{name:'节点绑定',exact:true}).click();
+    await settings.locator('[data-bind-key="provider:brook"]').click();
+    const picker = settings.getByRole('dialog',{name:'选择图标'});
+    await picker.getByRole('button',{name:'Test Red',exact:true}).click();
+    const preview = picker.locator('.vil-color-preview');
+    const auto = await preview.evaluate(el=>el.style.getPropertyValue('--preview-color'));
+    assert.equal(auto, await page.evaluate(()=>vaneIconColors.accent('#e74028',false)));
+    await picker.locator('summary').click();
+    await picker.locator('input[type=color]').fill('#123456');
+    assert.equal(await preview.evaluate(el=>el.style.getPropertyValue('--preview-color')),'#123456');
+    await picker.getByRole('button',{name:'跟随图标'}).click();
+    assert.equal(await preview.evaluate(el=>el.style.getPropertyValue('--preview-color')),auto);
+    await picker.getByRole('button',{name:'应用到节点'}).click();
+    await page.keyboard.press('Escape');
+    await settings.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>[...document.querySelectorAll('.node-card')].some(el=>el.style.getPropertyValue('--node-color')===vaneIconColors.accent('#e74028',false)));
+    const localGeneration = (await api(page,'config')).generation;
+    await page.reload();
+    await page.waitForFunction(()=>[...document.querySelectorAll('.node-card')].some(el=>el.style.getPropertyValue('--node-color')===vaneIconColors.accent('#e74028',false)));
+    assert.equal((await api(page,'config')).generation,localGeneration);
+    await page.emulateMedia({colorScheme:'light'});
+    await page.waitForFunction(()=>[...document.querySelectorAll('.node-card')].some(el=>el.style.getPropertyValue('--node-color')===vaneIconColors.accent('#e74028',true)));
+    await page.emulateMedia({colorScheme:'dark'});
+    const embed = await browser.newPage({ colorScheme:'light' });
+    await embed.setContent(`<iframe title="embedded" src="${fixture.url}?presentation=embedded&theme=light" width="900" height="600"></iframe>`);
+    const frame = embed.frames().find(f=>f.parentFrame());
+    await frame.waitForFunction(()=>[...document.querySelectorAll('.node-card')].some(el=>el.style.getPropertyValue('--node-color')===vaneIconColors.accent('#e74028',true)));
+    await embed.close();
+    await page.route('https://icons.example.test/red.png',route=>route.fulfill({contentType:'image/png',body:red,headers:{'Access-Control-Allow-Origin':'*'}}));
+    const next = await api(page,'config');
+    next.options.overrides = [{role:'provider',id:'brook',source:'url',value:'https://icons.example.test/red.png'}];
+    await api(page,'config',{generation:next.generation,options:next.options});
+    await page.reload();
+    await page.waitForFunction(()=>[...document.querySelectorAll('.node-card')].some(el=>el.style.getPropertyValue('--node-color')===vaneIconColors.accent('#e74028',false)));
+    const urlConfig = await api(page,'config');
+    assert.equal(urlConfig.options.overrides[0].urlColor,'#e74028');
+    urlConfig.options.overrides[0] = {role:'provider',id:'brook',source:'url',value:noCors};
+    await api(page,'config',{generation:urlConfig.generation,options:urlConfig.options});
+    await page.reload();
+    await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-starting'));
+    assert.equal((await api(page,'config')).options.overrides[0].urlColor,null);
+    assert.equal(await page.evaluate(()=>appearanceFor('provider','brook','brook').color),'var(--neutral)');
+    assert.deepEqual(errors,[]);
+    console.log(engine.name(),'automatic preview, manual/reset, persisted local and CORS URL colors, both scopes and themes passed');
+  } finally { await browser.close(); await new Promise(resolve=>server.close(resolve)); fs.rmSync(tls,{recursive:true,force:true}); fixture.stop(); }
+}
+(async()=>{for(const engine of [chromium,webkit]) await verify(engine);})().catch(e=>{console.error(e);process.exitCode=1});

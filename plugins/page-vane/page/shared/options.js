@@ -63,6 +63,8 @@
         Object.assign(item, { source: "local", value: row.value });
       } else if (row.source === "url" && validImageUrl(row.value)) {
         Object.assign(item, { source: "url", value: row.value });
+        if (row.urlColor === null || typeof row.urlColor === "string" && hex.test(row.urlColor))
+          item.urlColor = row.urlColor;
       }
       if (typeof row.color === "string" && hex.test(row.color))
         item.color = row.color;

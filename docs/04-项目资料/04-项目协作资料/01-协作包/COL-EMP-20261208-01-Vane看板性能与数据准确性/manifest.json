@@ -1922,7 +1922,7 @@
       "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/public.json",
       "role": "derived",
       "size_bytes": 331,
-      "sha256": "30cb499077dc9ad8507ce784405de8b101b42715959b350597083c4b9c080016",
+      "sha256": "3bc5e046112548a55536d9355f3fbff34fd5940408310b0e75cdad6da31329ec",
       "media_type": "application/json"
     },
     {
@@ -1980,6 +1980,223 @@
       "sha256": "094c886a584264ad172962318dff73f86173cf1ca685acf252f49177a5b066ed",
       "size_bytes": 1728,
       "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/builtin-halo.jsonl",
+      "role": "derived",
+      "sha256": "03ce66da9d1d0f45877c2eba72dbcca312b5cc93cb8c52b56c4afe41325f886d",
+      "size_bytes": 16601,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/builtin-reflection.jsonl",
+      "role": "derived",
+      "sha256": "c260cde0c85bd70f2989e36fbf8b3dca1c7f3cfa9fce67a7bf4faec2ad455e59",
+      "size_bytes": 15437,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/builtin-stars.jsonl",
+      "role": "derived",
+      "sha256": "38d741324450b6fe288cc8d1d5cd2e0cdfb6e6963744dff4dc917b215a32717f",
+      "size_bytes": 15319,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/builtin-wave.jsonl",
+      "role": "derived",
+      "sha256": "389474481851358afdeaab5852da1df659288f3afa9cc5b5051c1cf6498c85ee",
+      "size_bytes": 15163,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/compare-images.py",
+      "role": "derived",
+      "sha256": "50beecf17937aeb05238c820a2bdd67abf186704ca8e962c14d0ff40770c627a",
+      "size_bytes": 660,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/default.jsonl",
+      "role": "derived",
+      "sha256": "7c86e50667cef4543632483c0d3132468a05c4043c5768251ecaebcfaf935314",
+      "size_bytes": 10637,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/environment.txt",
+      "role": "derived",
+      "sha256": "d17f79769543fb5f239fad2473def258f1e5a83bc5774957bc39a7cf9177de0b",
+      "size_bytes": 102,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/fixture-filter.jsonl",
+      "role": "derived",
+      "sha256": "9fb01615f02c7894b30a041c44fd1060e1fa083824d7b169ca2f16f9baf165aa",
+      "size_bytes": 13928,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/fixture-independent.jsonl",
+      "role": "derived",
+      "sha256": "3d813c61226ed298263b9b84f479a7b0e326115d2757358fbeb2e0cff3764a95",
+      "size_bytes": 15558,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/fixture-managed.jsonl",
+      "role": "derived",
+      "sha256": "6f4367b209a726b0fd585c27129acb932550dbad6963dac7d80c342ee5f15c86",
+      "size_bytes": 15367,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/fixture-static.jsonl",
+      "role": "derived",
+      "sha256": "1060f53ef776c1aa3d8255042bc0a2bdb2e4ff06a1ca122290c8cd5bc935b91c",
+      "size_bytes": 15338,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/matrix-live.py",
+      "role": "derived",
+      "sha256": "ed64a31c691061c2d1bf4b5da46275719de131a4a01d13dfecbf69c01c500ed9",
+      "size_bytes": 2430,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/results.json",
+      "role": "derived",
+      "sha256": "1b9fe5627e85148eb8698c2740843ba701fdf416a387fe245ba0a36f72fa0a52",
+      "size_bytes": 9933,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/variants-commit.txt",
+      "role": "derived",
+      "sha256": "27c46586354a35cc086225372dab3059f2bb4e4845b4670dff32dcfe181c1418",
+      "size_bytes": 41,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/variants-run.json",
+      "role": "derived",
+      "sha256": "f4132b14aac945549d81a389a3a16ace0ce11299457ce7e594f9ac56dcfe3722",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/visual-matrix.cjs",
+      "role": "derived",
+      "sha256": "e92bac0d0be853a5ab36a309d000a0e8ba55ad85a1ceb91f2a61d03bc4110d72",
+      "size_bytes": 5036,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果双端来流/workflow.yml",
+      "role": "derived",
+      "sha256": "31d75d4f6702ef542b0412f78ab691a11e23b9c9e03d94c53d703f4fbeed7406",
+      "size_bytes": 2159,
+      "media_type": "application/yaml"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/active-visual.jsonl",
+      "role": "derived",
+      "sha256": "c8ed33b5a353ac6ac39ad790dfbdcd049827607a73bb22b5e5d91116e987c6f4",
+      "size_bytes": 10686,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/base-visual.jsonl",
+      "role": "derived",
+      "sha256": "e722a6e2afe11b1b0d5302cd892cbdc82362afc941b820a7547cab2a68fd18e6",
+      "size_bytes": 10614,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/compare-images.py",
+      "role": "derived",
+      "sha256": "50beecf17937aeb05238c820a2bdd67abf186704ca8e962c14d0ff40770c627a",
+      "size_bytes": 660,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/default.jsonl",
+      "role": "derived",
+      "sha256": "5fd5ec4179622cedc4205a0a588566f37e240d72d0b588669dfb892f76bf3ce4",
+      "size_bytes": 13650,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/environment.txt",
+      "role": "derived",
+      "sha256": "0600ebd1de0d843c6e0e9592039715d9916aecefb43b7cbc1f4cb39c87cca590",
+      "size_bytes": 103,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/matrix-live.py",
+      "role": "derived",
+      "sha256": "64562c3a4c46bc774beeb3d4a7ff34249e34514b05a3bc374adf1716486da328",
+      "size_bytes": 2591,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/variants-commit.txt",
+      "role": "derived",
+      "sha256": "8fb3b394c4e54f3f0de171909c590872c5a49b8c087b0a1e754e2c5f2040cb1f",
+      "size_bytes": 41,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/variants-run.json",
+      "role": "derived",
+      "sha256": "eb6894f2e910b6dec1f5c3e4a9d7430ca108e0f2e4719a4add6f427526a56a15",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/visual-diff.jsonl",
+      "role": "derived",
+      "sha256": "31fbc026aa1f0ee40345e63f036ab66c039f7905284f7038641b7fbfb86ca8d7",
+      "size_bytes": 5644,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/visual-matrix.cjs",
+      "role": "derived",
+      "sha256": "e92bac0d0be853a5ab36a309d000a0e8ba55ad85a1ceb91f2a61d03bc4110d72",
+      "size_bytes": 5036,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/workflow.yml",
+      "role": "derived",
+      "sha256": "f44edc4b649048f3b5851055598442b15dc0007c6028f1d7546953491d231c16",
+      "size_bytes": 2770,
+      "media_type": "application/yaml"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/首次/default.jsonl",
+      "role": "derived",
+      "sha256": "90e10caf2f70e38a76e615b32293e9863a90d364d96e123ff119e5b626b2018a",
+      "size_bytes": 15086,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/首次/run.json",
+      "role": "derived",
+      "sha256": "2e16c152260167814d2c40564e552e47d056c592608a1181083225780882b5aa",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/九类效果同构建验收/首次/visual-diff.jsonl",
+      "role": "derived",
+      "sha256": "22b9d47db9cb6ad89546d7fc37edc9d95df7502ef3aa27ed199a98856a26e7b5",
+      "size_bytes": 5403,
+      "media_type": "application/x-ndjson"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/产品回归/appearance-lifecycle.log",
@@ -3156,6 +3373,20 @@
       "sha256": "61c235cb577fdb1dbc3f773e3fbfb7b49ccc64c0ed90f7a97e5868e2d455f516",
       "size_bytes": 2937,
       "media_type": "application/yaml"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/首个完整阶段/decision.json",
+      "role": "derived",
+      "sha256": "f0c45555f0cfc8c1f8e6f9ee5d66e1aa61ce6b453ce6863808b6c72a075786e1",
+      "size_bytes": 185,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/首个完整阶段/rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "63d5b4557dc1308e5d3420e219d4f8d2fd2c7f2c19339f8248b38d621d22edb8",
+      "size_bytes": 15115,
+      "media_type": "application/gzip"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/SVG图元复用/board-sha256.json",
@@ -6072,8 +6303,8 @@
     {
       "path": "03-迭代资料/2026-12-10/17-Vane-0.4.6-外观资源与同龄副屏实测.md",
       "role": "derived",
-      "size_bytes": 9175,
-      "sha256": "78c81c2bfd7fdf8e76743b9d272ddbfa1fd9726a701ac5c30f92453914c4b5a8",
+      "size_bytes": 10429,
+      "sha256": "a49c4a4aee2001075c9693696b22c9b5631e58815c946cecabe037be3dab71a8",
       "media_type": "text/markdown"
     },
     {

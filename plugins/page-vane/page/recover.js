@@ -16,7 +16,11 @@
     retry.type = 'button';
     retry.textContent = '重试';
     note.append(status, ' ', retry);
-    document.body.prepend(note);
+    if (document.documentElement.hasAttribute('data-starting')) {
+      const startup = document.querySelector('[data-plugin-startup]');
+      window.pluginStartup?.fail('Vane 页面资源加载失败。');
+      startup.replaceChildren(note);
+    } else document.body.prepend(note);
     status.textContent = '正在重新连接 Vane 服务…';
     retry.onclick = () => {
       url.searchParams.delete('_vane_retry');

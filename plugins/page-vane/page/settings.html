@@ -1,12 +1,19 @@
 <!doctype html>
-<html lang="zh-CN">
+<html data-starting lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vane 设置</title>
+  <link rel="stylesheet" href="shared/startup.css">
+    <title>Vane 设置</title>
   <script src="_magpie/bridge.js" defer></script>
   <script src="entry-recovery.js"></script>
   <script src="boot.js" defer></script>
 </head>
-<body data-settings-panel><p role="status" id="status">正在打开 Vane 设置。若一直停在这里，请重试。</p><a id="vane-retry" href="?">重试</a></body>
+<body data-settings-panel>
+    <section class="plugin-startup" data-plugin-startup aria-label="Vane 启动状态">
+      <span class="loader-mark startup-mark" hidden aria-hidden="true"><img src="icons/vane-color.svg" alt=""></span>
+      <p role="status" id="status">正在打开 Vane…</p><a href="" id="vane-retry" data-startup-retry hidden>重试</a>
+    </section>
+    <script src="shared/startup.js"></script>
+  </body>
 </html>

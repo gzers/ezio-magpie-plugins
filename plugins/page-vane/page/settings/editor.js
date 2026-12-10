@@ -582,13 +582,13 @@ function mountVaneSettings() {
     acceptSettings(await readPersisted())
     dialog.querySelector('[data-action="refresh"]').hidden = true
   }
-  trigger.addEventListener('click', async () => {
+  async function openSettings(alreadyRead = false) {
     if (dialog.open || saving || opening) return
     opening = true
     editScopes.appearance = editScopes.nodes = pageScope
     before = view()
     message('')
-    try { await reloadSaved() }
+    try { if (!alreadyRead) await reloadSaved() }
     catch {
       refreshEndpoints(saved)
       generalFields(saved)
@@ -603,7 +603,8 @@ function mountVaneSettings() {
     dialog.querySelector('[data-tab][aria-selected="true"]').focus({ preventScroll: true })
     refreshOpenEndpoints(true)
     void loadProviders()
-  })
+  }
+  trigger.addEventListener('click', () => openSettings())
   function previewNodeDisplay() {
     state.nodeDisplay = nodeDisplay()
     render()
@@ -962,6 +963,7 @@ function mountVaneSettings() {
     return directoryRead
   }
   async function refreshViewSettings() {
+    if (document.documentElement.hasAttribute('data-starting')) return
     if (dialog.open || saving || opening) return
     try {
       const next = await readPersisted()
@@ -982,8 +984,21 @@ function mountVaneSettings() {
   render()
   generalFields(saved)
   selectTab('general')
-  if (new URLSearchParams(location.search).get('settings') === '1') {
-    if (embedded) parent.postMessage({ magpie: 1, method: 'size', params: { height: 660 } }, '*')
-    trigger.click()
-  } else void refreshViewSettings()
+  async function openBoard() {
+    try {
+      const next = await readPersisted()
+      if (!window.pluginStartup.waiting) return
+      acceptSettings(next)
+      if (!window.pluginStartup.ready()) return
+      render()
+      if (new URLSearchParams(location.search).get('settings') === '1') {
+        if (embedded) parent.postMessage({ magpie: 1, method: 'size', params: { height: 660 } }, '*')
+        await openSettings(true)
+      }
+    } catch (error) {
+      console.error('Vane startup:', error.message)
+      window.pluginStartup.fail('未能读取 Vane 配置，请重试。')
+    }
+  }
+  void openBoard()
 }

@@ -800,6 +800,7 @@ function updateWireLayer(layer, markup) {
   wireMarkup.set(layer, markup)
 }
 function drawWires() {
+  if (!paintedBoard) return
   const svg = $('wires'), plot = $('plot'), bounds = plot.getBoundingClientRect()
   const current = playbackStep(), live = liveFlows(), record = inspectedRoute()
   const replay = Boolean(current), flows = visibleFlows(live)
@@ -1136,7 +1137,10 @@ function restoreFocus(prior) {
   const fallback = prior.attr === 'replay' ? document.querySelector('[data-replay]') : null
   ;(el || fallback)?.focus({ preventScroll: true })
 }
+let paintedBoard = false
 function render() {
+  if (document.documentElement.hasAttribute('data-starting') || (!paintedBoard && !pageVisible())) return
+  paintedBoard = true
   captureRequestReading()
   const departing = lensStudy && !portraitDock() && state.inspect === 'overview' && !$('inspector').hidden
     ? $('inspector').firstElementChild.getBoundingClientRect() : null

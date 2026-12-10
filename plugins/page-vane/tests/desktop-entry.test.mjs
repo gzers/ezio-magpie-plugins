@@ -11,7 +11,7 @@ for (const panel of [false, true]) {
     location.replace = href => { destination = new URL(href); };
     await runInNewContext(boot, {
       document: { querySelector: () => ({}), body: { dataset: {}, hasAttribute: () => panel } },
-      window: { magpie: { ready: Promise.resolve(), service: '' } },
+      window: { pluginStartup: { waiting: true, started: 100 }, magpie: { ready: Promise.resolve(), service: '' } },
       location, URL, setTimeout: () => {},
     });
     assert.equal(destination.origin, 'http://127.0.0.1:43691');

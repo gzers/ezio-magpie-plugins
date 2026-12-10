@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark" data-route-layout="inline">
+<html data-starting lang="zh-CN" data-theme="dark" data-route-layout="inline">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <!--VANE_API-->
+    <link rel="stylesheet" href="shared/startup.css">
     <title>Vane · 请求流向</title>
     <link rel="icon" href="icons/vane.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="shared/tokens.css">
@@ -57,6 +58,11 @@
     <script src="settings/editor.js?v=0.4.0" defer></script>
   </head>
   <body>
+    <section class="plugin-startup" data-plugin-startup aria-label="Vane 启动状态">
+      <span class="loader-mark startup-mark" hidden aria-hidden="true"><img src="icons/vane-color.svg" alt=""></span>
+      <p role="status" id="status">正在打开 Vane…</p><a href="" id="vane-retry" data-startup-retry hidden>重试</a>
+    </section>
+    <script src="shared/startup.js"></script>
     <div id="vane-effect-backdrop" aria-hidden="true"></div>
     <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="i-mark" viewBox="0 0 32 32">

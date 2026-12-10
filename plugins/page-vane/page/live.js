@@ -342,6 +342,7 @@ async function connect() {
 }
 function visibilityChanged() {
   if (pageVisible()) {
+    if (!paintedBoard) scheduleRender()
     if (!stream || stream.signal.aborted) void connect()
     return
   }

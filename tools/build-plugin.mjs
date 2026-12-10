@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
 const [name = 'page-vane', mode] = Bun.argv.slice(2);
 const targets = {
   'page-vane': { directory: 'vane', files: ['projection.mjs', 'options', 'configuration'], browserOptions: true },
+  'plugin-sync': { directory: 'plugin-sync', files: ['paths.mjs','state.mjs','service.mjs','discovery.mjs','http.mjs','adapters','sync','presets'] },
   superba: { directory: 'superba', files: ['gateway.mjs', 'rules.mjs', 'runtime.mjs', 'state.mjs', 'page-service.mjs', 'request-log.mjs'] },
 };
 if (!Object.hasOwn(targets, name) || (mode && !['--check', '--package'].includes(mode))) {
-  throw Error('Usage: bun tools/build-plugin.mjs <page-vane|superba> [--check|--package]');
+  throw Error('Usage: bun tools/build-plugin.mjs <page-vane|superba|plugin-sync> [--check|--package]');
 }
 const target = targets[name];
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -18,7 +19,12 @@ const plugin = join(root, 'plugins', name);
 const installed = join(plugin, 'page', 'shared');
 const temporary = await mkdtemp(join(tmpdir(), 'magpie-plugin-build-'));
 const shared = join(temporary, 'shared');
-const resources = {
+const resources = name === 'plugin-sync' ? {
+  'ui/styles/tokens.css': 'tokens.css', 'ui/patterns/settings/settings.css': 'settings.css',
+  'ui/controls/select/select.js': 'select.js', 'ui/controls/select/select.css': 'select.css',
+  'ui/controls/button/button.css': 'buttons.css', 'ui/patterns/dialog/dialog.css': 'dialog.css',
+  'ui/patterns/theme-picker/theme.css': 'theme-picker.css', 'ui/patterns/theme-picker/theme.js': 'theme.js',
+} : {
   'ui/styles/theme.css': 'theme.css',
   'ui/styles/tokens.css': 'tokens.css',
   'ui/controls/select/select.js': 'select.js',
@@ -45,6 +51,12 @@ async function checkFiles() {
   }
 }
 try {
+  if (name === 'plugin-sync') {
+    const transport = await readFile(join(root, 'plugins/page-vane/configuration/dav-transport.mjs'));
+    const output = join(plugin, 'sync/dav-transport.mjs');
+    if (!mode) await writeFile(output, transport);
+    else if (!(await readFile(output)).equals(transport)) throw Error('Rebuild the shared WebDAV transport');
+  }
   await mkdir(shared);
   await Promise.all(Object.entries(resources).map(([input, output]) => cp(join(root, 'packages', input), join(shared, output), { recursive: true })));
   if (target.browserOptions) {
@@ -109,7 +121,7 @@ try {
     const zip = Bun.spawn(['zip', '-q', '-r', artifact, directory], { cwd: temporary, stderr: 'inherit' });
     if (await zip.exited !== 0) throw Error('Failed to create ZIP');
     const checksum = new Bun.CryptoHasher('sha256').update(await readFile(artifact)).digest('hex');
-    await writeFile(join(dist, name === 'superba' ? 'superba-SHA256SUMS.txt' : 'SHA256SUMS.txt'), `${checksum}  ${filename}\n`);
+    await writeFile(join(dist, name === 'page-vane' ? 'SHA256SUMS.txt' : `${name}-SHA256SUMS.txt`), `${checksum}  ${filename}\n`);
     console.log(artifact);
   }
 } finally {

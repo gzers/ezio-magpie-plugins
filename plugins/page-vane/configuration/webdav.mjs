@@ -1,41 +1,26 @@
-import { createCipheriv, createDecipheriv, randomBytes, randomUUID, scrypt } from 'node:crypto';
-import { promisify } from 'node:util';
+import { randomUUID } from 'node:crypto';
+import { directory, seal, openEnvelope, webdavClient, strongETag } from './dav-transport.mjs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { backupLimit, createBackup, loadBackup, restoreBackup, validateState } from './backup.mjs';
 import { exactFields, hash, initialState } from './data.mjs';
 
-const deriveKey = promisify(scrypt);
 const magic = Buffer.from('VANE-DAV\x01');
 const envelopeLimit = backupLimit + magic.length + 44;
 const frequencies = [0, 3, 15, 30, 60];
 const modes = ['both','follow','receive'];
 const receivesOnly = mode => mode === 'follow' || mode === 'receive';
 const fileName = 'vane-sync.v1';
-const strongETag = value => /^"[!\x23-\x7e\x80-\xff]*"$/.test(value || '');
-const putOK = status => [200,201,204].includes(status);
 const conditionNotes = {
   etag: '服务器未返回可用的强 ETag。',
   create: '服务器未按预期拒绝重复创建。',
   stale: '服务器未按预期拒绝过期版本写入。',
   write: '服务器未能按当前版本完成条件写入。',
 };
-const authError = '服务器拒绝访问，请检查 WebDAV 账号和应用密码。';
-const permissionError = '服务器拒绝此操作，请检查 WebDAV 目录权限。';
 const missingSnapshot = '远端目录里没有 Vane 同步快照。请核对两台设备填写的目录。';
 const staleError = '确认前配置已变化，请重新点击「立即同步」。';
 const sha = /^[a-f0-9]{64}$/;
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
-
-function directory(value) {
-  let url;
-  try { url = new URL(value); } catch { throw fail('请输入有效的 HTTPS 目录地址。'); }
-  if (typeof value !== 'string' || value.length > 2048 || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
-    throw fail('请输入不含凭据、查询参数和片段的 HTTPS 目录地址。');
-  }
-  url.pathname = `${url.pathname.replace(/\/+$/, '')}/`;
-  return url.href;
-}
 
 function connection(input, previous) {
   exactFields(input, ['url','account','password','phrase','minutes','mode'], '连接设置字段无效。');
@@ -54,124 +39,15 @@ function connection(input, previous) {
   return { url, account, password, phrase, minutes, mode };
 }
 
-async function encrypt(bytes, phrase) {
-  const salt = randomBytes(16), iv = randomBytes(12);
-  const key = await deriveKey(phrase, salt, 32);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  cipher.setAAD(magic);
-  const encrypted = Buffer.concat([cipher.update(bytes), cipher.final()]);
-  return Buffer.concat([magic, salt, iv, cipher.getAuthTag(), encrypted]);
-}
-
+const encrypt = (bytes, phrase) => seal(bytes, phrase, magic);
+const client = (config, fetcher) => webdavClient(config, fetcher, { fileName, envelopeLimit, probePrefix: '.vane-check-', probeLabel: 'Vane WebDAV' });
 async function decrypt(bytes, phrase) {
-  const start = magic.length;
-  if (bytes.length <= start + 44 || !bytes.subarray(0, start).equals(magic)) throw fail('远端文件不是有效的 Vane 同步快照。');
-  let contents;
-  try {
-    const key = await deriveKey(phrase, bytes.subarray(start, start + 16), 32);
-    const cipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(start + 16, start + 28));
-    cipher.setAAD(magic);
-    cipher.setAuthTag(bytes.subarray(start + 28, start + 44));
-    contents = Buffer.concat([cipher.update(bytes.subarray(start + 44)), cipher.final()]);
-  } catch { throw fail('远端快照无法解密。请检查同步口令或快照完整性。'); }
+  const contents = await openEnvelope(bytes, phrase, magic);
   try {
     const input = loadBackup(contents);
     if (!input.state) throw Error();
     return input;
   } catch { throw fail('远端同步快照中的配置或资源校验失败。'); }
-}
-
-async function limitedBody(response) {
-  const reader = response.body?.getReader();
-  if (!reader) return Buffer.alloc(0);
-  const chunks = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) return Buffer.concat(chunks, size);
-      size += value.byteLength;
-      if (size > envelopeLimit) throw fail('远端快照超过大小限制。');
-      chunks.push(value);
-    }
-  } finally { await reader.cancel().catch(() => {}); }
-}
-
-function client(config, fetcher) {
-  const call = async (name, method, { headers, body } = {}) => {
-    let response;
-    try {
-      response = await fetcher(new URL(name, config.url), {
-        method, redirect: 'manual', signal: AbortSignal.timeout(15_000), body,
-        headers: { ...(config.account && { Authorization: `Basic ${Buffer.from(`${config.account}:${config.password}`).toString('base64')}` }), ...headers },
-      });
-    } catch { throw fail('无法连接 WebDAV 服务器，或请求超时。', 502); }
-    if ([401,403].includes(response.status) || response.status >= 300 && response.status < 400) {
-      await response.body?.cancel();
-      throw fail(response.status < 400 ? 'WebDAV 地址发生重定向，请填写最终 HTTPS 目录。'
-        : response.status === 401 ? authError : permissionError, 502);
-    }
-    return response;
-  };
-  async function code(name, method, options) {
-    const response = await call(name, method, options);
-    await response.body?.cancel();
-    return response.status;
-  }
-  async function checkDirectory() {
-    const status = await code('', 'PROPFIND', { headers: { Depth:'0' } });
-    if (![200,207].includes(status)) throw fail(status === 404 ? 'WebDAV 目录不存在，请检查地址。' : `无法检查 WebDAV 目录（HTTP ${status}）。`, 502);
-  }
-  async function get() {
-    const response = await call(fileName, 'GET', { headers: { 'Cache-Control':'no-cache' } });
-    if (response.status !== 200) {
-      await response.body?.cancel();
-      if (response.status === 404) { await checkDirectory(); return null; }
-      throw fail(`无法读取 WebDAV 快照（HTTP ${response.status}）。`, 502);
-    }
-    const etag = response.headers.get('etag');
-    let bytes;
-    try { bytes = await limitedBody(response); }
-    catch (error) { throw error.status ? error : fail('同步下载中断，请重试。', 502); }
-    const modifiedAt = Date.parse(response.headers.get('last-modified') || '') || null;
-    return { etag, bytes, version: hash(bytes), modifiedAt };
-  }
-  async function put(bytes, remote, conditional) {
-    if (conditional && remote && !strongETag(remote.etag)) throw fail('远端快照缺少可用的强 ETag，请重新测试连接。');
-    const conditions = !conditional ? {} : remote ? { 'If-Match':remote.etag } : { 'If-None-Match':'*' };
-    const status = await code(fileName, 'PUT', { body: bytes, headers: { 'Content-Type':'application/octet-stream', ...conditions } });
-    if (status === 412 || status === 409) throw fail(staleError, 409);
-    if (!putOK(status)) throw fail(`无法上传 WebDAV 快照（HTTP ${status}）。`, 502);
-  }
-  async function versionProbe(name, etag, options) {
-    if (!strongETag(etag)) return 'etag';
-    for (const [condition, accepted, reason] of [
-      [{ 'If-None-Match':'*' }, status => status === 412, 'create'],
-      [{ 'If-Match':`"${randomUUID()}"` }, status => status === 412, 'stale'],
-      [{ 'If-Match':etag }, putOK, 'write'],
-    ]) {
-      const status = await code(name, 'PUT', { ...options, headers: { ...options.headers, ...condition } }).catch(() => 0);
-      if (!accepted(status)) return reason;
-    }
-    return 'supported';
-  }
-  async function test() {
-    await checkDirectory();
-    if (receivesOnly(config.mode)) return 'read-only';
-    const probe = `.vane-check-${randomUUID()}`;
-    const body = Buffer.from('Vane WebDAV connection check');
-    const headers = { 'Content-Type':'application/octet-stream' };
-    const made = await code(probe, 'PUT', { body, headers });
-    if (!putOK(made)) throw fail(`无法写入 WebDAV 测试文件（HTTP ${made}）。`, 502);
-    try {
-      const response = await call(probe, 'GET');
-      const etag = response.headers.get('etag');
-      await response.body?.cancel();
-      if (response.status !== 200) throw fail(`无法读回 WebDAV 测试文件（HTTP ${response.status}）。`, 502);
-      return await versionProbe(probe, etag, { body:Buffer.from('Vane WebDAV version check'), headers });
-    } finally { await code(probe, 'DELETE').catch(() => {}); }
-  }
-  return { get, put, test };
 }
 
 // The write generation is local. Snapshot equality uses only portable data.

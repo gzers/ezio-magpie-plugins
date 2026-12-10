@@ -1,0 +1,457 @@
+const $ = (id) => document.getElementById(id);
+const text = (value) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+const nonce = document.querySelector('meta[name="control"]').content;
+const panel = $('panel');
+let state, preview, draft;
+async function call(action, input = {}) {
+  const response = await fetch('api/' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Sync-Control': nonce },
+    body: JSON.stringify(input),
+  });
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error || '操作失败');
+  return result;
+}
+function message(value) {
+  const area = panel.open
+    ? panel.hasAttribute('data-plugin-settings')
+      ? $('settingsMessage')
+      : $('dialogMessage')
+    : $('notice');
+  if (area) area.textContent = value;
+}
+function run(fn) {
+  return async (e) => {
+    try {
+      await fn(e);
+    } catch (err) {
+      message(err.message);
+    }
+  };
+}
+const options = (values, selected) =>
+  Object.entries(values)
+    .map(([k, v]) => `<option value="${text(k)}" ${k === selected ? 'selected' : ''}>${text(v)}</option>`)
+    .join('');
+const button = (label, attrs = '') =>
+  `<button type="button" class="vane-button" ${attrs}>${text(label)}</button>`;
+const icon = (label, name, attrs) =>
+  `<button type="button" class="vane-button vane-button-icon" aria-label="${label}" title="${label}" ${attrs}><svg aria-hidden="true"><use href="#${name}"/></svg></button>`;
+const fmt = (t) => (t ? new Date(t).toLocaleString() : '尚未同步');
+function panelMode(mode, title = '', body = '') {
+  const settings = mode === 'settings';
+  if (panel.open && settings !== panel.hasAttribute('data-plugin-settings')) panel.close();
+  for (const [attr, on] of [
+    ['data-plugin-settings', settings],
+    ['data-sync-edit', mode === 'edit'],
+    ['data-sync-preview', mode === 'preview'],
+  ])
+    panel.toggleAttribute(attr, on);
+  panel.classList.toggle('vane-import-sheet', mode === 'dialog');
+  $('settingsHead').hidden = $('settingsBody').hidden = !settings;
+  $('actionHead').hidden = $('content').hidden = settings;
+  for (const el of [$('actionHead'), $('content')])
+    el.classList.toggle('vane-settings-width', !settings && mode !== 'dialog');
+  panel.setAttribute('aria-labelledby', settings ? 'settingsTitle' : 'dialogTitle');
+  $('dialogTitle').textContent = title;
+  if (!settings) {
+    $('content').innerHTML = body;
+    mountVaneSelects($('content'));
+  }
+  if (!panel.open) {
+    if (settings) panel.show();
+    else panel.showModal();
+  }
+}
+function close() {
+  panel.close();
+}
+$('close').onclick = $('settingsBack').onclick = close;
+const errArea = '<small role="status" id="dialogMessage"></small>';
+function confirmAction(title, body, label, cb) {
+  panelMode(
+    'dialog',
+    title,
+    `${body}${errArea}<footer>${button('取消', 'id="dismiss"')}${button(label, 'id="confirm" data-tone="warn"')}</footer>`,
+  );
+  $('dismiss').onclick = close;
+  $('dismiss').focus();
+  $('confirm').onclick = run(async () => {
+    await cb();
+    close();
+    await refresh();
+  });
+}
+new IntersectionObserver(
+  ([e]) => document.querySelector('.sync-controls').toggleAttribute('data-floating', !e.isIntersecting),
+  { root: document.querySelector('.home-scroll') },
+).observe(document.querySelector('.scroll-marker'));
+new ResizeObserver(([e]) =>
+  document
+    .querySelector('.home-scroll')
+    .style.setProperty('--pinned-controls-height', `${e.target.offsetHeight}px`),
+).observe(document.querySelector('.sync-controls'));
+const modes = { manual: '手动', receive: '自动接收', both: '自动双向' };
+const ways = { auto: '按差异决定', push: '推送', pull: '拉取', skip: '跳过' };
+async function refresh() {
+  state = await call('status');
+  draw();
+}
+function draw() {
+  $('connectionState').textContent = state.connected ? '已连接' : '未连接';
+  $('syncTimes').textContent = '最近同步：' + fmt(state.last);
+  $('scheduleControls').innerHTML =
+    `<div class="vane-setting-row"><label for="mode">运行方式</label><select id="mode">${options(modes, state.schedule.mode)}</select></div>` +
+    (state.schedule.mode === 'manual'
+      ? ''
+      : `<div class="vane-setting-row"><label for="minutes">检查间隔</label><select id="minutes">${options(Object.fromEntries([3, 15, 30, 60].map((n) => [n, n + ' 分钟'])), String(state.schedule.minutes))}</select></div>`);
+  mountVaneSelects($('scheduleControls'));
+  $('scheduleControls').onchange = run(async () => {
+    await call('schedule', {
+      mode: $('mode').value,
+      minutes: Number($('minutes')?.value || state.schedule.minutes),
+    });
+    await refresh();
+  });
+  for (const id of ['preview', 'syncNow', 'restore']) $(id).disabled = !state.connected;
+  $('undo').disabled = !state.undo;
+  drawItems();
+  if (state.error) $('notice').textContent = state.error;
+}
+function locationRow(s, pkg, local) {
+  const loc = s.location || '',
+    usable = !!loc && !s.reason && s.mode !== '待绑定';
+  const open =
+    usable && local && s.kind !== 'manifest'
+      ? icon(
+          s.kind === 'file' ? '打开所在文件夹' : '打开文件夹',
+          'i-open-folder',
+          `data-open="${text(s.id)}" data-pkg="${text(pkg)}"`,
+        )
+      : '';
+  return `<tr><td>${text(s.scope)}</td><th scope="row">${text(s.label || s.id)}</th><td>${text(s.mode)}</td><td><code>${text(loc).replace(/([/\\])/g, '$1<wbr>')}</code><small>${text(s.reason)}</small></td><td><span class="path-actions">${usable ? icon('复制路径', 'i-copy-path', `data-copy="${text(loc)}"`) : ''}${open}</span></td></tr>`;
+}
+const table = (sources, pkg, local) =>
+  `<table class="path-table"><colgroup><col class="path-purpose"><col class="path-identifier"><col class="path-mode"><col><col class="path-tools"></colgroup><thead><tr>${['用途', '标识', '绑定类型', '位置', '操作'].map((s) => `<th>${s}</th>`).join('')}</tr></thead><tbody>${sources.map((s) => locationRow(s, pkg, local)).join('')}</tbody></table>`;
+function others() {
+  return Object.values(state.devices).filter((d) => d.id !== state.id);
+}
+function drawItems() {
+  const filter = $('sourceFilter').value;
+  const items = state.items.filter((i) => filter === 'all' || (i.manual ? 'manual' : 'auto') === filter);
+  $('count').textContent = items.length + ' 项';
+  $('rows').innerHTML =
+    items
+      .map((i) => {
+        const id = text(i.package);
+        const other = others()
+          .map((dev) => {
+            const reported = (dev.paths || [])
+              .filter((s) => s.package === i.package)
+              .map((s) => ({ ...i.sources.find((src) => src.id === s.id), ...s }));
+            return `<section><strong>${text(dev.name)}</strong><small>${text(dev.id)} · ${text(fmt(dev.reportedAt))}</small>${reported.length ? table(reported, id, false) : '<p>该设备尚未上报此项路径。</p>'}</section>`;
+          })
+          .join('');
+        return `<section class="row preview-item sync-card"><header><div class="item-directory"><div class="item-heading"><strong>${text(i.name)}</strong><span class="item-source">${i.manual ? '手动添加' : '自动发现'}</span></div><p class="item-description">${text(i.scope)}</p></div><div class="list-actions">${i.manual ? button('删除', `data-remove="${id}" data-tone="warn"`) : ''}${button('编辑', `data-edit="${id}"`)}</div></header><div class="card-paths"><details class="profile-sources"><summary>同步路径（${i.sources.length}）</summary>${table(i.sources, i.package, true)}</details><details class="device-mappings"><summary>查看其他设备路径</summary>${other || '<p>此同步目录尚未登记其他设备。</p>'}</details></div></section>`;
+      })
+      .join('') || '<p>当前筛选下没有同步项。</p>';
+}
+$('sourceFilter').onchange = drawItems;
+$('refreshItems').onclick = run(async () => {
+  state = await call('refresh');
+  draw();
+});
+$('custom').onclick = () => edit(null);
+function edit(item) {
+  if (item?.adapter === 'snapshot-manifest') {
+    settings('webdav');
+    return;
+  }
+  const manual = !item || item.manual;
+  const group = item?.package || 'custom-' + crypto.randomUUID();
+  panelMode(
+    'edit',
+    item ? '编辑同步内容' : '添加同步内容',
+    `<form id="editor"><div class="fields"><label class="field">名称<input name="name" required ${manual ? '' : 'readonly'} value="${text(item?.name)}"></label><label class="field wide">同步内容描述<input name="scope" ${manual ? '' : 'readonly'} value="${text(item?.scope)}"></label></div><div id="pathFields"></div>${manual ? button('添加路径', 'id="morePath"') : ''}${errArea}<footer><button class="vane-button" data-tone="primary">保存</button></footer></form>`,
+  );
+  const form = $('editor');
+  function add(s = { id: 'p-' + crypto.randomUUID(), kind: 'directory' }) {
+    const section = document.createElement('fieldset');
+    section.dataset.id = s.id;
+    section.innerHTML = `<legend>${text(s.scope || '路径')}</legend><div class="fields">${manual ? `<label class="field">用途<input name="purpose" value="${text(s.scope)}"></label><label class="field">路径标识<input name="label" value="${text(s.label)}"></label><label class="field">类型<select name="kind">${options({ directory: '目录', file: '文件' }, s.kind)}</select></label>` : ''}<label class="field wide">本机位置<input name="location" placeholder="${text(s.location || '绝对路径')}" value="${text(s.mode?.startsWith('手动') ? s.location : '')}"></label></div>${manual ? button('移除路径', 'data-tone="warn"') : ''}`;
+    $('pathFields').append(section);
+    mountVaneSelects(section);
+    if (manual) {
+      section.querySelector('button[data-tone]').onclick = () => section.remove();
+      section.elements.location.onchange = () => {
+        if (!section.elements.label.value)
+          section.elements.label.value =
+            section.elements.location.value.split(/[\\/]/).filter(Boolean).pop() || '';
+      };
+    }
+  }
+  for (const src of item?.sources || []) add(src);
+  if (!item) add();
+  if (manual) $('morePath').onclick = () => add();
+  form.onsubmit = run(async (e) => {
+    e.preventDefault();
+    const bindings = {},
+      sources = [];
+    for (const field of form.querySelectorAll('fieldset')) {
+      const id = field.dataset.id;
+      bindings[id] = field.elements.location.value.trim();
+      if (manual)
+        sources.push({
+          id,
+          label: field.elements.label.value.trim(),
+          scope: field.elements.purpose.value.trim(),
+          kind: field.elements.kind.value,
+        });
+    }
+    await call(manual ? 'custom_save' : 'path_set', {
+      item: group,
+      package: group,
+      name: form.elements.name.value,
+      scope: form.elements.scope.value,
+      sources,
+      bindings,
+    });
+    close();
+    await refresh();
+  });
+}
+function settings(tab = 'webdav') {
+  panelMode('settings');
+  for (const t of $('settingsHead').querySelectorAll('[role=tab]')) {
+    const id = t.id.slice(4);
+    t.setAttribute('aria-selected', String(id === tab));
+    $('page-' + id).hidden = id !== tab;
+    t.onclick = () => settings(id);
+  }
+  if (!$('settingsMessage'))
+    $('settingsBody').insertAdjacentHTML('beforeend', '<p id="settingsMessage" role="status"></p>');
+  $('settingsMessage').textContent = '';
+  if (tab === 'webdav') {
+    const f = $('davForm');
+    f.elements.deviceId.value = state.id;
+    f.elements.deviceName.value = state.name;
+    f.elements.url.value = state.url;
+    f.elements.user.value = state.account;
+    f.elements.pass.value = f.elements.phrase.value = '';
+    f.elements.phrase.required = !state.connected;
+    $('saveDav').disabled = true;
+    $('disconnect').disabled = !state.connected;
+    $('davResult').textContent = '';
+  }
+  if (tab === 'devices') {
+    $('currentDevice').innerHTML =
+      `${text(state.name)} <code>${text(state.id)}</code> ${button('编辑', 'id="rename"')}`;
+    $('rename').onclick = () => settings('webdav');
+    $('otherDevices').innerHTML =
+      others()
+        .map(
+          (d) =>
+            `<div class="vane-setting-row"><span>${text(d.name)}<small>${text(d.id)} · ${text(fmt(d.reportedAt))}</small></span>${button('移除', `data-device="${text(d.id)}" data-tone="warn"`)}</div>`,
+        )
+        .join('') || '<p>尚无其他设备。</p>';
+  }
+  if (tab === 'supported') supported();
+  if (tab === 'cli')
+    $('cliExamples').innerHTML = ['status', 'items_list', 'path_set', 'preview', 'resolve', 'apply']
+      .map((id) => `<p><code>magpie tool magpie-plugin-sync_${id}</code></p>`)
+      .join('');
+}
+function supported() {
+  const term = $('supportedSearch').value.trim().toLowerCase();
+  const list = state.catalog.filter((i) =>
+    JSON.stringify([i.package, i.name, i.resources]).toLowerCase().includes(term),
+  );
+  $('supportedCount').textContent = `${list.length} 个插件`;
+  $('supportedPlugins').innerHTML = list
+    .map(
+      (i) =>
+        `<details class="supported-plugin"><summary>${text(i.name)}</summary><p>${text(i.scope)}</p><p><code>${text(i.package)}</code> · ${text(i.supportedSince)} · <a href="${text(i.projectUrl)}" target="_blank" rel="noreferrer">项目主页</a></p>${i.resources.map((r) => `<p><strong>${text(r.name)}</strong> · ${text(r.verification)}<br>${text(r.requirement || r.scope)}</p>`).join('')}<p>${text(i.restore)}</p></details>`,
+    )
+    .join('');
+}
+$('supportedSearch').oninput = supported;
+$('connection').onclick = () => settings();
+function config() {
+  const f = $('davForm').elements;
+  return {
+    name: f.deviceName.value,
+    url: f.url.value.trim(),
+    account: f.user.value,
+    password: f.pass.value,
+    phrase: f.phrase.value,
+  };
+}
+$('davForm').oninput = () => {
+  $('saveDav').disabled = true;
+};
+$('davForm').onsubmit = run(async (e) => {
+  e.preventDefault();
+  await call('test', config());
+  $('davResult').textContent = '目录与条件写入检查通过';
+  $('saveDav').disabled = false;
+});
+$('saveDav').onclick = run(async () => {
+  await call('connect', config());
+  await refresh();
+  settings();
+  $('davResult').textContent = '已连接并登记本机';
+});
+$('disconnect').onclick = run(async () => {
+  await call('disconnect');
+  await refresh();
+  settings();
+});
+$('undo').onclick = () =>
+  confirmAction(
+    '还原同步前配置',
+    '<p>将还原最近一次拉取涉及的本机文件和配置字段。远端快照保留。</p>',
+    '还原本机副本',
+    () => call('undo'),
+  );
+async function startPreview(restore = false) {
+  preview = await call('preview', { restore });
+  draft = structuredClone(preview.rules);
+  renderPreview();
+}
+function renderPreview() {
+  const expanded = new Set([...panel.querySelectorAll('details[open]')].map((d) => d.dataset.fold));
+  const scroll = panel.querySelector('.preview-items')?.scrollTop || 0;
+  const selected = new Set(draft.selected);
+  if (['ai-studio', 'gemini-web'].some((k) => selected.has(k))) selected.add('@gemini');
+  const effective = (r) => {
+    const dir = draft.directions[r.resource] || 'auto',
+      override = draft.files[r.key];
+    let a = override && override !== 'auto' ? override : r.action;
+    if (preview.restore) return r.remote && override !== 'skip' ? 'pull' : 'skip';
+    if (a === 'conflict' && dir !== 'auto') a = dir;
+    return (dir !== 'auto' && dir !== a) || (a === 'push' && !r.local) || (a === 'pull' && !r.remote)
+      ? 'skip'
+      : a;
+  };
+  const unresolved = preview.rows.filter(
+    (r) => selected.has(r.resource) && effective(r) === 'conflict',
+  ).length;
+  const fold = (key, label, body) =>
+    `<details class="preview-disclosure" data-fold="${text(key)}" ${expanded.has(key) ? 'open' : ''}><summary>${text(label)}</summary>${body}</details>`;
+  function pathDetails(src, resource, pkg) {
+    const rows = preview.rows.filter((r) => r.resource === resource && r.source === src.id);
+    return `<section class="preview-path"><strong>${text(src.scope)}</strong><small>${text(src.label || src.id)}</small><div class="path-display"><code>${text(src.location)}</code>${src.location && !src.reason ? icon('复制路径', 'i-copy-path', `data-copy="${text(src.location)}"`) : ''}${!src.reason && src.kind !== 'manifest' ? icon('打开文件夹', 'i-open-folder', `data-open="${text(src.id)}" data-pkg="${text(pkg)}"`) : ''}</div>${rows.map((r) => `<div class="preview-file"><div class="file-identity"><strong>${text(r.name)}</strong><small>${text({ push: '本机版本待推送', pull: '远端版本待拉取', conflict: '两端均有变化' }[r.action])}</small></div><dl class="file-versions"><div><dt>本机</dt><dd>${r.local ? '有记录' : '无记录'}</dd></div><div><dt>远端</dt><dd>${r.remote ? '有记录' : '无记录'}</dd></div></dl><select aria-label="${text(r.name)} 处理方式" data-file="${text(r.key)}">${options(preview.restore ? { auto: '沿用恢复规则', pull: '拉取', skip: '跳过' } : ways, draft.files[r.key] || 'auto')}</select></div>`).join('')}</section>`;
+  }
+  const cards = preview.items
+    .map((i) => {
+      const resources = i.resources
+        .map((r) => {
+          const sources = i.sources.filter((s) => !s.shared && r.sourceIds.includes(s.id));
+          if (r.delivery === 'manifest')
+            return fold(
+              i.package + r.id,
+              '随快照携带 · ' + r.name,
+              sources.map((s) => `<p>${text(s.scope)} · <code>${text(s.id)}</code></p>`).join(''),
+            );
+          const rows = preview.rows.filter((row) => row.resource === r.id),
+            pending = rows.filter((row) => effective(row) === 'conflict').length;
+          return `<section class="preview-resource"><header class="resource-heading"><label class="check"><input type="checkbox" data-pick="${text(r.id)}" ${selected.has(r.id) ? 'checked' : ''}>${text(r.name || i.name)}</label>${preview.restore ? '' : `<select aria-label="${text(r.name || i.name)} 同步方式" data-direction="${text(r.id)}">${options(ways, draft.directions[r.id] || 'auto')}</select>`}</header>${fold(r.id, `${sources.length} 条路径 · ${rows.length} 项差异 · ${pending} 项待决定`, sources.map((s) => pathDetails(s, r.id, i.package)).join(''))}</section>`;
+        })
+        .join('');
+      const shared = i.sources
+        .filter((s) => s.shared && i.resources.some((r) => selected.has(r.id)))
+        .map((s) => fold(i.package + s.id, '共用配置 · ' + s.file, pathDetails(s, '@gemini', i.package)))
+        .join('');
+      return `<section class="vane-settings-section preview-package">${i.resources.length > 1 || i.adapter === 'snapshot-manifest' ? `<header class="package-heading"><h3>${text(i.name)}</h3></header>` : ''}${resources}${shared}</section>`;
+    })
+    .join('');
+  const all = preview.items.flatMap((i) =>
+    i.resources.filter((r) => r.delivery !== 'manifest').map((r) => r.id),
+  );
+  panelMode(
+    'preview',
+    preview.restore ? '从服务器恢复' : '同步内容预览',
+    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items">${preview.issues.map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div><footer><span>${draft.selected.length} 项已选 · ${unresolved} 项待决定</span>${errArea}${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${!draft.selected.length || unresolved ? 'disabled' : ''}`)}</footer>`,
+  );
+  panel.querySelector('.preview-items').scrollTop = scroll;
+  $('allItems').onchange = (e) => {
+    draft.selected = e.target.checked ? all : [];
+    renderPreview();
+  };
+  if ($('batch'))
+    $('batch').onchange = (e) => {
+      for (const id of selected) draft.directions[id] = e.target.value;
+      renderPreview();
+    };
+  $('apply').onclick = run(async () => {
+    const result = await call('apply', { plan: preview.id, rules: draft });
+    preview = null;
+    await refresh();
+    panelMode(
+      'dialog',
+      '同步结果',
+      `<p>已推送 ${result.pushed} 项差异，已拉取 ${result.pulled} 项差异。</p><footer>${button('完成', 'id="done"')}</footer>`,
+    );
+    $('done').onclick = close;
+  });
+}
+$('content').addEventListener('change', (e) => {
+  const d = e.target.dataset;
+  if ('pick' in d) {
+    draft.selected = draft.selected.filter((k) => k !== d.pick);
+    if (e.target.checked) draft.selected.push(d.pick);
+  } else if ('direction' in d) draft.directions[d.direction] = e.target.value;
+  else if ('file' in d) draft.files[d.file] = e.target.value;
+  else return;
+  renderPreview();
+});
+$('syncNow').onclick = $('preview').onclick = run(() => startPreview());
+$('restore').onclick = run(() => startPreview(true));
+panel.addEventListener('close', () => {
+  if (preview && !panel.open) {
+    const id = preview.id;
+    preview = null;
+    call('cancel', { plan: id }).catch(() => {});
+  }
+});
+document.addEventListener(
+  'click',
+  run(async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.copy) {
+      await navigator.clipboard.writeText(b.dataset.copy);
+      message('已复制');
+    }
+    if (b.dataset.open) await call('open_folder', { item: b.dataset.pkg, source: b.dataset.open });
+    if (b.dataset.edit) edit(state.items.find((i) => i.package === b.dataset.edit));
+    if (b.dataset.remove) {
+      const i = state.items.find((i) => i.package === b.dataset.remove);
+      confirmAction(
+        '删除同步内容',
+        `<p>移除「${text(i.name)}」及其同步规则，两端文件保留。</p>`,
+        '删除',
+        () => call('custom_delete', { item: i.package }),
+      );
+    }
+    if (b.dataset.device) {
+      const d = state.devices[b.dataset.device];
+      confirmAction(
+        '移除设备',
+        `<p>${text(d.name)} · ${text(d.id)}</p><ul>${d.paths
+          .filter((s) => s.mode.startsWith('手动'))
+          .map((s) => `<li>${text(s.location)}</li>`)
+          .join('')}</ul><p>将清理登记与路径映射，保留文件与快照。</p>`,
+        '确认移除',
+        () => call('remove_device', { id: d.id }),
+      );
+    }
+  }),
+);
+mountVaneSelects(document);
+refresh().catch((e) => message(e.message));

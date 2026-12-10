@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "presets": [
+    "vane.json",
+    "magpie-gemini-web.json",
+    "plugin-sync.json"
+  ]
+}

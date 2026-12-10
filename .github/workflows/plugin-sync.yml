@@ -1,0 +1,26 @@
+name: Plugin Sync candidate tests
+on:
+  push:
+    paths:
+      - 'plugins/plugin-sync/**'
+      - 'plugins/page-vane/configuration/dav-transport.mjs'
+      - '.github/workflows/plugin-sync.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Check shared resources and candidate packaging
+        run: bun tools/build-plugin.mjs plugin-sync --check
+      - name: Exercise independent profiles over HTTPS WebDAV
+        run: bun test plugins/plugin-sync/tests

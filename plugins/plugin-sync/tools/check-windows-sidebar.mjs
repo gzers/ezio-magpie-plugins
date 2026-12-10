@@ -60,7 +60,7 @@ try {
   await frame.locator('#rows .sync-card').first().waitFor({timeout: 35000});
   await frame.locator('#connection').click();
   await frame.locator('#tab-about').click();
-  await frame.getByText(/当前版本 · 0\.1\.1/).waitFor();
+  await frame.getByText(/当前版本 · 0\.1\.2/).waitFor();
   console.log('Windows desktop: unrelated HTTP 200 rejected, original port recovered with one click, About verified');
 } finally {
   if (holder.listening) holder.close();

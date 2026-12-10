@@ -69,8 +69,15 @@ function panelMode(mode, title = '', body = '') {
   }
 }
 function close() {
+  if (preview && panel.hasAttribute('data-sync-edit')) return run(returnToPreview)();
   panel.close();
 }
+panel.addEventListener('cancel', (e) => {
+  if (preview && panel.hasAttribute('data-sync-edit')) {
+    e.preventDefault();
+    close();
+  }
+});
 $('close').onclick = $('settingsBack').onclick = close;
 const errArea = '<small role="status" id="dialogMessage"></small>';
 function confirmAction(title, body, label, cb) {
@@ -102,9 +109,17 @@ async function refresh() {
   state = await call('status');
   draw();
 }
+let scheduleRefresh;
 function draw() {
+  clearTimeout(scheduleRefresh);
+  if (state.nextCheck)
+    scheduleRefresh = setTimeout(
+      () => refresh().catch((e) => message(e.message)),
+      Math.max(1000, state.nextCheck - Date.now() + 500),
+    );
   $('connectionState').textContent = state.connected ? '已连接' : '未连接';
-  $('syncTimes').textContent = '最近同步：' + fmt(state.last);
+  $('syncTimes').textContent =
+    '最近同步：' + fmt(state.last) + (state.nextCheck ? ' · 下次检查：' + fmt(state.nextCheck) : '');
   $('scheduleControls').innerHTML =
     `<div class="vane-setting-row"><label for="mode">运行方式</label><select id="mode">${options(modes, state.schedule.mode)}</select></div>` +
     (state.schedule.mode === 'manual'
@@ -153,7 +168,7 @@ function drawItems() {
           .map((dev) => {
             const reported = (dev.paths || [])
               .filter((s) => s.package === i.package)
-              .map((s) => ({ ...i.sources.find((src) => src.id === s.id), ...s }));
+              .map((s) => ({ ...i.sources.find((src) => src.id === s.id), reason: null, ...s }));
             return `<section><strong>${text(dev.name)}</strong><small>${text(dev.id)} · ${text(fmt(dev.reportedAt))}</small>${reported.length ? table(reported, id, false) : '<p>该设备尚未上报此项路径。</p>'}</section>`;
           })
           .join('');
@@ -167,12 +182,12 @@ $('refreshItems').onclick = run(async () => {
   draw();
 });
 $('custom').onclick = () => edit(null);
-function edit(item) {
+function edit(item, bindingPlan = null) {
   if (item?.adapter === 'snapshot-manifest') {
     settings('webdav');
     return;
   }
-  const manual = !item || item.manual;
+  const manual = !bindingPlan && (!item || item.manual);
   const group = item?.package || 'custom-' + crypto.randomUUID();
   panelMode(
     'edit',
@@ -183,15 +198,22 @@ function edit(item) {
   function add(s = { id: 'p-' + crypto.randomUUID(), kind: 'directory' }) {
     const section = document.createElement('fieldset');
     section.dataset.id = s.id;
-    section.innerHTML = `<legend>${text(s.scope || '路径')}</legend><div class="fields">${manual ? `<label class="field">用途<input name="purpose" value="${text(s.scope)}"></label><label class="field">路径标识<input name="label" value="${text(s.label)}"></label><label class="field">类型<select name="kind">${options({ directory: '目录', file: '文件' }, s.kind)}</select></label>` : ''}<label class="field wide">本机位置<input name="location" placeholder="${text(s.location || '绝对路径')}" value="${text(s.mode?.startsWith('手动') ? s.location : '')}"></label></div>${manual ? button('移除路径', 'data-tone="warn"') : ''}`;
+    section.innerHTML = `<legend>${text(s.scope || '路径')}</legend><div class="fields"><label class="field wide">本机位置<input name="location" placeholder="${text(s.automatic || '绝对路径')}" value="${text(s.override)}">${s.automatic ? `<small>自动识别 · ${text(s.automatic)}</small>` : ''}</label>${manual ? `<label class="field">路径标识<input name="label" required value="${text(s.label)}"></label><label class="field">路径描述<input name="purpose" value="${text(s.scope)}"></label><label class="field">类型<select name="kind">${options({ directory: '目录', file: '文件' }, s.kind)}</select></label>` : ''}</div>${manual ? button('移除路径', 'data-tone="warn"') : ''}`;
     $('pathFields').append(section);
     mountVaneSelects(section);
     if (manual) {
       section.querySelector('button[data-tone]').onclick = () => section.remove();
-      section.elements.location.onchange = () => {
-        if (!section.elements.label.value)
-          section.elements.label.value =
-            section.elements.location.value.split(/[\\/]/).filter(Boolean).pop() || '';
+      let lastSuggestion = '';
+      section.elements.location.oninput = () => {
+        const label = section.elements.label;
+        if (label.value && label.value !== lastSuggestion) return;
+        const base = section.elements.location.value.split(/[\\/]/).filter(Boolean).pop() || '';
+        const taken = [...form.querySelectorAll('[name=label]')]
+          .filter((input) => input !== label)
+          .map((input) => input.value);
+        let suggestion = base;
+        for (let n = 2; suggestion && taken.includes(suggestion); n++) suggestion = `${base}-${n}`;
+        label.value = lastSuggestion = suggestion;
       };
     }
   }
@@ -214,6 +236,7 @@ function edit(item) {
         });
     }
     await call(manual ? 'custom_save' : 'path_set', {
+      plan: bindingPlan,
       item: group,
       package: group,
       name: form.elements.name.value,
@@ -221,8 +244,12 @@ function edit(item) {
       sources,
       bindings,
     });
-    close();
-    await refresh();
+    if (bindingPlan) {
+      await returnToPreview();
+    } else {
+      close();
+      await refresh();
+    }
   });
 }
 function settings(tab = 'webdav') {
@@ -231,7 +258,22 @@ function settings(tab = 'webdav') {
     const id = t.id.slice(4);
     t.setAttribute('aria-selected', String(id === tab));
     $('page-' + id).hidden = id !== tab;
+    t.tabIndex = id === tab ? 0 : -1;
     t.onclick = () => settings(id);
+    t.onkeydown = (e) => {
+      const tabs = [...t.parentNode.querySelectorAll('[role=tab]')];
+      const index = tabs.indexOf(t);
+      const next = {
+        Home: 0,
+        End: tabs.length - 1,
+        ArrowRight: (index + 1) % tabs.length,
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      tabs[next].click();
+      tabs[next].focus();
+    };
   }
   if (!$('settingsMessage'))
     $('settingsBody').insertAdjacentHTML('beforeend', '<p id="settingsMessage" role="status"></p>');
@@ -251,7 +293,10 @@ function settings(tab = 'webdav') {
   if (tab === 'devices') {
     $('currentDevice').innerHTML =
       `${text(state.name)} <code>${text(state.id)}</code> ${button('编辑', 'id="rename"')}`;
-    $('rename').onclick = () => settings('webdav');
+    $('rename').onclick = () => {
+      settings('webdav');
+      $('davForm').elements.deviceName.focus();
+    };
     $('otherDevices').innerHTML =
       others()
         .map(
@@ -261,11 +306,60 @@ function settings(tab = 'webdav') {
         .join('') || '<p>尚无其他设备。</p>';
   }
   if (tab === 'supported') supported();
-  if (tab === 'cli')
-    $('cliExamples').innerHTML = ['status', 'items_list', 'path_set', 'preview', 'resolve', 'apply']
-      .map((id) => `<p><code>magpie tool magpie-plugin-sync_${id}</code></p>`)
-      .join('');
 }
+async function copyCode(code, status, label) {
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    status.textContent = '已复制';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    status.textContent = `${label}已选中，可使用系统复制快捷键。`;
+    try {
+      if (document.execCommand('copy')) status.textContent = '已复制';
+    } catch {
+      /* Keep the text selected for manual copying. */
+    }
+  }
+}
+const cliExamples = [
+  ['查询本机工具名', 'magpie tools'],
+  ['查看同步状态', 'magpie tool magpie-plugin-sync_status'],
+  ['列出同步项和本机路径', 'magpie tool magpie-plugin-sync_items_list'],
+  [
+    '绑定本机路径',
+    'magpie tool magpie-plugin-sync_path_set --item magpie-vane --source config --path "<本机 config.json 的完整路径>"',
+  ],
+  ['预览差异并取得计划 ID', 'magpie tool magpie-plugin-sync_preview --item vane'],
+  [
+    '处理一条差异',
+    `magpie tool magpie-plugin-sync_resolve --plan "<计划 ID>" --key '<差异 key>' --action pull`,
+  ],
+  ['应用已确认的计划', 'magpie tool magpie-plugin-sync_apply --plan "<计划 ID>"'],
+];
+const cliList = $('cliExamples');
+cliList.innerHTML = cliExamples
+  .map(
+    ([name, cmd]) => `
+  <div class="cli-entry">
+    <div class="cli-label"><strong>${text(name)}</strong><small role="status"></small></div>
+    <div class="cli-snippet"><pre><code>${text(cmd)}</code></pre>
+      <button type="button" class="vane-button vane-button-icon" title="复制命令" aria-label="复制命令：${text(name)}"><svg aria-hidden="true"><use href="#i-copy-path"/></svg></button>
+    </div>
+  </div>`,
+  )
+  .join('');
+cliList.onclick = async (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const row = button.closest('.cli-entry');
+  for (const message of cliList.querySelectorAll('[role="status"]')) message.textContent = '';
+  await copyCode(row.querySelector('code'), row.querySelector('[role="status"]'), '命令');
+};
+
 function supported() {
   const term = $('supportedSearch').value.trim().toLowerCase();
   const list = state.catalog.filter((i) =>
@@ -273,10 +367,21 @@ function supported() {
   );
   $('supportedCount').textContent = `${list.length} 个插件`;
   $('supportedPlugins').innerHTML = list
-    .map(
-      (i) =>
-        `<details class="supported-plugin"><summary>${text(i.name)}</summary><p>${text(i.scope)}</p><p><code>${text(i.package)}</code> · ${text(i.supportedSince)} · <a href="${text(i.projectUrl)}" target="_blank" rel="noreferrer">项目主页</a></p>${i.resources.map((r) => `<p><strong>${text(r.name)}</strong> · ${text(r.verification)}<br>${text(r.requirement || r.scope)}</p>`).join('')}<p>${text(i.restore)}</p></details>`,
-    )
+    .map((plugin) => {
+      const resources = plugin.resources
+        .map(
+          (resource) =>
+            `<li>${resource.name === plugin.name ? '' : `<strong>${text(resource.name)}</strong> · `}${text(resource.scope)}${resource.requirement ? `<small>${text(resource.requirement)}</small>` : ''}${resource.verification ? `<small>${text(resource.verification)}</small>` : ''}</li>`,
+        )
+        .join('');
+      const sources = plugin.sources
+        .map((source) => {
+          const path = source.location || [plugin.root.relative, source.file].filter(Boolean).join('/');
+          return `<li><code>${text(path)}</code><small>${text(source.scope)}</small></li>`;
+        })
+        .join('');
+      return `<div class="supported-plugin"><details><summary>${text(plugin.name)}</summary>${plugin.name !== plugin.package ? `<small>${text(plugin.package)}</small>` : ''}<small>首次支持日期 · <time datetime="${plugin.supportedSince}">${plugin.supportedSince}</time></small><ul>${resources}</ul><h4>预设同步内容</h4><ul>${sources}</ul><h4>恢复方式</h4><p>${text(plugin.restore)}</p><small>排除范围 · ${text(plugin.excludes.join('、'))}</small></details><a href="${text(plugin.projectUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${text(plugin.name)} 项目主页">项目主页</a></div>`;
+    })
     .join('');
 }
 $('supportedSearch').oninput = supported;
@@ -292,12 +397,19 @@ function config() {
   };
 }
 $('davForm').oninput = () => {
+  $('davResult').textContent = '';
   $('saveDav').disabled = true;
 };
 $('testDav').onclick = run(async () => {
   if (!$('davForm').reportValidity()) return;
-  await call('test', config());
-  $('davResult').textContent = '目录与条件写入检查通过';
+  $('saveDav').disabled = true;
+  $('davResult').textContent = '';
+  $('settingsMessage').textContent = '';
+  const input = config();
+  const { writeMode } = await call('test', input);
+  if (JSON.stringify(input) !== JSON.stringify(config())) return;
+  $('davResult').textContent =
+    writeMode === 'lock' ? '连接通过，使用 WebDAV 独占锁保护写入。' : '连接通过，使用强 ETag 保护写入。';
   $('saveDav').disabled = false;
 });
 $('saveDav').onclick = run(async () => {
@@ -321,6 +433,17 @@ $('undo').onclick = () =>
 async function startPreview(restore = false) {
   preview = await call('preview', { restore });
   draft = structuredClone(preview.rules);
+  renderPreview();
+}
+async function returnToPreview() {
+  const next = await call('preview', { restore: preview.restore });
+  const valid = new Set(next.items.flatMap((i) => i.resources.map((r) => r.id)));
+  next.rules.selected = draft.selected.filter((id) => valid.has(id));
+  for (const id of [...valid, '@gemini'])
+    if (draft.directions[id]) next.rules.directions[id] = draft.directions[id];
+  for (const r of next.rows) if (draft.files[r.key]) next.rules.files[r.key] = draft.files[r.key];
+  preview = next;
+  draft = structuredClone(next.rules);
   renderPreview();
 }
 function renderPreview() {
@@ -347,6 +470,9 @@ function renderPreview() {
     const rows = preview.rows.filter((r) => r.resource === resource && r.source === src.id);
     return `<section class="preview-path"><strong>${text(src.scope)}</strong><small>${text(src.label || src.id)}</small><div class="path-display"><code>${text(src.location)}</code>${src.location && !src.reason ? icon('复制路径', 'i-copy-path', `data-copy="${text(src.location)}"`) : ''}${!src.reason && src.kind !== 'manifest' ? icon('打开文件夹', 'i-open-folder', `data-open="${text(src.id)}" data-pkg="${text(pkg)}"`) : ''}</div>${rows.map((r) => `<div class="preview-file"><div class="file-identity"><strong>${text(r.name)}</strong><small>${text({ push: '本机版本待推送', pull: '远端版本待拉取', conflict: '两端均有变化' }[r.action])}</small></div><dl class="file-versions"><div><dt>本机</dt><dd>${r.local ? '有记录' : '无记录'}</dd></div><div><dt>远端</dt><dd>${r.remote ? '有记录' : '无记录'}</dd></div></dl><select aria-label="${text(r.name)} 处理方式" data-file="${text(r.key)}">${options(preview.restore ? { auto: '沿用恢复规则', pull: '拉取', skip: '跳过' } : ways, draft.files[r.key] || 'auto')}</select></div>`).join('')}</section>`;
   }
+  const applicable = preview.rows.filter(
+    (r) => selected.has(r.resource) && ['push', 'pull'].includes(effective(r)),
+  ).length;
   const cards = preview.items
     .map((i) => {
       const resources = i.resources
@@ -367,7 +493,7 @@ function renderPreview() {
         .filter((s) => s.shared && i.resources.some((r) => selected.has(r.id)))
         .map((s) => fold(i.package + s.id, '共用配置 · ' + s.file, pathDetails(s, '@gemini', i.package)))
         .join('');
-      return `<section class="vane-settings-section preview-package">${i.resources.length > 1 || i.adapter === 'snapshot-manifest' ? `<header class="package-heading"><h3>${text(i.name)}</h3></header>` : ''}${resources}${shared}</section>`;
+      return `<section class="vane-settings-section preview-package">${i.resources.length > 1 || i.adapter === 'snapshot-manifest' ? `<header class="package-heading"><h3>${text(i.name)}</h3></header>` : ''}${resources}${shared}${i.sources.some((s) => s.reason) && i.adapter !== 'snapshot-manifest' ? button('绑定本机路径', `data-bind="${text(i.package)}"`) : ''}</section>`;
     })
     .join('');
   const all = preview.items.flatMap((i) =>
@@ -376,15 +502,23 @@ function renderPreview() {
   panelMode(
     'preview',
     preview.restore ? '从服务器恢复' : '同步内容预览',
-    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items">${preview.issues.map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div><footer><span>${draft.selected.length} 项已选 · ${unresolved} 项待决定</span>${errArea}${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${!draft.selected.length || unresolved ? 'disabled' : ''}`)}</footer>`,
+    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.length && all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items">${preview.issues.map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div><footer><span>${draft.selected.length} 项已选 · ${applicable} 项待应用 · ${unresolved} 项待决定</span>${errArea}${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${!preview.available.some((k) => selected.has(k)) || unresolved ? 'disabled' : ''}`)}</footer>`,
   );
   panel.querySelector('.preview-items').scrollTop = scroll;
+  $('allItems').indeterminate = all.some((k) => selected.has(k)) && !all.every((k) => selected.has(k));
+  $('allItems').disabled = !all.length;
+  for (const select of panel.querySelectorAll('[data-direction]'))
+    select.disabled = !selected.has(select.dataset.direction);
+  for (const select of panel.querySelectorAll('[data-file]'))
+    select.disabled = !selected.has(JSON.parse(select.dataset.file)[0]);
+  syncVaneSelects($('content'));
   $('allItems').onchange = (e) => {
     draft.selected = e.target.checked ? all : [];
     renderPreview();
   };
   if ($('batch'))
     $('batch').onchange = (e) => {
+      if (!e.target.value) return;
       for (const id of selected) draft.directions[id] = e.target.value;
       renderPreview();
     };
@@ -439,6 +573,11 @@ document.addEventListener(
       }
       message('已复制');
     }
+    if (b.dataset.bind && preview)
+      edit(
+        preview.items.find((i) => i.package === b.dataset.bind),
+        preview.id,
+      );
     if (b.dataset.open) await call('open_folder', { item: b.dataset.pkg, source: b.dataset.open });
     if (b.dataset.edit) edit(state.items.find((i) => i.package === b.dataset.edit));
     if (b.dataset.remove) {

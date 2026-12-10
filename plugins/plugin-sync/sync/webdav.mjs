@@ -1,4 +1,5 @@
-import { directory, seal, openEnvelope, webdavClient } from './dav-transport.mjs';
+import { lockedWrites } from './dav-lock.mjs';
+import { directory, seal, openEnvelope, webdavClient, strongETag } from './dav-transport.mjs';
 import { fileName, maxBytes, maxEntries, plain, unpack } from './files.mjs';
 const magic = Buffer.from('MAGPIE-PLUGIN-SYNC\x01');
 const envelopeLimit = 72 * 1024 * 1024;
@@ -53,14 +54,34 @@ export function validateSnapshot(value) {
   return value;
 }
 export function transport(config, fetcher = fetch) {
-  const dav = webdavClient({ ...config, url: directory(config.url) }, fetcher, {
-    fileName: 'magpie-plugin-sync.v1',
+  const url = directory(config.url);
+  const fileName = 'magpie-plugin-sync.v1';
+  const dav = webdavClient({ ...config, url }, fetcher, {
+    fileName, detailedProbe: true,
     envelopeLimit,
     probePrefix: '.plugin-sync-check-',
     probeLabel: 'Plugin Sync',
   });
+  const locks = lockedWrites(dav, url, fileName);
   return {
-    test: dav.test,
+    async test(remote) {
+      let result = await dav.test();
+      if (result === 'supported') {
+        if (!remote || strongETag(remote.etag)) return 'etag';
+        result = { reason: 'etag', weak: !!remote.etag };
+      }
+      const notes = {
+        etag: result.weak ? '文件返回了弱或无效的 ETag' : '文件没有返回 ETag',
+        create: '重复创建文件时未收到预期的 HTTP 412',
+        stale: '使用过期版本写入时未收到预期的 HTTP 412',
+        write: '服务器未接受当前版本的条件写入',
+      };
+      const detail = notes[result.reason] + (result.status ? `（HTTP ${result.status}）` : '');
+      try { await locks.check(); } catch (error) {
+        throw Error(`${detail}。备用的 WebDAV 写锁检测也未通过：${error.message}`);
+      }
+      return 'lock';
+    },
     async read() {
       const remote = await dav.get();
       if (!remote) return { remote: null, snapshot: emptySnapshot() };
@@ -73,7 +94,15 @@ export function transport(config, fetcher = fetch) {
     async write(snapshot, remote) {
       const data = Buffer.from(JSON.stringify(validateSnapshot(snapshot)));
       if (data.length + 128 > envelopeLimit) throw Error('快照总容量超限');
-      await dav.put(await seal(data, config.phrase, magic), remote, true);
+      const bytes = await seal(data, config.phrase, magic);
+      if (config.writeMode === 'lock') return locks.write(bytes, remote);
+      if (remote?.etag?.startsWith('W/')) {
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        const current = await dav.get();
+        if (current?.version !== remote.version) throw Object.assign(Error('远端快照已变化，请重新预览。'), { status: 409 });
+        remote = current;
+      }
+      await dav.put(bytes, remote, true);
     },
   };
 }

@@ -238,3 +238,9 @@ footer { justify-content: flex-end; }
 .path-actions { display: inline-flex; gap: 3px; }
 .path-display [role="status"]:empty { display: none; }
 .path-display [role="status"] { flex-basis: 100%; overflow-wrap: anywhere; }
+
+#cliExamples { display: grid; gap: var(--vane-gap-md); }
+.cli-entry { min-width: 0; }
+.cli-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--vane-gap-sm); margin-bottom: 4px; }
+.cli-snippet { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--vane-gap-sm); padding: 6px 8px; border: 1px solid var(--settings-line); border-radius: var(--vane-radius-control); background: color-mix(in srgb, var(--text) 4%, transparent); }
+#panel .cli-snippet pre { align-self: center; min-width: 0; margin: 0; user-select: text; }

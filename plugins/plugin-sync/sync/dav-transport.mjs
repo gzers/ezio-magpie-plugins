@@ -61,7 +61,7 @@ async function limitedBody(response, envelopeLimit) {
   } finally { await reader.cancel().catch(() => {}); }
 }
 
-export function webdavClient(config, fetcher, { fileName, envelopeLimit, probePrefix, probeLabel }) {
+export function webdavClient(config, fetcher, { fileName, envelopeLimit, probePrefix, probeLabel, detailedProbe = false }) {
   const call = async (name, method, { headers, body } = {}) => {
     let response;
     try {
@@ -86,8 +86,9 @@ export function webdavClient(config, fetcher, { fileName, envelopeLimit, probePr
     const status = await code('', 'PROPFIND', { headers: { Depth:'0' } });
     if (![200,207].includes(status)) throw fail(status === 404 ? 'WebDAV 目录不存在，请检查地址。' : `无法检查 WebDAV 目录（HTTP ${status}）。`, 502);
   }
+  const readHeaders = { 'Cache-Control':'no-cache, no-transform', 'Accept-Encoding':'identity' };
   async function get() {
-    const response = await call(fileName, 'GET', { headers: { 'Cache-Control':'no-cache' } });
+    const response = await call(fileName, 'GET', { headers: readHeaders });
     if (response.status !== 200) {
       await response.body?.cancel();
       if (response.status === 404) { await checkDirectory(); return null; }
@@ -108,14 +109,24 @@ export function webdavClient(config, fetcher, { fileName, envelopeLimit, probePr
     if (!putOK(status)) throw fail(`无法上传 WebDAV 快照（HTTP ${status}）。`, 502);
   }
   async function versionProbe(name, etag, options) {
-    if (!strongETag(etag)) return 'etag';
+    if (!strongETag(etag)) return detailedProbe ? { reason: 'etag', weak: !!etag } : 'etag';
     for (const [condition, accepted, reason] of [
       [{ 'If-None-Match':'*' }, status => status === 412, 'create'],
       [{ 'If-Match':`"${randomUUID()}"` }, status => status === 412, 'stale'],
       [{ 'If-Match':etag }, putOK, 'write'],
     ]) {
-      const status = await code(name, 'PUT', { ...options, headers: { ...options.headers, ...condition } }).catch(() => 0);
-      if (!accepted(status)) return reason;
+      const status = await code(name, 'PUT', { ...options, headers: { ...options.headers, ...condition } });
+      if (!accepted(status)) {
+        if (detailedProbe && status >= 500 && status !== 501) throw fail(`WebDAV 条件写入检查失败（HTTP ${status}）。`, 502);
+        return detailedProbe ? { reason, status } : reason;
+      }
+    }
+    if (detailedProbe) {
+      const status = await code(name, 'PUT', { ...options, headers: { ...options.headers, 'If-Match': etag } });
+      if (status !== 412) {
+        if (status >= 500 && status !== 501) throw fail(`WebDAV 旧版本检查失败（HTTP ${status}）。`, 502);
+        return { reason: 'stale', status };
+      }
     }
     return 'supported';
   }
@@ -128,12 +139,19 @@ export function webdavClient(config, fetcher, { fileName, envelopeLimit, probePr
     const made = await code(probe, 'PUT', { body, headers });
     if (!putOK(made)) throw fail(`无法写入 WebDAV 测试文件（HTTP ${made}）。`, 502);
     try {
-      const response = await call(probe, 'GET');
-      const etag = response.headers.get('etag');
-      await response.body?.cancel();
-      if (response.status !== 200) throw fail(`无法读回 WebDAV 测试文件（HTTP ${response.status}）。`, 502);
+      const readTag = async () => {
+        const response = await call(probe, 'GET', { headers: readHeaders });
+        await response.body?.cancel();
+        if (response.status !== 200) throw fail(`无法读回 WebDAV 测试文件（HTTP ${response.status}）。`, 502);
+        return response.headers.get('etag');
+      };
+      let etag = await readTag();
+      if (detailedProbe && etag?.startsWith('W/')) {
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        etag = await readTag();
+      }
       return await versionProbe(probe, etag, { body:Buffer.from(`${probeLabel} version check`), headers });
     } finally { await code(probe, 'DELETE').catch(() => {}); }
   }
-  return { get, put, test };
+  return { get, put, test, call, code };
 }

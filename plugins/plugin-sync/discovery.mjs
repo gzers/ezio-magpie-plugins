@@ -83,6 +83,8 @@ export async function discover(profile, state) {
           }
           return {
             ...source,
+            automatic,
+            override,
             location,
             reason,
             mode: reason

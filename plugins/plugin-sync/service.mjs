@@ -69,6 +69,7 @@ export async function createService(
     draft = null,
     tested = null,
     timer = null,
+    nextCheck = null,
     error = '';
   const current = () => store.value;
   const list = () => discover(profile, current());
@@ -117,6 +118,7 @@ export async function createService(
       url: s.dav?.url || '',
       account: s.dav?.account || '',
       schedule: s.schedule,
+      nextCheck,
       last: s.last,
       error,
       undo: !!(await log.undo()),
@@ -124,7 +126,7 @@ export async function createService(
       items: await list(),
       devices,
       catalog,
-      version: '0.1.1',
+      version: '0.1.2',
     };
   }
   async function checkedBindings(item, changes) {
@@ -202,7 +204,7 @@ export async function createService(
       rows,
       restore: !!input.restore,
     };
-    return { id, items, rules, rows, restore: !!input.restore, issues: local.issues };
+    return { id, items, rules, rows, restore: !!input.restore, available: [...new Set([...local.available].map(key => JSON.parse(key)[0]))], issues: local.issues };
   }
   async function apply(input, mode = 'manual') {
     if (!draft || draft.id !== input.plan || clock() - draft.at > 15 * 60_000)
@@ -292,9 +294,13 @@ export async function createService(
   }
   function schedule() {
     clearInterval(timer);
+    nextCheck = null;
     const { mode, minutes } = current().schedule;
     if (!current().dav || mode === 'manual') return;
+    const interval = minutes * 60_000;
+    nextCheck = clock() + interval;
     timer = setInterval(async () => {
+      nextCheck = clock() + interval;
       if (busy || (draft && clock() - draft.at < 15 * 60_000)) return;
       busy = true;
       try {
@@ -308,7 +314,7 @@ export async function createService(
         busy = false;
         draft = null;
       }
-    }, minutes * 60_000);
+    }, interval);
     timer.unref?.();
   }
   async function execute(action, input = {}) {
@@ -343,21 +349,30 @@ export async function createService(
         if (draft?.id === input.plan) draft = null;
         return {};
       }
+      if (action === 'path_set' && input.plan) {
+        if (!draft || draft.id !== input.plan) throw Error('请重新预览后绑定路径');
+        const item = draft.items.find(entry => entry.package === input.item);
+        if (!item) throw Error('同步项不存在');
+        await save({ bindings: await checkedBindings(item, input.bindings) });
+        draft = null;
+        return {};
+      }
       draft = null;
       if (action === 'test') {
         tested = null;
         const settings = connection(input, s.dav);
         const dav = channel(settings);
-        if ((await dav.test()) !== 'supported') throw Error('服务器未通过强 ETag 条件写测试');
-        await dav.read();
-        tested = signature(settings);
-        return { ok: true };
+        const { remote } = await dav.read();
+        const writeMode = await dav.test(remote);
+        tested = { signature: signature(settings), writeMode };
+        return { ok: true, writeMode };
       }
       if (action === 'connect') {
         const name = String(input.name || '').trim(),
           dav = connection(input, s.dav);
-        if (!name || name.length > 100 || tested !== signature(dav))
+        if (!name || name.length > 100 || tested?.signature !== signature(dav))
           throw Error('请填写本机名称并测试当前连接');
+        dav.writeMode = tested.writeMode;
         const client = channel(dav),
           { remote, snapshot } = await client.read();
         const changed = s.dav?.url !== dav.url || s.dav?.account !== dav.account;

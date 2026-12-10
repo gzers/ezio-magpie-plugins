@@ -21,7 +21,7 @@ test('Studio inherits shared transport policy unless its own override was export
   expect(target.plugins[0].options.studio).toEqual({ requestTimeoutMs: 7000, allowInsecureBaseURL: false });
 });
 
-async function fixture(fn) {
+async function fixture(fn, options = {}) {
   const root = await mkdtemp(join(tmpdir(), 'plugin-sync-'));
   let server;
   const clients = [];
@@ -50,6 +50,8 @@ async function fixture(fn) {
       { stderr: 'pipe' },
     );
     if (openssl.exitCode) throw Error('Test certificate generation failed');
+    const locks = new Map();
+    const seen = new Set();
     const objects = new Map(),
       etag = (b) => '"' + createHash('sha256').update(b).digest('hex') + '"';
     server = Bun.serve({
@@ -63,12 +65,42 @@ async function fixture(fn) {
         if (req.headers.get('authorization') !== 'Basic ' + Buffer.from('test:fixture').toString('base64'))
           return reply(401);
         if (req.method === 'PROPFIND') return reply(207);
+        if (req.method === 'LOCK') {
+          if (!options.locks) return reply(405);
+          if (locks.has(name)) return reply(423);
+          if (!data) return reply(412);
+          const token = `<urn:uuid:${randomUUID()}>`;
+          locks.set(name, token);
+          return reply(200, null, { 'Lock-Token': token });
+        }
+        if (req.method === 'UNLOCK') {
+          if (req.headers.get('lock-token') !== locks.get(name)) return reply(409);
+          locks.delete(name);
+          return reply(204);
+        }
+        if (req.method === 'MOVE') {
+          if (!options.locks) return reply(405);
+          const dest = new URL(req.headers.get('destination')).pathname;
+          if (objects.has(dest) && req.headers.get('overwrite') === 'F') return reply(412);
+          objects.set(dest, data);
+          objects.delete(name);
+          return reply(201);
+        }
         if (req.method === 'DELETE') {
           objects.delete(name);
           return reply(204);
         }
-        if (req.method === 'GET') return data ? reply(200, data, { ETag: etag(data) }) : reply(404);
+        if (req.method === 'GET') {
+          if (!data) return reply(404);
+          const weak = options.freshWeak && !seen.has(name);
+          seen.add(name);
+          return reply(200, data, options.noTag ? {} : { ETag: (weak ? 'W/' : '') + etag(data) });
+        }
         if (req.method === 'PUT') {
+          const token = locks.get(name), submitted = req.headers.get('if');
+          if (token && !submitted && !options.ignoreLock) return reply(423);
+          if (submitted && (!token || submitted !== `(${token})`)) return reply(412);
+          if (options.probeError && req.headers.has('if-match')) return reply(options.probeError);
           const bytes = Buffer.from(await req.arrayBuffer());
           const now = objects.get(name);
           if (
@@ -208,7 +240,15 @@ test('two profiles bind the same custom path to different real directories, reta
     await b.connect();
     const unbound = await b.run('preview', { restore: true });
     expect(unbound.issues.join()).toContain('待绑定');
-    await b.run('path_set', { item, source, path: dirB });
+    expect(unbound.available).not.toContain(item);
+    await expect(b.run('path_set', { plan: 'stale', item, bindings: { [source]: dirB } })).rejects.toThrow('重新预览');
+    await b.run('path_set', { plan: unbound.id, item, bindings: { [source]: dirB } });
+    await expect(b.run('apply', { plan: unbound.id })).rejects.toThrow();
+    expect((await b.run('preview', { restore: true })).available).toContain(item);
+    await b.run('schedule', { mode: 'receive', minutes: 3 });
+    expect((await b.run('status')).nextCheck).toBeGreaterThan(Date.now());
+    await b.run('schedule', { mode: 'manual', minutes: 3 });
+    expect((await b.run('status')).nextCheck).toBeNull();
     await apply(b, true);
     expect(await readFile(join(dirB, name), 'utf8')).toBe('first');
     await writeFile(join(dirB, name), 'my edit');
@@ -324,3 +364,42 @@ test('file directions cannot turn a missing source into a remote delete', async 
     ),
   ).toBe('pull');
 });
+
+
+test('a directory without ETags can register two devices and protects concurrent creates and stale updates with DAV locks', async () =>
+  fixture(async ({ peer, dav, fetcher, objects }) => {
+    const client = transport({ ...dav, writeMode: 'lock' }, fetcher);
+    const a = await peer('A'), b = await peer('B');
+    expect(await a.run('test', dav)).toEqual({ ok: true, writeMode: 'lock' });
+    expect(objects.size).toBe(0);
+    const empty = await client.read();
+    await a.connect();
+    await expect(client.write(empty.snapshot, null)).rejects.toThrow('变化');
+    const old = await client.read();
+    await b.connect();
+    await expect(client.write(old.snapshot, old.remote)).rejects.toThrow('变化');
+    const latest = await client.read();
+    expect(Object.keys(latest.snapshot.devices)).toHaveLength(2);
+    const raced = await Promise.allSettled([client.write(latest.snapshot, latest.remote), client.write(latest.snapshot, latest.remote)]);
+    expect(raced.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+    expect(objects.size).toBe(1);
+  }, { noTag: true, locks: true }));
+
+for (const [name, options, diagnostic] of [
+  ['missing ETag and MOVE unavailable', { noTag: true }, /没有返回 ETag.*MOVE.*405/],
+  ['lock ignored', { noTag: true, locks: true, ignoreLock: true }, /无令牌写入.*201/],
+  ['upstream error during conditional request', { probeError: 503 }, /条件写入检查.*503/],
+]) test(name, async () => fixture(async ({ peer, dav, objects }) => {
+  const a = await peer('A');
+  await expect(a.run('test', dav)).rejects.toThrow(diagnostic);
+  await expect(a.run('connect', { ...dav, name: 'A' })).rejects.toThrow('测试当前连接');
+  expect(objects.size).toBe(0);
+}, options));
+
+
+test('a newly written test file with a temporary weak ETag is re-read before choosing the write method', async () =>
+  fixture(async ({ peer, dav, objects }) => {
+    const a = await peer('A');
+    expect(await a.run('test', dav)).toEqual({ ok: true, writeMode: 'etag' });
+    expect(objects.size).toBe(0);
+  }, { freshWeak: true }));

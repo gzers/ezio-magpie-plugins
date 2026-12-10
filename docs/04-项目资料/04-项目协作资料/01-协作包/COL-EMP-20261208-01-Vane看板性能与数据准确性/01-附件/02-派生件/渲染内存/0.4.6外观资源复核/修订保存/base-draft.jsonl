@@ -1,0 +1,4 @@
+{"engine":"chromium","scope":"embedded","kind":"base","fullCatalogClones":9,"stored":25,"sent":1}
+{"engine":"chromium","scope":"standalone","kind":"base","fullCatalogClones":9,"stored":25,"sent":1}
+{"engine":"webkit","scope":"embedded","kind":"base","fullCatalogClones":9,"stored":25,"sent":1}
+{"engine":"webkit","scope":"standalone","kind":"base","fullCatalogClones":9,"stored":25,"sent":1}

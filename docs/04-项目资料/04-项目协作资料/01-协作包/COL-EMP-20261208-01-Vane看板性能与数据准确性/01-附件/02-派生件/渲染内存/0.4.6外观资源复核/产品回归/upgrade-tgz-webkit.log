@@ -1,0 +1,3 @@
+2026/12/10 08:37:37 partners: the list couldn't be fetched from https://usemagpie.ai/api/partners, asked again in 10m0s: https://usemagpie.ai/api/partners: Get "https://usemagpie.ai/api/partners": dial tcp: lookup usemagpie.ai: no such host
+2026/12/10 08:37:37 plugin: host starts with no proxy NODE_EXTRA_CA_CERTS=/private/tmp/vane-release-upgrade-cr26_8do/XDG_CACHE_HOME/magpie/bun/system-ca-a2ff7fc20547.pem NODE_USE_SYSTEM_CA=1
+webkit npm 0.4.5 → 0.4.6: open draft saved and page reconnected; both scopes and shared binding verified

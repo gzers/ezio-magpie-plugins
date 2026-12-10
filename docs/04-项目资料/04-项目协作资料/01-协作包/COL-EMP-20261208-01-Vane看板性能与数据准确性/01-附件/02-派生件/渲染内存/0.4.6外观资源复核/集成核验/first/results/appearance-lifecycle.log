@@ -1,0 +1,13 @@
+AssertionError [ERR_ASSERTION]: A static SVG stays visually still
+
+true !== false
+
+    at check (/Users/runner/work/_temp/vane/candidate/tests/appearance-lifecycle.cjs:49:12)
+    at async /Users/runner/work/_temp/vane/candidate/tests/appearance-lifecycle.cjs:84:57 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: false,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

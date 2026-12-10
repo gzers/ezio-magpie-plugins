@@ -1,0 +1,16 @@
+{"name": "board", "exit": 0, "seconds": 32.9}
+{"name": "render-layers", "exit": 0, "seconds": 1.59}
+{"name": "model-readings", "exit": 0, "seconds": 3.72}
+{"name": "appearance-lifecycle", "exit": 0, "seconds": 22.18}
+{"name": "options", "exit": 0, "seconds": 10.29}
+{"name": "display-response", "exit": 0, "seconds": 18.05}
+{"name": "route-detail", "exit": 0, "seconds": 3.88}
+{"name": "render-pixels", "exit": 0, "seconds": 6.78}
+{"name": "native-chromium", "exit": 0, "seconds": 16.86}
+{"name": "native-webkit", "exit": 0, "seconds": 16.95}
+{"name": "install-zip", "exit": 0, "seconds": 17.09}
+{"name": "upgrade-zip-chromium", "exit": 0, "seconds": 9.9}
+{"name": "upgrade-zip-webkit", "exit": 0, "seconds": 7.1}
+{"name": "install-tgz", "exit": 0, "seconds": 17.78}
+{"name": "upgrade-tgz-chromium", "exit": 0, "seconds": 7.49}
+{"name": "upgrade-tgz-webkit", "exit": 0, "seconds": 8.84}

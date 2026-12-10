@@ -1,0 +1,8 @@
+Host CLI found tools 22
+Terminal ledger via Magpie CLI {"calls": 5, "errors": 2, "canceled": 1, "successRate": 0.5, "noncachedTokens": 233, "firstContentP50": 300, "timed": 2}
+chromium Magpie ledger → embedded / standalone [["5","233","50.0%","0.30s","0"],["5","233","50.0%","0.30s","0"]] handed-on provider tokens and share [["13","100.0%"],["13","100.0%"]]
+chromium sidebar, host settings, CLI binding, ZIP export, display scopes and fullscreen controls
+webkit Magpie ledger → embedded / standalone [["5","233","50.0%","0.30s","0"],["5","233","50.0%","0.30s","0"]] handed-on provider tokens and share [["13","100.0%"],["13","100.0%"]]
+Hosted stream: both boards showed the returning request and archived the same 76 tokens as Magpie
+webkit sidebar, host settings, CLI binding, ZIP export, display scopes and fullscreen controls
+CLI binding persisted after isolated Magpie restart: npm package

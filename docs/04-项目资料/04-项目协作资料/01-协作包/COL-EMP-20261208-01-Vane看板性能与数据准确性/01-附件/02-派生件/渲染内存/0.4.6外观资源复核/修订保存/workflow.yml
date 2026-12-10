@@ -1,0 +1,64 @@
+name: Vane settings revision copy comparison
+on:
+  push:
+    branches: [qa/vane-0.4.6-route-surface]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Prepare the two isolated test trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/vane/results" "$RUNNER_TEMP/vane/driver"
+          echo "LAB=$RUNNER_TEMP/vane" >> "$GITHUB_ENV"
+          echo "VANE_BUN=$(command -v bun)" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
+          cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
+          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/active"
+          python qa/render-surface/draft-prepare.py "$RUNNER_TEMP/vane/active"
+          npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
+          python -m pip install --disable-pip-version-check Pillow==11.3.0
+          "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
+          if [[ ! -x '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' ]]; then
+            "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install msedge
+          fi
+          sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
+          uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
+          '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
+      - name: Check unchanged settings and newly saved revisions
+        run: |
+          set -euo pipefail
+          for variant in base active; do
+            node qa/render-surface/draft-functional.cjs "$LAB/$variant" "$variant" > "$LAB/results/$variant-draft.jsonl"
+          done
+      - name: Compare open and close with the same stored revisions
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          i=0
+          for tree in base active active base; do
+            i=$((i+1))
+            node qa/render-surface/draft-memory.cjs "$LAB/$tree" "$LAB/results/rss-$i.jsonl" "$tree" > "$LAB/results/$i-$tree.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vane-draft-copies
+          path: ${{ runner.temp }}/vane/results/
+          retention-days: 7

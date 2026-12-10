@@ -1,0 +1,9 @@
+AssertionError [ERR_ASSERTION]: An interaction exceeded its reserved interval
+    at main (/private/tmp/vane046-window-age.lSp7er/trial.cjs:73:49) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

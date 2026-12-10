@@ -1,0 +1,12 @@
+chromium candidate {
+  retainedBranch: true,
+  retainedMarker: true,
+  opacityWrites: 0,
+  validGradients: true
+}
+webkit candidate {
+  retainedBranch: true,
+  retainedMarker: true,
+  opacityWrites: 0,
+  validGradients: true
+}

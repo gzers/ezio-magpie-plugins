@@ -1922,7 +1922,7 @@
       "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/public.json",
       "role": "derived",
       "size_bytes": 331,
-      "sha256": "3bc5e046112548a55536d9355f3fbff34fd5940408310b0e75cdad6da31329ec",
+      "sha256": "e2c0c6cd1f401770b7ed25106f1244205d66481af9021ed2814b1a712a9060e5",
       "media_type": "application/json"
     },
     {
@@ -2323,6 +2323,125 @@
       "sha256": "fba3972ecf05b9986c02e9eec0c9e559a643f1c341f5438d9c4c40cb2de42d0c",
       "size_bytes": 52468,
       "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/environment.txt",
+      "role": "derived",
+      "sha256": "0600ebd1de0d843c6e0e9592039715d9916aecefb43b7cbc1f4cb39c87cca590",
+      "size_bytes": 103,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/pilot-0-base-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "3d55b72e6bc9fc1124b5ef1d841d0fba5a42c6838c639c6e0b4188b56f0ee468",
+      "size_bytes": 646,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/pilot-1-transfer-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "b74bdb3ff5869324c737f31c8854d59c052ffc4a869636af00391eb551b3b64a",
+      "size_bytes": 652,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/pilot-2-transfer-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "be87ebe1b7306265b8746a66112d2860027efc86eb6d5f2487b15ec2f3ccfceb",
+      "size_bytes": 634,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/pilot-3-base-idle.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "cebfac5ea030c0452f9b4ba1be8eb0cd81269f063dce765c04d7020792946340",
+      "size_bytes": 628,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/pilot-4-base-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "864f50e1812e081a04f86de59a883e308943015870dfa5c8559a746b9373aa03",
+      "size_bytes": 782,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/pilot-5-transfer-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "473f94bd674720b4cb2571a83634f53ac775fabba3b807e4acee00c79112d58a",
+      "size_bytes": 769,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/pilot-6-transfer-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "9025fbfa1d578c790779a93936b857a2378860705a6611dbde138165a2dbef11",
+      "size_bytes": 750,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/pilot-7-base-busy.rss.jsonl.gz",
+      "role": "derived",
+      "sha256": "c8a6dc4b9035872eccf7c3170bcf450398bdfbcaffa3fcb0ca511665bd4a49aa",
+      "size_bytes": 773,
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/pilot.cjs",
+      "role": "derived",
+      "sha256": "8fb99a492a46dba65cf9e0b639500017b97d7598198221de2476da685c5e0635",
+      "size_bytes": 3569,
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/pixels.jsonl",
+      "role": "derived",
+      "sha256": "70549f294880b088fa0bc242576636785b0714db69f1d2335d193970dc4e7bd8",
+      "size_bytes": 2200,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/prepare.py",
+      "role": "derived",
+      "sha256": "bfbd861c46153a12c906e27ac4ea9f6faf87ef58b40b856b67eb22c789076b7d",
+      "size_bytes": 399,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/samples.jsonl",
+      "role": "derived",
+      "sha256": "cd5bb945e476ca5771534d6e7a29ea7b93be2e0fd2e6953d10efab3555f620c6",
+      "size_bytes": 1478,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/test-setup.py",
+      "role": "derived",
+      "sha256": "333de223f66e390fe6f139274f406e318abc52a782df1055250ed7f9ca56421e",
+      "size_bytes": 1963,
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/variants-commit.txt",
+      "role": "derived",
+      "sha256": "5963075412fad0f996e14b346e6c8a8393d36a8c5071f59240f92a0001cfb750",
+      "size_bytes": 41,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/variants-run.json",
+      "role": "derived",
+      "sha256": "ef43819f4d17a299bf7cf2f34d2d527cb6b29c28c7e699ca30e670a1fde36bf8",
+      "size_bytes": 166,
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/低延迟画布呈现/workflow.yml",
+      "role": "derived",
+      "sha256": "7f0c509b21fb4d5d57cb604d8315d448871e3549d6989588481606ef127f1aba",
+      "size_bytes": 2715,
+      "media_type": "application/yaml"
     },
     {
       "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/修订保存/1-base.json",
@@ -6303,8 +6422,8 @@
     {
       "path": "03-迭代资料/2026-12-10/17-Vane-0.4.6-外观资源与同龄副屏实测.md",
       "role": "derived",
-      "size_bytes": 10429,
-      "sha256": "a49c4a4aee2001075c9693696b22c9b5631e58815c946cecabe037be3dab71a8",
+      "size_bytes": 10928,
+      "sha256": "fe338d2e9bed0db2811b9b27e21ebdc6da1f3d3524f1d0719891977799731b18",
       "media_type": "text/markdown"
     },
     {

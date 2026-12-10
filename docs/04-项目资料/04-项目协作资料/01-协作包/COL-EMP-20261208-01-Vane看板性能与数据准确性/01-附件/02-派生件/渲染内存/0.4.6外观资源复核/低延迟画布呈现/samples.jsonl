@@ -1,0 +1,8 @@
+{"source":"base","caseId":"idle","name":"pilot-0-base-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.979644982553931}
+{"source":"transfer","caseId":"idle","name":"pilot-1-transfer-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.975440484385873}
+{"source":"transfer","caseId":"idle","name":"pilot-2-transfer-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.944288451632879}
+{"source":"base","caseId":"idle","name":"pilot-3-base-idle.rss.jsonl","maxDisplacementError":0,"markers":0,"edges":6,"pathData":"undefined","typed":null,"angle":6.95599350226139}
+{"source":"base","caseId":"busy","name":"pilot-4-base-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":14.137201847739233}
+{"source":"transfer","caseId":"busy","name":"pilot-5-transfer-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":13.825259150530247}
+{"source":"transfer","caseId":"busy","name":"pilot-6-transfer-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":13.419417739563755}
+{"source":"base","caseId":"busy","name":"pilot-7-base-busy.rss.jsonl","maxDisplacementError":0,"markers":12,"edges":6,"pathData":"undefined","typed":null,"angle":13.08693251705883}

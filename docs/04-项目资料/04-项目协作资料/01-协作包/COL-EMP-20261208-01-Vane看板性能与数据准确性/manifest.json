@@ -1758,6 +1758,167 @@
       "media_type": "application/gzip"
     },
     {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/1-idle.json",
+      "role": "derived",
+      "size_bytes": 2773,
+      "sha256": "53597f35509ed73d095dd468810e7b8d2ea7899186da5f2b65f3203f10cc1927",
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/1-idle.rss.jsonl.gz",
+      "role": "derived",
+      "size_bytes": 5370,
+      "sha256": "6f16027c493f155926f8394c07854758ce73daa6a5605507297cd8522c5b57eb",
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/2-settings.json",
+      "role": "derived",
+      "size_bytes": 2777,
+      "sha256": "59b8b59ea0aac0614df7bfb703d2ba680f82e64450e1f3f8f6a466fbdd53a894",
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/2-settings.rss.jsonl.gz",
+      "role": "derived",
+      "size_bytes": 5307,
+      "sha256": "1b1ef51e32650f849ea7409880b37229d01cae4e88ff5f6689c8e84da220682e",
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/3-switch.json",
+      "role": "derived",
+      "size_bytes": 2884,
+      "sha256": "2a82319cc688152ad16daab2818cf638c94fcc97c535253827267cd3bcf64116",
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/3-switch.rss.jsonl.gz",
+      "role": "derived",
+      "size_bytes": 5352,
+      "sha256": "ee23c552533d9efc29911f52085ab8ea5eedf80c5535b48e5ef21270c8d66d7c",
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/4-switch.json",
+      "role": "derived",
+      "size_bytes": 2887,
+      "sha256": "66fb9f6eb8f61e57aec369e1846a2f57f62656089809f5eedfbcbf16b36d48e7",
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/4-switch.rss.jsonl.gz",
+      "role": "derived",
+      "size_bytes": 5855,
+      "sha256": "5bfb57b507d8b45de922965b517fb51dcbd0e06a6ca24eaadb3a282d42449122",
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/5-settings.json",
+      "role": "derived",
+      "size_bytes": 2777,
+      "sha256": "9cdb0d4d8d808e6ef0cb1a2fbf73db23ee1af0d40cbca522cf56a23213886b70",
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/5-settings.rss.jsonl.gz",
+      "role": "derived",
+      "size_bytes": 5280,
+      "sha256": "fe15f9741b1b7d5aa1fe07cf69dc935523816f093c29a1b89f6633cca1a13745",
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/6-idle.json",
+      "role": "derived",
+      "size_bytes": 2773,
+      "sha256": "bd74ad8398a249cbe18e9ac795ad044a93871355b4a5adf40512bc1efd69805c",
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/6-idle.rss.jsonl.gz",
+      "role": "derived",
+      "size_bytes": 5096,
+      "sha256": "0fbaaa2b40343d1e78261190282390c2f87029e808879af9a4bdada9fe083de8",
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/method.md",
+      "role": "derived",
+      "size_bytes": 3101,
+      "sha256": "dd608219be9b9d9ff1578d30c9dbd68406159a8bb52d5d94b61e6f429913dc69",
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/payload.json",
+      "role": "derived",
+      "size_bytes": 14299,
+      "sha256": "e4265a606adcb3701a3e90218baa74cbdbb0ce135414160f0eed85cf6b6742b9",
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/public.json",
+      "role": "derived",
+      "size_bytes": 331,
+      "sha256": "8b72544c8abaf726ade924086181b764b0ff175e6a0e89b6e1cd1f30c538e5b6",
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/score-windows.py",
+      "role": "derived",
+      "size_bytes": 2255,
+      "sha256": "d8be2f434f60a2c4081c6dbd55f3812104d48330a4dc5c9ff2c7b081fbe6f8cb",
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/scores.json",
+      "role": "derived",
+      "size_bytes": 7923,
+      "sha256": "0870bdcaf53025d0304c9cd442c13fa1d62e8790446ac6c1ae319e2732cae461",
+      "media_type": "application/json"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/trial.cjs",
+      "role": "derived",
+      "size_bytes": 6339,
+      "sha256": "db17d247506e7b4ffd34ceb161737ccf8d3cc0b5f96f7c4880c94796c2d80017",
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/unit.log",
+      "role": "derived",
+      "size_bytes": 3281,
+      "sha256": "a8c6046afcab9c5ed21494cc926a4269290082d52ec7ebb6ffce79b7747b6fa1",
+      "media_type": "text/plain"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/本机候选/cold-1/rss.jsonl.gz",
+      "role": "derived",
+      "size_bytes": 2572,
+      "sha256": "f77e0c6a2f3a96fc3d41a2d9957225fa03957a5d04e374023272dfe0477ad440",
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/本机候选/cold-1/stages.jsonl.gz",
+      "role": "derived",
+      "size_bytes": 468,
+      "sha256": "1b8908673a751c5e86c9bbb439514f3ddce52ce5c8a9489ec54716cb20ffa45c",
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/本机候选/cold-2/rss.jsonl.gz",
+      "role": "derived",
+      "size_bytes": 2606,
+      "sha256": "9117a965be3ffc12048fc93fa08f98df687654a86acc4ca3a60bd729bb1e598b",
+      "media_type": "application/gzip"
+    },
+    {
+      "path": "01-附件/02-派生件/渲染内存/0.4.6外观资源复核/本机候选/cold-2/stages.jsonl.gz",
+      "role": "derived",
+      "size_bytes": 461,
+      "sha256": "06e1e4247e49f1284ea119ca5cd680ce643cfa08693932c7fd6e54e8ebfe595d",
+      "media_type": "application/gzip"
+    },
+    {
       "path": "01-附件/02-派生件/渲染内存/SVG图元复用/board-sha256.json",
       "role": "derived",
       "sha256": "f862918effc84b0725963440e626a7921b63c5033ec6baf743ac65dca3665975",
@@ -4658,8 +4819,8 @@
     {
       "path": "03-迭代资料/2026-12-09/15-Vane-0.4.6-通用渲染优化实施与验收清单.md",
       "role": "discussion",
-      "sha256": "281fae409edb3c8c74f6ea05481469f17f52aa492386fcf9a7861c16aa61d882",
-      "size_bytes": 9706,
+      "sha256": "674f930635cc595fb702a8872feae50122ab37b4ac60c2949766b1f921885d6b",
+      "size_bytes": 10062,
       "media_type": "text/markdown"
     },
     {
@@ -4670,10 +4831,17 @@
       "size_bytes": 21258
     },
     {
+      "path": "03-迭代资料/2026-12-10/17-Vane-0.4.6-外观资源与同龄副屏实测.md",
+      "role": "derived",
+      "size_bytes": 5448,
+      "sha256": "55281a83c65a97588e749d3f29d439723b68101a16a4b9481896cd9fb23c7ae3",
+      "media_type": "text/markdown"
+    },
+    {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "777689896cd3b63ffc88e2ff7808863ba02a443c7e6a7ec446c0583d2e6f7d25",
-      "size_bytes": 4879,
+      "sha256": "01e58059f911e658c82350bc74e6c13fec83c9c14330098991839319af7ff870",
+      "size_bytes": 5114,
       "media_type": "text/markdown"
     }
   ]

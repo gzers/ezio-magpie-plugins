@@ -1,0 +1,45 @@
+bun test v1.4.5 (a7733435c)
+
+plugins/page-vane/tests/webdav.test.mjs:
+(pass) two installed Vane profiles exchange all portable config, preserve conflicts, and undo locally [268.05ms]
+Chromium: first restore, readback retry, ZIP to blank profile, both scopes, original icons and effects
+(pass) browser synchronizes between two isolated Vane services [3902.78ms]
+(pass) concurrent first writers cannot replace each other, and cancellation writes nothing [167.06ms]
+(pass) read-only following, scheduling, transport failure and corrupt or missing snapshots preserve data [410.93ms]
+(pass) ordinary read-write directories allow manual sync and retain the replaced snapshot [308.98ms]
+(pass) first sync protects migrated settings, and common history takes priority over clocks [249.06ms]
+(pass) 0.4.0 device settings are rechecked before automatic writes [188.54ms]
+(pass) automatic receive waits for the first snapshot and never uploads in the background [1162.91ms]
+
+plugins/page-vane/tests/configuration.test.mjs:
+(pass) imports shared images by role, keeps conflicts, removes bindings with colour retained [12.44ms]
+(pass) rejects corrupt images, traversal, conflicting revisions and damaged ZIP without mutating files [2.95ms]
+(pass) round trips two themes, version history, independent displays and an unbound icon through a full ZIP [13.04ms]
+(pass) migrates legacy options and pins before considering cleanup on restart [2.59ms]
+(pass) browser saves local icon references, and partial legacy JSON preserves omitted fields [8.09ms]
+
+plugins/page-vane/tests/desktop-entry.test.mjs:
+(pass) Windows desktop opens the sidebar board [1.29ms]
+(pass) Windows desktop opens the settings panel [0.10ms]
+
+plugins/page-vane/tests/host-calendar.test.mjs:
+(pass) calendar prefers the two supported Magpie settings and follows file replacement or removal [2.60ms]
+(pass) a custom deep link survives the first render before the host time zone arrives [1.82ms]
+
+plugins/page-vane/tests/projection.test.mjs:
+(pass) counts terminal requests and attributes every billed attempt to its provider [0.34ms]
+(pass) distinguishes Magpie timeouts from agent cancellations across recent routes, attempts and old ledger rows [0.34ms]
+(pass) keeps cache-only attempt metering distinct from unreported usage and terminal coverage [0.04ms]
+(pass) retains the same request ID and replays two timed attempts through different providers [0.15ms]
+(pass) combines only proven vendor advisor charges with their primary client request, including across pages [0.44ms]
+(pass) matches Magpie measured, lower-bound and unmeasured output rates [0.07ms]
+(pass) CLI summary uses the same terminal success denominator as the board and omits an empty denominator [2.62ms]
+(pass) CLI keeps an executor and its billed advisor together across the 500-row host page boundary [2.68ms]
+(pass) CLI lists and opens one primary route when its advisor and executor straddle a request list page [3.85ms]
+(pass) excludes explicit ownership conflicts, preserves legacy advisors, and reserves the numeric route for the executor [3.29ms]
+(pass) round-trips distinguishable and equivalent old ledger rows across cursors without exposing private identifiers [6.28ms]
+
+ 28 pass
+ 0 fail
+ 392 expect() calls
+Ran 28 tests across 5 files. [6.75s]

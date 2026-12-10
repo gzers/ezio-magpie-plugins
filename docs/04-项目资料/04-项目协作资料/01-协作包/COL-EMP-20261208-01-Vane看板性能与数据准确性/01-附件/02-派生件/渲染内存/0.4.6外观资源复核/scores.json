@@ -1,0 +1,404 @@
+[
+  {
+    "i": 1,
+    "arm": "idle",
+    "renderer": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 258.1719,
+        "peak": 258.203125
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 258.7188,
+        "peak": 260.234375
+      },
+      "deltaP95": 0.55,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 258.2031,
+        "peak": 258.203125
+      }
+    },
+    "gpu": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 130.9531,
+        "peak": 131
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 131.1562,
+        "peak": 131.203125
+      },
+      "deltaP95": 0.2,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 131,
+        "peak": 131.015625
+      }
+    },
+    "servicePid": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 50.4062,
+        "peak": 50.4375
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 50.7188,
+        "peak": 50.78125
+      },
+      "deltaP95": 0.31,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 50.4062,
+        "peak": 50.40625
+      }
+    }
+  },
+  {
+    "i": 2,
+    "arm": "settings",
+    "renderer": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 270.2656,
+        "peak": 270.328125
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 279.4219,
+        "peak": 279.4375
+      },
+      "deltaP95": 9.16,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 276.2188,
+        "peak": 276.21875
+      }
+    },
+    "gpu": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 132.8125,
+        "peak": 132.859375
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 134.7188,
+        "peak": 134.765625
+      },
+      "deltaP95": 1.91,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 134.7969,
+        "peak": 134.8125
+      }
+    },
+    "servicePid": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 50.8125,
+        "peak": 50.84375
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 51.3438,
+        "peak": 51.40625
+      },
+      "deltaP95": 0.53,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 51.1875,
+        "peak": 51.1875
+      }
+    }
+  },
+  {
+    "i": 3,
+    "arm": "switch",
+    "renderer": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 257.9688,
+        "peak": 257.984375
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 335.3125,
+        "peak": 335.3125
+      },
+      "deltaP95": 77.34,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 336.1406,
+        "peak": 336.21875
+      }
+    },
+    "gpu": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 127.3906,
+        "peak": 127.40625
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 144.875,
+        "peak": 145
+      },
+      "deltaP95": 17.48,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 145.1719,
+        "peak": 145.1875
+      }
+    },
+    "servicePid": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 50.4219,
+        "peak": 50.453125
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 51.6094,
+        "peak": 51.671875
+      },
+      "deltaP95": 1.19,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 51.4062,
+        "peak": 51.40625
+      }
+    }
+  },
+  {
+    "i": 4,
+    "arm": "switch",
+    "renderer": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1009,
+        "p95": 268.2344,
+        "peak": 269.578125
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 317.7344,
+        "peak": 317.796875
+      },
+      "deltaP95": 49.5,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 318.2188,
+        "peak": 318.296875
+      }
+    },
+    "gpu": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1009,
+        "p95": 128.7188,
+        "peak": 130.609375
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 133.6094,
+        "peak": 133.609375
+      },
+      "deltaP95": 4.89,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 133.7812,
+        "peak": 133.796875
+      }
+    },
+    "servicePid": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1009,
+        "p95": 49.7812,
+        "peak": 49.8125
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 41.9062,
+        "peak": 41.96875
+      },
+      "deltaP95": -7.88,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 41.7031,
+        "peak": 41.703125
+      }
+    }
+  },
+  {
+    "i": 5,
+    "arm": "settings",
+    "renderer": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 270.8281,
+        "peak": 270.84375
+      },
+      "after": {
+        "samples": 300,
+        "maxGapMs": 1003,
+        "p95": 279.7656,
+        "peak": 279.765625
+      },
+      "deltaP95": 8.94,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 276.8125,
+        "peak": 276.828125
+      }
+    },
+    "gpu": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 127.8438,
+        "peak": 127.9375
+      },
+      "after": {
+        "samples": 300,
+        "maxGapMs": 1003,
+        "p95": 130.2812,
+        "peak": 130.296875
+      },
+      "deltaP95": 2.44,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 130.3125,
+        "peak": 130.3125
+      }
+    },
+    "servicePid": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 50.5,
+        "peak": 50.59375
+      },
+      "after": {
+        "samples": 300,
+        "maxGapMs": 1003,
+        "p95": 51.2969,
+        "peak": 51.359375
+      },
+      "deltaP95": 0.8,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 51.1562,
+        "peak": 51.171875
+      }
+    }
+  },
+  {
+    "i": 6,
+    "arm": "idle",
+    "renderer": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 269.6406,
+        "peak": 269.65625
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1004,
+        "p95": 273.1406,
+        "peak": 273.5625
+      },
+      "deltaP95": 3.5,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 269.6406,
+        "peak": 269.640625
+      }
+    },
+    "gpu": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 132.1094,
+        "peak": 132.1875
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1004,
+        "p95": 132.7188,
+        "peak": 132.828125
+      },
+      "deltaP95": 0.61,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 132.0781,
+        "peak": 132.078125
+      }
+    },
+    "servicePid": {
+      "before": {
+        "samples": 299,
+        "maxGapMs": 1003,
+        "p95": 49.75,
+        "peak": 49.78125
+      },
+      "after": {
+        "samples": 299,
+        "maxGapMs": 1004,
+        "p95": 50.0781,
+        "peak": 50.171875
+      },
+      "deltaP95": 0.33,
+      "action": {
+        "samples": 40,
+        "maxGapMs": 1003,
+        "p95": 49.75,
+        "peak": 49.75
+      }
+    }
+  }
+]

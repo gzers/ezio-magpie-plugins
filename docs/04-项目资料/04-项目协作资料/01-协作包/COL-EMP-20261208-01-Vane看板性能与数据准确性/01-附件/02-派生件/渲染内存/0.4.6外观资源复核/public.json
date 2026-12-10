@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-09T22:26:29.686444+00:00",
+  "registryLatest": "0.4.5",
+  "registry046": false,
+  "latestRelease": {
+    "isDraft": false,
+    "publishedAt": "2026-12-09T02:14:23Z",
+    "tagName": "vane-v0.4.5"
+  },
+  "release046": false,
+  "tags": [
+    "efe79f64eae1d7fd0bbc28b52273ede744e6e01f\trefs/tags/vane-v0.4.5"
+  ]
+}

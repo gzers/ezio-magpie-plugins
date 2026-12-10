@@ -1,4 +1,4 @@
-name: Vane packaged cross-effect regression
+name: Vane low-latency canvas evaluation
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   compare:
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,9 +30,11 @@ jobs:
           echo "VANE_BUN=$(command -v bun)" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
-          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/active"
+          cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/transfer"
+          python qa/render-surface/present-prepare.py "$RUNNER_TEMP/vane/transfer"
+          python qa/render-surface/present-pixels.py "$RUNNER_TEMP/vane/transfer"
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
-          python -m pip install --disable-pip-version-check Pillow==11.3.0 numpy
+          python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
           if [[ ! -x '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' ]]; then
             "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install msedge
@@ -40,12 +42,17 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Recheck all renderers with live requests on both scopes
+      - name: Compare lens pixels and SVG geometry on both engines
+        run: node "$LAB/transfer/tests/render-pixels.cjs" "$LAB/base" > "$LAB/results/pixels.jsonl"
+      - name: Measure standalone renderer and GPU across cold and active windows
         if: success() || failure()
-        run: python qa/render-surface/matrix-live.py "$LAB"
+        run: |
+          set -euo pipefail
+          node qa/render-surface/present-pilot.cjs "$LAB" base/idle transfer/idle transfer/idle base/idle base/busy transfer/busy transfer/busy base/busy > "$LAB/results/samples.jsonl"
+          cp "$LAB"/pilot-*.rss.jsonl "$LAB/results/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-effect-matrix
+          name: vane-low-latency
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

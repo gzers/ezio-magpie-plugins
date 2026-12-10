@@ -33,20 +33,25 @@ export function serve(port, service) {
             ...headers,
             'Content-Type': 'text/html; charset=utf-8',
             'Content-Security-Policy':
-              "default-src 'none'; frame-ancestors 'self' wails://localhost http://wails.localhost; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'",
+              `default-src 'none'; frame-ancestors 'self' wails://localhost http://wails.localhost; script-src 'self' ${origin}; connect-src 'self' ${origin}; style-src 'self' ${origin} 'unsafe-inline'; img-src 'self' ${origin} data:; object-src 'none'; base-uri 'none'; form-action 'none'`,
           },
         });
-      if (assets.has(name) && req.method === 'GET') return new Response(Bun.file(root + name), { headers });
+      // Sandboxed Magpie pages use an opaque origin. Only public assets and
+      // nonce-authenticated API responses may be read across that boundary.
+      const cors = { ...headers, 'Access-Control-Allow-Origin': source || origin, Vary: 'Origin' };
+      if (assets.has(name) && req.method === 'GET') return new Response(Bun.file(root + name), { headers: cors });
+      if (name.startsWith('api/') && req.method === 'OPTIONS')
+        return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type, X-Sync-Control' } });
       if (!name.startsWith('api/') || req.method !== 'POST') return new Response(null, { status: 404 });
       const supplied = Buffer.from(req.headers.get('X-Sync-Control') || '');
       if (!source || supplied.length !== nonce.length || !timingSafeEqual(supplied, Buffer.from(nonce)))
         return new Response(null, { status: 403 });
       try {
-        return Response.json(await service.execute(name.slice(4), await req.json()), { headers });
+        return Response.json(await service.execute(name.slice(4), await req.json()), { headers: cors });
       } catch (e) {
         return Response.json(
           { error: e instanceof SyntaxError ? '配置内容无效' : e.message },
-          { status: 400, headers },
+          { status: 400, headers: cors },
         );
       }
     },

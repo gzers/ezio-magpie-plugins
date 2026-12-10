@@ -11,7 +11,7 @@
       "delivery": "service",
       "scope": "远端连接、卡片绑定、模型勾选与连接代理",
       "requirement": "请先部署 AIStudio2API 并在服务端登录 Google，各设备须能访问同一服务。",
-      "verification": "跨设备恢复后的模型调用待验证",
+      "verification": "macOS 推送、Linux Magpie 恢复并调用 Hydrogen 成功",
       "sourceIds": [
         "plugin-registration",
         "service-auth",
@@ -25,7 +25,7 @@
       "delivery": "service",
       "scope": "远端连接、卡片绑定、模型勾选与连接代理",
       "requirement": "请先部署 Gemini-Web 并在服务端登录 Google，各设备须能访问同一服务。",
-      "verification": "跨设备恢复后的模型调用待验证",
+      "verification": "macOS 推送、Linux Magpie 恢复并调用 Hydrogen 成功",
       "sourceIds": [
         "plugin-registration",
         "service-auth",
@@ -56,7 +56,8 @@
       "kind": "file",
       "include": [
         "spec",
-        "options.allowInsecureBaseURL"
+        "options.allowInsecureBaseURL",
+        "options.studio.allowInsecureBaseURL"
       ]
     },
     {

@@ -9,7 +9,7 @@
       "name": "Vane",
       "scope": "同步外观设置、绑定关系及自定义图标。",
       "delivery": "files",
-      "verification": "经 Plugin Sync 的双机恢复待验证",
+      "verification": "双配置档通过 Vane 校验器恢复并验证还原",
       "sourceIds": [
         "config",
         "icons"

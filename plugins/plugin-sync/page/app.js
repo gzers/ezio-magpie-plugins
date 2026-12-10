@@ -177,7 +177,7 @@ function edit(item) {
   panelMode(
     'edit',
     item ? '编辑同步内容' : '添加同步内容',
-    `<form id="editor"><div class="fields"><label class="field">名称<input name="name" required ${manual ? '' : 'readonly'} value="${text(item?.name)}"></label><label class="field wide">同步内容描述<input name="scope" ${manual ? '' : 'readonly'} value="${text(item?.scope)}"></label></div><div id="pathFields"></div>${manual ? button('添加路径', 'id="morePath"') : ''}${errArea}<footer><button class="vane-button" data-tone="primary">保存</button></footer></form>`,
+    `<form id="editor"><div class="fields"><label class="field">名称<input name="name" required ${manual ? '' : 'readonly'} value="${text(item?.name)}"></label><label class="field wide">同步内容描述<input name="scope" ${manual ? '' : 'readonly'} value="${text(item?.scope)}"></label></div><div id="pathFields"></div>${manual ? button('添加路径', 'id="morePath"') : ''}${errArea}<footer><button type="button" id="saveItem" class="vane-button" data-tone="primary">保存</button></footer></form>`,
   );
   const form = $('editor');
   function add(s = { id: 'p-' + crypto.randomUUID(), kind: 'directory' }) {
@@ -198,8 +198,8 @@ function edit(item) {
   for (const src of item?.sources || []) add(src);
   if (!item) add();
   if (manual) $('morePath').onclick = () => add();
-  form.onsubmit = run(async (e) => {
-    e.preventDefault();
+  $('saveItem').onclick = run(async () => {
+    if (!form.reportValidity()) return;
     const bindings = {},
       sources = [];
     for (const field of form.querySelectorAll('fieldset')) {
@@ -294,8 +294,8 @@ function config() {
 $('davForm').oninput = () => {
   $('saveDav').disabled = true;
 };
-$('davForm').onsubmit = run(async (e) => {
-  e.preventDefault();
+$('testDav').onclick = run(async () => {
+  if (!$('davForm').reportValidity()) return;
   await call('test', config());
   $('davResult').textContent = '目录与条件写入检查通过';
   $('saveDav').disabled = false;
@@ -425,7 +425,18 @@ document.addEventListener(
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.copy) {
-      await navigator.clipboard.writeText(b.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy);
+      } catch {
+        const field = document.createElement('textarea');
+        field.value = b.dataset.copy;
+        (panel.open ? panel : document.body).append(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        b.focus();
+        if (!copied) throw Error('当前窗口限制剪贴板访问，请选中路径后复制。');
+      }
       message('已复制');
     }
     if (b.dataset.open) await call('open_folder', { item: b.dataset.pkg, source: b.dataset.open });

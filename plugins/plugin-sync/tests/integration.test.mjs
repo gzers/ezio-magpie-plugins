@@ -5,10 +5,21 @@ import { mkdtemp, readFile, writeFile, mkdir, rm, symlink } from 'node:fs/promis
 import { randomUUID, createHash } from 'node:crypto';
 import { createService } from '../service.mjs';
 import { transport } from '../sync/webdav.mjs';
-import { connectionFields } from '../adapters/service-connection.mjs';
+import { connectionFields, registration, mergeRegistration } from '../adapters/service-connection.mjs';
 import { differences, keyOf } from '../sync/plan.mjs';
 import { destination } from '../sync/files.mjs';
 import { magpieProfilePath, resolveDevicePath } from '../paths.mjs';
+
+test('Studio inherits shared transport policy unless its own override was exported', () => {
+  const doc = (studio) => ({ plugins: [{ spec: 'magpie-gemini-web', options: { allowInsecureBaseURL: true, studio } }] });
+  const target = doc({ allowInsecureBaseURL: false, requestTimeoutMs: 7000 });
+  const inherited = registration(doc(undefined));
+  expect(inherited).not.toHaveProperty('studioAllowInsecureBaseURL');
+  mergeRegistration(target, inherited);
+  expect(target.plugins[0].options).toEqual({ allowInsecureBaseURL: true, studio: { requestTimeoutMs: 7000 } });
+  mergeRegistration(target, registration(doc({ allowInsecureBaseURL: false })));
+  expect(target.plugins[0].options.studio).toEqual({ requestTimeoutMs: 7000, allowInsecureBaseURL: false });
+});
 
 async function fixture(fn) {
   const root = await mkdtemp(join(tmpdir(), 'plugin-sync-'));

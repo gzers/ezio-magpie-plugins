@@ -55,7 +55,9 @@ export function registration(doc) {
   return {
     spec: row.spec,
     allowInsecureBaseURL: row.options?.allowInsecureBaseURL === true,
-    studioAllowInsecureBaseURL: row.options?.studio?.allowInsecureBaseURL === true,
+    ...(typeof row.options?.studio?.allowInsecureBaseURL === 'boolean'
+      ? { studioAllowInsecureBaseURL: row.options.studio.allowInsecureBaseURL }
+      : {}),
   };
 }
 export function mergeRegistration(doc, value) {
@@ -68,8 +70,13 @@ export function mergeRegistration(doc, value) {
   row.options = {
     ...row.options,
     allowInsecureBaseURL: value.allowInsecureBaseURL === true,
-    studio: { ...row.options?.studio, allowInsecureBaseURL: value.studioAllowInsecureBaseURL === true },
   };
+  const studio = { ...row.options.studio };
+  if (typeof value.studioAllowInsecureBaseURL === 'boolean')
+    studio.allowInsecureBaseURL = value.studioAllowInsecureBaseURL;
+  else delete studio.allowInsecureBaseURL;
+  if (Object.keys(studio).length) row.options.studio = studio;
+  else delete row.options.studio;
 }
 // The service URL identifies a deployed endpoint. Multiple keys for the same
 // endpoint need an explicit mapping; guessing can silently switch accounts.

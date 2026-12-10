@@ -23,7 +23,7 @@ export async function restoreOperations(profile, items, local, rows) {
           freshDoc(c.id),
           c.id === 'login-cards' ? 'cards' : null,
         );
-        if (op.patches.length) ops.push(op);
+        if (op.patches.length) ops.push({ ...op, hostFile: c.id });
       }
       continue;
     }

@@ -124,7 +124,7 @@ export async function createService(
       items: await list(),
       devices,
       catalog,
-      version: '0.1.0',
+      version: '0.1.1',
     };
   }
   async function checkedBindings(item, changes) {

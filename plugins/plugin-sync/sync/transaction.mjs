@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { withHostLock } from './host-lock.mjs';
 import { promises as fs, lstatSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { Database } from 'bun:sqlite';
@@ -131,12 +132,25 @@ async function change(op, undo, dry) {
     }
     return;
   }
-  const bytes = await optionalFile(op.file);
   if (op.type === 'json') {
-    const doc = bytes ? JSON.parse(unpack(bytes)) : structuredClone(op.fallback);
-    for (const patch of undo ? [...op.patches].reverse() : op.patches) applyPatch(doc, patch, undo);
-    if (!dry) await atomicWrite(op.file, JSON.stringify(doc, null, 2) + '\n');
+    const update = async () => {
+      const bytes = await optionalFile(op.file);
+      const doc = bytes ? JSON.parse(unpack(bytes)) : structuredClone(op.fallback);
+      for (const patch of undo ? [...op.patches].reverse() : op.patches) applyPatch(doc, patch, undo);
+      if (dry) return;
+      const temp = `${op.file}.${randomUUID()}.tmp`;
+      try {
+        await fs.writeFile(temp, JSON.stringify(doc, null, 2) + '\n', { flag: 'wx', mode: 0o600, flush: true });
+        const latest = await optionalFile(op.file);
+        if (latest?.hash !== bytes?.hash) throw Error('Magpie 配置已变化，请重新预览');
+        renameSync(temp, op.file);
+      } finally { await fs.rm(temp, { force: true }); }
+    };
+    if (dry) return update();
+    const auth = op.hostFile === 'service-auth' || path.basename(op.file) === 'plugin-auth.json';
+    return withHostLock(op.file, auth, update);
   } else {
+    const bytes = await optionalFile(op.file);
     const from = undo ? op.after : op.before,
       to = undo ? op.before : op.after;
     if ((bytes?.hash ?? null) === (to?.hash ?? null)) return;

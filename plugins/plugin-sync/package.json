@@ -1,6 +1,6 @@
 {
   "name": "magpie-plugin-sync",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "main": "./index.mjs",
   "description": "按插件或路径预览差异，通过加密 WebDAV 快照在设备之间同步 Magpie 插件配置。",

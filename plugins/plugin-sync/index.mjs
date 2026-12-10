@@ -1,6 +1,6 @@
 import { createService } from './service.mjs';
 import { profilePath } from './discovery.mjs';
-import { serve } from './http.mjs';
+import { startPage } from './http.mjs';
 const string = { type: 'string' };
 const specs = {
   status: ['查看同步状态', {}, []],
@@ -25,13 +25,7 @@ export default {
     return (startup ??= (async () => {
       const port = options?.controlPort ?? 43697;
       if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error('Plugin Sync 端口无效');
-      const service = await createService(profilePath(input));
-      try {
-        serve(port, service);
-      } catch (e) {
-        service.close();
-        throw e;
-      }
+      const { service } = await startPage(port, () => createService(profilePath(input)));
       const tool = {};
       for (const [name, [description, properties, required]] of Object.entries(specs))
         tool[name] = {

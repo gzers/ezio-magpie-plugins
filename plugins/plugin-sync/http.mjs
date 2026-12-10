@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
+import { publishReady } from './sync/page-signal.mjs';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('./page/', import.meta.url));
 const assets = new Set(
@@ -7,7 +8,7 @@ const assets = new Set(
     .filter((name) => /\.(css|svg|js)$/.test(name))
     .map((name) => name.replaceAll('\\', '/')),
 );
-export function serve(port, service) {
+function listen(port, getService) {
   const nonce = randomBytes(32).toString('hex'),
     address = `127.0.0.1:${port}`,
     origin = `http://${address}`;
@@ -27,6 +28,8 @@ export function serve(port, service) {
         name = new URL(req.url).pathname.slice(1);
       if (req.headers.get('host') !== address || (source && source !== origin && source !== 'null'))
         return new Response(null, { status: 403 });
+      const service = getService();
+      if (!service) return new Response('Plugin Sync 正在初始化', { status: 503, headers });
       if (!name && req.method === 'GET')
         return new Response(html, {
           headers: {
@@ -56,4 +59,37 @@ export function serve(port, service) {
       }
     },
   });
+}
+
+// Keep the successful bind through initialization. A probe-and-close would
+// give a retiring or competing host another chance to take this address.
+export async function startPage(port, initialize, announce = publishReady) {
+  const deadline = performance.now() + 2400;
+  let listener, service;
+  for (;;) {
+    try {
+      listener = listen(port, () => service);
+      break;
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE') throw error;
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) {
+        throw Object.assign(new Error(`127.0.0.1:${port} 仍被占用。旧调用结束后可重试；如需更换端口，请设置插件选项 controlPort。`, { cause: error }), { code: error.code });
+      }
+      await Bun.sleep(Math.min(150, remaining));
+    }
+  }
+  try {
+    service = await initialize();
+    const releaseSignal = announce(port);
+    return { service, listener, async close() {
+      releaseSignal();
+      service.close();
+      await listener.stop(true);
+    } };
+  } catch (error) {
+    service?.close();
+    await listener.stop(true);
+    throw error;
+  }
 }

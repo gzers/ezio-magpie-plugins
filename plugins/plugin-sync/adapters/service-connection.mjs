@@ -136,8 +136,7 @@ export function mergeConnection(id, docs, changes) {
       throw Error('模型清单无效');
     if (proxy !== undefined && typeof proxy !== 'string') throw Error('供应商代理类型无效');
     if (models !== undefined) row.models = models;
-    if (proxy === undefined) delete row.proxy;
-    else row.proxy = proxy;
+    if (proxy !== undefined) row.proxy = proxy;
   }
   for (const item of changes.cards || []) {
     const slot = slots.get(item.url);

@@ -52,8 +52,8 @@
     {
       "path": "README.md",
       "role": "navigation",
-      "sha256": "acef322f2caea8410ff883d6ded129dc076ba01521fac68e371988e9cca4a88a",
-      "size_bytes": 2136,
+      "sha256": "4e63bf357df757e7327cc641e678fa3285af096fabbd4f629b278694dd51b489",
+      "size_bytes": 2218,
       "media_type": "text/markdown"
     },
     {
@@ -62,6 +62,13 @@
       "media_type": "image/png",
       "sha256": "8bf729b69ae63edd9d9df4a825a2ed4200b35ac4d94c28cd45c41bc744adf877",
       "size_bytes": 92374
+    },
+    {
+      "path": "03-迭代资料/2026-12-10/01-小版本迭代清单.md",
+      "role": "discussion",
+      "media_type": "text/markdown",
+      "sha256": "6e692716944436801a8270df16b4a1cc21de2c66d2f054b4ab04eb97ed774024",
+      "size_bytes": 5662
     }
   ]
 }

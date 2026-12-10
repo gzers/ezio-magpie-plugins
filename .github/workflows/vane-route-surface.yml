@@ -1,4 +1,4 @@
-name: Vane delayed artwork generation
+name: Vane full resolution renderer reference
 on:
   push:
     branches: [qa/vane-0.4.6-route-surface]
@@ -31,7 +31,6 @@ jobs:
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/vane/driver/node_modules/playwright-core" >> "$GITHUB_ENV"
           cp -R plugins/page-vane "$RUNNER_TEMP/vane/base"
           cp -R "$RUNNER_TEMP/vane/base" "$RUNNER_TEMP/vane/active"
-          python qa/render-surface/lazy-art.py "$RUNNER_TEMP/vane/active"
           npm install --prefix "$RUNNER_TEMP/vane/driver" --ignore-scripts playwright-core@1.56.1
           python -m pip install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/vane/driver/node_modules/.bin/playwright-core" install chromium webkit
@@ -41,19 +40,11 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Verify lazy construction, copied presets and edited SVGs
-        run: |
-          set -euo pipefail
-          for variant in base active; do node qa/render-surface/lazy-test.cjs "$LAB/$variant" "$variant" > "$LAB/results/$variant.jsonl"; done
-      - name: Measure actual idle and busy pages in forward and reverse order
-        if: success() || failure()
-        run: |
-          set -euo pipefail
-          node qa/render-surface/lazy-pilot.cjs "$LAB" base/idle active/idle active/idle base/idle base/busy active/busy active/busy base/busy > "$LAB/results/samples.jsonl"
-          cp "$LAB"/pilot-*.rss.jsonl "$LAB/results/"
+      - name: Compare functional page and same-resolution capture loop
+        run: node qa/render-surface/flat-probe.cjs "$LAB/base" "$LAB/results" > "$LAB/results/summary.jsonl"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vane-lazy-art
+          name: vane-flat-reference
           path: ${{ runner.temp }}/vane/results/
           retention-days: 7

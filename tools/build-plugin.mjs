@@ -20,6 +20,8 @@ const installed = join(plugin, 'page', 'shared');
 const temporary = await mkdtemp(join(tmpdir(), 'magpie-plugin-build-'));
 const shared = join(temporary, 'shared');
 const resources = name === 'plugin-sync' ? {
+  'ui/patterns/startup/logo-motion.css': 'logo-motion.css',
+  'ui/patterns/startup/startup.css': 'startup.css',
   'ui/controls/button/activity.js': 'activity.js', 'ui/controls/button/activity.css': 'activity.css',
   'ui/styles/tokens.css': 'tokens.css', 'ui/patterns/settings/settings.css': 'settings.css',
   'ui/controls/select/select.js': 'select.js', 'ui/controls/select/select.css': 'select.css',

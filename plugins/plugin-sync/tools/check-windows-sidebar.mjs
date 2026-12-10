@@ -53,7 +53,10 @@ try {
   console.log('Plugin sidebar entry found');
   await page.locator('button[data-plugin-page]').filter({hasText:'Plugin Sync'}).first().click();
   const frame = page.frameLocator('iframe.plugin-frame:visible').first();
+  await frame.locator('#startupMark img').waitFor();
+  await frame.locator('#startupMark img').evaluate(img => img.decode());
   await frame.getByText(/未确认就绪/).waitFor({timeout: 25000});
+  if (await frame.locator('#startupMark').isVisible()) throw Error('Loading logo still active after failure');
   console.log('Occupied port error visible');
   await new Promise(done => holder.close(done));
   await frame.getByRole('button', {name:'重试'}).click();
@@ -69,7 +72,7 @@ try {
   });
   if (await settingsWidth() !== initialWidth) throw Error('Hidden sync result changed the settings width');
   await frame.locator('#tab-about').click();
-  await frame.getByText(/当前版本 · 0\.1\.3/).waitFor();
+  await frame.getByText(/当前版本 · 0\.1\.4/).waitFor();
   console.log('Windows desktop: unrelated HTTP 200 rejected, original port recovered with one click, About verified');
 } finally {
   if (holder.listening) holder.close();

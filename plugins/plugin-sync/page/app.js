@@ -640,4 +640,18 @@ document.addEventListener(
   }),
 );
 mountVaneSelects(document);
-refresh().catch((e) => message(e.message));
+async function loadHome() {
+  const retry = $('initialRetry');
+  retry.hidden = retry.disabled = true;
+  $('initialMessage').textContent = '正在读取同步状态…';
+  try {
+    await refresh();
+    $('product').hidden = false;
+    $('initialState').hidden = true;
+  } catch (error) {
+    $('initialMessage').textContent = `读取同步状态失败。${error.message}`;
+    retry.disabled = retry.hidden = false;
+  }
+}
+$('initialRetry').onclick = loadHome;
+loadHome();

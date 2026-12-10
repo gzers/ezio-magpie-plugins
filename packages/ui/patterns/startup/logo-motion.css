@@ -1,0 +1,2 @@
+.loader-mark img { width: 44px; height: 44px; object-fit: contain; transform-origin: 50% 76%; animation: loader-lift 1.48s ease-in-out var(--logo-delay, 0ms) infinite; }
+@media (prefers-reduced-motion: reduce) { .loader-mark img { animation: none; } }

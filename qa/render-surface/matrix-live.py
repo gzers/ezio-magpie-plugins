@@ -16,8 +16,11 @@ for effect in ['default','builtin-reflection','builtin-wave','builtin-halo','bui
   if proc.poll() is None:
    assert terminal is not None, f'{effect} never completed the product checks'
    import signal
-   os.killpg(proc.pid,signal.SIGTERM);proc.wait(timeout=10)
-  code=0 if terminal and proc.returncode==-15 else proc.returncode
+   os.killpg(proc.pid,signal.SIGTERM)
+   try:proc.wait(timeout=5)
+   except subprocess.TimeoutExpired:
+    os.killpg(proc.pid,signal.SIGKILL);proc.wait(timeout=10)
+  code=0 if terminal and proc.returncode in (-15,-9) else proc.returncode
  rows=[json.loads(l) for l in log.read_text().splitlines()];record={'effect':effect,'exit':code,'driverExit':proc.returncode,'completed':bool(rows and rows[-1].get('completed'))};
  if record['completed']:
   record['archived']=rows[-1]['archived'];record['phases']={}

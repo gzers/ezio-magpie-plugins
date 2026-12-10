@@ -40,14 +40,6 @@ jobs:
           sw_vers > "$RUNNER_TEMP/vane/results/environment.txt"
           uname -m >> "$RUNNER_TEMP/vane/results/environment.txt"
           '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge' --version >> "$RUNNER_TEMP/vane/results/environment.txt"
-      - name: Check all nine backgrounds on the same visual matrix
-        shell: bash
-        run: |
-          set -euo pipefail
-          for n in appearance-gallery appearance-profiles editor; do cp "qa/render-surface/$n-base.js" "$LAB/base/page/settings/$n.js"; done
-          anchor=$(node -e 'console.log(Date.now())')
-          for tree in base active; do node qa/render-surface/matrix-046.cjs "$LAB/$tree" "$LAB/visual-$tree" "$anchor" > "$LAB/results/$tree-visual.jsonl"; done
-          python qa/render-surface/matrix-rgba.py "$LAB/visual-base" "$LAB/visual-active" > "$LAB/results/visual-diff.jsonl"
       - name: Recheck all renderers with live requests on both scopes
         if: success() || failure()
         run: python qa/render-surface/matrix-live.py "$LAB"

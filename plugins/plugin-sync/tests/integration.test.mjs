@@ -244,8 +244,7 @@ test('two profiles restore Vane through its backup validator, preserving generat
       b = await peer('Vane B');
     const { fileURLToPath } = await import('node:url');
     const source = fileURLToPath(new URL('../../page-vane/', import.meta.url));
-    const { createConfiguration } = await import('../../page-vane/configuration/data.mjs');
-    const setups = [];
+    const { initialState } = await import('../../page-vane/configuration/data.mjs');
     for (const client of [a, b]) {
       await mkdir(join(client.profile, 'plugins/node_modules'), { recursive: true });
       await symlink(
@@ -254,24 +253,22 @@ test('two profiles restore Vane through its backup validator, preserving generat
         process.platform === 'win32' ? 'junction' : 'dir',
       );
       await save(client.profile, 'plugins.json', { plugins: [{ spec: 'magpie-vane@latest' }] });
-      const store = createConfiguration(client.profile);
-      store.read();
-      setups.push(store);
+      await mkdir(join(client.profile, 'vane'));
+      const config = initialState();
+      if (client === a) config.displays.embedded.general.window = '7d';
+      await save(client.profile, 'vane/config.json', config);
     }
-    setups[0].update(0, (s) => {
-      s.displays.embedded.general.window = '7d';
-    });
     await a.connect();
     await apply(a, false, (r) => {
       r.selected = ['vane'];
     });
     await b.connect();
     await apply(b, true);
-    expect(setups[1].read().displays.embedded.general.window).toBe('7d');
-    const generation = setups[1].read().generation;
+    expect((await read(b.profile, 'vane/config.json')).displays.embedded.general.window).toBe('7d');
+    const generation = (await read(b.profile, 'vane/config.json')).generation;
     await b.run('undo');
-    expect(setups[1].read().generation).toBeGreaterThan(generation);
-    expect(setups[1].read().displays.embedded.general.window).not.toBe('7d');
+    expect((await read(b.profile, 'vane/config.json')).generation).toBeGreaterThan(generation);
+    expect((await read(b.profile, 'vane/config.json')).displays.embedded.general.window).not.toBe('7d');
   }));
 
 test('remote CAS and device removal preserve provider settings and invalidate other plans', async () =>

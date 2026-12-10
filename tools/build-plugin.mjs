@@ -43,6 +43,7 @@ const resources = name === 'plugin-sync' ? {
     'ui/patterns/startup/startup.js': 'startup.js',
     'ui/patterns/icon-color/icon-colors.js': 'icon-colors.js',
     'ui/patterns/icon-color/icon-palette.js': 'icon-palette.js',
+    'ui/patterns/icon-color/icon-color-preview.css': 'icon-color-preview.css',
     'ui/styles/surfaces.css': 'surfaces.css',
     'ui/styles/materials.js': 'materials.js',
     'ui/patterns/settings/catalog.css': 'catalog.css',

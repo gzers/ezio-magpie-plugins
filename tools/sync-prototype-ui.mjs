@@ -12,6 +12,7 @@ const resources = {
   'packages/ui/patterns/startup/logo-motion.css': 'shared/logo-motion.css',
   'packages/ui/patterns/icon-color/icon-colors.js': 'shared/icon-colors.js',
   'packages/ui/patterns/icon-color/icon-palette.js': 'shared/icon-palette.js',
+  'packages/ui/patterns/icon-color/icon-color-preview.css': 'shared/icon-color-preview.css',
   'packages/ui/controls/button/activity.css': 'shared/activity.css',
   'packages/ui/styles/theme.css': 'shared-theme.css',
   'packages/ui/styles/tokens.css': 'vane-tokens.css',

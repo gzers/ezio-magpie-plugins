@@ -327,11 +327,17 @@ test('old Gemini option schemas and plugins present on another device do not blo
     const preview = await b.run('preview');
     expect(preview.items.find(i => i.package === 'magpie-gemini-web').unavailable).toContain('0.20.0');
     expect(preview.issues.join(' ')).toContain('@fixture/remote-only');
+    expect(preview.localIssues.join(' ')).not.toContain('@fixture/remote-only');
+    expect(preview.skippedPlugins).toEqual([
+      { name: '@fixture/remote-only', devices: ['A'], reason: '本机尚未启用或安装。' },
+      expect.objectContaining({ name: 'magpie-gemini-web', devices: ['B'], minimumVersion: '0.21.0' }),
+    ]);
     expect(preview.rows.some(row => row.resource === '@gemini')).toBe(false);
     preview.rules.selected = [custom];
     preview.rules.directions[custom] = 'pull';
     const result = await b.run('apply', { plan: preview.id, rules: preview.rules });
     expect(result.pulled).toBe(1);
+    expect((await b.run('status')).recent).toMatchObject({ pulled: 1, skippedPlugins: preview.skippedPlugins });
     expect(await readFile(sampleB, 'utf8')).toBe('synced');
     expect(await read(b.profile, 'plugins.json')).toEqual(old);
   }));
@@ -494,10 +500,12 @@ test('read errors preserve the plan and a lost committed write is reconciled wit
       syncState: 'preview-read-failed',
     });
     expect((await a.run('status')).pending).toBe(false);
+    expect((await a.run('status')).recent).toBeNull();
     failures.readFailure = false;
     failures.loseReceipt = true;
     await expect(a.run('apply', {plan: plan.id})).rejects.toMatchObject({uncertain: true});
     expect((await a.run('status')).pending).toBe(true);
+    expect((await a.run('status')).recent).toBeNull();
     const client = transport(dav, fetcher);
     const before = (await client.read()).remote.version;
     failures.readFailure = true;
@@ -508,6 +516,7 @@ test('read errors preserve the plan and a lost committed write is reconciled wit
     expect(rechecked.rows).toHaveLength(0);
     expect(rechecked.previousApplied).toBe(true);
     expect((await a.run('status')).pending).toBe(false);
+    expect((await a.run('status')).recent).toMatchObject({ pushed: 1, pulled: 0, skipped: 0, mode: 'manual' });
     await expect(a.run('apply', { plan: plan.id })).rejects.toMatchObject({ syncState: 'preview-stale' });
     expect((await client.read()).remote.version).toBe(before);
   }, failures);

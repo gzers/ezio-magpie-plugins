@@ -7,9 +7,15 @@ function reserveButtonActivity(button, label) {
     const idle = button.ownerDocument.createElement('span');
     idle.className = 'activity-idle';
     idle.append(...button.childNodes);
-    busyLabel = button.ownerDocument.createElement('span');
-    busyLabel.className = 'activity-label';
-    button.append(idle, busyLabel);
+    const state = button.ownerDocument.createElement('span');
+    state.className = 'activity-label';
+    busyLabel = state;
+    if (button.hasAttribute('data-compact-activity')) {
+      busyLabel = button.ownerDocument.createElement('span');
+      busyLabel.className = 'activity-description';
+      state.append(busyLabel);
+    }
+    button.append(idle, state);
     button.classList.add('button-activity');
     buttonActivityLabels.set(button, busyLabel);
   }

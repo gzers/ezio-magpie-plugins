@@ -27,46 +27,45 @@ async function call(action, input = {}) {
   });
   return result;
 }
-function message(value) {
-  const area = panel.open
-    ? panel.hasAttribute('data-plugin-settings')
-      ? $('settingsMessage')
-      : $('dialogMessage')
-    : $('notice');
-  if (area) area.textContent = value;
+const notify = (value, tone = 'success') => uiNotifications.show(panel.open ? panel : $('product'), value, { tone });
+function inlineError(area, value) {
+  if (!area) return;
+  area.textContent = value;
+  area.classList.toggle('ui-notification-inline', !!value);
 }
-function run(fn) {
+function run(fn, area = () => $('dialogMessage')) {
   return async (e) => {
     try {
       await fn(e);
     } catch (err) {
-      message(err.message);
+      inlineError(area(), err.message);
     }
   };
 }
 let operating = false;
-function operation(label, perform) {
+function operation(label, perform, feedback) {
   return async (event) => {
     if (operating) return;
-    if (event.currentTarget.id === 'testDav' && !$('davForm').reportValidity()) return;
+    const form = event.currentTarget.closest('form');
+    if (form && event.currentTarget.id !== 'disconnect' && !form.reportValidity()) return;
     operating = true;
     const button = event.currentTarget;
     const end = beginButtonActivity(button, label, document);
-    message(label);
+    inlineError($(feedback), '');
     try {
       await perform(event);
     } catch (error) {
-      message(`${label.replace(/^正在/, '')}失败。${error.message}`);
+      inlineError($(feedback), `${label.replace(/^正在/, '')}失败。${error.message}`);
     } finally {
       end();
       operating = false;
     }
   };
 }
-function bindOperation(id, label, perform) {
+function bindOperation(id, label, perform, feedback = 'dialogMessage') {
   const control = $(id);
   reserveButtonActivity(control, label);
-  control.onclick = operation(label, perform);
+  control.onclick = operation(label, perform, feedback);
 }
 const options = (values, selected) =>
   Object.entries(values)
@@ -78,6 +77,7 @@ const icon = (label, name, attrs) =>
   `<button type="button" class="vane-button vane-button-icon" aria-label="${label}" title="${label}" ${attrs}><svg aria-hidden="true"><use href="#${name}"/></svg></button>`;
 const fmt = (t) => (t ? new Date(t).toLocaleString() : '尚未同步');
 function panelMode(mode, title = '', body = '') {
+  uiNotifications.dismiss();
   const settings = mode === 'settings';
   if (panel.open && settings !== panel.hasAttribute('data-plugin-settings')) panel.close();
   for (const [attr, on] of [
@@ -103,6 +103,7 @@ function panelMode(mode, title = '', body = '') {
   }
 }
 function close() {
+  if (operating) return;
   if (preview && panel.hasAttribute('data-sync-edit')) return run(returnToPreview)();
   panel.close();
 }
@@ -115,7 +116,7 @@ panel.addEventListener('cancel', (e) => {
 });
 $('close').onclick = $('settingsBack').onclick = close;
 const errArea = '<small role="status" id="dialogMessage"></small>';
-function confirmAction(title, body, label, cb) {
+function confirmAction(title, body, label, cb, success, feedback = 'syncError') {
   panelMode(
     'dialog',
     title,
@@ -123,10 +124,15 @@ function confirmAction(title, body, label, cb) {
   );
   $('dismiss').onclick = close;
   $('dismiss').focus();
-  $('confirm').onclick = run(async () => {
+  bindOperation('confirm', '正在处理', async () => {
     await cb();
-    close();
-    await refresh();
+    panel.close();
+    if (feedback === 'deviceResult') {
+      await refreshAfter('syncError');
+      settings('devices');
+    }
+    notify(success);
+    if (feedback !== 'deviceResult') await refreshAfter(feedback);
   });
 }
 new IntersectionObserver(
@@ -144,13 +150,31 @@ async function refresh() {
   state = await call('status');
   draw();
 }
+async function refreshAfter(feedback) {
+  try { await refresh(); }
+  catch (error) { inlineError($(feedback), `操作已完成，状态刷新失败。${error.message}`); }
+}
+function drawRecent() {
+  const { recent, check, last, pending } = state;
+  const detail = $('syncDetails');
+  const label = pending || check?.kind === 'review' ? ' · 待核对' : check?.kind === 'failed' ? ' · 检查失败' : '';
+  detail.hidden = !recent && !check && !pending;
+  $('syncDetailsTitle').textContent = `最近同步详情${label}`;
+  const summary = recent ? `<p>${text(fmt(recent.at))} · 推送 ${recent.pushed} 项 · 拉取 ${recent.pulled} 项 · 跳过 ${recent.skipped} 项差异${recent.skippedPlugins.length ? `、${recent.skippedPlugins.length} 个插件` : ''}</p>` :
+    last ? `<p>最近同步于 ${text(fmt(last))}。</p>` : '';
+  const providers = recent?.restoredProviders.length ? '<p>供应商配置已写入本机。若 Magpie 仍显示旧配置，请到「模型 → 供应商」点击右上角的刷新按钮。</p>' : '';
+  const checkDetails = check ? `<p>自动检查 ${text(fmt(check.at))} · ${text(check.message || '已完成')}</p>` : '';
+  const skipped = recent?.skippedPlugins.length ? skippedList(recent.skippedPlugins) : '';
+  $('syncDetailsBody').innerHTML = summary + skipped + providers + checkDetails +
+    (pending ? '<p>上次同步结果待核对，请点击「预览差异」核对记录。</p>' : '');
+}
 let scheduleRefresh;
 function draw() {
   clearTimeout(scheduleRefresh);
-  if (state.nextCheck)
+  if (state.nextCheck || state.checking)
     scheduleRefresh = setTimeout(
-      () => refresh().catch((e) => message(e.message)),
-      Math.max(1000, state.nextCheck - Date.now() + 500),
+      () => refresh().catch((e) => inlineError($('syncError'), `读取检查状态失败。${e.message}`)),
+      state.checking ? 1000 : Math.max(1000, state.nextCheck - Date.now() + 500),
     );
   $('connectionState').textContent = state.connected ? '已连接' : '未连接';
   $('syncTimes').textContent =
@@ -162,16 +186,17 @@ function draw() {
       : `<div class="vane-setting-row"><label for="minutes">检查间隔</label><select id="minutes">${options(Object.fromEntries([3, 15, 30, 60].map((n) => [n, n + ' 分钟'])), String(state.schedule.minutes))}</select></div>`);
   mountVaneSelects($('scheduleControls'));
   $('scheduleControls').onchange = run(async () => {
+    inlineError($('syncError'), '');
     await call('schedule', {
       mode: $('mode').value,
       minutes: Number($('minutes')?.value || state.schedule.minutes),
     });
     await refresh();
-  });
+  }, () => $('syncError'));
   for (const id of ['preview', 'syncNow', 'restore']) $(id).disabled = !state.connected;
   $('undo').disabled = !state.undo;
   drawItems();
-  if (state.error) $('notice').textContent = state.error;
+  drawRecent();
 }
 function locationRow(s, pkg, local) {
   const loc = s.location || '',
@@ -195,11 +220,6 @@ function drawItems() {
   const filter = $('sourceFilter').value;
   const items = state.items.filter((i) => filter === 'all' || (i.manual ? 'manual' : 'auto') === filter);
   $('count').textContent = items.length + ' 项';
-  const otherPlugins = state.otherPlugins || [];
-  $('otherPlugins').hidden = !otherPlugins.length;
-  $('otherPlugins').textContent = otherPlugins.length
-    ? `其他设备上报了本机尚未启用或安装的插件，同步时会跳过：${otherPlugins.map(p => `${p.name}（${p.devices.join('、')}）`).join('、')}`
-    : '';
   $('rows').innerHTML =
     items
       .map((i) => {
@@ -220,8 +240,8 @@ $('sourceFilter').onchange = drawItems;
 bindOperation('refreshItems', '正在刷新', async () => {
   state = await call('refresh');
   draw();
-  message('同步内容已刷新');
-});
+  notify('同步内容已刷新');
+}, 'listError');
 $('custom').onclick = () => edit(null);
 function edit(item, bindingPlan = null) {
   if (item?.adapter === 'snapshot-manifest') {
@@ -261,8 +281,8 @@ function edit(item, bindingPlan = null) {
   for (const src of item?.sources || []) add(src);
   if (!item) add();
   if (manual) $('morePath').onclick = () => add();
-  $('saveItem').onclick = run(async () => {
-    if (!form.reportValidity()) return;
+  form.oninput = () => inlineError($('dialogMessage'), '');
+  bindOperation('saveItem', '正在保存', async () => {
     const bindings = {},
       sources = [];
     for (const field of form.querySelectorAll('fieldset')) {
@@ -288,8 +308,9 @@ function edit(item, bindingPlan = null) {
     if (bindingPlan) {
       await returnToPreview();
     } else {
-      close();
-      await refresh();
+      panel.close();
+      notify('同步内容已保存');
+      await refreshAfter('listError');
     }
   });
 }
@@ -316,9 +337,8 @@ function settings(tab = 'webdav') {
       tabs[next].focus();
     };
   }
-  if (!$('settingsMessage'))
-    $('settingsBody').insertAdjacentHTML('beforeend', '<p id="settingsMessage" role="status"></p>');
-  $('settingsMessage').textContent = '';
+  $('deviceResult').textContent = '';
+  for (const status of $('cliExamples').querySelectorAll('[role="status"]')) status.textContent = '';
   if (tab === 'webdav') {
     const f = $('davForm');
     f.elements.deviceId.value = state.id;
@@ -349,9 +369,11 @@ function settings(tab = 'webdav') {
   if (tab === 'supported') supported();
 }
 async function copyCode(code, status, label) {
+  if (!code) return;
+  status.textContent = '';
   try {
     await navigator.clipboard.writeText(code.textContent);
-    status.textContent = '已复制';
+    notify('已复制');
   } catch {
     const range = document.createRange();
     range.selectNodeContents(code);
@@ -360,7 +382,10 @@ async function copyCode(code, status, label) {
     selection.addRange(range);
     status.textContent = `${label}已选中，可使用系统复制快捷键。`;
     try {
-      if (document.execCommand('copy')) status.textContent = '已复制';
+      if (document.execCommand('copy')) {
+        status.textContent = '';
+        notify('已复制');
+      }
     } catch {
       /* Keep the text selected for manual copying. */
     }
@@ -447,40 +472,45 @@ bindOperation('testDav', '正在测试连接', async () => {
   const input = config();
   const { writeMode } = await call('test', input);
   if (JSON.stringify(input) !== JSON.stringify(config())) return;
-  $('davResult').textContent =
-    writeMode === 'lock' ? '连接通过，使用 WebDAV 独占锁保护写入。' : '连接通过，使用强 ETag 保护写入。';
-  $('settingsMessage').textContent = '';
   $('saveDav').disabled = false;
-});
+  notify(writeMode === 'lock' ? '连接通过，使用 WebDAV 独占锁保护写入。' : '连接通过，使用强 ETag 保护写入。');
+}, 'davResult');
 bindOperation('saveDav', '正在保存连接', async () => {
-  await call('connect', config());
-  await refresh();
-  settings();
-  $('davResult').textContent = '已连接并登记本机';
-});
-$('disconnect').onclick = run(async () => {
+  const input = config();
+  const rename = state.connected && state.name !== input.name.trim() && state.url === input.url && state.account === input.account;
+  await call('connect', input);
+  $('saveDav').disabled = true;
+  $('disconnect').disabled = false;
+  $('davForm').elements.pass.value = $('davForm').elements.phrase.value = '';
+  $('davForm').elements.phrase.required = false;
+  notify(rename ? '设备名称已更新' : '已连接并登记本机');
+  await refreshAfter('davResult');
+}, 'davResult');
+bindOperation('disconnect', '正在断开连接', async () => {
   await call('disconnect');
-  await refresh();
-  settings();
-});
+  $('saveDav').disabled = $('disconnect').disabled = true;
+  $('davForm').elements.phrase.required = true;
+  notify('已断开 WebDAV 连接');
+  await refreshAfter('davResult');
+}, 'davResult');
 $('undo').onclick = () =>
   confirmAction(
     '还原同步前配置',
     '<p>将还原最近一次拉取涉及的本机文件和配置字段。远端快照保留。</p>',
     '还原本机副本',
     () => call('undo'),
+    '已还原本机配置',
   );
 async function startPreview(restore = false) {
   try {
     preview = await call('preview', { restore });
   } catch (error) {
-    message(error.uncertain
+    inlineError($('syncError'), error.uncertain
       ? `${error.message} 可再次点击当前入口核对结果。`
       : `预览读取失败。本次尚未提交同步。${error.message} 处理后可原位重试。`);
     return;
   }
   draft = structuredClone(preview.rules);
-  message('');
   renderPreview();
 }
 async function returnToPreview(reason) {
@@ -498,6 +528,7 @@ async function returnToPreview(reason) {
     ? `${next.previousApplied ? '已确认上次同步写入。' : '同步记录未能确认上次写入。'} 请检查当前差异和逐文件选择。`
     : reason ? '已更新差异，请重新检查逐文件选择。' : '';
   renderPreview(note);
+  if (recheck) await refreshAfter('dialogMessage');
 }
 function showPreviewRecovery(error) {
   const recheck = error.uncertain;
@@ -505,6 +536,9 @@ function showPreviewRecovery(error) {
     `<p>${text(error.message)}</p><p>${recheck ? '写入可能已经发生。请先核对同步记录和当前差异。' : '本次未应用同步。重新读取差异后再确认同步。'}</p>${errArea}<footer>${button(recheck ? '核对并重新预览' : '重新预览', 'id="recheck"')}</footer>`);
   bindOperation('recheck', recheck ? '正在核对' : '正在读取预览', () => returnToPreview(recheck ? 'recheck' : 'stale'));
   $('recheck').focus();
+}
+function skippedList(plugins) {
+  return `<ul>${plugins.map((plugin) => `<li><strong>${text(plugin.name)}</strong><small>来源设备 · ${text(plugin.devices.join('、'))}</small><small>${text(plugin.reason)}</small></li>`).join('')}</ul>`;
 }
 function renderPreview(note = '') {
   const expanded = new Set([...panel.querySelectorAll('details[open]')].map((d) => d.dataset.fold));
@@ -525,8 +559,8 @@ function renderPreview(note = '') {
     (r) => selected.has(r.resource) && ['push', 'pull'].includes(effective(r)),
   ).length;
   const cards = preview.items
+    .filter((i) => !i.unavailable)
     .map((i) => {
-      if (i.unavailable) return `<section class="vane-settings-section preview-package"><header class="package-heading"><h3>${text(i.name)}</h3></header><p>${text(i.unavailable)}</p></section>`;
       const resources = i.resources
         .map((r) => {
           const sources = i.sources.filter((s) => !s.shared && r.sourceIds.includes(s.id));
@@ -557,10 +591,15 @@ function renderPreview(note = '') {
   const blocked = !draft.selected.length ? '请勾选同步项。'
     : !preview.available.some(k => selected.has(k)) ? '请先绑定所选项的本机路径。'
     : unresolved ? '请展开标有待决定的路径或共用配置，选择文件处理方式。' : '';
+  const skipped = preview.skippedPlugins || [];
+  const exceptions = skipped.length ? `<section class="vane-settings-section sync-exceptions">${fold(
+    'skipped-plugins', `将跳过 ${skipped.length} 个插件`,
+    skippedList(skipped),
+  )}</section>` : '';
   panelMode(
     'preview',
     preview.restore ? '从服务器恢复' : '同步内容预览',
-    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.length && all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items">${preview.issues.map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div><footer><span>${draft.selected.length} 项已选 · ${applicable} 项待应用 · ${unresolved} 项待决定</span><small role="status" id="dialogMessage">${text([note, blocked].filter(Boolean).join(' '))}</small>${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${blocked ? 'disabled' : ''}`)}</footer>`,
+    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.length && all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items">${exceptions}${(preview.localIssues || []).map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div><footer><span>${draft.selected.length} 项已选 · ${applicable} 项待应用 · ${unresolved} 项待决定</span><small role="status" id="previewNote">${text([note, blocked].filter(Boolean).join(' '))}</small>${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${blocked ? 'disabled' : ''}`)}${errArea}</footer>`,
   );
   panel.querySelector('.preview-items').scrollTop = scroll;
   $('allItems').indeterminate = all.some((k) => selected.has(k)) && !all.every((k) => selected.has(k));
@@ -588,19 +627,19 @@ function renderPreview(note = '') {
       if (error.uncertain || error.syncState === 'preview-stale') showPreviewRecovery(error);
       else if (error.syncState === 'preview-read-failed') {
         const action = preview.restore ? '确认恢复' : '同步';
-        message(`尚未开始写入。${error.message} 可原位点击「${action}」重试，当前选择已保留。`);
+        inlineError($('dialogMessage'), `尚未开始写入。${error.message} 可原位点击「${action}」重试，当前选择已保留。`);
       } else throw error;
       return;
     }
-    preview = null;
-    panelMode(
-      'dialog',
-      '同步结果',
-      `<p>已推送 ${result.pushed} 项差异，已拉取 ${result.pulled} 项差异。</p>${result.restoredProviders?.length ? '<p>供应商配置已写入本机。请到 Magpie 的「模型 → 供应商」检查。如果还显示旧配置，请点击该页右上角的刷新按钮。</p>' : ''}${errArea}<footer>${button('完成', 'id="done"')}</footer>`,
-    );
-    $('done').onclick = close;
-    $('done').focus();
-    try { await refresh(); } catch (error) { message(`同步已完成，状态刷新失败。${error.message}`); }
+    const restored = preview.restore;
+    preview = draft = null;
+    panel.close();
+    state = { ...state, recent: result, last: result.at, check: null, pending: false };
+    $('syncDetails').open = false;
+    drawRecent();
+    notify(restored ? '已从服务器恢复' : result.pushed || result.pulled ? '同步已完成' :
+      result.skipped ? '同步已完成，未更新文件' : '同步已完成，无文件需要更新');
+    await refreshAfter('syncError');
   });
 }
 $('content').addEventListener('change', (e) => {
@@ -613,41 +652,48 @@ $('content').addEventListener('change', (e) => {
   else return;
   renderPreview();
 });
-for (const id of ['syncNow', 'preview']) bindOperation(id, '正在读取预览', () => startPreview());
-bindOperation('restore', '正在读取快照', () => startPreview(true));
+for (const id of ['syncNow', 'preview']) bindOperation(id, '正在读取预览', () => startPreview(), 'syncError');
+bindOperation('restore', '正在读取快照', () => startPreview(true), 'syncError');
 panel.addEventListener('close', () => {
+  if (!panel.open) uiNotifications.dismiss(panel);
   if (preview && !panel.open) {
     const id = preview.id;
     preview = null;
     call('cancel', { plan: id }).catch(() => {});
   }
 });
+function pathFeedback(control) {
+  const section = control.closest('tr')?.querySelector('code')?.parentElement ?? control.closest('.preview-path');
+  let status = section.querySelector('[data-path-feedback]');
+  if (!status) {
+    status = document.createElement('small');
+    status.dataset.pathFeedback = '';
+    status.setAttribute('role', 'status');
+    section.append(status);
+  }
+  return status;
+}
 document.addEventListener(
   'click',
   run(async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.copy) {
-      try {
-        await navigator.clipboard.writeText(b.dataset.copy);
-      } catch {
-        const field = document.createElement('textarea');
-        field.value = b.dataset.copy;
-        (panel.open ? panel : document.body).append(field);
-        field.select();
-        const copied = document.execCommand('copy');
-        field.remove();
-        b.focus();
-        if (!copied) throw Error('当前窗口限制剪贴板访问，请选中路径后复制。');
-      }
-      message('已复制');
+      for (const previous of document.querySelectorAll('[data-path-feedback]')) inlineError(previous, '');
+      const code = b.closest('tr, .path-display').querySelector('code');
+      await copyCode(code, pathFeedback(b), '路径');
     }
     if (b.dataset.bind && preview)
       edit(
         preview.items.find((i) => i.package === b.dataset.bind),
         preview.id,
       );
-    if (b.dataset.open) await call('open_folder', { item: b.dataset.pkg, source: b.dataset.open });
+    if (b.dataset.open) {
+      const status = pathFeedback(b);
+      inlineError(status, '');
+      try { await call('open_folder', { item: b.dataset.pkg, source: b.dataset.open }); }
+      catch (error) { inlineError(status, `打开文件夹失败。${error.message}`); }
+    }
     if (b.dataset.edit) edit(state.items.find((i) => i.package === b.dataset.edit));
     if (b.dataset.remove) {
       const i = state.items.find((i) => i.package === b.dataset.remove);
@@ -656,6 +702,8 @@ document.addEventListener(
         `<p>移除「${text(i.name)}」及其同步规则，两端文件保留。</p>`,
         '删除',
         () => call('custom_delete', { item: i.package }),
+        '已删除自定义同步项',
+        'listError',
       );
     }
     if (b.dataset.device) {
@@ -668,6 +716,8 @@ document.addEventListener(
           .join('')}</ul><p>将清理登记与路径映射，保留文件与快照。</p>`,
         '确认移除',
         () => call('remove_device', { id: d.id }),
+        '已移除设备',
+        'deviceResult',
       );
     }
   }),

@@ -89,7 +89,7 @@ export async function createService(
     tested = null,
     timer = null,
     nextCheck = null,
-    error = '';
+    checking = false;
   const current = () => store.value;
   const list = () => discover(profile, current());
   const channel = (config = current().dav) => {
@@ -150,15 +150,18 @@ export async function createService(
       account: s.dav?.account || '',
       schedule: s.schedule,
       nextCheck,
+      checking,
       last: s.last,
-      error,
+      recent: s.recent ?? null,
+      check: s.check ?? null,
+      error: s.check?.message || '',
       undo: !!(await log.undo()),
       pending: !!(await log.pending()),
       items,
       otherPlugins: otherDevicePlugins(items, s.devices, s.id),
       devices,
       catalog,
-      version: '0.1.6',
+      version: '0.7.0',
     };
   }
   async function checkedBindings(item, changes) {
@@ -217,8 +220,13 @@ export async function createService(
     });
     if (input.item && !selectable.includes(input.item)) throw Error('同步项不存在');
     const local = await collect(profile, items, selectable);
-    local.issues.push(...otherDevicePlugins(items, snapshot.devices, s.id).map(p =>
-      `${p.name} 由 ${p.devices.join('、')} 上报，本机尚未启用或安装。已跳过此插件。`));
+    const skippedPlugins = otherDevicePlugins(items, snapshot.devices, s.id).map(plugin => ({
+      ...plugin, reason: '本机尚未启用或安装。',
+    })).concat(items.filter(item => item.unavailable).map(item => ({
+      name: item.package, devices: [s.name], reason: item.unavailable, minimumVersion: item.minimumVersion,
+    })));
+    const issues = [...local.issues, ...skippedPlugins.map(plugin =>
+      `${plugin.name} 由 ${plugin.devices.join('、')} 上报。${plugin.reason} 已跳过此插件。`)];
     const rows = differences(local.files, snapshot.files, s.base, local.available);
     if (input.restore) {
       if (!remote) throw Error('远端尚无快照');
@@ -235,16 +243,18 @@ export async function createService(
       snapshot,
       rules,
       local,
+      skippedPlugins,
+      issues,
       rows,
       restore: !!input.restore,
     };
     const previousApplied = typeof input.previousPlan === 'string' && s.lastAppliedPlan === input.previousPlan;
-    return { id, items, rules, rows, restore: !!input.restore, available: [...new Set([...local.available].map(key => JSON.parse(key)[0]))], issues: local.issues, previousApplied };
+    return { id, items, rules, rows, restore: !!input.restore, available: [...new Set([...local.available].map(key => JSON.parse(key)[0]))], issues, localIssues: local.issues, skippedPlugins, previousApplied };
   }
   async function apply(input, mode = 'manual') {
     if (!draft || draft.id !== input.plan || clock() - draft.at > 15 * 60_000)
       throw stalePreview('当前同步计划已失效，请重新预览。');
-    const { items, selectable, remote, snapshot, local, rows, restore } = draft;
+    const { items, selectable, remote, snapshot, local, rows, restore, skippedPlugins, issues } = draft;
     const rules = rulesOf({
       ...draft.rules,
       ...(input.rules
@@ -280,15 +290,18 @@ export async function createService(
     const next = structuredClone(snapshot),
       pulls = [],
       base = { ...current().base };
-    let pushed = 0;
+    let pushed = 0, skipped = 0;
     for (const row of rows) {
       if (!selected.has(row.resource)) continue;
       let action =
         resolveAction(row, rules, restore);
       if (restore && action === 'push') throw Error('恢复操作只允许拉取或跳过');
       if (mode === 'receive' && action === 'push') action = 'skip';
-      if (action === 'conflict') throw Error('有冲突尚未决定');
-      if (action === 'skip') continue;
+      if (action === 'conflict') throw Object.assign(Error('有冲突尚未决定，请打开预览处理。'), { syncState: 'preview-conflict' });
+      if (action === 'skip') {
+        skipped++;
+        continue;
+      }
       if (action === 'pull') pulls.push({ ...row, entry: next.files[row.key] ?? null });
       else {
         if (check.files[row.key]) next.files[row.key] = check.files[row.key];
@@ -305,10 +318,20 @@ export async function createService(
     next.devices[s.id] = report(s, items);
     next.rules = rules;
     next.commits = [...(next.commits || []).slice(-63), id];
+    const restoredProviders = providerIds.filter(id => pulls.some(row => row.resource === id));
+    if (pulls.some(row => row.resource === commonResource)) {
+      for (const id of providerIds) if (selected.has(id) && !restoredProviders.includes(id)) restoredProviders.push(id);
+    }
+    const recent = {
+      pushed, pulled: pulls.length, skipped, skippedPlugins, restoredProviders,
+      at: clock(), mode: restore ? 'restore' : mode,
+    };
     const changes = {
       base,
       rules,
-      last: clock(),
+      last: recent.at,
+      recent,
+      check: mode === 'manual' ? null : { at: recent.at, kind: 'success' },
       lastAppliedPlan: draft.id,
       devices: mayWrite ? next.devices : snapshot.devices,
       rulesBase: signature(rules),
@@ -337,11 +360,7 @@ export async function createService(
     } catch (error) {
       throw pendingResult('本机应用进度待核对。', error);
     }
-    const restoredProviders = providerIds.filter(id => pulls.some(row => row.resource === id));
-    if (pulls.some(row => row.resource === commonResource)) {
-      for (const id of providerIds) if (selected.has(id) && !restoredProviders.includes(id)) restoredProviders.push(id);
-    }
-    return { pushed, pulled: pulls.length, at: changes.last, issues: local.issues, restoredProviders };
+    return { ...recent, issues };
   }
   function schedule() {
     clearInterval(timer);
@@ -353,16 +372,18 @@ export async function createService(
     timer = setInterval(async () => {
       nextCheck = clock() + interval;
       if (closed || busy || (draft && clock() - draft.at < 15 * 60_000)) return;
-      busy = true;
+      checking = busy = true;
       try {
         if (!current().last) return;
         const p = await preview();
         await apply({ plan: p.id }, mode);
-        error = '';
       } catch (e) {
-        error = e.message;
+        const needsReview = e.uncertain || ['preview-conflict', 'preview-stale'].includes(e.syncState);
+        // Keep the completed result available even if a later background check failed.
+        const check = { at: clock(), kind: needsReview ? 'review' : 'failed', message: e.message };
+        try { await save({ check }); } catch { /* The next check can retry a local state write. */ }
       } finally {
-        busy = false;
+        checking = busy = false;
         draft = null;
       }
     }, interval);
@@ -439,13 +460,13 @@ export async function createService(
           rules,
           bindings,
           devices: snapshot.devices,
-          ...(changed ? { base: {}, last: null, rulesBase: signature(rules) } : {}),
+          ...(changed ? { base: {}, last: null, recent: null, check: null, lastAppliedPlan: null, rulesBase: signature(rules) } : {}),
         });
         schedule();
         return { ok: true };
       }
       if (action === 'disconnect') {
-        await save({ dav: null, devices: {}, base: {}, last: null });
+        await save({ dav: null, devices: {}, base: {}, last: null, recent: null, check: null, lastAppliedPlan: null });
         tested = null;
         schedule();
         return {};

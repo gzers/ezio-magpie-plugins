@@ -202,7 +202,7 @@ export function journal(folder) {
           : { ...op, before: op.after, after: op.before },
       );
       // A crash during undo resumes in exactly the same way as a normal pull.
-      const pending = await this.prepare(ops, null, { base: {}, last: Date.now() });
+      const pending = await this.prepare(ops, null, { base: {}, last: Date.now(), recent: null, check: null });
       await this.finish(pending, store);
       await fs.rm(previous, { force: true });
     },

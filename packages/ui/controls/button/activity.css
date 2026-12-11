@@ -9,5 +9,8 @@ button.vane-button.button-activity { display: inline-grid; grid-template-columns
   border: 1.5px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; visibility: hidden;
 }
 .button-activity[data-waiting] > .activity-label::after { visibility: visible; animation: vane-wait .8s linear infinite; }
+.button-activity[data-compact-activity] > .activity-label { gap: 0; }
+.activity-description { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.button-activity[data-compact-activity][aria-busy="true"] > .activity-label::after { visibility: visible; }
 @keyframes vane-wait { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .button-activity[data-waiting] > .activity-label::after { animation: none; } }

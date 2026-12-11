@@ -62,6 +62,20 @@ try {
   await new Promise(done => holder.close(done));
   await frame.getByRole('button', {name:'重试'}).click();
   await frame.locator('#rows .sync-card').first().waitFor({timeout: 35000});
+  const widths = await frame.locator('.sync-list-buttons button').evaluateAll(buttons =>
+    buttons.map(button => button.getBoundingClientRect().width));
+  if (widths.length !== 2 || Math.abs(widths[0] - widths[1]) > 1 || widths[0] > 96)
+    throw Error('Refresh and Add must be compact and equal-width');
+  await frame.locator('#refreshItems').click();
+  const notice = frame.locator('.ui-notification');
+  await notice.filter({ hasText: '同步内容已刷新' }).waitFor();
+  const centered = await notice.evaluate(async element => {
+    await Promise.all(element.getAnimations().map(animation => animation.finished));
+    const rect = element.getBoundingClientRect();
+    return Math.abs(rect.top - 12) < 2 && Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 2;
+  });
+  if (!centered) throw Error('Notification is not aligned to the current canvas');
+  await notice.waitFor({ state: 'detached', timeout: 6500 });
   await frame.locator('#connection').click();
   // Settings reuses the dialog and hides the most recent action's content.
   const settingsWidth = () => frame.locator('#settingsHead').evaluate(el => el.getBoundingClientRect().width);
@@ -74,7 +88,7 @@ try {
   if (await settingsWidth() !== initialWidth) throw Error('Hidden sync result changed the settings width');
   await frame.locator('#tab-about').click();
   await frame.getByText(`当前版本 · ${version}`, { exact: true }).waitFor();
-  console.log('Windows desktop: unrelated HTTP 200 rejected, original port recovered with one click, About verified');
+  console.log('Windows desktop: occupied port recovery, compact toolbar, transient centered toast, Settings and About verified');
 } finally {
   if (holder.listening) holder.close();
   if (browser) await browser.close().catch(() => {});

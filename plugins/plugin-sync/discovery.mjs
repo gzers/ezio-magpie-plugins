@@ -62,14 +62,13 @@ export async function discover(profile, state) {
       const sources = await Promise.all(
         item.sources.map(async (source) => {
           const override = state.bindings[bindingKey(item.package, source.id)];
-          const automatic =
-            source.file && item.root?.type === 'profile'
-              ? path.join(profile, item.root.relative, source.file)
-              : '';
-          const location = source.kind === 'manifest' ? state.dav?.url || '' : override || automatic;
+          const localManifest = source.kind === 'manifest';
+          const automatic = localManifest ? path.join(profile, 'plugin-sync', 'device.json')
+            : source.file && item.root?.type === 'profile' ? path.join(profile, item.root.relative, source.file) : '';
+          const location = localManifest ? automatic : override || automatic;
           let reason = '';
           if (!location) reason = '待绑定';
-          else if (source.kind !== 'manifest') {
+          else {
             try {
               const stat = await fs.lstat(location);
               if (source.kind === 'directory' ? !stat.isDirectory() : !stat.isFile())
@@ -89,8 +88,8 @@ export async function discover(profile, state) {
             reason,
             mode: reason
               ? '待绑定'
-              : source.kind === 'manifest'
-                ? '共享快照'
+              : localManifest
+                ? '本机配置'
                 : override
                   ? item.manual
                     ? '手动绑定'
@@ -99,12 +98,21 @@ export async function discover(profile, state) {
           };
         }),
       );
+      const installedDirectory = packageDirs.get(item.package) || path.join(profile, 'plugins', 'node_modules', item.package);
+      let installedVersion;
+      if (item.minimumVersion) {
+        const manifest = await readJSON(path.join(installedDirectory, 'package.json'), {}).catch(() => ({}));
+        installedVersion = manifest?.name === item.package && typeof manifest.version === 'string' ? manifest.version : '';
+      }
       return {
         ...item,
         sources,
-        ...(item.adapter === 'vane-backup' && {
-          installedDirectory:
-            packageDirs.get(item.package) || path.join(profile, 'plugins', 'node_modules', item.package),
+        ...(item.adapter === 'vane-backup' && { installedDirectory }),
+        ...(installedVersion !== undefined && { installedVersion }),
+        ...(item.minimumVersion && !Bun.semver.satisfies(installedVersion, `>=${item.minimumVersion}`) && {
+          unavailable: installedVersion
+            ? `本机 ${item.package} ${installedVersion} 未达到同步所需版本。请更新到 ${item.minimumVersion} 及以上。`
+            : `尚未确认本机 ${item.package} 的安装版本。安装或更新到 ${item.minimumVersion} 及以上后再同步。`,
         }),
       };
     }),

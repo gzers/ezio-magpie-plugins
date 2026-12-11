@@ -46,6 +46,50 @@ test('persistent conflict expires, leaves the owner alive and later recovers', a
   await page.close();
 });
 
+test('replacement takes the same port once the old Plugin Sync stops applying, while its Bun host survives', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'plugin-sync-handoff-'));
+  const portProbe = occupy(), port = portProbe.port;
+  await portProbe.stop(true);
+  const entry = new URL('../http.mjs', import.meta.url).href;
+  const spawn = role => Bun.spawn([
+    process.execPath, '-e', `
+      import { existsSync, writeFileSync } from 'node:fs';
+      import { join } from 'node:path';
+      const { startPage } = await import(${JSON.stringify(entry)});
+      const [profile, port, role] = Bun.argv.slice(-3);
+      await startPage(Number(port), () => {
+        writeFileSync(join(profile, role), '');
+        return {
+          close() {},
+          tryRetire() { return existsSync(join(profile, 'drained')); },
+        };
+      }, () => () => {}, profile);
+      console.log('ready');
+      setInterval(() => {}, 50);
+    `, root, String(port), role,
+  ], { stdout: 'pipe', stderr: 'inherit' });
+  const old = spawn('old');
+  const oldOutput = old.stdout.getReader();
+  let next, nextOutput;
+  try {
+    expect(new TextDecoder().decode((await oldOutput.read()).value)).toContain('ready');
+    next = spawn('next');
+    nextOutput = next.stdout.getReader();
+    await Bun.sleep(450);
+    expect(await Bun.file(join(root, 'next')).exists()).toBe(false);
+    expect((await fetch(`http://127.0.0.1:${port}/`)).status).toBe(200);
+    await writeFile(join(root, 'drained'), '');
+    expect(new TextDecoder().decode((await nextOutput.read()).value)).toContain('ready');
+    expect(old.exitCode).toBeNull();
+    expect((await fetch(`http://127.0.0.1:${port}/`)).status).toBe(200);
+  } finally {
+    next?.kill();
+    old.kill();
+    await Promise.all([old.exited, next?.exited, oldOutput.cancel(), nextOutput?.cancel()]);
+    await rm(root, { recursive: true, force: true });
+  }
+}, 10000);
+
 test('a host credential lock prevents any write until released', async () => {
   const root = await mkdtemp(join(tmpdir(), 'plugin-sync-lock-'));
   try {

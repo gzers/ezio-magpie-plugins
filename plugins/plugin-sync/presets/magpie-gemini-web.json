@@ -36,6 +36,7 @@
   ],
   "schemaVersion": 1,
   "verifiedWith": "0.21.0",
+  "minimumVersion": "0.21.0",
   "adapter": "service-connection",
   "root": {
     "type": "profile",

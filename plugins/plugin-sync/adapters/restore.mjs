@@ -83,5 +83,7 @@ export async function restoreOperations(profile, items, local, rows) {
       ops.push({ type: 'file', file, root, before, after });
     }
   }
-  return ops;
+  // The running Magpie notices changes to plugins.json and may reload Bun.
+  // Apply the provider files and other local changes before publishing it.
+  return ops.sort((a, b) => Number(a.hostFile === 'plugin-registration') - Number(b.hostFile === 'plugin-registration'));
 }

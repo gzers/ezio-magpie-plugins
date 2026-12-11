@@ -131,6 +131,9 @@ async function fixture(fn, options = {}) {
     async function peer(name) {
       const profile = join(root, name);
       await mkdir(profile);
+      const pluginDir = join(profile, 'plugins', 'node_modules', 'magpie-gemini-web');
+      await mkdir(pluginDir, { recursive: true });
+      await writeFile(join(pluginDir, 'package.json'), JSON.stringify({ name: 'magpie-gemini-web', version: '0.21.0' }));
       await writeFile(
         join(profile, 'plugins.json'),
         JSON.stringify({
@@ -203,7 +206,8 @@ test('fresh target restores only selected service; decrypted credentials never e
     await b.connect();
     const preview = await b.run('preview', { restore: true });
     expect(JSON.stringify(preview)).not.toContain(secret);
-    await b.run('apply', { plan: preview.id, rules: preview.rules });
+    const restoredResult = await b.run('apply', { plan: preview.id, rules: preview.rules });
+    expect(restoredResult.restoredProviders).toEqual(['gemini-web']);
     const restored = await read(b.profile, 'plugin-auth.json');
     expect(restored['gemini-web'].key).toBe(secret);
     expect(restored.other.refresh).toBe(unrelated);
@@ -294,6 +298,43 @@ test('portable paths, missing snapshot entries and symlink boundary', async () =
   });
   expect(parts.auth).toEqual([]);
 });
+
+test('old Gemini option schemas and plugins present on another device do not block other pulls', async () =>
+  fixture(async ({ peer, root }) => {
+    const a = await peer('A'), b = await peer('B');
+    const custom = `custom-${randomUUID()}`, source = `p-${randomUUID()}`;
+    const sampleA = join(root, 'source.txt'), sampleB = join(root, 'target.txt');
+    await writeFile(sampleA, 'synced');
+    await writeFile(sampleB, 'local');
+    for (const [p, file] of [[a, sampleA], [b, sampleB]]) {
+      await p.run('custom_save', { package: custom, name: 'Portable sample', sources: [{ id: source, label: 'sample', kind: 'file' }], bindings: { [source]: file } });
+    }
+    await save(a.profile, 'plugins.json', { plugins: [
+      { spec: 'magpie-gemini-web@latest', options: { allowInsecureBaseURL: true } },
+      { spec: '@fixture/remote-only' },
+    ] });
+    const old = { plugins: [{ spec: 'magpie-gemini-web@0.20.0', options: {} }] };
+    await save(b.profile, 'plugins.json', old);
+    await save(b.profile, 'plugins/node_modules/magpie-gemini-web/package.json', { name: 'magpie-gemini-web', version: '0.20.0' });
+    await a.connect();
+    await b.connect();
+    expect((await a.run('status')).items.find(i => i.package === 'magpie-plugin-sync').sources.map(s => s.location))
+      .toEqual(Array(2).fill(join(a.profile, 'plugin-sync', 'device.json')));
+    await apply(a, false, (r) => {
+      r.selected = [custom, 'gemini-web'];
+      r.directions = { [custom]: 'push', 'gemini-web': 'push' };
+    });
+    const preview = await b.run('preview');
+    expect(preview.items.find(i => i.package === 'magpie-gemini-web').unavailable).toContain('0.20.0');
+    expect(preview.issues.join(' ')).toContain('@fixture/remote-only');
+    expect(preview.rows.some(row => row.resource === '@gemini')).toBe(false);
+    preview.rules.selected = [custom];
+    preview.rules.directions[custom] = 'pull';
+    const result = await b.run('apply', { plan: preview.id, rules: preview.rules });
+    expect(result.pulled).toBe(1);
+    expect(await readFile(sampleB, 'utf8')).toBe('synced');
+    expect(await read(b.profile, 'plugins.json')).toEqual(old);
+  }));
 
 test('two profiles restore Vane through its backup validator, preserving generation semantics on undo', async () =>
   fixture(async ({ peer }) => {

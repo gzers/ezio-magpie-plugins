@@ -17,6 +17,7 @@ for (const file of registry.presets) {
   const preset = await read(file);
   function check(ok, message) { if (!ok) throw Error(`${file}: ${message}`); }
   check(preset.schemaVersion === 1 && preset.package && !packages.has(preset.package), '无效的包或版本');
+  if (preset.minimumVersion !== undefined) check(typeof preset.minimumVersion === 'string' && /^\d+\.\d+\.\d+$/.test(preset.minimumVersion), '最低版本无效');
   packages.add(preset.package);
   check(['vane-backup','service-connection','snapshot-manifest'].includes(preset.adapter), '未知的适配器');
   check(preset.root.type === (preset.adapter === 'snapshot-manifest' ? 'manifest' : 'profile'), '无效的来源');

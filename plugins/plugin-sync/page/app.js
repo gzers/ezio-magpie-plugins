@@ -19,7 +19,7 @@ async function call(action, input = {}) {
     result = await response.json();
   } catch (cause) {
     const detail = response ? `（本机 HTTP ${response.status}）` : '';
-    throw Object.assign(Error(`未收到本机插件服务的完整响应${detail}，请检查 Plugin Sync 是否仍在运行。`),
+    throw Object.assign(Error(`未收到本机插件服务的完整响应${detail}。若 Magpie 正在重载插件，请从侧栏重新打开 Plugin Sync。`),
       { uncertain: action === 'apply', cause });
   }
   if (!response.ok) throw Object.assign(Error(result.error || `本机 HTTP ${response.status}`), {
@@ -177,9 +177,9 @@ function locationRow(s, pkg, local) {
   const loc = s.location || '',
     usable = !!loc && !s.reason && s.mode !== '待绑定';
   const open =
-    usable && local && s.kind !== 'manifest'
+    usable && local
       ? icon(
-          s.kind === 'file' ? '打开所在文件夹' : '打开文件夹',
+          s.kind === 'directory' ? '打开文件夹' : '打开所在文件夹',
           'i-open-folder',
           `data-open="${text(s.id)}" data-pkg="${text(pkg)}"`,
         )
@@ -195,6 +195,11 @@ function drawItems() {
   const filter = $('sourceFilter').value;
   const items = state.items.filter((i) => filter === 'all' || (i.manual ? 'manual' : 'auto') === filter);
   $('count').textContent = items.length + ' 项';
+  const otherPlugins = state.otherPlugins || [];
+  $('otherPlugins').hidden = !otherPlugins.length;
+  $('otherPlugins').textContent = otherPlugins.length
+    ? `其他设备上报了本机尚未启用或安装的插件，同步时会跳过：${otherPlugins.map(p => `${p.name}（${p.devices.join('、')}）`).join('、')}`
+    : '';
   $('rows').innerHTML =
     items
       .map((i) => {
@@ -207,7 +212,7 @@ function drawItems() {
             return `<section><strong>${text(dev.name)}</strong><small>${text(dev.id)} · ${text(fmt(dev.reportedAt))}</small>${reported.length ? table(reported, id, false) : '<p>该设备尚未上报此项路径。</p>'}</section>`;
           })
           .join('');
-        return `<section class="row preview-item sync-card"><header><div class="item-directory"><div class="item-heading"><strong>${text(i.name)}</strong><span class="item-source">${i.manual ? '手动添加' : '自动发现'}</span></div><p class="item-description">${text(i.scope)}</p></div><div class="list-actions">${i.manual ? button('删除', `data-remove="${id}" data-tone="warn"`) : ''}${button('编辑', `data-edit="${id}"`)}</div></header><div class="card-paths"><details class="profile-sources"><summary>同步路径（${i.sources.length}）</summary>${table(i.sources, i.package, true)}</details><details class="device-mappings"><summary>查看其他设备路径</summary>${other || '<p>此同步目录尚未登记其他设备。</p>'}</details></div></section>`;
+        return `<section class="row preview-item sync-card"><header><div class="item-directory"><div class="item-heading"><strong>${text(i.name)}</strong><span class="item-source">${i.manual ? '手动添加' : '自动发现'}</span></div><p class="item-description">${text(i.scope)}</p>${i.unavailable ? `<small>${text(i.unavailable)}</small>` : ''}</div><div class="list-actions">${i.manual ? button('删除', `data-remove="${id}" data-tone="warn"`) : ''}${button('编辑', `data-edit="${id}"`)}</div></header><div class="card-paths"><details class="profile-sources"><summary>同步路径（${i.sources.length}）</summary>${table(i.sources, i.package, true)}</details><details class="device-mappings"><summary>查看其他设备路径</summary>${other || '<p>此同步目录尚未登记其他设备。</p>'}</details></div></section>`;
       })
       .join('') || '<p>当前筛选下没有同步项。</p>';
 }
@@ -416,7 +421,7 @@ function supported() {
           return `<li><code>${text(path)}</code><small>${text(source.scope)}</small></li>`;
         })
         .join('');
-      return `<div class="supported-plugin"><details><summary>${text(plugin.name)}</summary>${plugin.name !== plugin.package ? `<small>${text(plugin.package)}</small>` : ''}<small>首次支持日期 · <time datetime="${plugin.supportedSince}">${plugin.supportedSince}</time></small><ul>${resources}</ul><h4>预设同步内容</h4><ul>${sources}</ul><h4>恢复方式</h4><p>${text(plugin.restore)}</p><small>排除范围 · ${text(plugin.excludes.join('、'))}</small></details><a href="${text(plugin.projectUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${text(plugin.name)} 项目主页">项目主页</a></div>`;
+      return `<div class="supported-plugin"><details><summary>${text(plugin.name)}</summary>${plugin.name !== plugin.package ? `<small>${text(plugin.package)}</small>` : ''}<small>首次支持日期 · <time datetime="${plugin.supportedSince}">${plugin.supportedSince}</time></small>${plugin.minimumVersion ? `<p>同步所需版本 ${text(plugin.minimumVersion)} 及以上</p>` : ''}<ul>${resources}</ul><h4>预设同步内容</h4><ul>${sources}</ul><h4>恢复方式</h4><p>${text(plugin.restore)}</p><small>排除范围 · ${text(plugin.excludes.join('、'))}</small></details><a href="${text(plugin.projectUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${text(plugin.name)} 项目主页">项目主页</a></div>`;
     })
     .join('');
 }
@@ -481,7 +486,7 @@ async function startPreview(restore = false) {
 async function returnToPreview(reason) {
   const recheck = reason === 'recheck';
   const next = await call('preview', { restore: preview.restore, ...(recheck && { previousPlan: preview.id }) });
-  const valid = new Set(next.items.flatMap((i) => i.resources.map((r) => r.id)));
+  const valid = new Set(next.items.filter(i => !i.unavailable).flatMap(i => i.resources.map(r => r.id)));
   next.rules.selected = draft.selected.filter((id) => valid.has(id));
   for (const id of [...valid, '@gemini'])
     if (draft.directions[id]) next.rules.directions[id] = draft.directions[id];
@@ -521,6 +526,7 @@ function renderPreview(note = '') {
   ).length;
   const cards = preview.items
     .map((i) => {
+      if (i.unavailable) return `<section class="vane-settings-section preview-package"><header class="package-heading"><h3>${text(i.name)}</h3></header><p>${text(i.unavailable)}</p></section>`;
       const resources = i.resources
         .map((r) => {
           const sources = i.sources.filter((s) => !s.shared && r.sourceIds.includes(s.id));
@@ -545,7 +551,7 @@ function renderPreview(note = '') {
       return `<section class="vane-settings-section preview-package">${i.resources.length > 1 || i.adapter === 'snapshot-manifest' ? `<header class="package-heading"><h3>${text(i.name)}</h3></header>` : ''}${resources}${shared}${i.sources.some((s) => s.reason) && i.adapter !== 'snapshot-manifest' ? button('绑定本机路径', `data-bind="${text(i.package)}"`) : ''}</section>`;
     })
     .join('');
-  const all = preview.items.flatMap((i) =>
+  const all = preview.items.filter(i => !i.unavailable).flatMap((i) =>
     i.resources.filter((r) => r.delivery !== 'manifest').map((r) => r.id),
   );
   const blocked = !draft.selected.length ? '请勾选同步项。'
@@ -590,7 +596,7 @@ function renderPreview(note = '') {
     panelMode(
       'dialog',
       '同步结果',
-      `<p>已推送 ${result.pushed} 项差异，已拉取 ${result.pulled} 项差异。</p>${errArea}<footer>${button('完成', 'id="done"')}</footer>`,
+      `<p>已推送 ${result.pushed} 项差异，已拉取 ${result.pulled} 项差异。</p>${result.restoredProviders?.length ? '<p>供应商配置已写入本机。请到 Magpie 的「模型 → 供应商」检查。如果还显示旧配置，请点击该页右上角的刷新按钮。</p>' : ''}${errArea}<footer>${button('完成', 'id="done"')}</footer>`,
     );
     $('done').onclick = close;
     $('done').focus();

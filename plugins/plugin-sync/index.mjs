@@ -25,7 +25,8 @@ export default {
     return (startup ??= (async () => {
       const port = options?.controlPort ?? 43697;
       if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error('Plugin Sync 端口无效');
-      const { service } = await startPage(port, () => createService(profilePath(input)));
+      const profile = profilePath(input);
+      const { service } = await startPage(port, () => createService(profile), undefined, profile);
       const tool = {};
       for (const [name, [description, properties, required]] of Object.entries(specs))
         tool[name] = {

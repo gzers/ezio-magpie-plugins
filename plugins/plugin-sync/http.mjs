@@ -1,6 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { publishReady } from './sync/page-signal.mjs';
+import { pageOwner } from './sync/page-owner.mjs';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('./page/', import.meta.url));
 const assets = new Set(
@@ -63,33 +64,60 @@ function listen(port, getService) {
 
 // Keep the successful bind through initialization. A probe-and-close would
 // give a retiring or competing host another chance to take this address.
-export async function startPage(port, initialize, announce = publishReady) {
-  const deadline = performance.now() + 2400;
+export async function startPage(port, initialize, announce = publishReady, profile) {
+  const owner = profile ? pageOwner(profile, port) : null;
+  let deadline = Date.now() + 2400;
+  let cancelHandoff, releaseOwner, releaseSignal;
   let listener, service;
-  for (;;) {
-    try {
-      listener = listen(port, () => service);
-      break;
-    } catch (error) {
-      if (error.code !== 'EADDRINUSE') throw error;
-      const remaining = deadline - performance.now();
-      if (remaining <= 0) {
-        throw Object.assign(new Error(`127.0.0.1:${port} 仍被占用。旧调用结束后可重试；如需更换端口，请设置插件选项 controlPort。`, { cause: error }), { code: error.code });
-      }
-      await Bun.sleep(Math.min(150, remaining));
-    }
-  }
+  let handoffChecked = false;
   try {
+    for (;;) {
+      try {
+        listener = listen(port, () => service);
+        break;
+      } catch (error) {
+        if (error.code !== 'EADDRINUSE') throw error;
+        if (!handoffChecked) {
+          handoffChecked = true;
+          const expires = Date.now() + 5300;
+          cancelHandoff = owner?.request(expires);
+          if (cancelHandoff) deadline = expires;
+        }
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) {
+          const hint = cancelHandoff ? '上一个 Plugin Sync 实例仍在同步。等待同步结束后重试。'
+            : '如果刚重载了 Magpie，请等待原请求结束后重试。持续占用时可检查占用进程或设置 controlPort。';
+          throw Object.assign(new Error(`127.0.0.1:${port} 仍被占用。${hint}`, { cause: error }), { code: error.code });
+        }
+        await Bun.sleep(Math.min(150, remaining));
+      }
+    }
     service = await initialize();
-    const releaseSignal = announce(port);
-    return { service, listener, async close() {
-      releaseSignal();
+    releaseSignal = announce(port);
+    async function close() {
       service.close();
+      releaseSignal?.();
+      releaseOwner?.();
       await listener.stop(true);
-    } };
+    }
+    releaseOwner = owner?.claim(
+      () => {
+        // The replacement's boot page needs a heartbeat from the new host.
+        releaseSignal?.();
+        releaseSignal = undefined;
+        if (service.tryRetire()) void close();
+      },
+      () => {
+        try { releaseSignal = announce(port); } catch {}
+      },
+    );
+    return { service, listener, close };
   } catch (error) {
     service?.close();
-    await listener.stop(true);
+    releaseSignal?.();
+    await listener?.stop(true);
     throw error;
+  } finally {
+    cancelHandoff?.();
   }
 }

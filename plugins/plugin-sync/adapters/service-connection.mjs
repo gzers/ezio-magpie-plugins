@@ -3,7 +3,7 @@ import { plain } from '../sync/files.mjs';
 
 export const providerIds = ['ai-studio', 'gemini-web'];
 export const packageName = 'magpie-gemini-web';
-const specPattern = /^magpie-gemini-web(?:@(?:latest|[\d]+\.[\d]+\.[\d]+(?:-[\w.-]+)?))?$/;
+const specPattern = /^(?:npm:)?magpie-gemini-web(?:@(?:latest|[\d]+\.[\d]+\.[\d]+(?:-[\w.-]+)?))?$/;
 const slotOf = (slot, id) => slot === id || slot.startsWith(`${id}#`);
 const record = (object, fields) =>
   Object.fromEntries(fields.filter((k) => Object.hasOwn(object, k)).map((k) => [k, object[k]]));

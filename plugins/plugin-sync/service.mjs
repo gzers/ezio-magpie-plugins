@@ -47,6 +47,22 @@ function report(state, items) {
     ),
   };
 }
+function otherDevicePlugins(items, devices, currentId) {
+  const local = new Set(items.map(item => item.package));
+  const missing = new Map();
+  for (const device of Object.values(devices)) {
+    if (device.deviceId === currentId) continue;
+    for (const entry of device.paths) {
+      const name = entry.itemId;
+      if (local.has(name) || name.startsWith('custom-') || !/^(?:@[\w.-]+\/)?[\w.-]+$/.test(name)) continue;
+      if (!missing.has(name)) missing.set(name, new Set());
+      missing.get(name).add(device.displayName);
+    }
+  }
+  return [...missing].sort(([a], [b]) => a.localeCompare(b)).map(([name, registeredOn]) => ({
+    name, devices: [...registeredOn],
+  }));
+}
 const intersects = (a, b) => a === b || a.startsWith(b + path.sep) || b.startsWith(a + path.sep);
 const stalePreview = (message) => Object.assign(Error(message), { syncState: 'preview-stale' });
 const pendingResult = (message, cause) => Object.assign(Error(`${message}${cause.message}`, { cause }), { uncertain: true });
@@ -68,6 +84,7 @@ export async function createService(
   const store = await openState(profile),
     log = journal(store.folder);
   let busy = false,
+    closed = false,
     draft = null,
     tested = null,
     timer = null,
@@ -108,6 +125,7 @@ export async function createService(
   }
   async function status() {
     const s = current();
+    const items = await list();
     const devices = Object.fromEntries(
       Object.entries(s.devices).map(([id, d]) => [
         id,
@@ -118,8 +136,8 @@ export async function createService(
           paths: d.paths.map((p) => ({
             package: p.itemId,
             id: p.pathId,
-            location: p.resolvedPath,
-            mode: p.bindingStatus,
+            location: /^https?:\/\//i.test(p.resolvedPath) ? '' : p.resolvedPath,
+            mode: /^https?:\/\//i.test(p.resolvedPath) ? '尚未上报本机路径' : p.bindingStatus,
           })),
         },
       ]),
@@ -136,10 +154,11 @@ export async function createService(
       error,
       undo: !!(await log.undo()),
       pending: !!(await log.pending()),
-      items: await list(),
+      items,
+      otherPlugins: otherDevicePlugins(items, s.devices, s.id),
       devices,
       catalog,
-      version: '0.1.5',
+      version: '0.1.6',
     };
   }
   async function checkedBindings(item, changes) {
@@ -186,7 +205,7 @@ export async function createService(
         : s.rules;
     const items = await discover(profile, { ...s, rules: inherited });
     const selectable = items
-      .filter((i) => i.adapter !== 'snapshot-manifest')
+      .filter((i) => i.adapter !== 'snapshot-manifest' && !i.unavailable)
       .flatMap((i) => i.resources.map((r) => r.id));
     const rules = rulesOf({
       ...inherited,
@@ -198,6 +217,8 @@ export async function createService(
     });
     if (input.item && !selectable.includes(input.item)) throw Error('同步项不存在');
     const local = await collect(profile, items, selectable);
+    local.issues.push(...otherDevicePlugins(items, snapshot.devices, s.id).map(p =>
+      `${p.name} 由 ${p.devices.join('、')} 上报，本机尚未启用或安装。已跳过此插件。`));
     const rows = differences(local.files, snapshot.files, s.base, local.available);
     if (input.restore) {
       if (!remote) throw Error('远端尚无快照');
@@ -238,6 +259,8 @@ export async function createService(
     if ((latest.remote?.version ?? null) !== (remote?.version ?? null))
       throw stalePreview('远端快照已变化，请重新预览。');
     const activeItems = await discover(profile, { ...current(), rules });
+    if (activeItems.some(item => item.unavailable && item.resources.some(resource => selected.has(resource.id))))
+      throw stalePreview('所选插件的安装版本已变化，请重新预览。');
     const check = await collect(profile, activeItems, rules.selected);
     if (!selected.size || ![...check.available].some((k) => selected.has(JSON.parse(k)[0])))
       throw Error('所选项目均未绑定可用的本机路径');
@@ -314,7 +337,11 @@ export async function createService(
     } catch (error) {
       throw pendingResult('本机应用进度待核对。', error);
     }
-    return { pushed, pulled: pulls.length, at: changes.last, issues: local.issues };
+    const restoredProviders = providerIds.filter(id => pulls.some(row => row.resource === id));
+    if (pulls.some(row => row.resource === commonResource)) {
+      for (const id of providerIds) if (selected.has(id) && !restoredProviders.includes(id)) restoredProviders.push(id);
+    }
+    return { pushed, pulled: pulls.length, at: changes.last, issues: local.issues, restoredProviders };
   }
   function schedule() {
     clearInterval(timer);
@@ -325,7 +352,7 @@ export async function createService(
     nextCheck = clock() + interval;
     timer = setInterval(async () => {
       nextCheck = clock() + interval;
-      if (busy || (draft && clock() - draft.at < 15 * 60_000)) return;
+      if (closed || busy || (draft && clock() - draft.at < 15 * 60_000)) return;
       busy = true;
       try {
         if (!current().last) return;
@@ -342,6 +369,7 @@ export async function createService(
     timer.unref?.();
   }
   async function execute(action, input = {}) {
+    if (closed) throw Error('Plugin Sync 已交接给新实例，请重新打开页面或重试工具调用。');
     if (action === 'status') return status();
     if (action === 'items_list') return list();
     if (busy) throw Error('已有操作正在执行');
@@ -477,7 +505,7 @@ export async function createService(
       }
       if (action === 'open_folder') {
         const source = item.sources.find((s) => s.id === input.source);
-        if (!source || source.reason || source.kind === 'manifest') throw Error('当前设备没有可打开的路径');
+        if (!source || source.reason) throw Error('当前设备没有可打开的路径');
         const folder = source.kind === 'directory' ? source.location : path.dirname(source.location);
         const exe = { darwin: 'open', win32: 'explorer.exe', linux: 'xdg-open' }[os.platform()];
         const proc = spawn(exe, [folder], { detached: true, stdio: 'ignore' });
@@ -494,5 +522,16 @@ export async function createService(
     }
   }
   schedule();
-  return { execute, close: () => clearInterval(timer) };
+  const close = () => {
+    closed = true;
+    clearInterval(timer);
+  };
+  return {
+    execute, close,
+    tryRetire() {
+      if (busy) return false;
+      close();
+      return true;
+    },
+  };
 }

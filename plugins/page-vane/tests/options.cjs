@@ -33,7 +33,7 @@ async function verify(engine, viewport, colorScheme) {
     await button('创建并编辑').click();
     await settings.getByRole('radio', { name: '浅色', exact: true }).check();
     await settings.getByRole('spinbutton', { name: '动画速度倍率' }).fill('2.75');
-    await button('应用').click();
+    await button('返回看板').click();
     await settings.waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => preferences.motionScale), 2.75);
     await page.reload();
@@ -79,7 +79,7 @@ async function verify(engine, viewport, colorScheme) {
     assert.equal(zip.subarray(0, 2).toString(), 'PK');
     await tab('常规');
     await button('恢复默认').click();
-    await button('应用').click();
+    await button('返回看板').click();
     await settings.waitFor({ state: 'hidden' });
     await start();
     await tab('备份同步');
@@ -87,7 +87,7 @@ async function verify(engine, viewport, colorScheme) {
     const restore = settings.getByRole('dialog').filter({ hasText: '恢复 Vane 设置' });
     await restore.getByRole('button', { name: '应用' }).click();
     await restore.waitFor({ state: 'hidden' });
-    await settings.getByText('已恢复并读回设置。').waitFor();
+    await settings.locator('.ui-notification').getByText('已恢复并读回设置。').waitFor();
     await button('返回看板').click();
     await settings.waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => preferences.window), 'today');
@@ -114,7 +114,7 @@ async function verify(engine, viewport, colorScheme) {
       revisions: revisionResponse.request().postDataJSON().appearance.versions.map(({name,revision,profileId})=>({name,revision,profileId})),
     }));
     assert.equal((await revisionResponse.json()).options.motionScale, 1.25);
-    await settings.locator('[data-look-status]').getByText(/已保存/).waitFor({state:'attached'});
+    await settings.locator('.ui-notification').getByText(/已保存/).waitFor({state:'attached'});
     await page.reload();
     await page.waitForFunction(() => preferences.motionScale === 1.25);
     await start();
@@ -124,7 +124,7 @@ async function verify(engine, viewport, colorScheme) {
     assert.equal(await settings.locator('.vil-prompt-box').evaluate(el => getComputedStyle(el).paddingTop), '14px');
     await tab('外观方案');
     await settings.getByRole('button', { name: /星空/ }).first().click();
-    await button('应用').click();
+    await button('返回看板').click();
     await settings.waitFor({ state: 'hidden' });
     assert.deepEqual(await page.locator('#vane-effect-backdrop .look-timeline').evaluate(el => {
       const r = el.getBoundingClientRect();

@@ -98,11 +98,14 @@ function applyPeriod(period, { updateURL = true } = {}) {
   const picker = $('period-picker')
   if (picker.matches(':popover-open')) picker.hidePopover()
   render()
-  $('period-toggle').focus({ preventScroll: true })
-  say(`统计窗口已切换为${period.label}。`)
+  if (updateURL) {
+    $('period-toggle').focus({ preventScroll: true })
+    vaneFeedback.show(`统计窗口已切换为${period.label}。`, 'info')
+  }
 }
 function preparePeriodPicker() {
   const picker = $('period-picker'), trigger = $('period-toggle'), form = $('period-form')
+  const error = form.querySelector('[data-period-error]')
   const from = form.elements.from, to = form.elements.to
   for (const key of ['all', 'today', 'yesterday', '1', '6', '24', '7d', '30d']) {
     const button = document.createElement('button')
@@ -125,15 +128,18 @@ function preparePeriodPicker() {
       for (const input of [from, to]) input.max = today
       from.value = state.period.from || today
       to.value = state.period.to || today
+      error.textContent = ''
       to.setCustomValidity('')
     }
   })
   picker.addEventListener('toggle', () => { if (picker.matches(':popover-open')) align() })
-  form.addEventListener('input', () => to.setCustomValidity(''))
+  form.addEventListener('input', () => { to.setCustomValidity(''); error.textContent = '' })
+  form.addEventListener('invalid', event => { error.textContent = event.target.validationMessage }, true)
   const applyDates = event => {
     event.preventDefault()
     to.setCustomValidity(from.value > to.value ? '结束日期须等于或晚于开始日期' : '')
-    if (form.reportValidity()) applyPeriod(readPeriod('custom', from.value, to.value))
+    if (form.checkValidity()) applyPeriod(readPeriod('custom', from.value, to.value))
+    else form.querySelector(':invalid:not(fieldset)')?.focus()
   }
   // Magpie embeds pages with allow-scripts. Complete the local selection on
   // button activation because the frame's sandbox blocks native form submission.

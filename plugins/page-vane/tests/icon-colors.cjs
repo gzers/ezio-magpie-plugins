@@ -44,6 +44,23 @@ async function verify(engine) {
       await page.locator('.vane-transfer-dialog[open] .vane-apply').click();
       await page.locator('.vane-transfer-dialog').waitFor({state:'hidden'});
     }
+    const batch = path.join(tls,'batch');
+    fs.mkdirSync(batch);
+    fs.writeFileSync(path.join(batch,'ok.png'),red);
+    fs.writeFileSync(path.join(batch,'broken.png'),'invalid');
+    await settings.locator('[data-lib-import]').click();
+    const chooser = page.waitForEvent('filechooser');
+    await settings.locator('[data-lib-io=folder]').click();
+    await (await chooser).setFiles(batch);
+    const transfer = page.locator('.vane-transfer-dialog[open]');
+    await transfer.getByText('将跳过 1 项').waitFor();
+    assert.equal(await transfer.locator('details').evaluate(el=>el.open),false);
+    await transfer.locator('.vane-apply').click();
+    await transfer.waitFor({state:'hidden'});
+    const recent = settings.locator('[data-icons-result]');
+    assert.equal(await recent.evaluate(el=>el.open),false);
+    await recent.locator('summary').click();
+    await recent.getByText(/broken.png/).waitFor();
     const imported = (await api(page,'config')).icons;
     assert(imported.some(icon=>icon.mainColor==='#14aa5a'));
     assert(imported.some(icon=>icon.mainColor==='#e83f28'));

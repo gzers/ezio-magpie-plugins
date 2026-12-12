@@ -149,7 +149,7 @@ async function denseTopology(browser, fixture) {
     await settings.locator('input[name=nodePadding][type=range]').press('End');
     await settings.getByRole('tab', { name: '节点展示' }).click();
     await settings.getByRole('slider', { name: '每侧直显数量' }).press('End');
-    await settings.getByRole('button', { name: '应用', exact: true }).click();
+    await settings.getByRole('button', { name: '返回看板', exact: true }).click();
     await settings.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => document.querySelectorAll('#providers .node-card').length === 6);
     assert.equal(await page.evaluate(() => preferences.nodePadding), 12);

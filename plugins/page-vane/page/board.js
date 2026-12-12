@@ -1201,7 +1201,7 @@ function stopPlayback(renderAfter = true) {
   state.playback = null
   if (renderAfter) {
     render()
-    say('回放已结束，恢复观测视图。')
+    if (!$('vane-options')?.open) vaneFeedback.show('回放已结束。', 'info')
   }
 }
 function schedulePlayback() {
@@ -1233,7 +1233,7 @@ function startPlayback() {
   state.playback = { steps, index: 0 }
   render()
   schedulePlayback()
-  say(`开始按留存顺序回放。共 ${steps.length} 步。`)
+  vaneFeedback.show(`开始回放 · ${steps.length} 步`, 'info')
 }
 {
   const liveMetric = $('live-metric'), detail = $('live-metric-detail')
@@ -1276,11 +1276,12 @@ function startPlayback() {
     iconUse.setAttribute('href', active ? '#i-exit-fullscreen' : '#i-fullscreen')
   })
   button.addEventListener('click', async () => {
+    $('fullscreen-error').textContent = ''
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
     } catch {
-      button.title = '当前窗口无法切换全屏'
+      $('fullscreen-error').textContent = '当前窗口无法切换全屏，请重试。'
     }
   })
 }

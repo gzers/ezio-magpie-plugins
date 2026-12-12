@@ -9,10 +9,6 @@
 }
 .vane-icon-row[open] .vane-icon-mode::after { transform: rotate(45deg); }
 .vane-options-content [hidden] { display: none !important; }
-@media (max-width: 460px) {
-  .vane-options-actions { gap: 4px; }
-  .vane-options-actions button { padding-inline: 9px; }
-}
 @media (prefers-reduced-motion: no-preference) {
   #vane-options[open] { animation: vane-settings-open 220ms cubic-bezier(.22,.61,.36,1) both; }
   @keyframes vane-settings-open { from { opacity: 0; } }
@@ -155,7 +151,20 @@
 .vane-export textarea, #standalone-address input { display: block; width: 100%; margin: 8px 0; padding: 6px; color: var(--text); background: var(--panel); }
 .vane-export textarea { height: min(35vh, 230px); resize: vertical; }
 
-.vane-settings-footer { min-width: 0; }
-.vane-settings-footer .vane-settings-status { margin-block: 4px 8px; color: var(--soft); }
 
 .vane-directory-status { margin: 0 0 8px; color: var(--soft); font-size: 11px; }
+#vane-options {
+  --settings-inset: 14px;
+  --vane-settings-max: 1280px;
+}
+#vane-options[open] { grid-template-rows: auto minmax(0, 1fr); }
+.vane-reset-option button {
+  flex: none; min-height: var(--settings-control); padding: 4px 10px;
+  border: 1px solid var(--settings-line); border-radius: 8px;
+  background: var(--settings-surface);
+}
+.vane-reset-option button:hover { color: var(--accent); }
+.vane-appearance-scope > .vane-reset-option { border-bottom: 0; }
+@media (max-width: 799px) { #vane-options { --settings-inset: 12px; } }
+.vane-settings-status { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
+.vane-options-head [data-action=refresh] { color: var(--accent); }

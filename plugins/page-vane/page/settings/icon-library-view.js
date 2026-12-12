@@ -33,7 +33,7 @@ function mountVaneIconLibrary(host, options) {
   const filterButtons = Object.entries(filterNames).map(([id, name]) => `<button type="button" data-asset-filter="${id}" aria-pressed="${id === 'all'}">${name}</button>`).join('')
   const searchMarkup = (label, placeholder) => `<label class="vil-search"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.5 12.5 4 4"/></svg><input type="search" aria-label="${label}" placeholder="${placeholder}" autocomplete="off"></label>`
   let role = 'agent', view = 'library', filter = 'all', assetKey, targetKey, selectedChoice, currentColor
-  let pickerFilter, restoreFocus
+  let pickerFilter, restoreFocus, viewSession = 0
 
   host.innerHTML = `<nav class="vil-pages" role="tablist" aria-label="节点图标管理"><button type="button" data-lib-view="library" aria-pressed="true">图标库</button><button type="button" data-lib-view="bindings" aria-pressed="false">节点绑定</button><button type="button" data-lib-view="bulk" aria-pressed="false">批量配置</button></nav>
     <div class="vil-layout"><nav class="vil-rail" aria-label="节点角色"><div class="vil-role-list">
@@ -42,11 +42,15 @@ function mountVaneIconLibrary(host, options) {
     <section class="vil-main" aria-labelledby="vil-title"><header class="vil-titlebar"><div><h3 id="vil-title" tabindex="-1"></h3><p class="vil-inventory"></p></div><div class="vil-action-wrap"><button type="button" class="vil-primary" data-lib-import aria-expanded="false"></button>
       <div class="vil-import-menu" hidden><button type="button" data-lib-io="single">单个图标</button><button type="button" data-lib-io="folder">文件夹批量导入</button></div></div></header>
       <div class="vil-tools"><div class="vil-filters" role="group" aria-label="图标来源筛选">${filterButtons}</div>${searchMarkup('搜索图库或节点', '搜索图标')}</div>
-      <div class="vil-scroll" tabindex="0" role="region" aria-label="图标列表"></div><p class="vane-icon-io-status" role="status"></p></section></div><section id="vil-bulk" hidden>
+      <div class="vil-scroll" tabindex="0" role="region" aria-label="图标列表"></div><div class="vil-results">
+        <div data-reset-bindings hidden>${options.resetOption}</div>
+        <div data-import-feedback><p class="vane-icon-io-status ui-notification-inline" role="status"></p>
+          <details class="vane-notification-result" data-icons-result hidden><summary></summary><ul></ul></details>
+        </div></div></section></div><section id="vil-bulk" hidden>
       <h3>通过 Magpie CLI 配置图标</h3>
       <p>复制给 Agent，说明要改哪些节点，可附图片或路径。</p>
       <div class="vil-prompt-box"><p data-agent-prompt>${vaneCli.prompt}</p>
-      <button type="button" class="vil-primary" data-copy-prompt>复制提示词</button><span role="status" aria-live="polite"></span></div></section>`
+      <button type="button" class="vil-primary" data-copy-prompt>复制提示词</button><p class="ui-notification-inline" role="status"></p></div></section>`
   const tabs = [...host.querySelectorAll('[data-lib-view]')]
   const layout = host.querySelector('.vil-layout')
   layout.id = 'vil-catalog'; layout.setAttribute('role', 'tabpanel')
@@ -54,13 +58,17 @@ function mountVaneIconLibrary(host, options) {
   const prompt = bulkPanel.querySelector('[data-agent-prompt]')
   bulkPanel.querySelector('[data-copy-prompt]').onclick = async () => {
     const status = bulkPanel.querySelector('[role=status]')
+    const session = viewSession
+    status.textContent = ''
     try {
       await navigator.clipboard.writeText(prompt.textContent)
-      status.textContent = '提示词已复制。'
+      if (session === viewSession) options.say('提示词已复制。')
     } catch {
+      if (session !== viewSession) return
       const range = document.createRange(); range.selectNodeContents(prompt)
       const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range)
-      status.textContent = document.execCommand('copy') ? '提示词已复制。' : '已选中提示词，可手动复制。'
+      if (vaneFeedback.copySelection()) options.say('提示词已复制。')
+      else status.textContent = '复制失败。已选中提示词，可手动复制。'
     }
   }
   bulkPanel.setAttribute('role', 'tabpanel'); bulkPanel.setAttribute('aria-labelledby', 'vil-tab-bulk')
@@ -85,7 +93,7 @@ function mountVaneIconLibrary(host, options) {
     <div class="vil-tools"><div class="vil-filters" role="group" aria-label="选择器来源筛选">${filterButtons}</div>${searchMarkup('搜索可选图标', '搜索图标')}</div>
     <p class="vil-missing-note" hidden></p>
     <div class="vil-pick-list" tabindex="0" role="region" aria-label="可选图标"></div>
-    <details class="vil-extra"><summary>图片地址与节点配色</summary><div class="vil-extra-fields"><label>HTTPS 图片地址<input type="url" placeholder="https://…" autocomplete="off" spellcheck="false"></label><div><label>节点配色<input type="color"></label><button type="button" data-color-auto>跟随图标</button></div><p role="status"></p></div></details>
+    <details class="vil-extra"><summary>图片地址与节点配色</summary><div class="vil-extra-fields"><label>HTTPS 图片地址<input type="url" placeholder="https://…" autocomplete="off" spellcheck="false"></label><div><label>节点配色<input type="color"></label><button type="button" data-color-auto>跟随图标</button></div><p class="ui-notification-inline" role="status"></p></div></details>
     <footer class="vil-modal-foot"><span class="vil-color-preview" aria-label="节点配色预览"><img alt=""></span><button type="button" class="vil-quiet" data-use-auto>自动匹配</button><button type="button" class="vane-apply" data-use-icon>应用到节点</button></footer>`
   const details = el('dialog', 'vil-dialog vil-detail')
   details.setAttribute('aria-labelledby', 'vil-asset-title')
@@ -176,6 +184,8 @@ function mountVaneIconLibrary(host, options) {
     const bindings = [...roleEntries[role].keys()].filter(key => options.binding(key)).length
     host.querySelector('.vil-inventory').textContent = isLibrary ? `共 ${own().length + builtin[role].length} 个图标` : `${roleEntries[role].size} 个节点 · ${bindings} 项手动绑定`
     search.placeholder = isLibrary ? '搜索图标' : '搜索节点或 ID'
+    host.querySelector('[data-reset-bindings]').hidden = isLibrary
+    host.querySelector('[data-import-feedback]').hidden = !isLibrary
     action.hidden = !isLibrary
     action.innerHTML = `${icon('import')}<span>导入图标</span>`
     activeFilters(host, filter)
@@ -196,6 +206,8 @@ function mountVaneIconLibrary(host, options) {
   }
   modalEvents(picker); modalEvents(details)
   function show(nextRole = role, nextView = view) {
+    ++viewSession
+    bulkPanel.querySelector('[role=status]').textContent = ''
     role = nextRole; view = nextView; filter = 'all'; search.value = ''; setMenu(false)
     surface.scrollTop = 0
     host.querySelector('.vane-icon-io-status').textContent = ''
@@ -322,14 +334,16 @@ function mountVaneIconLibrary(host, options) {
       details.querySelector('.vil-delete-message').textContent = used.length ? `移除后，${used.length} 个绑定节点将恢复自动图标。` : '此图标将从图库移除。'
       removeButton.dataset.confirm = 'true'; removeButton.textContent = '确认移除'; return
     }
-    try { await options.remove(role, assetKey); details.close(); refresh(); options.say('已移除图标。') }
-    catch (error) { details.querySelector('.vil-delete-message').textContent = error.message }
+    const key = assetKey
+    try { await options.remove(role, key); if (!details.open || key !== assetKey) return; details.close(); refresh(); options.say('已移除图标。') }
+    catch (error) { if (details.open && key === assetKey) details.querySelector('.vil-delete-message').textContent = error.message }
   }
   details.querySelector('[data-save-name]').onclick = async () => {
     const name = nameField.value.trim()
     if (!name) { nameField.setAttribute('aria-invalid', 'true'); details.querySelector('.vil-delete-message').textContent = '请输入图标名称。'; nameField.focus(); return }
-    try { await options.rename(role, assetKey, name); details.close(); refresh(); options.say('图标名称已保存。') }
-    catch (error) { details.querySelector('.vil-delete-message').textContent = error.message }
+    const key = assetKey
+    try { await options.rename(role, key, name); if (!details.open || key !== assetKey) return; details.close(); refresh(); options.say('图标名称已保存。') }
+    catch (error) { if (details.open && key === assetKey) details.querySelector('.vil-delete-message').textContent = error.message }
   }
   host.addEventListener('click', event => {
     const b = event.target.closest('button'); if (!b) return
@@ -342,12 +356,17 @@ function mountVaneIconLibrary(host, options) {
     if (b.hasAttribute('data-lib-import')) {
       setMenu(menu.hidden); if (!menu.hidden) menu.firstElementChild.focus(); return
     }
-    if (b.dataset.libIo) { setMenu(false); action.focus({ preventScroll: true }); options.open(b.dataset.libIo, role) }
+    if (b.dataset.libIo) {
+      setMenu(false)
+      action.focus({ preventScroll: true })
+      const session = ++viewSession
+      options.open(b.dataset.libIo, role, () => session === viewSession)
+    }
   })
   options.dialog.addEventListener('pointerdown', event => { if (!event.target.closest('.vil-action-wrap')) setMenu(false) })
   host.addEventListener('keydown', event => { if (event.key === 'Escape' && !menu.hidden) { event.preventDefault(); event.stopPropagation(); setMenu(false); action.focus() } })
   options.dialog.addEventListener('focusin', event => { if (event.target !== options.dialog && !menu.hidden && !event.target.closest('.vil-action-wrap')) setMenu(false) })
   search.oninput = () => { refresh(); surface.scrollTop = 0 }
   refresh()
-  return { show, refresh, pick, editing: () => picker.open ? roleEntries[role].get(targetKey) : undefined, commonIcon: (role, key) => builtin[role]?.find(entry => entry.key === key), close() { if (picker.open) picker.close(); if (details.open) details.close(); setMenu(false) } }
+  return { show, refresh, pick, editing: () => picker.open ? roleEntries[role].get(targetKey) : undefined, commonIcon: (role, key) => builtin[role]?.find(entry => entry.key === key), close() { ++viewSession; if (picker.open) picker.close(); if (details.open) details.close(); setMenu(false) } }
 }

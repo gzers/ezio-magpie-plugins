@@ -26,6 +26,11 @@
     <link rel="stylesheet" href="shared/catalog.css">
     <link rel="stylesheet" href="shared/settings.css">
     <link rel="stylesheet" href="settings/editor.css?v=0.3.1">
+    <link rel="stylesheet" href="shared/buttons.css">
+    <link rel="stylesheet" href="shared/notifications.css">
+    <link rel="stylesheet" href="feedback.css">
+    <script src="shared/notifications.js" defer></script>
+    <script src="feedback.js" defer></script>
     <script src="shared/options.js" defer></script>
     <script src="shared/materials.js" defer></script>
     <script src="shared/select.js" defer></script>
@@ -203,7 +208,7 @@
           <div id="period-picker" popover="auto" role="group" aria-label="选择统计窗口">
             <p id="window-range"></p>
             <div class="period-presets"></div>
-            <form id="period-form"><fieldset><legend>自定日期</legend><label>开始<input name="from" type="date" required></label><label>结束<input name="to" type="date" required></label></fieldset><button type="submit">应用日期</button></form>
+            <form id="period-form"><fieldset><legend>自定日期</legend><label>开始<input name="from" type="date" required></label><label>结束<input name="to" type="date" required></label></fieldset><button type="submit">应用日期</button><p class="ui-notification-inline" data-period-error role="status"></p></form>
           </div>
         </div>
         <div class="controls">
@@ -217,6 +222,7 @@
           >
             <svg aria-hidden="true"><use href="#i-system" /></svg>
           </button>
+          <p id="fullscreen-error" class="ui-notification-inline vane-fullscreen-error" role="status"></p>
           <button id="fullscreen" type="button" class="icon-button" aria-label="进入全屏" title="进入全屏">
             <svg aria-hidden="true"><use href="#i-fullscreen" /></svg>
           </button>

@@ -40,6 +40,9 @@ const resources = name === 'plugin-sync' ? {
   'icons/catalog/catalog.js': 'catalog.js',
   'icons/assets': 'icons',
   ...(target.browserOptions && {
+    'ui/controls/button/button.css': 'buttons.css',
+    'ui/patterns/notifications/notifications.js': 'notifications.js',
+    'ui/patterns/notifications/notifications.css': 'notifications.css',
     'ui/patterns/startup/logo-motion.css': 'logo-motion.css',
     'ui/patterns/startup/startup.css': 'startup.css',
     'ui/patterns/startup/startup.js': 'startup.js',

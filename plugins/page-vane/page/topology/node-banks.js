@@ -12,7 +12,7 @@ function nodeBanks(rows, live, display, record, focus) {
       tally.recent = Math.max(tally.recent, row.at)
       tallies.set(id, tally)
     }
-    const pins = display.pins[role].map(id => endpoint(role, id, providerDirectory.get(id)?.name, false))
+    const pins = [...new Set(display.pins[role].map(id => endpoint(role, id, providerDirectory.get(id)?.name, false)))]
     const candidates = new Set([...tallies.keys(), ...live.map(flow => flow[role]).filter(Boolean), ...pins])
     if (role === 'provider' && display.showIdle) for (const [id, channel] of providerDirectory) if (channel.status === 'enabled') candidates.add(endpoint(role, id, channel.name, false))
     const byName = (a, b) => nameOf(a).localeCompare(nameOf(b)) || a.localeCompare(b)
@@ -31,8 +31,9 @@ function nodeBanks(rows, live, display, record, focus) {
       if (replace >= 0 && visible.length >= display.limit) visible.splice(replace, 1)
       visible.push(id)
     }
-    const inOrder = [...ordered, ...required.filter(id => !ordered.includes(id))].filter(id => visible.includes(id))
-    banks[role] = { visible: inOrder, overflow: ordered.filter(id => !visible.includes(id)), total: new Set([...ordered, ...required]).size, tallies }
+    // The focus can also be a trace-only node while its ledger row is still pending.
+    const displayOrder = [...new Set([...ordered, ...required])]
+    banks[role] = { visible: displayOrder.filter(id => visible.includes(id)), overflow: ordered.filter(id => !visible.includes(id)), total: displayOrder.length, tallies }
   }
   return banks
 }

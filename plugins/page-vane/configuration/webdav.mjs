@@ -84,6 +84,7 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
   let config;
   try { config = JSON.parse(await readFile(settings, 'utf8')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
+  let backgroundFailure = null;
   let plan, running = false, timer, next = 0, error = '', stopped = false, waiting = config?.waiting === true;
   const undoPath = hash => join(folder, `undo-${hash}.zip`);
   const save = async updated => { await replace(settings, JSON.stringify(updated)); config = updated; };
@@ -110,7 +111,7 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
     waiting,
     capabilityNote: conditionNotes[config?.capability] || (config?.enabled && !config.capability && config.mode === 'both' ? '请重新测试连接，检查自动双向同步能力。' : ''),
     pending: plan?.view ?? null, running, next: next || null, last: config?.last || null,
-    undo: Boolean(config?.undo && storage.read().generation >= config.undo.generation), error,
+    undo: Boolean(config?.undo && storage.read().generation >= config.undo.generation), error, backgroundFailure,
     generation: storage.read().generation,
   });
   function schedule() {
@@ -119,14 +120,22 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
     if (stopped || !config?.enabled || !canSchedule(config) || !config.minutes || plan) return;
     const delay = config.minutes * millisecondsPerMinute;
     next = Date.now() + delay;
-    timer = setTimeout(() => { void run(() => prepare('automatic')).catch(() => {}); }, delay);
+    timer = setTimeout(() => { void run(() => prepare('automatic'), true).catch(() => {}); }, delay);
     timer.unref?.();
   }
-  async function run(operation) {
+  async function run(operation, automatic = false) {
     if (running) throw fail('另一次同步操作正在进行。', 409);
     running = true;
-    try { const result = await operation(); error = ''; return result; }
-    catch (cause) { error = cause.status ? cause.message : '同步未完成，请检查本机配置和存储后重试。'; throw fail(error, cause.status || 500); }
+    try {
+      const result = await operation();
+      error = '';
+      backgroundFailure = null;
+      return result;
+    } catch (cause) {
+      error = cause.status ? cause.message : '同步未完成，请检查本机配置和存储后重试。';
+      if (automatic) backgroundFailure = { at: Date.now(), message: error };
+      throw fail(error, cause.status || 500);
+    }
     finally { running = false; schedule(); }
   }
   function requireEnabled() {
@@ -155,7 +164,7 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
     if (!remote && (following || intent === 'restore' || automatic && !first)) throw fail(missingSnapshot);
     if (!remote && localKey === defaultKey) return { empty: true };
     if (localKey === remoteKey) {
-      if (intent === 'now' || intent === 'automatic') await save({ ...config, base: localKey, last: { at: Date.now(), result: 'equal' } });
+      if (intent !== 'preview') await save({ ...config, base: localKey, last: { at: Date.now(), result: 'equal', snapshot: summary(local) } });
       return { unchanged: true };
     }
     const conflict = localChanged === true && remoteChanged === true;
@@ -189,7 +198,7 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
       if (!conditional && !matches(await remoteClient.get())) throw fail(staleError, 409);
       if (storage.read().generation !== expected.generation) throw fail(staleError, 409);
       await remoteClient.put(bytes, current, conditional);
-      await save({ ...config, base: expected.localKey, last: { at: Date.now(), result: 'push' } });
+      await save({ ...config, base: expected.localKey, last: { at: Date.now(), result: 'push', snapshot: expected.view.local, archived: !!current } });
     } else {
       const before = createBackup(storage, expected.local);
       const archive = hash(before), prior = config.undo?.archive;
@@ -198,7 +207,7 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
       // after the config write still leaves the previous local version available.
       await save({ ...config, undo: { hash: expected.remoteKey, generation: expected.generation + 1, archive } });
       storage.update(expected.generation, (state, add) => restoreBackup(state, add, expected.source));
-      await save({ ...config, base: expected.remoteKey, last: { at: Date.now(), result: 'pull' } });
+      await save({ ...config, base: expected.remoteKey, last: { at: Date.now(), result: 'pull', snapshot: expected.view.remote } });
       if (sha.test(prior || '') && prior !== archive) await rm(undoPath(prior), { force: true }).catch(() => {});
     }
     return { direction };
@@ -249,7 +258,7 @@ export async function createWebDAV(storage, { fetcher = fetch, millisecondsPerMi
         if (!previous.state) throw fail('撤销文件缺少完整配置。');
         await save({ ...config, minutes: 0, enabled: false });
         storage.update(local.generation, (state, add) => restoreBackup(state, add, previous));
-        await save({ ...config, undo: null, last: { at: Date.now(), result: 'undo' } });
+        await save({ ...config, undo: null, last: { at: Date.now(), result: 'undo', snapshot: summary(previous.state) } });
         plan = null;
       } else if (['preview','restore','now'].includes(command)) return prepare(command);
       else throw fail('不支持的同步操作。', 404);

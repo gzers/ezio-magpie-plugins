@@ -7,8 +7,9 @@
     active.live.textContent = '';
     active = undefined;
   }
-  function show(root, message, { tone = 'success' } = {}) {
+  function show(root, message, { tone = 'success', origin = document.activeElement } = {}) {
     if (active?.root === root && active.message === message && active.tone === tone) {
+      if (origin && !active.card.contains(origin)) active.origin = origin;
       active.resume();
       return;
     }
@@ -27,8 +28,7 @@
     card.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${tone === 'success' ? '<path d="m5 12 4 4L19 6"/>' : '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>'}</svg><span></span><button class="vane-button vane-button-icon" type="button" aria-label="关闭提示"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>`;
     card.querySelector('span').textContent = message;
     const close = card.querySelector('button');
-    const origin = document.activeElement;
-    const record = active = { card, live, root, message, tone, resume };
+    const record = active = { card, live, root, message, tone, origin, resume };
     function resume() {
       if (active !== record || card.matches(':hover, :focus-within')) return;
       clearTimeout(record.timer);
@@ -37,7 +37,8 @@
     const pause = () => clearTimeout(record.timer);
     close.onclick = () => {
       dismiss();
-      if (origin?.isConnected && !origin.closest('[hidden], dialog:not([open])')) origin.focus({ preventScroll: true });
+      const target = record.origin;
+      if (target?.isConnected && !target.closest('[hidden], [inert], :disabled, dialog:not([open])')) target.focus({ preventScroll: true });
     };
     card.addEventListener('pointerenter', pause);
     card.addEventListener('pointerleave', resume);

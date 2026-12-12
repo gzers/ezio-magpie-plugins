@@ -37,6 +37,28 @@
     }
   }
 }
+.ui-notification > button.vane-button.vane-button-icon {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 50%;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  cursor: pointer;
+}
+.ui-notification > button.vane-button.vane-button-icon:hover {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.ui-notification > button.vane-button.vane-button-icon:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
 .ui-notification svg { width: 16px; height: 16px; }
 .ui-notification > svg { color: var(--accent, #7062d0); }
 .ui-notification-inline {

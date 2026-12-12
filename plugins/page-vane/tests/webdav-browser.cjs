@@ -19,7 +19,7 @@ async function run() {
       const tab = name => settings.getByRole('tab',{name,exact:true}).click();
       const button = name => settings.getByRole('button',{name,exact:true});
       const sync = settings.locator('#vane-sync');
-      const outcome = text => sync.locator('[data-sync-message]').getByText(text,{exact:true}).waitFor();
+      const outcome = text => settings.locator('[data-sync-message], .ui-notification').getByText(text,{exact:true}).waitFor();
       const api = (path, body) => page.evaluate(async ({path,body}) => {
         const response = await fetch(path,{method:body?'POST':'GET',headers:{
           'X-Vane-Key':document.querySelector('meta[name="vane-api"]').content,'Content-Type':'application/json',
@@ -83,6 +83,7 @@ async function run() {
     await a.button('立即同步').click();
     await a.button('确认').click();
     await a.outcome('已上传本机配置。');
+    assert.match(await a.settings.locator('[data-sync-result]').textContent(), /2 张图标 · 1 条绑定/);
     await b.connect();
     await b.button('立即同步').click();
     await b.settings.getByText(/本机只有默认设置/).waitFor();
@@ -114,7 +115,7 @@ async function run() {
     await restore.waitFor();
     assert.equal((await b.api('/api/config?scope=embedded')).body.icons.length,0);
     await restore.getByRole('button',{name:'应用',exact:true}).click();
-    await b.settings.getByText('已恢复并读回设置。',{exact:true}).waitFor();
+    await b.settings.locator('.ui-notification').getByText('已恢复并读回设置。',{exact:true}).waitFor();
     await b.page.reload();
     await compareBackup();
     await b.page.getByRole('button',{name:'设置',exact:true}).click();

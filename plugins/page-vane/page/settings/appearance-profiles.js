@@ -2,6 +2,9 @@
 
 // Portable appearance data. Effects are decoded as SVG images, outside the page DOM.
 const vaneLooks = (() => {
+  // Sandboxed embeds can provide getRandomValues without randomUUID.
+  const newId = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    byte => byte.toString(16).padStart(2, '0')).join('')
   const choices = { theme: ['system','light','dark'], canvasMaterial: Object.keys(vaneMaterialModes), controlMaterial: Object.keys(vaneMaterialModes), ambient: ['standard','soft','off'] }
   const fields = [...Object.keys(choices), 'textColor', 'nodePadding', 'motion', 'motionScale', 'effectBrightness']
   function values(settings) { return Object.fromEntries(fields.map(k => [k, k === 'nodePadding' ? Number(settings[k]) : settings[k]])) }
@@ -67,22 +70,26 @@ const vaneLooks = (() => {
     const snapshots = () => data.versions
     const active = () => snapshots().find(v => v.id === data.active)
     const input = selector => host.querySelector(selector)
+    const showError = (field, text = '') => { input(`[data-look-error="${field}"]`).textContent = text }
+    const clearErrors = () => { for (const node of host.querySelectorAll('[data-look-error]')) node.textContent = '' }
     host.innerHTML = `<nav class="look-nav" aria-label="方案分类" data-look-nav><h3>外观方案</h3>${[['all','全部'],['default','默认'],['custom','自定义']].map(([k,n])=>`<button type="button" data-look-filter="${k}"><span>${n}</span><small></small></button>`).join('')}</nav>
       <div class="look-body"><section data-look-browser><header class="look-header"><h3>效果列表</h3><div><button type="button" data-look="new">新增</button></div><p class="look-library-note">两端各自选用方案，共用方案库和版本历史。</p></header><div data-look-grid></div><p data-look-empty hidden>还没有自定义方案。</p></section><p role="status" data-look-status></p></div>
       <button type="button" class="look-scrim" aria-label="关闭方案侧栏" tabindex="-1" hidden></button>
       <aside class="look-drawer" aria-label="方案详情" inert>
       <section data-look-new hidden><header class="look-header"><h3 tabindex="-1">新增自定义方案</h3><button type="button" data-look="back-new" aria-label="关闭新增方案">×</button></header>
-        <section class="vane-settings-section"><h4>从当前外观创建</h4><form data-create-form><label>方案名称<input data-create-name maxlength="60" required></label><button type="submit" data-look="create">创建并编辑</button></form></section>
-        <section class="vane-settings-section"><h4>导入文件</h4><p>SVG 用于背景效果，方案 JSON 可一并导入参数。</p><button type="button" data-look="import">选择文件</button></section>
-        <section class="vane-settings-section"><h4>交给 Agent 配置</h4><p>复制给 Agent，再描述想要的外观。</p><button type="button" data-look="copy-prompt">复制提示词</button> <a href="settings/appearance.schema.json" download>下载格式定义</a> · <a href="settings/background-template.vane.json" download>下载背景模板</a> · <a href="settings/background-authoring.md" target="_blank" rel="noopener">制作规范</a><details class="vil-sync-info"><summary>查看提示词</summary><p data-look-prompt>${vaneCli.appearancePrompt}</p></details></section>
+        <section class="vane-settings-section"><h4>从当前外观创建</h4><form data-create-form><label>方案名称<input data-create-name maxlength="60" required></label><button type="submit" data-look="create">创建并编辑</button><p class="ui-notification-inline" data-look-error="name" role="status"></p></form></section>
+        <section class="vane-settings-section"><h4>导入文件</h4><p>SVG 用于背景效果，方案 JSON 可一并导入参数。</p><button type="button" data-look="import">选择文件</button><p class="ui-notification-inline" data-look-error="new-import" role="status"></p></section>
+        <section class="vane-settings-section"><h4>交给 Agent 配置</h4><p>复制给 Agent，再描述想要的外观。</p><button type="button" data-look="copy-prompt">复制提示词</button> <a href="settings/appearance.schema.json" download>下载格式定义</a> · <a href="settings/background-template.vane.json" download>下载背景模板</a> · <a href="settings/background-authoring.md" target="_blank" rel="noopener">制作规范</a><details class="vil-sync-info"><summary>查看提示词</summary><p data-look-prompt>${vaneCli.appearancePrompt}</p></details><p class="ui-notification-inline" data-look-error="copy" role="status"></p></section>
       </section>
       <section data-look-editor hidden><header class="look-header"><h3 tabindex="-1" data-look-detail-title>方案详情</h3><button type="button" data-look="browse" aria-label="关闭方案详情">×</button></header><label class="vane-setting-row"><strong>方案版本</strong><select aria-label="方案版本" data-look-list></select></label>
       <label class="vane-setting-row"><strong>方案名称</strong><input data-look-name maxlength="60" value="回澜"></label>
       <div class="vane-look-sample" aria-label="背景光预览"><img alt="" hidden></div>
       <div class="vane-setting-row vane-look-files"><span><strong>背景光效果</strong><small data-look-filename>回澜光环</small></span><div><button type="button" data-look="import">导入文件</button><button type="button" data-look="clear">使用内置</button></div></div>
-      <input type="file" accept=".svg,.json" hidden data-look-file><p class="vane-look-hint">SVG 用于自定义背景光，方案 JSON 包含参数和效果原件。<a href="settings/appearance.schema.json" download>下载格式定义</a></p>
-      <details class="vil-sync-info vane-look-tokens"><summary>自定义字号、间距与圆角</summary><label>样式参数（像素）<textarea data-look-tokens aria-label="样式参数 JSON" spellcheck="false" rows="3" placeholder='{"radius-panel":18,"type-title":20}'></textarea></label><button type="button" data-look="tokens">应用参数</button></details>
-      <div class="vane-look-actions"><button type="button" data-look="save">保存新版本</button><button type="button" data-look="export">导出当前方案</button></div></section></aside>`
+      <p class="ui-notification-inline" data-look-error="edit-import" role="status"></p><input type="file" accept=".svg,.json" hidden data-look-file><p class="vane-look-hint">SVG 用于自定义背景光，方案 JSON 包含参数和效果原件。<a href="settings/appearance.schema.json" download>下载格式定义</a></p>
+      <details class="vil-sync-info vane-look-tokens"><summary>自定义字号、间距与圆角</summary><label>样式参数（像素）<textarea data-look-tokens aria-label="样式参数 JSON" spellcheck="false" rows="3" placeholder='{"radius-panel":18,"type-title":20}'></textarea></label><button type="button" data-look="tokens">应用参数</button><p class="ui-notification-inline" data-look-error="tokens" role="status"></p></details>
+      <div class="vane-look-actions"><button type="button" data-look="save">保存新版本</button><button type="button" data-look="export">导出当前方案</button></div>
+      <p class="ui-notification-inline" data-look-error="export" role="status"></p>
+      <details class="vane-notification-result" data-look-export hidden><summary></summary><ul></ul></details></section></aside>`
     const list = input('[data-look-list]'), title = input('[data-look-name]'), file = input('[data-look-file]'), sampleBox = input('.vane-look-sample'), sampleImg = sampleBox.querySelector('img'), status = input('[role=status]')
     input('.vane-look-tokens').before(document.querySelector('[data-look-controls]'))
     const optics = document.querySelector('.stage-optics')
@@ -209,11 +216,11 @@ const vaneLooks = (() => {
       const next = draft(), previous = active()
       if ((!importedId || importedId === previous.profileId) && previous.name === next.name && fields.every(key => previous.settings[key] === next.settings[key]) && JSON.stringify(previous.effect) === JSON.stringify(effect) && JSON.stringify(previous.tokens || {}) === JSON.stringify(tokens)) return previous
       const requested = importedId || (previous.name === next.name ? previous.profileId : null)
-      const profileId = requested && !presetIds.has(requested) ? requested : crypto.randomUUID()
+      const profileId = requested && !presetIds.has(requested) ? requested : newId()
       if (!importedId && presetIds.has(previous.id) && next.name === previous.name) next.name += ' 副本'
       importedId = null
       const revision = Math.max(0,...snapshots().filter(v=>v.profileId===profileId).map(v=>v.revision)) + 1
-      const v = {...next,profileId,id:crypto.randomUUID(),revision}; snapshots().push(v); data.active=v.id; title.value=v.name; listVersions();return v
+      const v = {...next,profileId,id:newId(),revision}; snapshots().push(v); data.active=v.id; title.value=v.name; listVersions();return v
     }
     function validate(value) {
       if (value?.format !== 'vane-appearance' || value.schemaVersion !== 1 || typeof value.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(value.id) || typeof value.name !== 'string' || !value.name.trim() || value.name.length>60) throw Error('请选择 vane-appearance v1 方案。')
@@ -235,68 +242,89 @@ const vaneLooks = (() => {
       return value
     }
     function setDraft(v) { title.value=v.name; effect=v.effect; setTokens(v.tokens); controls.apply(v.settings);draw() }
-    function activate(id) { ++fileTicket;save();data.active=id;setDraft(active());listVersions();status.textContent=`已启用 ${active().name} · v${active().revision}。` }
+    function activate(id) { clearErrors();++fileTicket;save();data.active=id;setDraft(active());listVersions();vaneFeedback.show(`已启用 ${active().name}。`) }
     list.onchange = () => activate(list.value)
     file.onchange = async () => {
       const selected=file.files[0];if (!selected) return
       const ticket=++fileTicket;file.value=''
+      const errorTarget = host.dataset.drawer === 'editor' ? 'edit-import' : 'new-import'
+      showError(errorTarget)
       try {
         if (selected.size>524288) throw Error('方案文件须小于 512 KiB。')
         const text=await selected.text();if(ticket!==fileTicket) return
         if (/\.svg$/i.test(selected.name)) {
           validateSvg(text);save();
-          if (host.dataset.drawer !== 'editor') { title.value=selected.name.replace(/\.svg$/i,'').slice(0,60);importedId=crypto.randomUUID() }
+          if (host.dataset.drawer !== 'editor') { title.value=selected.name.replace(/\.svg$/i,'').slice(0,60);importedId=newId() }
           effect={name:selected.name,svg:text};draw()
         }
-        else { const v=validate(JSON.parse(text));save();importedId=presetIds.has(v.id)?crypto.randomUUID():v.id;setDraft(v) }
-        const v=save();gallery.show('custom');gallery.edit();status.textContent=`已导入 ${v.name} · v${v.revision}。`
-      } catch(error) { if(ticket===fileTicket) status.textContent=`导入失败。${error.message}` }
+        else { const v=validate(JSON.parse(text));save();importedId=presetIds.has(v.id)?newId():v.id;setDraft(v) }
+        const v=save();gallery.show('custom');gallery.edit();vaneFeedback.show(`已导入 ${v.name}。`)
+      } catch(error) { if(ticket===fileTicket) showError(errorTarget, `导入失败。${error.message}`) }
     }
     function openNew() {
-      status.textContent='';input('[data-create-name]').value='';gallery.newForm();input('[data-create-name]').focus({preventScroll:true})
+      clearErrors();input('[data-create-name]').value='';gallery.newForm();input('[data-create-name]').focus({preventScroll:true})
     }
-    input('[data-create-form]').onsubmit = event => {
+    function createProfile(event) {
       event.preventDefault()
       const name = input('[data-create-name]').value.trim()
-      if (!name) { status.textContent='请输入方案名称。';return }
-      save();importedId=crypto.randomUUID();title.value=name
-      const v=save();gallery.edit();status.textContent=`已创建 ${v.name} · v${v.revision}。`
+      if (!name) { showError('name', '请输入方案名称。');return }
+      save();importedId=newId();title.value=name
+      const v=save();gallery.edit();vaneFeedback.show(`已创建 ${v.name}。`)
     }
+    input('[data-create-form]').onsubmit = createProfile
+    input('[data-look=create]').onclick = createProfile
     async function copyPrompt() {
       const prompt=input('[data-look-prompt]')
-      try { await navigator.clipboard.writeText(prompt.textContent);status.textContent='提示词已复制。' }
+      const ticket = fileTicket
+      const visible = () => ticket === fileTicket && browsing && host.dataset.drawer === 'new' && host.getClientRects().length > 0
+      showError('copy')
+      try { await navigator.clipboard.writeText(prompt.textContent); if (visible()) vaneFeedback.show('提示词已复制。') }
       catch {
+        if (!visible()) return
         prompt.closest('details').open=true
         const range=document.createRange();range.selectNodeContents(prompt)
         const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range)
-        status.textContent=document.execCommand('copy')?'提示词已复制。':'已选中提示词，可手动复制。'
+        if (vaneFeedback.copySelection()) vaneFeedback.show('提示词已复制。')
+        else showError('copy', '复制失败。已选中提示词，可手动复制。')
       }
     }
     host.onclick = async e => {
       const action=e.target.closest('[data-look]')?.dataset.look;if(!action)return
       ++fileTicket
       if(action==='tokens') {
-        try { setTokens(checkTokens(JSON.parse(input('[data-look-tokens]').value || '{}')));status.textContent='样式参数已应用。' }
-        catch(error) { status.textContent=error.message }
+        showError('tokens')
+        try { setTokens(checkTokens(JSON.parse(input('[data-look-tokens]').value || '{}')));vaneFeedback.show('样式参数已应用。') }
+        catch(error) { showError('tokens', error.message) }
       }
       if(action==='new') openNew()
       if(action==='back-new') gallery.dismiss()
       if(action==='copy-prompt') copyPrompt()
       if(action==='edit') gallery.edit()
       if(action==='browse') gallery.dismiss()
-      if(action==='import') file.click()
-      if(action==='clear') { effect=null;draw();status.textContent='' }
+      if(action==='import') { showError('new-import'); showError('edit-import'); file.click() }
+      if(action==='clear') { effect=null;draw();showError('edit-import');vaneFeedback.show('已恢复内置效果。') }
       if (action === 'save') {
-        if (await controls.persist()) status.textContent = `已保存 ${active().name} · v${active().revision}。`;
+        if (await controls.persist() && browsing) vaneFeedback.show(`已保存 ${active().name} · v${active().revision}。`)
       }
       if(action==='export') {
         const v=save(), payload={format:'vane-appearance',schemaVersion:1,id:v.profileId,name:v.name,revision:v.revision,settings:v.settings,tokens:v.tokens,effect:v.effect}
-        if (controls.exportFile) {
-          try { status.textContent = await controls.exportFile(payload) }
-          catch (error) { status.textContent = error.message }
-          return
-        }
-        const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`${v.name}-v${v.revision}.vane.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+        const ticket = fileTicket
+        showError('export')
+        try {
+          let summary
+          if (controls.exportFile) summary = await controls.exportFile(payload)
+          else {
+            const link = document.createElement('a')
+            const url = URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)], {type:'application/json'}))
+            link.href = url
+            link.download = `${v.name}-v${v.revision}.vane.json`
+            link.click()
+            setTimeout(() => URL.revokeObjectURL(url), 1000)
+            summary = `已请求浏览器下载 ${link.download}`
+          }
+          vaneFeedback.result(input('[data-look-export]'), '最近方案导出', [summary])
+          if (ticket === fileTicket && host.dataset.drawer === 'editor') vaneFeedback.show('已生成外观方案文件。')
+        } catch (error) { if (ticket === fileTicket) showError('export', error.message) }
       }
     }
     let galleryLight = lightTheme()
@@ -310,7 +338,7 @@ const vaneLooks = (() => {
     window.addEventListener('vane-viewchange',draw);motionPreference.addEventListener('change',draw)
     setTokens(); list.replaceChildren(); mountVaneSelects(host)
     load()
-    return {load,save,draw,openNew,openDetail:gallery.edit,dismiss:gallery.dismiss,activateDefault:()=>activate('default'),setVisible(value){browsing=value;gallery.setVisible(value);if(value)gallery.show();draw()},activeId:()=>data.active,pendingChanges,draft}
+    return {load,save,draw,openNew,openDetail:gallery.edit,dismiss:gallery.dismiss,activateDefault:()=>activate('default'),setVisible(value){if (!value) ++fileTicket;browsing=value;gallery.setVisible(value);if(value)gallery.show();draw()},activeId:()=>data.active,pendingChanges,draft}
   }
   return {mount}
 })()

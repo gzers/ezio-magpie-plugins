@@ -212,6 +212,13 @@ test('read-only following, scheduling, transport failure and corrupt or missing 
   expect(b.sync.status().running).toBe(false);
   expect(b.sync.status().next).not.toBeNull();
   expect(controls.puts).toBe(2);
+  controls.deny = true;
+  const errorDeadline = Date.now() + 5000;
+  while (!b.sync.status().backgroundFailure && Date.now() < errorDeadline) await Bun.sleep(20);
+  expect(b.sync.status().backgroundFailure?.at).toBeGreaterThan(0);
+  expect(b.sync.status().backgroundFailure?.message).toBeTruthy();
+  expect(b.storage.read().displays.embedded.general.window).toBe('7d');
+  controls.deny = false;
   await b.sync.action('pause',{});
   expect(b.sync.status().next).toBeNull();
   const good=resources.get(file);

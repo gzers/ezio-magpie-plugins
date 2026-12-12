@@ -80,6 +80,10 @@ try {
   // Settings reuses the dialog and hides the most recent action's content.
   const settingsWidth = () => frame.locator('#settingsHead').evaluate(el => el.getBoundingClientRect().width);
   const initialWidth = await settingsWidth();
+  const [tabs, content] = await frame.locator('#panel').evaluate(panel =>
+    ['[role=tablist]', '#settingsBody'].map(selector => panel.querySelector(selector).getBoundingClientRect().width));
+  if (Math.abs(tabs - initialWidth) > 1 || Math.abs(content - Math.min(740, initialWidth)) > 1)
+    throw Error('Settings tab or content width changed');
   await frame.locator('#content').evaluate(el => {
     const done = el.ownerDocument.createElement('button');
     done.id = 'done';
@@ -88,6 +92,16 @@ try {
   if (await settingsWidth() !== initialWidth) throw Error('Hidden sync result changed the settings width');
   await frame.locator('#tab-about').click();
   await frame.getByText(`当前版本 · ${version}`, { exact: true }).waitFor();
+  await frame.locator('#settingsBack').click();
+  // Simulate the local service returning the documented restart response once.
+  await page.route('**/api/refresh', route => route.fulfill({ status: 403,
+    headers: { 'Access-Control-Allow-Origin': '*' }, json: { code: 'page-expired' } }), { times: 1 });
+  await frame.locator('#product').evaluate(el => el.setAttribute('data-old-document', ''));
+  await frame.locator('#refreshItems').click();
+  await frame.locator('#product:not([data-old-document]) .sync-card').first().waitFor();
+  await frame.locator('#refreshItems').click();
+  await notice.filter({ hasText: '同步内容已刷新' }).waitFor();
+  console.log('Windows desktop: simulated service change and real page recovery passed');
   console.log('Windows desktop: occupied port recovery, compact toolbar, transient centered toast, Settings and About verified');
 } finally {
   if (holder.listening) holder.close();

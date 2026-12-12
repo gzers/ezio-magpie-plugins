@@ -103,12 +103,19 @@ footer { justify-content: flex-end; }
 #panel { max-height: min(560px, calc(100dvh - 28px)); }
 #panel[open] { grid-template-rows: auto minmax(0, 1fr); }
 #panel[data-plugin-settings] {
-  position: absolute; inset: 0; width: min(100% - 2 * var(--settings-inset), var(--vane-settings-max)); margin-inline: auto; height: 100%;
+  position: absolute; inset: 0; width: calc(100% - 2 * var(--settings-inset)); margin-inline: auto; height: 100%;
   padding-block: var(--vane-gap-md); max-width: none; max-height: none;
   border-radius: 0; background: transparent;
 }
 .plugin-view:has(#panel[data-plugin-settings][open]) > main { visibility: hidden; }
-#panel[data-plugin-settings] .vane-options-content { padding-block: var(--vane-gap-md); }
+#settingsHead .vane-options-tabs { flex: 0 0 100%; min-inline-size: 0; }
+#settingsHead .vane-options-tabs button {
+  flex: 1 1 0; padding-inline: clamp(4px, 1vw, 12px); overflow-wrap: anywhere;
+}
+#settingsBody {
+  inline-size: min(100%, var(--vane-settings-max)); margin-inline: auto;
+  padding-block: var(--vane-gap-md);
+}
 #panel[data-plugin-settings] .vane-settings-section h3 { margin-top: 0; }
 .button-line, .about-brand { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .fields { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }

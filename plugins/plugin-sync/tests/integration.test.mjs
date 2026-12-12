@@ -128,7 +128,7 @@ async function fixture(fn, options = {}) {
       password: 'fixture',
       phrase: 'isolated fixture phrase',
     };
-    async function peer(name) {
+    async function peer(name, overrides) {
       const profile = join(root, name);
       await mkdir(profile);
       const pluginDir = join(profile, 'plugins', 'node_modules', 'magpie-gemini-web');
@@ -140,7 +140,7 @@ async function fixture(fn, options = {}) {
           plugins: [{ spec: 'magpie-gemini-web@latest', options: { allowInsecureBaseURL: true } }],
         }),
       );
-      const service = await createService(profile, { fetcher });
+      const service = await createService(profile, { fetcher, ...overrides });
       clients.push(service);
       return {
         profile,
@@ -521,3 +521,31 @@ test('read errors preserve the plan and a lost committed write is reconciled wit
     expect((await client.read()).remote.version).toBe(before);
   }, failures);
 });
+
+test('opening a folder preserves the preview and still detects subsequent file edits', async () =>
+  fixture(async ({ root, peer }) => {
+    const { EventEmitter } = await import('node:events');
+    const opened = [];
+    const target = await peer('folder', { launch(_, [folder]) {
+      opened.push(folder);
+      const child = new EventEmitter();
+      child.unref = () => {};
+      queueMicrotask(() => child.emit('spawn'));
+      return child;
+    } });
+    const item = 'custom-' + randomUUID(), source = 'p-' + randomUUID();
+    const file = join(root, 'sample.txt');
+    await writeFile(file, 'first');
+    await target.run('custom_save', {
+      package: item, name: 'Sample', sources: [{ id: source, label: 'sample', kind: 'file' }], bindings: { [source]: file },
+    });
+    await target.connect();
+    const plan = await target.run('preview', { item });
+    await target.run('open_folder', { item, source });
+    expect(opened).toHaveLength(1);
+    await target.run('apply', { plan: plan.id, rules: plan.rules });
+    const next = await target.run('preview', { item });
+    await target.run('open_folder', { item, source });
+    await writeFile(file, 'changed');
+    await expect(target.run('apply', { plan: next.id, rules: next.rules })).rejects.toThrow('变化');
+  }));

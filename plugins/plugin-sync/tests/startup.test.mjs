@@ -143,3 +143,21 @@ test('journal re-reads the refreshed credential while locked, on apply and undo'
     }
   } finally { await rm(root, {recursive:true, force:true}); }
 });
+
+test('a replaced service reports page expiry separately from a remote failure before executing actions', async () => {
+  const other = occupy(), port = other.port;
+  await other.stop(true);
+  let requests = 0;
+  const page = await startPage(port, () => ({ close() {}, execute() { requests++; } }), silent);
+  try {
+    const origin = `http://127.0.0.1:${port}`;
+    for (const action of ['preview', 'refresh', 'test', 'apply']) {
+      const response = await fetch(`${origin}/api/${action}`, {
+        method: 'POST', headers: { Origin: origin, 'X-Sync-Control': 'obsolete-test-page' }, body: '{}',
+      });
+      expect(response.status).toBe(403);
+      expect((await response.json()).code).toBe('page-expired');
+    }
+    expect(requests).toBe(0);
+  } finally { await page.close(); }
+});

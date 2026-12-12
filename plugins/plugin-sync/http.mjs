@@ -30,7 +30,7 @@ function listen(port, getService) {
       if (req.headers.get('host') !== address || (source && source !== origin && source !== 'null'))
         return new Response(null, { status: 403 });
       const service = getService();
-      if (!service) return new Response('Plugin Sync 正在初始化', { status: 503, headers });
+      if (!service && !name.startsWith('api/')) return new Response('Plugin Sync 正在初始化', { status: 503, headers });
       if (!name && req.method === 'GET')
         return new Response(html, {
           headers: {
@@ -47,9 +47,10 @@ function listen(port, getService) {
       if (name.startsWith('api/') && req.method === 'OPTIONS')
         return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type, X-Sync-Control' } });
       if (!name.startsWith('api/') || req.method !== 'POST') return new Response(null, { status: 404 });
+      if (!service) return Response.json({ code: 'starting', error: '服务正在启动' }, { status: 503, headers: cors });
       const supplied = Buffer.from(req.headers.get('X-Sync-Control') || '');
       if (!source || supplied.length !== nonce.length || !timingSafeEqual(supplied, Buffer.from(nonce)))
-        return Response.json({ error: '页面授权已失效，请重新打开 Plugin Sync。' }, { status: 403, headers: cors });
+        return Response.json({ code: 'page-expired', error: '页面授权已失效，请重新打开 Plugin Sync。' }, { status: 403, headers: cors });
       try {
         return Response.json(await service.execute(name.slice(4), await req.json()), { headers: cors });
       } catch (e) {

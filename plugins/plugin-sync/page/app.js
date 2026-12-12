@@ -8,7 +8,7 @@ const text = (value) =>
 const nonce = document.querySelector('meta[name="control"]').content;
 const panel = $('panel');
 let state, preview, draft;
-async function call(action, input = {}) {
+async function request(action, input) {
   let response, result;
   try {
     response = await fetch('api/' + action, {
@@ -19,13 +19,74 @@ async function call(action, input = {}) {
     result = await response.json();
   } catch (cause) {
     const detail = response ? `（本机 HTTP ${response.status}）` : '';
-    throw Object.assign(Error(`未收到本机插件服务的完整响应${detail}。若 Magpie 正在重载插件，请从侧栏重新打开 Plugin Sync。`),
-      { uncertain: action === 'apply', cause });
+    throw Object.assign(Error(`未收到本机插件服务的完整响应${detail}。`),
+      { uncertain: action === 'apply', interrupted: true, cause });
   }
   if (!response.ok) throw Object.assign(Error(result.error || `本机 HTTP ${response.status}`), {
     uncertain: !!result.uncertain, syncState: result.syncState,
+    expired: response.status === 403 && result.code === 'page-expired',
+    starting: response.status === 503 && result.code === 'starting',
   });
   return result;
+}
+// Retry status reads during handoff. Never replay a mutation on a lost response.
+async function call(action, input = {}) {
+  try { return await request(action, input); }
+  catch (error) {
+    if (!['status', 'preview', 'refresh'].includes(action) || (!error.starting && !error.interrupted)) throw error;
+    for (const delay of [250, 500, 1000]) {
+      await new Promise(resolve => setTimeout(resolve, delay));
+      try {
+        const current = await request('status', {});
+        if (action === 'status') return current;
+        break;
+      } catch (probe) {
+        if (!probe.starting && !probe.interrupted) throw probe;
+      }
+    }
+    throw error;
+  }
+}
+
+// Only a navigation intent travels across documents. No form values or plan IDs.
+let resume = new URL(location.href).searchParams.get('syncResume');
+function reopen(intent) {
+  const url = new URL(location.href);
+  url.searchParams.set('syncResume', intent);
+  if (url.href === location.href) location.reload();
+  else location.replace(url.href);
+}
+function recoveryAction(area, message, label, perform) {
+  inlineError(area, message);
+  const retry = document.createElement('button');
+  retry.className = 'vane-button';
+  retry.type = 'button';
+  retry.textContent = label;
+  retry.onclick = async () => {
+    if (operating || retry.disabled) return;
+    operating = true;
+    const release = beginButtonActivity(retry, '正在读取', document);
+    try { await perform(); } finally { release(); operating = false; }
+  };
+  area.append(' ', retry);
+}
+function handleExpiry(error, area, intent = 'home') {
+  if (!error.expired) return false;
+  clearTimeout(scheduleRefresh);
+  if (!panel.open && !resume) {
+    reopen(intent);
+    return true;
+  }
+  const target = area || $('syncError');
+  const hint = panel.open ? '重新打开会放弃当前未保存的内容。' : '页面需要重新连接。';
+  recoveryAction(target, hint, '重新打开', () => reopen('home'));
+  notify('页面连接已失效，请重新打开 Plugin Sync。', 'info');
+  return true;
+}
+let feedbackId = 0;
+function clearNotice() {
+  feedbackId++;
+  uiNotifications.dismiss();
 }
 const notify = (value, tone = 'success') => uiNotifications.show(panel.open ? panel : $('product'), value, { tone });
 function inlineError(area, value) {
@@ -38,7 +99,7 @@ function run(fn, area = () => $('dialogMessage')) {
     try {
       await fn(e);
     } catch (err) {
-      inlineError(area(), err.message);
+      if (!handleExpiry(err, area())) inlineError(area(), err.message);
     }
   };
 }
@@ -46,16 +107,17 @@ let operating = false;
 function operation(label, perform, feedback) {
   return async (event) => {
     if (operating) return;
-    const form = event.currentTarget.closest('form');
-    if (form && event.currentTarget.id !== 'disconnect' && !form.reportValidity()) return;
-    operating = true;
     const button = event.currentTarget;
+    const form = button.closest('form');
+    if (form && event.currentTarget.id !== 'disconnect' && !form.reportValidity()) return;
+    clearNotice();
+    operating = true;
     const end = beginButtonActivity(button, label, document);
     inlineError($(feedback), '');
     try {
       await perform(event);
     } catch (error) {
-      inlineError($(feedback), `${label.replace(/^正在/, '')}失败。${error.message}`);
+      if (!handleExpiry(error, $(feedback))) inlineError($(feedback), `${label.replace(/^正在/, '')}失败。${error.message}`);
     } finally {
       end();
       operating = false;
@@ -77,7 +139,7 @@ const icon = (label, name, attrs) =>
   `<button type="button" class="vane-button vane-button-icon" aria-label="${label}" title="${label}" ${attrs}><svg aria-hidden="true"><use href="#${name}"/></svg></button>`;
 const fmt = (t) => (t ? new Date(t).toLocaleString() : '尚未同步');
 function panelMode(mode, title = '', body = '') {
-  uiNotifications.dismiss();
+  clearNotice();
   const settings = mode === 'settings';
   if (panel.open && settings !== panel.hasAttribute('data-plugin-settings')) panel.close();
   for (const [attr, on] of [
@@ -127,12 +189,7 @@ function confirmAction(title, body, label, cb, success, feedback = 'syncError') 
   bindOperation('confirm', '正在处理', async () => {
     await cb();
     panel.close();
-    if (feedback === 'deviceResult') {
-      await refreshAfter('syncError');
-      settings('devices');
-    }
-    notify(success);
-    if (feedback !== 'deviceResult') await refreshAfter(feedback);
+    await refreshAfter(feedback, success);
   });
 }
 new IntersectionObserver(
@@ -146,34 +203,73 @@ new ResizeObserver(([e]) =>
 ).observe(document.querySelector('.sync-controls'));
 const modes = { manual: '手动', receive: '自动接收', both: '自动双向' };
 const ways = { auto: '按差异决定', push: '推送', pull: '拉取', skip: '跳过' };
+let statusRequest = 0, pollFailures = 0, scheduleRefresh;
 async function refresh() {
-  state = await call('status');
+  const sequence = ++statusRequest;
+  let next;
+  try { next = await call('status'); }
+  catch (error) { if (sequence !== statusRequest) return; throw error; }
+  if (sequence !== statusRequest) return;
+  pollFailures = 0;
+  state = next;
   draw();
 }
-async function refreshAfter(feedback) {
+async function refreshAfter(feedback, success = '', tone = 'success') {
+  const devices = feedback === 'deviceResult';
+  try {
+    await refresh();
+    if (devices) settings('devices');
+    inlineError($(feedback), '');
+    if (success) notify(success, tone);
+  } catch (error) {
+    if (devices) settings('devices');
+    const area = $(feedback);
+    const result = success || '操作已完成';
+    if (error.expired) {
+      recoveryAction(area, `${result}，请重新打开以更新状态。`, '重新打开', () => reopen('home'));
+      return;
+    }
+    recoveryAction(area, `${result}，状态刷新失败。`, '重新读取状态', () => refreshAfter(feedback, success, tone));
+  }
+}
+async function pollStatus() {
+  if (operating || panel.open) {
+    scheduleRefresh = setTimeout(pollStatus, 1500);
+    return;
+  }
+  const sequence = statusRequest + 1;
   try { await refresh(); }
-  catch (error) { inlineError($(feedback), `操作已完成，状态刷新失败。${error.message}`); }
+  catch (error) {
+    if (sequence !== statusRequest) return;
+    if (error.expired && !operating && !panel.open) {
+      handleExpiry(error, $('syncError'));
+      return;
+    }
+    pollFailures++;
+    drawRecent();
+    scheduleRefresh = setTimeout(pollStatus, Math.min(60_000, 2000 * 2 ** Math.min(5, pollFailures - 1)));
+  }
 }
 function drawRecent() {
   const { recent, check, last, pending } = state;
   const detail = $('syncDetails');
   const label = pending || check?.kind === 'review' ? ' · 待核对' : check?.kind === 'failed' ? ' · 检查失败' : '';
-  detail.hidden = !recent && !check && !pending;
-  $('syncDetailsTitle').textContent = `最近同步详情${label}`;
+  detail.hidden = !recent && !check && !pending && !pollFailures;
+  $('syncDetailsTitle').textContent = `最近同步详情${label}${pollFailures ? ' · 状态暂未更新' : ''}`;
   const summary = recent ? `<p>${text(fmt(recent.at))} · 推送 ${recent.pushed} 项 · 拉取 ${recent.pulled} 项 · 跳过 ${recent.skipped} 项差异${recent.skippedPlugins.length ? `、${recent.skippedPlugins.length} 个插件` : ''}</p>` :
     last ? `<p>最近同步于 ${text(fmt(last))}。</p>` : '';
   const providers = recent?.restoredProviders.length ? '<p>供应商配置已写入本机。若 Magpie 仍显示旧配置，请到「模型 → 供应商」点击右上角的刷新按钮。</p>' : '';
   const checkDetails = check ? `<p>自动检查 ${text(fmt(check.at))} · ${text(check.message || '已完成')}</p>` : '';
   const skipped = recent?.skippedPlugins.length ? skippedList(recent.skippedPlugins) : '';
   $('syncDetailsBody').innerHTML = summary + skipped + providers + checkDetails +
+    (pollFailures ? '<p>暂时无法读取检查状态，稍后自动重试。</p>' : '') +
     (pending ? '<p>上次同步结果待核对，请点击「预览差异」核对记录。</p>' : '');
 }
-let scheduleRefresh;
 function draw() {
   clearTimeout(scheduleRefresh);
   if (state.nextCheck || state.checking)
     scheduleRefresh = setTimeout(
-      () => refresh().catch((e) => inlineError($('syncError'), `读取检查状态失败。${e.message}`)),
+      pollStatus,
       state.checking ? 1000 : Math.max(1000, state.nextCheck - Date.now() + 500),
     );
   $('connectionState').textContent = state.connected ? '已连接' : '未连接';
@@ -187,11 +283,12 @@ function draw() {
   mountVaneSelects($('scheduleControls'));
   $('scheduleControls').onchange = run(async () => {
     inlineError($('syncError'), '');
+    clearNotice();
     await call('schedule', {
       mode: $('mode').value,
       minutes: Number($('minutes')?.value || state.schedule.minutes),
     });
-    await refresh();
+    await refreshAfter('syncError');
   }, () => $('syncError'));
   for (const id of ['preview', 'syncNow', 'restore']) $(id).disabled = !state.connected;
   $('undo').disabled = !state.undo;
@@ -238,7 +335,10 @@ function drawItems() {
 }
 $('sourceFilter').onchange = drawItems;
 bindOperation('refreshItems', '正在刷新', async () => {
-  state = await call('refresh');
+  const next = await call('refresh');
+  ++statusRequest;
+  state = next;
+  pollFailures = 0;
   draw();
   notify('同步内容已刷新');
 }, 'listError');
@@ -306,11 +406,15 @@ function edit(item, bindingPlan = null) {
       bindings,
     });
     if (bindingPlan) {
-      await returnToPreview();
+      try { await returnToPreview(); }
+      catch (error) {
+        if (handleExpiry(error, $('dialogMessage'))) return;
+        panelMode('dialog', '路径已保存', `<p>预览刷新失败。请重新读取差异后确认同步。</p>${errArea}<footer>${button('重新预览', 'id="recheck"')}</footer>`);
+        bindOperation('recheck', '正在读取预览', () => returnToPreview());
+      }
     } else {
       panel.close();
-      notify('同步内容已保存');
-      await refreshAfter('listError');
+      await refreshAfter('listError', '同步内容已保存');
     }
   });
 }
@@ -370,11 +474,15 @@ function settings(tab = 'webdav') {
 }
 async function copyCode(code, status, label) {
   if (!code) return;
+  clearNotice();
+  const id = feedbackId;
   status.textContent = '';
   try {
     await navigator.clipboard.writeText(code.textContent);
+    if (id !== feedbackId || !code.isConnected) return;
     notify('已复制');
   } catch {
+    if (id !== feedbackId || !code.isConnected) return;
     const range = document.createRange();
     range.selectNodeContents(code);
     const selection = window.getSelection();
@@ -463,6 +571,7 @@ function config() {
   };
 }
 $('davForm').oninput = () => {
+  clearNotice();
   $('davResult').textContent = '';
   $('saveDav').disabled = true;
 };
@@ -483,15 +592,13 @@ bindOperation('saveDav', '正在保存连接', async () => {
   $('disconnect').disabled = false;
   $('davForm').elements.pass.value = $('davForm').elements.phrase.value = '';
   $('davForm').elements.phrase.required = false;
-  notify(rename ? '设备名称已更新' : '已连接并登记本机');
-  await refreshAfter('davResult');
+  await refreshAfter('davResult', rename ? '设备名称已更新' : '已连接并登记本机');
 }, 'davResult');
 bindOperation('disconnect', '正在断开连接', async () => {
   await call('disconnect');
   $('saveDav').disabled = $('disconnect').disabled = true;
   $('davForm').elements.phrase.required = true;
-  notify('已断开 WebDAV 连接');
-  await refreshAfter('davResult');
+  await refreshAfter('davResult', '已断开 WebDAV 连接');
 }, 'davResult');
 $('undo').onclick = () =>
   confirmAction(
@@ -505,6 +612,7 @@ async function startPreview(restore = false) {
   try {
     preview = await call('preview', { restore });
   } catch (error) {
+    if (handleExpiry(error, $('syncError'), restore ? 'restore' : 'preview')) return;
     inlineError($('syncError'), error.uncertain
       ? `${error.message} 可再次点击当前入口核对结果。`
       : `预览读取失败。本次尚未提交同步。${error.message} 处理后可原位重试。`);
@@ -637,9 +745,9 @@ function renderPreview(note = '') {
     state = { ...state, recent: result, last: result.at, check: null, pending: false };
     $('syncDetails').open = false;
     drawRecent();
-    notify(restored ? '已从服务器恢复' : result.pushed || result.pulled ? '同步已完成' :
-      result.skipped ? '同步已完成，未更新文件' : '同步已完成，无文件需要更新');
-    await refreshAfter('syncError');
+    const changed = restored || result.pushed || result.pulled;
+    await refreshAfter('syncError', restored ? '已从服务器恢复' : changed ? '同步已完成' :
+      result.skipped ? '同步已完成，未更新文件' : '同步已完成，无文件需要更新', changed ? 'success' : 'info');
   });
 }
 $('content').addEventListener('change', (e) => {
@@ -655,7 +763,7 @@ $('content').addEventListener('change', (e) => {
 for (const id of ['syncNow', 'preview']) bindOperation(id, '正在读取预览', () => startPreview(), 'syncError');
 bindOperation('restore', '正在读取快照', () => startPreview(true), 'syncError');
 panel.addEventListener('close', () => {
-  if (!panel.open) uiNotifications.dismiss(panel);
+  if (!panel.open) { feedbackId++; uiNotifications.dismiss(panel); }
   if (preview && !panel.open) {
     const id = preview.id;
     preview = null;
@@ -692,7 +800,7 @@ document.addEventListener(
       const status = pathFeedback(b);
       inlineError(status, '');
       try { await call('open_folder', { item: b.dataset.pkg, source: b.dataset.open }); }
-      catch (error) { inlineError(status, `打开文件夹失败。${error.message}`); }
+      catch (error) { if (!handleExpiry(error, status)) inlineError(status, `打开文件夹失败。${error.message}`); }
     }
     if (b.dataset.edit) edit(state.items.find((i) => i.package === b.dataset.edit));
     if (b.dataset.remove) {
@@ -731,8 +839,24 @@ async function loadHome() {
     await refresh();
     $('product').hidden = false;
     $('initialState').hidden = true;
+    if (state.connected && ['preview', 'restore'].includes(resume)) {
+      operating = true;
+      const release = beginButtonActivity($(resume), '正在读取预览', document);
+      try { await startPreview(resume === 'restore'); } finally { release(); operating = false; }
+    }
+    if (resume) {
+      const url = new URL(location.href);
+      url.searchParams.delete('syncResume');
+      try { history.replaceState(null, '', url); } catch { /* Sandboxed host. */ }
+      resume = null;
+    }
   } catch (error) {
+    if (error.expired && !resume) return reopen('home');
     $('initialMessage').textContent = `读取同步状态失败。${error.message}`;
+    if (error.expired) {
+      retry.textContent = '重新打开';
+      retry.onclick = () => reopen('home');
+    }
     retry.disabled = retry.hidden = false;
   }
 }

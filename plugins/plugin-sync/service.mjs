@@ -79,7 +79,7 @@ function connection(input, previous) {
 
 export async function createService(
   profile,
-  { fetcher = fetch, makeTransport = transport, clock = Date.now } = {},
+  { fetcher = fetch, makeTransport = transport, clock = Date.now, launch = spawn } = {},
 ) {
   const store = await openState(profile),
     log = journal(store.folder);
@@ -161,7 +161,7 @@ export async function createService(
       otherPlugins: otherDevicePlugins(items, s.devices, s.id),
       devices,
       catalog,
-      version: '0.7.0',
+      version: '0.7.1',
     };
   }
   async function checkedBindings(item, changes) {
@@ -430,7 +430,8 @@ export async function createService(
         draft = null;
         return {};
       }
-      draft = null;
+      // Inspecting a path does not alter any input to the active plan.
+      if (action !== 'open_folder') draft = null;
       if (action === 'test') {
         tested = null;
         const settings = connection(input, s.dav);
@@ -529,7 +530,7 @@ export async function createService(
         if (!source || source.reason) throw Error('当前设备没有可打开的路径');
         const folder = source.kind === 'directory' ? source.location : path.dirname(source.location);
         const exe = { darwin: 'open', win32: 'explorer.exe', linux: 'xdg-open' }[os.platform()];
-        const proc = spawn(exe, [folder], { detached: true, stdio: 'ignore' });
+        const proc = launch(exe, [folder], { detached: true, stdio: 'ignore' });
         await new Promise((resolve, reject) => {
           proc.once('spawn', resolve);
           proc.once('error', reject);

@@ -1,3 +1,4 @@
+import { davPolicy } from './dav-policy.mjs';
 import { lockedWrites } from './dav-lock.mjs';
 import { directory, seal, openEnvelope, webdavClient, strongETag } from './dav-transport.mjs';
 import { fileName, maxBytes, maxEntries, plain, unpack } from './files.mjs';
@@ -53,11 +54,11 @@ export function validateSnapshot(value) {
   }
   return value;
 }
-export function transport(config, fetcher = fetch) {
+export function transport(config, fetcher = fetch, policyOptions) {
   const url = directory(config.url);
   const fileName = 'magpie-plugin-sync.v1';
   const dav = webdavClient({ ...config, url }, fetcher, {
-    fileName, detailedProbe: true,
+    fileName, detailedProbe: true, requestPolicy: davPolicy(policyOptions),
     envelopeLimit,
     probePrefix: '.plugin-sync-check-',
     probeLabel: 'Plugin Sync',

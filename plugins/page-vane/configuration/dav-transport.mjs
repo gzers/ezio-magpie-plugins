@@ -55,28 +55,40 @@ async function limitedBody(response, envelopeLimit) {
       const { done, value } = await reader.read();
       if (done) return Buffer.concat(chunks, size);
       size += value.byteLength;
-      if (size > envelopeLimit) throw fail('远端快照超过大小限制。');
+      if (size > envelopeLimit) throw Object.assign(fail('远端快照超过大小限制。'), { code: 'DAV_BODY_LIMIT' });
       chunks.push(value);
     }
   } finally { await reader.cancel().catch(() => {}); }
 }
 
-export function webdavClient(config, fetcher, { fileName, envelopeLimit, probePrefix, probeLabel, detailedProbe = false }) {
-  const call = async (name, method, { headers, body } = {}) => {
-    let response;
-    try {
-      response = await fetcher(new URL(name, config.url), {
-        method, redirect: 'manual', signal: AbortSignal.timeout(15_000), body,
-        headers: { ...(config.account && { Authorization: `Basic ${Buffer.from(`${config.account}:${config.password}`).toString('base64')}` }), ...headers },
-      });
-    } catch { throw fail('无法连接 WebDAV 服务器，或请求超时。', 502); }
+export function webdavClient(config, fetcher, { fileName, envelopeLimit, probePrefix, probeLabel, detailedProbe = false, requestPolicy }) {
+  // Consumers may opt into a request policy. Snapshot reads include the bounded
+  // body in the same attempt so bytes and version headers can never be mixed.
+  const request = async (name, method, { headers, body } = {}, readBody) => {
+    const send = signal => fetcher(new URL(name, config.url), {
+      method, redirect: 'manual', signal, body,
+      headers: { ...(config.account && { Authorization: `Basic ${Buffer.from(`${config.account}:${config.password}`).toString('base64')}` }), ...headers },
+    });
+    let response, bytes;
+    if (requestPolicy) {
+      const stage = name === fileName ? 'snapshot' : name ? 'probe' : 'directory';
+      ({ response, bytes } = await requestPolicy(method, stage, send, readBody));
+    } else {
+      try { response = await send(AbortSignal.timeout(15_000)); }
+      catch { throw fail('无法连接 WebDAV 服务器，或请求超时。', 502); }
+      if (readBody && response.status === 200) {
+        try { bytes = await readBody(response); }
+        catch (error) { throw error.status ? error : fail('同步下载中断，请重试。', 502); }
+      }
+    }
     if ([401,403].includes(response.status) || response.status >= 300 && response.status < 400) {
       await response.body?.cancel();
       throw fail(response.status < 400 ? 'WebDAV 地址发生重定向，请填写最终 HTTPS 目录。'
         : response.status === 401 ? authError : permissionError, 502);
     }
-    return response;
+    return { response, bytes };
   };
+  const call = async (name, method, options) => (await request(name, method, options)).response;
   async function code(name, method, options) {
     const response = await call(name, method, options);
     await response.body?.cancel();
@@ -88,16 +100,13 @@ export function webdavClient(config, fetcher, { fileName, envelopeLimit, probePr
   }
   const readHeaders = { 'Cache-Control':'no-cache, no-transform', 'Accept-Encoding':'identity' };
   async function get() {
-    const response = await call(fileName, 'GET', { headers: readHeaders });
+    const { response, bytes } = await request(fileName, 'GET', { headers: readHeaders }, r => limitedBody(r, envelopeLimit));
     if (response.status !== 200) {
       await response.body?.cancel();
       if (response.status === 404) { await checkDirectory(); return null; }
       throw fail(`无法读取 WebDAV 快照（HTTP ${response.status}）。`, 502);
     }
     const etag = response.headers.get('etag');
-    let bytes;
-    try { bytes = await limitedBody(response, envelopeLimit); }
-    catch (error) { throw error.status ? error : fail('同步下载中断，请重试。', 502); }
     const modifiedAt = Date.parse(response.headers.get('last-modified') || '') || null;
     return { etag, bytes, version: hash(bytes), modifiedAt };
   }

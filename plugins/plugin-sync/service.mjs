@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { catalog, openState, emptyRules } from './state.mjs';
 import { bindingKey, discover, localPath, customDefinition } from './discovery.mjs';
 import { transport } from './sync/webdav.mjs';
-import { plain } from './sync/files.mjs';
+import { atomicWrite, plain } from './sync/files.mjs';
 import { differences, signature, directions, resolveAction, keyOf } from './sync/plan.mjs';
 import { journal } from './sync/transaction.mjs';
 import { collect, commonResource } from './adapters/data.mjs';
@@ -94,7 +94,9 @@ export async function createService(
   const list = () => discover(profile, current());
   const channel = (config = current().dav) => {
     if (!config) throw Error('请先配置 WebDAV');
-    return makeTransport(config, fetcher);
+    return makeTransport(config, fetcher, {
+      record: event => atomicWrite(path.join(store.folder, 'network-diagnostic.json'), JSON.stringify(event)),
+    });
   };
   const save = (changes) => store.save({ ...current(), ...changes });
   async function recover() {
@@ -161,7 +163,7 @@ export async function createService(
       otherPlugins: otherDevicePlugins(items, s.devices, s.id),
       devices,
       catalog,
-      version: '0.7.1',
+      version: '0.7.2',
     };
   }
   async function checkedBindings(item, changes) {

@@ -707,7 +707,13 @@ function renderPreview(note = '') {
   panelMode(
     'preview',
     preview.restore ? '从服务器恢复' : '同步内容预览',
-    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.length && all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items">${exceptions}${(preview.localIssues || []).map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div><footer><span>${draft.selected.length} 项已选 · ${applicable} 项待应用 · ${unresolved} 项待决定</span><small role="status" id="previewNote">${text([note, blocked].filter(Boolean).join(' '))}</small>${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${blocked ? 'disabled' : ''}`)}${errArea}</footer>`,
+    `<div class="preview-toolbar"><label class="check"><input type="checkbox" id="allItems" ${all.length && all.every((k) => selected.has(k)) ? 'checked' : ''}>全选</label>${preview.restore ? '' : `<label>统一方式 <select id="batch"><option value="">选择方式</option>${options(ways, '')}</select></label>`}</div><div class="preview-items" tabindex="0" role="region" aria-label="同步项与文件差异">${exceptions}${(preview.localIssues || []).map((v) => `<p>${text(v)}</p>`).join('')}${cards}</div>
+    <footer class="vane-options-actions preview-actions">
+      <small role="status" id="previewNote">${text([note, blocked].filter(Boolean).join(' '))}</small>
+      ${errArea}
+      <small id="planCount" role="status" aria-atomic="true"><span>${draft.selected.length} 项已选</span> · <span>${applicable} 项待应用</span> · <span class="${unresolved ? 'resource-pending' : ''}">${unresolved} 项待决定</span></small>
+      ${button(preview.restore ? '确认恢复' : '同步', `id="apply" data-tone="primary" ${blocked ? 'disabled' : ''}`)}
+    </footer>`,
   );
   panel.querySelector('.preview-items').scrollTop = scroll;
   $('allItems').indeterminate = all.some((k) => selected.has(k)) && !all.every((k) => selected.has(k));

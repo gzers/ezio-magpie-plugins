@@ -186,9 +186,9 @@ const vaneOcean = (() => {
   function life(ctx,w,h,t,light,bits,gain,force) {
     const unit=Math.min(w,h*1.7)
     if(bits&1) {
-      ctx.fillStyle=light?'#155d73':'#031727'
+      ctx.fillStyle=light?'#07536f':'#102140'
       const progress=frac(.37+t/76),x=progress*1.64-.19
-      ctx.globalAlpha=gain*(light?.31:.58)*Math.min(1,progress*12,(1-progress)*12)
+      ctx.globalAlpha=gain*(light?.55:.43)*Math.min(1,progress*12,(1-progress)*12)
       for(const f of school){
         const pulse=t*2.9+f.shift
         const y=.142+.58*f.y+.015*Math.sin(t*.14)+.006*Math.sin(pulse*.55)
@@ -205,9 +205,9 @@ const vaneOcean = (() => {
     if(bits&2) {
       // The blades share a root on a rock shelf. Fade the bases into its shadow.
       const leaf=ctx.createLinearGradient(0,0,0,-1)
-      leaf.addColorStop(0,light?'#14587300':'#021e3300')
-      leaf.addColorStop(.33,light?'#336e81':'#0b5863')
-      leaf.addColorStop(1,light?'#2e8575':'#47b4a7')
+      leaf.addColorStop(0,light?'#14587300':'#091e3400')
+      leaf.addColorStop(.33,light?'#0b5863':'#154455')
+      leaf.addColorStop(1,light?'#47b4a7':'#387073')
       ctx.fillStyle=leaf
       for(const a of blades){
         const group=Math.floor(a.at*3),cluster=(group+.32)/3,spread=a.at*3-group-.5
@@ -216,7 +216,7 @@ const vaneOcean = (() => {
         const height=Math.min(h,unit)*a.h*(.64-.34*cluster),r=a.w*unit/1350
         const sway=force*current(t-.47,x/w,y/h)+.20*Math.sin(t*1.86+a.shift)
         const tip=x+height*(.31*sway+.13*Math.sin(a.shift)+.55*spread),mid=x+height*.15*force*current(t,x/w,y/h)
-        ctx.globalAlpha=gain*(light?.41:.62)*(1-a.at*.62)
+        ctx.globalAlpha=gain*(light?.62:.43)*(1-a.at*.62)
         ctx.save();ctx.translate(0,y);ctx.scale(1,height)
         ctx.beginPath();ctx.moveTo(x-r,0);ctx.bezierCurveTo(mid-r*1.8,-.45,tip-r*1.3,-.60,tip,-1)
         ctx.bezierCurveTo(tip+r*1.4,-.58,mid+r*1.9,-.36,x+r,0);ctx.fill();ctx.restore()
@@ -226,22 +226,23 @@ const vaneOcean = (() => {
   function paint(ctx,w,h,t,light,bits,level=1,header=0,slots=[]) {
     const gain=ctx.globalAlpha,unit=Math.min(w,h*1.6),scale=Math.max(.54,unit/1040)
     const force=.89+.18*clamp(level)
-    const cx=w*(.425+.021*Math.sin(t*.25))
+    const cx=w*((light?.425:.60)+.021*Math.sin(t*.25))
     ctx.save()
     const depth=ctx.createLinearGradient(0,0,0,h)
-    depth.addColorStop(0,light?'#79d1dc':'#10507a');depth.addColorStop(.41,light?'#69b4cb':'#084266');depth.addColorStop(1,light?'#82a6c0':'#041426')
-    ctx.globalAlpha=gain*(light?.27:.84);ctx.fillStyle=depth;ctx.fillRect(0,0,w,h)
+    // Day and night both have a water column. Leave the host base to the other effects.
+    depth.addColorStop(0,light?'#10507a':'#122b49');depth.addColorStop(.41,light?'#084266':'#091b34');depth.addColorStop(1,light?'#041426':'#030a16')
+    ctx.globalAlpha=light ? .96 : .95;ctx.fillStyle=depth;ctx.fillRect(0,0,w,h)
     ctx.save();ctx.translate(cx,-h*.084);ctx.scale(w,h)
-    const glow=ctx.createRadialGradient(0,0,0,0,0,.83)
-    glow.addColorStop(0,light?'#ffffff':'#70e6e6');glow.addColorStop(.29,light?'#d3fbff':'#1698ae');glow.addColorStop(1,light?'#d0faff00':'#06578a00')
-    ctx.globalAlpha=gain*(light?.85:.62);ctx.fillStyle=glow;ctx.fillRect(-1,0,2,1.2);ctx.restore()
+    const glow=ctx.createRadialGradient(0,0,0,0,0,light?.83:.63)
+    glow.addColorStop(0,light?'#70e6e6':'#c7dbff');glow.addColorStop(.29,light?'#1698ae':'#536da5');glow.addColorStop(1,light?'#06578a00':'#344d8300')
+    ctx.globalAlpha=gain*(light?.62:.42);ctx.fillStyle=glow;ctx.fillRect(-1,0,2,1.2);ctx.restore()
     const flicker=.88+.12*Math.sin(t*.68)
-    ctx.globalAlpha=gain*(light?.83:.58)*flicker
-    ctx.drawImage(water.shafts,(-.055+.026*Math.sin(t*.16))*w,0,w*1.1,h*.96)
-    ctx.globalAlpha=gain*(light?.46:.29)*(1.86-flicker)
-    ctx.drawImage(water.shafts,(-.19+.035*Math.sin(t*.26))*w,0,w*1.24,h*(.66+.062*Math.sin(t*.25)))
+    ctx.globalAlpha=gain*(light?.58:.31)*flicker
+    ctx.drawImage(water.shafts,((light?-.055:.13)+.026*Math.sin(t*.16))*w,0,w*1.1,h*.96)
+    ctx.globalAlpha=gain*(light?.29:.12)*(1.86-flicker)
+    ctx.drawImage(water.shafts,((light?-.19:.055)+.035*Math.sin(t*.26))*w,0,w*1.24,h*(.66+.062*Math.sin(t*.25)))
     for(let i=0;i<2;i++) {
-      ctx.globalAlpha=gain*(light?.86:.63)*(.74+.26*Math.sin(t*.76+i*3.14))
+      ctx.globalAlpha=gain*(light?.63:.29)*(.74+.26*Math.sin(t*.76+i*3.14))
       ctx.drawImage(water.surface,w*(-.087+.027*Math.sin(.32*t+i*2)),h*(-.012+.008*Math.sin(t*.4+i)) + header*.61,w*(1.14+.055*i),h*(.16+.055*i+.019*Math.sin(t*.35+i)))
     }
     // Offset islands frame a clear channel. Rock and hard coral stay anchored.
@@ -254,45 +255,45 @@ const vaneOcean = (() => {
       const x=(i ? w-rw : 0)+(i?1:-1)*portrait*rw*.19
       const y=Math.min(h*.445,h*.9-rh)
       const u=(x+rw*(i?.74:.18))/w,v=(y+.52*rh)/h,push=i?-force:force
-      ctx.globalAlpha=gain*(light?.53:.99)
+      ctx.globalAlpha=gain*(light?.99:.64)
       ctx.save();ctx.translate(i?x+rw:x,y);ctx.scale((i?-rw:rw)/380,rh/540)
       fan(ctx,i,t,u,v,push)
       ctx.restore()
       ctx.drawImage(reef,x,y,rw,rh)
       ctx.save();ctx.translate(i?x+rw:x,y);ctx.scale((i?-rw:rw)/380,rh/540)
-      ctx.globalAlpha=gain*(light?.56:.82)
+      ctx.globalAlpha=gain*(light?.82:.45)
       polyps(ctx,i,t,u,v,push)
-      for(const patch of colonies[i]) softCoral(ctx,patch,t,u,v,push,gain*(light?.79:.98))
+      for(const patch of colonies[i]) softCoral(ctx,patch,t,u,v,push,gain*(light?.98:.63))
       ctx.restore()
       // A faint moving caustic crosses the upper branches, not the rock silhouette.
-      ctx.globalAlpha=gain*(light?.11:.062)
+      ctx.globalAlpha=gain*(light?.092:.038)
       ctx.drawImage(water.surface,x+rw*((i?.08:-.46)+.09*Math.sin(t*.52+i)),y+rh*(.25+.052*Math.sin(t*.59+i)),rw*1.42,rh*.35)
     }
     const shade=ctx.createLinearGradient(0,h*.54,0,h)
-    shade.addColorStop(0,light?'#cee8ef00':'#06142500')
-    shade.addColorStop(.37,light?'#d3e8f1ba':'#051526b0')
-    shade.addColorStop(1,light?'#d7e9f1ea':'#051022ed')
+    shade.addColorStop(0,light?'#06142500':'#050c1c00')
+    shade.addColorStop(.37,light?'#051526b0':'#040c1bb0')
+    shade.addColorStop(1,light?'#051022ed':'#040b17ed')
     ctx.globalAlpha=gain;ctx.fillStyle=shade;ctx.fillRect(0,h*.54,w,h*.46)
     if(bits) life(ctx,w,h,t,light,bits,gain,force)
-    ctx.fillStyle=light?'#286c87':'#d4f8ff'
+    ctx.fillStyle=light?'#c3f4fa':'#c3d9ff'
     for(const m of motes){
       const u=frac(m.u+t*.0028*m.rate+.016*force*current(t-.13*m.layer,m.u,m.v,true)+.003*Math.sin(t*.72+m.shift))
       const v=frac(m.v-t*(.003+.002*m.layer)*m.rate+.004*Math.sin(t*.52+m.shift))
       const fade=Math.min(1,v*14,(1-v)*14,u*20,(1-u)*20)
-      ctx.globalAlpha=gain*fade*(light?.19:.32)*(.46+.2*m.layer+.28*Math.cos(t*.77+m.shift))
+      ctx.globalAlpha=gain*fade*(light?.29:.24)*(.46+.2*m.layer+.28*Math.cos(t*.77+m.shift))
       ctx.beginPath();ctx.arc(u*w,v*h,(.48+m.layer*.44)*scale*m.rate,0,tau);ctx.fill()
     }
     for(const b of bubbles){
       const v=frac(b.v+t*b.speed),u=b.u+.014*force*current(t-.19,b.u,1-v,true)+.008*Math.sin(t*1.18+b.shift)
       const r=b.r*scale*(.69+.43*v),x=u*w,y=h*(1-v)
       ctx.globalAlpha=gain*Math.min(1,v*10,(1-v)*8)*(.36+.64*level)
-      ctx.lineWidth=Math.max(.56,r*.17);ctx.strokeStyle=light?'#2b7e943d':'#a8e7ff40'
+      ctx.lineWidth=Math.max(.56,r*.17);ctx.strokeStyle=light?'#a8e7ff40':'#a2bfff30'
       ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.stroke()
-      ctx.strokeStyle=light?'#ffffffdd':'#daffffac';ctx.beginPath();ctx.arc(x,y,r*.81,3.72,4.81);ctx.stroke()
+      ctx.strokeStyle=light?'#daffffac':'#d6e3ff88';ctx.beginPath();ctx.arc(x,y,r*.81,3.72,4.81);ctx.stroke()
     }
     // Reuse the card rectangles from the layout pass, independent of node drift.
     if(slots.length){
-      const tint=light?'233,246,249':'4,32,54'
+      const tint=light?'4,32,54':'5,18,38'
       const wash=ctx.createRadialGradient(0,0,0,0,0,1)
       wash.addColorStop(0,`rgba(${tint},.83)`)
       wash.addColorStop(.49,`rgba(${tint},.65)`)
@@ -309,7 +310,7 @@ const vaneOcean = (() => {
     if(header){
       const cutoff=Math.min(h*.32,header+54)
       const canopy=ctx.createLinearGradient(0,0,0,cutoff)
-      const tint=light?'236,247,251':'3,17,34'
+      const tint=light?'3,17,34':'4,11,27'
       canopy.addColorStop(0,`rgba(${tint},.89)`)
       canopy.addColorStop(Math.min(.72,header/cutoff*.77),`rgba(${tint},.74)`)
       canopy.addColorStop(1,`rgba(${tint},0)`)

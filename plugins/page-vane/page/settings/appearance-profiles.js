@@ -195,6 +195,9 @@ const vaneLooks = (() => {
       const builtin = builtInBackground(effect)
       const liveEffect = !lensStudy ? '' : ocean!==undefined ? 'ocean' : builtin && builtin!=='wave' ? builtin : ''
       const timed = builtin==='wave' && timedArt.get(current)
+      const oceanScene = liveEffect === 'ocean' && ambient !== 'off' && state.effectBrightness !== 0
+        ? (lightPreview ? 'day' : 'night') : ''
+      if (document.body.dataset.oceanScene !== oceanScene) document.body.dataset.oceanScene = oceanScene
       const response = effect?.response
       const renderKey = effect ? artwork(effect) : null
       if (lastRender?.source === current && lastRender.response === response && lastRender.art === renderKey && lastRender.lightPreview === lightPreview && lastRender.still === still && lastRender.speed === speed && lastRender.ambient === ambient && lastRender.filename === effect?.name) return

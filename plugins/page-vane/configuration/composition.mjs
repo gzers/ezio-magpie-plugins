@@ -28,9 +28,12 @@ export function validateComposition(row) {
   if (poseBindings !== undefined) {
     exactFields(poseBindings, Object.keys(figures), '未知的中心形象。');
     for (const [kind, rules] of Object.entries(poseBindings)) {
-      exactFields(rules, [...states, 'base', 'speed', 'transition'], '状态绑定字段无效。');
+      exactFields(rules, [...states, 'base', 'speed', 'transition', 'autonomy', 'busyActions', 'fullResult', 'frequency', 'idleActions'], '状态绑定字段无效。');
       for (const [key, value] of Object.entries(rules)) {
-        const valid = key === 'speed' || key === 'transition' ? within(value, .25, 3)
+        const valid = ['autonomy', 'busyActions', 'fullResult'].includes(key) ? typeof value === 'boolean'
+          : key === 'frequency' ? ['low', 'normal', 'high'].includes(value)
+          : key === 'idleActions' ? Array.isArray(value) && new Set(value).size === value.length && value.every(id => figures[kind].includes(id))
+          : key === 'speed' || key === 'transition' ? within(value, .25, 3)
           : key === 'base' ? kind !== 'frog' && figures[kind].includes(value)
           : value === 'fixed' || figures[kind].includes(value);
         if (!valid) throw Error('状态绑定的动作或倍率无效。');

@@ -161,6 +161,8 @@
 .pose-rules details {border-top:1px solid var(--settings-line);margin-top:5px;padding-top:9px;color:var(--soft)}
 .pose-rules summary {cursor:pointer}
 .pose-rules p {font-size:11px;margin:5px 0}
+.pose-rules [data-unused-actions] {color:var(--soft);text-wrap:pretty}
+.pose-rules [data-unused-actions][hidden] {display:none}
 
 /* The existing board clock moves the joints, while light continues on its own paths. */
 [data-articulated] :is(.spirit-lift,.spirit-tail,.spirit-near,.spirit-far,.crane-lift,.crane-tail,.crane-near,.crane-far,.crane-shade,.crane-shadow) {animation:none!important}
@@ -205,10 +207,14 @@
 [data-theme=light] #vane-looks :is(.figure-stills,.pose-row) img[src*="paper-"] {filter:drop-shadow(0 1px 1px #13244161)}
 #vane-looks .form-timing[hidden] {display:none}
 
-/* Pin the live sample only when there is room below it to operate the rows. */
-@container (min-height:380px) {
-  #vane-looks .pose-tabs:has([data-pose-view=rules][aria-pressed=true]) + .combo-stage:not([hidden]) {position:sticky;top:0;z-index:2}
-  #vane-looks .pose-rules :is(button,summary) {scroll-margin-top:calc(48cqw + 10px)}
+/* The preview owns its space. Only the binding list scrolls when it fits. */
+.combo-content:has(.pose-rules:not([hidden])) {display:flex;flex-direction:column}
+.combo-content:has(.pose-rules:not([hidden])) > * {flex:none}
+@container (min-height:380px) and (max-aspect-ratio: 6/5) {
+  #vane-looks .combo-content > .pose-rules:not([hidden]) {
+    flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    padding:0 6px 12px;margin:0 -6px;scroll-padding-block:8px;
+  }
 }
 @media (max-height:560px) {
   #vane-looks .look-drawer [data-look-preview]>.look-header {margin-block:6px;min-height:36px;padding-block:3px}
@@ -228,3 +234,21 @@
 #vane-looks .background-tuning .node-factor .vane-padding-controls {min-width:0}
 #vane-looks .background-tuning .node-factor input[type=range] {min-width:0;flex:1}
 #vane-looks .background-tuning .vane-padding-number {flex-shrink:0}
+
+/* A single preview stays in view while the behavior controls scroll. */
+.pose-behavior {border-top:1px solid var(--settings-line);margin-top:6px}
+.pose-behavior .vane-setting-row {flex-wrap:nowrap;padding-block:10px}
+.pose-behavior .vane-setting-row small {line-height:1.5;text-wrap:pretty}
+.pose-behavior [role=switch] {flex-shrink:0}
+.pose-frequency,.pose-range {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.pose-frequency .node-loads {width:auto;display:flex;margin:0;gap:2px}
+#vane-looks .pose-frequency button {min-height:28px;padding:3px 10px;font-size:12px}
+#vane-looks .pose-range button {color:var(--accent);padding:3px 0;font-size:12px;min-height:28px}
+#vane-looks .pose-range button:disabled {color:var(--soft);opacity:.65}
+.pose-pool {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-block:5px 8px}
+#vane-looks .pose-pool button {position:relative;display:grid;justify-items:center;gap:4px;background:var(--settings-surface);border:1px solid transparent;border-radius:10px;font:12px var(--sans);padding:7px 1px;color:var(--soft)}
+#vane-looks .pose-pool button[aria-pressed=true] {color:var(--text);border-color:var(--accent);background:var(--tool-selected)}
+#vane-looks .pose-pool button[aria-pressed=true]::after {content:'';position:absolute;top:6px;right:6px;width:7px;height:4px;transform:rotate(-45deg);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent)}
+#vane-looks .pose-behavior [hidden] {display:none}
+.pose-range [data-all-actions] {margin-left:auto}
+.pose-pool img {object-fit:contain;filter:drop-shadow(0 1px 1px #13244138)}

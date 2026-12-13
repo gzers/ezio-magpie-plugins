@@ -43,7 +43,7 @@ function createPlumage(bird) {
     if (onTail > .001) tailX += (position / onTail - tailX) * mix
     amber += (Number(limited) - amber) * (settle ? 1 : -Math.expm1(-dt / 245))
 
-    vaneBirdMotion.paint(dt, still, energy, board, preview, settle)
+    vaneBirdMotion.paint(dt, still, energy, board, preview)
     return incident
   }
 

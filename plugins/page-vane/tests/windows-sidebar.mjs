@@ -56,13 +56,12 @@ try {
   assert(page, 'Missing Vane sidebar entry');
   await sidebar.click();
   const frame = page.frameLocator('iframe.plugin-frame:visible').first();
-  await frame.getByText(`Vane 服务端口 ${port} 仍被占用。请在端口释放后重试。`).waitFor({ timeout: 25000 });
+  await frame.getByText(`Vane 服务端口 ${port} 仍被占用，释放后将自动连接。`).waitFor({ timeout: 25000 });
   assert(!(await frame.locator('.startup-mark').isVisible()));
   await new Promise(done => holder.close(done));
-  await frame.getByRole('link', { name: '重试' }).click();
   await frame.locator(`meta[name=vane-version][content="${manifest.version}"]`).waitFor({ state: 'attached' });
   await frame.locator('#vane-settings-button').waitFor({ timeout: 25000 });
-  console.log('Windows WebView2: port conflict, original port release, in-place retry and sidebar board passed');
+  console.log('Windows WebView2: port conflict, original port release, automatic recovery and sidebar board passed');
 } finally {
   if (holder.listening) holder.close();
   await browser?.close().catch(() => {});

@@ -531,6 +531,38 @@
                 "descend",
                 "blossom"
               ]
+            },
+            "autonomy": {
+              "type": "boolean",
+              "default": true
+            },
+            "fullResult": {
+              "type": "boolean",
+              "default": true
+            },
+            "busyActions": {
+              "type": "boolean",
+              "default": true
+            },
+            "frequency": {
+              "enum": [
+                "low",
+                "normal",
+                "high"
+              ],
+              "default": "normal"
+            },
+            "idleActions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "glide",
+                  "fold",
+                  "descend",
+                  "blossom"
+                ]
+              }
             }
           },
           "additionalProperties": false
@@ -636,6 +668,38 @@
                 "glide",
                 "lotus"
               ]
+            },
+            "autonomy": {
+              "type": "boolean",
+              "default": true
+            },
+            "fullResult": {
+              "type": "boolean",
+              "default": true
+            },
+            "busyActions": {
+              "type": "boolean",
+              "default": true
+            },
+            "frequency": {
+              "enum": [
+                "low",
+                "normal",
+                "high"
+              ],
+              "default": "normal"
+            },
+            "idleActions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "flame",
+                  "plume",
+                  "glide",
+                  "lotus"
+                ]
+              }
             }
           },
           "additionalProperties": false
@@ -741,6 +805,38 @@
                 "glide",
                 "boat"
               ]
+            },
+            "autonomy": {
+              "type": "boolean",
+              "default": true
+            },
+            "fullResult": {
+              "type": "boolean",
+              "default": true
+            },
+            "busyActions": {
+              "type": "boolean",
+              "default": true
+            },
+            "frequency": {
+              "enum": [
+                "low",
+                "normal",
+                "high"
+              ],
+              "default": "normal"
+            },
+            "idleActions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "sheet",
+                  "plane",
+                  "glide",
+                  "boat"
+                ]
+              }
             }
           },
           "additionalProperties": false
@@ -838,6 +934,38 @@
               "type": "number",
               "minimum": 0.25,
               "maximum": 3
+            },
+            "autonomy": {
+              "type": "boolean",
+              "default": true
+            },
+            "fullResult": {
+              "type": "boolean",
+              "default": true
+            },
+            "busyActions": {
+              "type": "boolean",
+              "default": true
+            },
+            "frequency": {
+              "enum": [
+                "low",
+                "normal",
+                "high"
+              ],
+              "default": "normal"
+            },
+            "idleActions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "frog",
+                  "frog-rest",
+                  "frog-laugh",
+                  "frog-guard"
+                ]
+              }
             }
           },
           "additionalProperties": false

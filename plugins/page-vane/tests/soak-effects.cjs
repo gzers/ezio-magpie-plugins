@@ -16,5 +16,8 @@ module.exports = function customAppearance(id) {
   </svg>`;
   const effect = { name: `${id}.svg`, svg };
   if (id === 'fixture-managed') effect.response = { movement: 'orbit', speedWeight: 0.6, maxSpeed: 1.5 };
-  return { id: `${id}:1`, profileId: id, name: id, revision: 1, settings: {}, tokens: {}, effect };
+  const composition = id === 'fixture-frog' ? { bird: 'frog', poseBindings: { frog: {
+    frequency: 'high', idleActions: ['frog', 'frog-rest', 'frog-laugh', 'frog-guard'],
+  } } } : {};
+  return { ...composition, id: `${id}:1`, profileId: id, name: id, revision: 1, settings: {}, tokens: {}, effect };
 };

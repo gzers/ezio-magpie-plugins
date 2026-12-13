@@ -41,8 +41,14 @@ window.vanePoseReview = (() => {
     return record(bindings) && Object.entries(bindings).every(([id,rules])=>{
       if(!record(rules)||!Object.hasOwn(birds,id))return false
       const actions=birds[id].actions
-      return Object.entries(rules).every(([key,pose])=>['speed','transition'].includes(key)?Number.isFinite(pose)&&pose>=.25&&pose<=3:key==='base' ? id!=='frog'&&actions.has(pose) :
-        keys.includes(key)&&(pose==='fixed'||actions.has(pose)))
+      return Object.entries(rules).every(([key,pose])=>{
+        if (key==='fullResult' || key==='autonomy' || key==='busyActions') return typeof pose === 'boolean'
+        if (key==='frequency') return Object.hasOwn(vanePlayback.intervals, pose) && typeof pose==='string'
+        if (key==='idleActions') return Array.isArray(pose) && new Set(pose).size===pose.length && pose.every(id=>actions.has(id))
+        if (key==='speed' || key==='transition') return Number.isFinite(pose)&&pose>=.25&&pose<=3
+        if (key==='base') return id!=='frog'&&actions.has(pose)
+        return keys.includes(key)&&(pose==='fixed'||actions.has(pose))
+      })
     })
   }
   function resolve({mood,signal,result,attempt},active=[]) {
@@ -67,7 +73,21 @@ window.vanePoseReview = (() => {
     tabs.innerHTML='<button type="button" data-pose-view="fixed">基础形态</button><button type="button" data-pose-view="rules">状态绑定</button>'
     sheet.className='pose-rules'
     sheet.innerHTML=`<div class="pose-tools"><button type="button" data-pose-all>全部用基础</button><button type="button" data-pose-reset>恢复推荐</button></div>
-      <div class="pose-list"></div><details><summary>并发与回退规则</summary><p>有请求时持续播放「请求中」的动作。已导入的分阶段绑定会保留，重新选择后整组生效。</p><p>有多路请求时，回传优先，其次是重试、首次发送、收到请求。单路结束不打断其他请求。</p><p>历史、回放和离线时使用基础形态。灵鸟和纸鹤跟随请求时，结果显示约 3 秒后回到空闲。</p></details>`
+      <div class="pose-list"></div>
+      <p data-unused-actions role="status" hidden></p>
+      <div class="pose-behavior">
+        <label class="vane-setting-row"><span><strong>完整播放结果动作</strong><small>成功或其他结果出现时，播放一轮再回到当前状态。</small></span><input type="checkbox" role="switch" data-full-result aria-label="完整播放结果动作"></label>
+        <label class="vane-setting-row"><strong>自主动作</strong><input type="checkbox" role="switch" data-autonomy></label>
+        <div data-idle-options>
+          <label class="vane-setting-row"><span><strong>请求中也穿插</strong><small>播完回到请求动作，实际请求状态不变。</small></span><input type="checkbox" role="switch" data-busy-actions aria-label="请求中也穿插"></label>
+          <div class="pose-frequency"><span>出现频率</span><div class="node-loads" role="group" aria-label="自主动作频率"><button type="button" data-frequency="low">偶尔</button><button type="button" data-frequency="normal">适中</button><button type="button" data-frequency="high">频繁</button></div></div>
+          <p data-interval></p>
+          <div class="pose-range"><strong>动作范围</strong><button type="button" data-all-actions>全部参与</button><button type="button" data-try-idle>试播一次</button></div>
+          <div class="pose-pool" role="group" aria-label="自主动作范围"></div>
+          <p data-pool-hint></p>
+        </div>
+      </div>
+      <details><summary>并发与回退规则</summary><p>回传、重试、发送、接收依次优先。已有分阶段绑定在重新选择时按组更新。</p><p>并发时可穿插一次结果动作。连续到达的结果合并，新请求可以随时接回。关闭完整播放后，结果只短暂显示。</p><p>轮换已选动作，跳过当前主动作。每轮不重复，播完回到当前状态。历史、回放和离线时使用基础形态。</p></details>`
     tabs.hidden=sheet.hidden=true
     const follow=document.createElement('button')
     follow.type='button';follow.dataset.livePose='';follow.textContent='跟随请求';follow.hidden=true
@@ -78,11 +98,15 @@ window.vanePoseReview = (() => {
     nowPlaying.className='pose-now'
     let cycling=false, elapsed=0, audition, order
     function step(dt){
+      if (!cycling && picked) {
+        elapsed += dt
+        const id = vaneBirdMotion.action(figure, draft, picked, fixed)
+        if (elapsed >= vanePlayback.duration(figure, id, draft)) setPreview(undefined)
+        return
+      }
       if(!cycling)return
       elapsed+=dt
-      const period=birds[figure].periods?.[audition]??(isBird?vaneBirdClips[figure][audition][0]:vaneFrog.duration(audition))
-      const bridge=figure==='paper'?860:figure==='spirit'?680:figure==='frog'?580:0
-      if(elapsed<period/(draft.speed||1)+bridge/(draft.transition||1))return
+      if(elapsed < vanePlayback.duration(figure,audition,draft))return
       elapsed=0
       audition=order[order.indexOf(audition)+1]
       cycling=!!audition
@@ -101,8 +125,15 @@ window.vanePoseReview = (() => {
       sequence.textContent=sequence.disabled?'动效已停':cycling?'停止连播':'连播四态'
       sequence.setAttribute('aria-pressed',String(cycling))
     }
-    motionPreference.addEventListener('change',syncMotion)
+    motionPreference.addEventListener('change',refresh)
     stage.before(tabs);stage.after(sheet)
+    const content = stage.closest('.combo-content')
+    const history = content.querySelector('.combo-history')
+    function layoutRules(visible) {
+      if (visible) sheet.append(history)
+      else content.append(history)
+      content.scrollTop = sheet.scrollTop = 0
+    }
     let figure, saved, isBird, picked, recommended
     const prior=()=>saved?.[figure]||{}
     let fixed, draft, change, controls, facts
@@ -132,7 +163,11 @@ window.vanePoseReview = (() => {
       test.setAttribute('aria-label',`试播${label}`)
       const previewGroup=()=>{
         const live=vaneBirdMotion.liveKey(figure)
-        setPreview(members.includes(live)?live:members[0])
+        const key = members.includes(live) ? live : members[0]
+        if (vanePlayback.results.has(key) && !sequence.disabled) {
+          setPreview(undefined)
+          vaneBirdMotion.tryResult(key)
+        } else setPreview(key)
       }
       test.onclick=previewGroup
       test.append(title,img)
@@ -145,15 +180,72 @@ window.vanePoseReview = (() => {
       row.append(select);sheet.querySelector('.pose-list').append(row)
       return {members,select,test,img}
     })
+    const fullResult = sheet.querySelector('[data-full-result]')
+    const autonomy = sheet.querySelector('[data-autonomy]')
+    const busyActions = sheet.querySelector('[data-busy-actions]')
+    const allActions = sheet.querySelector('[data-all-actions]')
+    const optionsPanel = sheet.querySelector('[data-idle-options]')
+    const pool = sheet.querySelector('.pose-pool')
+    const tryIdle = sheet.querySelector('[data-try-idle]')
+    busyActions.onchange = () => { draft.busyActions = busyActions.checked; setPreview(undefined) }
+    allActions.onclick = () => { draft.idleActions = [...order]; setPreview(undefined) }
+    fullResult.onchange = () => { draft.fullResult = fullResult.checked; setPreview(undefined) }
+    autonomy.onchange = () => { draft.autonomy = autonomy.checked; setPreview(undefined) }
+    for (const button of sheet.querySelectorAll('[data-frequency]')) {
+      button.onclick = () => { draft.frequency = button.dataset.frequency; setPreview(undefined) }
+    }
+    pool.onclick = event => {
+      const button = event.target.closest('[data-idle-action]')
+      if (!button) return
+      const chosen = new Set(vanePlayback.choices(figure,draft,fixed))
+      const id = button.dataset.idleAction
+      if (chosen.has(id)) chosen.delete(id)
+      else chosen.add(id)
+      draft.idleActions = order.filter(id => chosen.has(id))
+      setPreview(undefined)
+    }
+    tryIdle.onclick = () => { setPreview(undefined); vaneBirdMotion.tryIdle() }
+    function syncBehavior() {
+      fullResult.checked = draft.fullResult !== false
+      autonomy.checked = draft.autonomy !== false
+      busyActions.checked = draft.busyActions !== false
+      optionsPanel.hidden = !autonomy.checked
+      const frequency = draft.frequency || 'normal'
+      for (const button of sheet.querySelectorAll('[data-frequency]')) button.setAttribute('aria-pressed', String(button.dataset.frequency === frequency))
+      const [low,high] = vanePlayback.intervals[frequency]
+      sheet.querySelector('[data-interval]').textContent = `${busyActions.checked?'空闲或持续请求':'持续空闲'} ${low}–${high} 秒后穿插一次。`
+      const primary = vaneBirdMotion.action(figure,draft,vaneBirdMotion.previewMain,fixed)
+      const choices = vanePlayback.choices(figure,draft,fixed)
+      for (const button of pool.children) {
+        const id = button.dataset.idleAction
+        button.setAttribute('aria-pressed', String(choices.includes(id)))
+      }
+      const bound = new Set(keys.map(key => vaneBirdMotion.action(figure,draft,key,fixed)))
+      const unused = order.filter(id => !bound.has(id) && !(autonomy.checked && choices.includes(id)))
+      const warning = sheet.querySelector('[data-unused-actions]')
+      warning.hidden = !unused.length
+      warning.textContent = unused.length ? `不会自动播放：${unused.map(id => birds[figure].actions.get(id)).join('、')}。可改绑或加入自主动作。` : ''
+      allActions.disabled = choices.length === order.length
+      tryIdle.disabled = sequence.disabled || !choices.some(id => id !== primary)
+      const hint = sheet.querySelector('[data-pool-hint]')
+      hint.textContent = !choices.length ? '未选动作，仅按状态绑定播放。'
+        : choices.every(id => id === primary) ? '所选动作正在播放，换个动作即可试播。'
+        : !draft.idleActions ? '默认不穿插「其他结果」的动作。选「全部参与」可轮到所有动作。'
+        : '自动跳过当前主动作。穿插仅改变形象，不表示请求结果。'
+      hint.hidden = !hint.textContent
+    }
     mountVaneSelects(sheet)
     let exported
     function refresh(){
       if(!tabs.hidden){
         syncMotion()
         sequence.hidden=nowPlaying.hidden=sheet.hidden
-        vaneBirdMotion.test(sheet.hidden?null:picked,exported,cycling?step:null,fixed,audition)
+        vaneBirdMotion.test(sheet.hidden?null:picked,exported,cycling||picked?step:null,fixed,audition)
+        syncBehavior()
         const stateKey=picked??vaneBirdMotion.liveKey(figure)
         nowPlaying.textContent=cycling?`${order.indexOf(audition)+1} / 4 · ${birds[figure].actions.get(audition)}`:caption(figure,exported,stateKey,fixed)
+        const playing = vaneBirdMotion.previewAction
+        if (playing?.autonomous && !cycling && picked===undefined) nowPlaying.textContent = `自主动作 · ${birds[figure].actions.get(playing.id)}`
         const poster=stage.querySelector('.look-art[data-still] .mini-hub')
         if(poster){
           const id=vaneBirdMotion.action(figure,exported?.[figure],sheet.hidden?null:stateKey,fixed)
@@ -168,6 +260,11 @@ window.vanePoseReview = (() => {
     }
     function update(){
       const edits={}
+      if (draft.fullResult === false) edits.fullResult = false
+      if (draft.autonomy === false) edits.autonomy = false
+      if (draft.busyActions === false) edits.busyActions = false
+      if (draft.frequency && draft.frequency !== 'normal') edits.frequency = draft.frequency
+      if (draft.idleActions) edits.idleActions = [...draft.idleActions]
       for(const {key} of rates)if(draft[key]&&draft[key]!==1)edits[key]=draft[key]
       if(isBird&&fixed!==birds[figure].base)edits.base=fixed
       // Keep existing per-phase overrides intact until the user changes a group.
@@ -189,8 +286,8 @@ window.vanePoseReview = (() => {
       }
       syncVaneSelects(sheet)
       if(isBird)for(const button of controls.children)button.setAttribute('aria-pressed',String(button.dataset.shortcut===fixed))
-      sheet.querySelector('[data-pose-all]').disabled=rows.every(({select})=>select.value==='fixed')
-      sheet.querySelector('[data-pose-reset]').disabled=!keys.some(k=>Object.hasOwn(edits,k))
+      sheet.querySelector('[data-pose-all]').disabled=draft.autonomy===false&&rows.every(({select})=>select.value==='fixed')
+      sheet.querySelector('[data-pose-reset]').disabled=![...keys,'autonomy','busyActions','fullResult','idleActions','frequency'].some(k=>Object.hasOwn(edits,k))
       exported={...saved}
       if(Object.keys(edits).length)exported[figure]=edits
       else delete exported[figure]
@@ -200,7 +297,8 @@ window.vanePoseReview = (() => {
       window.dispatchEvent(new Event('vane-pose-draft'))
     }
     function show(rulesView) {
-      if(!rulesView){cycling=false;audition=undefined;picked=undefined}
+      if(!rulesView){cycling=false;audition=undefined;picked=undefined;elapsed=0}
+      layoutRules(rulesView)
       sheet.hidden=!rulesView
       stage.hidden=false
       if(controls)controls.hidden=rulesView
@@ -208,20 +306,29 @@ window.vanePoseReview = (() => {
       for(const btn of tabs.children)btn.setAttribute('aria-pressed',String((btn.dataset.poseView==='rules')===rulesView))
       refresh()
     }
-    follow.onclick=()=>setPreview(undefined)
+    follow.onclick=()=>{ vaneBirdMotion.follow(); setPreview(undefined) }
     tabs.onclick=e=>{if(e.target.dataset.poseView)show(e.target.dataset.poseView==='rules')}
-    sheet.querySelector('[data-pose-reset]').onclick=()=>{for(const k of keys)delete draft[k];setPreview(undefined)}
-    sheet.querySelector('[data-pose-all]').onclick=()=>{for(const k of keys)draft[k]='fixed';setPreview(undefined)}
+    sheet.querySelector('[data-pose-reset]').onclick=()=>{for(const k of [...keys,'autonomy','busyActions','fullResult','idleActions','frequency'])delete draft[k];setPreview(undefined)}
+    sheet.querySelector('[data-pose-all]').onclick=()=>{for(const k of keys)draft[k]='fixed';draft.autonomy=false;setPreview(undefined)}
     for(const event of ['vane-viewchange','vane-form-idle'])window.addEventListener(event,()=>{if(stage.closest('[data-drawer=preview]')&&!sheet.hidden)refresh()})
     return {
       refresh,
-      clear(){cycling=false;audition=undefined;stage.hidden=false;timing.hidden=tabs.hidden=sheet.hidden=true;sheet.querySelector('details').open=false},
+      clear(){layoutRules(false);cycling=false;audition=undefined;stage.hidden=false;timing.hidden=tabs.hidden=sheet.hidden=true;sheet.querySelector('details').open=false},
       open(id,buttons,summary,bindings,onChange){
         controls=buttons;facts=summary;change=onChange;figure=id;saved=bindings||{};draft={...prior()};picked=undefined
         isBird=id!=='frog';const spec=birds[id]
         buttons.after(timing)
         for(const {key,range,num} of rates)range.value=num.value=draft[key]??1
         order=[...spec.actions.keys()]
+        pool.replaceChildren(...order.map(action => {
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.dataset.idleAction = action
+          const img = new Image(34,34)
+          img.alt = ''; img.src = thumbnail(id, action)
+          button.append(img, spec.actions.get(action))
+          return button
+        }))
         recommended=spec.recommended
         follow.hidden=false
         const options=()=>[...spec.actions].map(([key,name])=>new Option(name,key))
@@ -248,7 +355,8 @@ window.vanePoseReview = (() => {
   }
   function liveCaption(){
     const data=vaneBirdMotion.liveState()
+    if (data?.playing?.autonomous) return `自主动作 · ${birds[data.kind].actions.get(data.playing.id)}`
     return data?caption(data.kind,{[data.kind]:data.rules},data.key,data.fixed):''
   }
-  return {liveCaption,liveKey:vaneBirdMotion.liveKey,poses,valid,migrate,actionId,mount,keys,resolve,caption,get draft(){return preview}}
+  return {liveCaption,liveKey:vaneBirdMotion.liveKey,get previewCaption(){return document.querySelector('.pose-now')?.textContent},poses,valid,migrate,actionId,mount,keys,resolve,caption,get draft(){return preview}}
 })()

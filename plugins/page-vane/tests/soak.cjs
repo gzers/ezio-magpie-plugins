@@ -124,6 +124,8 @@ async function observe(surface, expected, collect = false) {
       archived: Number(document.querySelector('#metrics .metric-value').textContent.replaceAll(',', '')),
       nodes: document.querySelectorAll('#plot .node-card').length,
       markers: document.querySelectorAll('.current-marker[data-direction="return"]').length,
+      action: document.querySelector('.hub .frog-player')?.dataset.action,
+      poseFrame: document.querySelector('.hub .frog-player')?.dataset.frame,
       fieldAdvancing: startAngle !== orbitClock.angle,
       mood: document.querySelector('#chart').dataset.mood,
       motion: document.querySelector('#chart').dataset.motion,

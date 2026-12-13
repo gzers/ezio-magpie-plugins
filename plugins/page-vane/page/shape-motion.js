@@ -94,60 +94,76 @@ const vaneForms = (() => {
       path(g,'M0 0Q-28 -60 0 -110Q-12 -66 0 0','b');return [g,a]
     })
     const leaves=[-1,1].map(dir=>[path(lotus,'M0 0Q9 -39 70 -36Q58 6 0 0M0 3Q39 -11 62 15Q26 27 0 3','b'),dir])
-    // The existing aura carries the transition. Its clock and position are
-    // continuous even as the two silhouettes swap at zero opacity.
+    // One luminous centre; the seven feather ribs follow the two silhouettes.
+    const ribs=element(svg,'g'), strands=Array.from({length:7},(_,i)=>{
+      const leaf=path(ribs,'',i%2?'a':'b'), light=spark(ribs,1.1+i%3*.35)
+      return {leaf,light}
+    })
     const centre=element(svg,'g'), halo=glow(centre,44), star=spark(centre,3.9)
     const lights=Array.from({length:6},(_,i)=>spark(svg,1.1+i%3*.55))
-    let visible
-    return function draw(id,p,t,clock){
-      const luminous=id==='flame', veil=luminous?1:ease((1-p)/.82)
-      if(id!==visible){
-        for(const [key,node] of Object.entries(forms))if(node!==aura)node.style.display=key===id?'':'none'
-        motes.style.display=id==='glide'?'':'none';visible=id
-      }
-      const a=sin(t), b=cos(t), wind=sin(2*t+.4), open=ease(p), fold=1-open
-      let x=100,y=100,angle=0,sx=1,sy=1
-      const pulse=clock*tau*1000/catalog.spirit.periods.flame
-      const driftX=7*sin(pulse)+6*wander(clock*.67,41), driftY=-8*cos(pulse)+6*wander(clock*.81,9)
-      if(luminous){
-        x+=driftX;y+=driftY
-      }else if(id==='plume'){
-        angle=14*a+6*wind;sy=1+.04*b;sx=.83+.115*cos(2*t);sy*=.94;x=96;y=97+8*a
-        const r=(t/Math.PI)%1
-        transform(vein,`translate(${22+128*r+6*sin(tau*r)} ${173-142*r+6*sin(tau*r)})`)
-        vein.style.opacity=sin(Math.PI*r)
-      }else if(id==='lotus'){
-        for(const [g,deg] of petals){
-          const bloom=ease((p-.2*abs(deg)/78)/.8), turn=deg*(.19+.81*bloom)+sin(t+abs(deg)*.036)*deg*.14
-          transform(g,`translate(100 140) rotate(${turn}) scale(${.6+.4*bloom} ${(1-abs(deg)/385)*(.79+.21*bloom)})`)
+    return function draw(weights,phase,clock){
+      const {flame,plume,glide,lotus}=weights
+      const pulse=phase.flame, dx=7*sin(pulse)+6*wander(clock*.67,41), dy=-8*cos(pulse)+6*wander(clock*.81,9)
+      const cx=100+dx*flame-4*plume+12*glide, cy=100+dy*flame+8*sin(phase.plume)*plume+(13+5*cos(phase.lotus))*lotus
+      // Keep the original loops at full size. Gather the appendages onto the
+      // ribs as the outline changes; no intermediate light-only state.
+      for(const id of Object.keys(forms)){
+        const node=forms[id], p=weights[id]
+        if(!p){if(!node.style.display)node.style.display='none';continue}
+        if(node.style.display)node.style.display=''
+        const t=phase[id], a=sin(t), b=cos(t), open=ease(p), fold=1-open
+        if(id==='flame'){
+          illuminate(t,clock)
+          transform(aura,`translate(${cx} ${cy}) scale(${.65+.35*open})`)
+          aura.style.opacity=open
+          continue
         }
-        for(const [g,dir] of leaves)transform(g,`translate(100 138) scale(${dir*(.35+.65*open)} 1) rotate(${6*a+24*fold})`)
-        y=113+5*b;sx=.87;sy=.94
-      }else{x=112;y=100}
-      const cx=mix(100+driftX,x,open),cy=mix(100+driftY,y,open)
-      if(veil){
-        if(aura.style.display)aura.style.display=''
-        illuminate(pulse,clock)
-        const width=.72+.28*open, height=.66+.34*open
-        transform(aura,`translate(${cx} ${cy}) scale(${width} ${height})`)
-        aura.style.opacity=veil
-      }else if(!aura.style.display)aura.style.display='none'
-      if(!luminous){
-        transform(forms[id],`translate(${mix(cx,100+3*b,open)} ${mix(cy,100+5*a,open)}) rotate(${angle+fold*10}) scale(${sx*(.38+.62*open)} ${sy*(.42+.58*open)}) translate(-100 -100)`)
-        forms[id].style.opacity=ease((p-.12)/.88)
+        let angle=0,sx=1,sy=1
+        if(id==='plume'){
+          angle=14*a+6*sin(2*t+.4);sy=.94*(1+.04*b);sx=.83+.115*cos(2*t)
+          const r=(t/Math.PI)%1
+          transform(vein,`translate(${22+128*r+6*sin(tau*r)} ${173-142*r+6*sin(tau*r)})`)
+          vein.style.opacity=sin(Math.PI*r)
+        }else if(id==='lotus'){
+          for(const [g,deg] of petals){
+            const bloom=ease((p-.2*abs(deg)/78)/.8), turn=deg*(.19+.81*bloom)+sin(t+abs(deg)*.036)*deg*.14
+            transform(g,`translate(100 140) rotate(${turn}) scale(${.6+.4*bloom} ${(1-abs(deg)/385)*(.79+.21*bloom)})`)
+          }
+          for(const [g,dir] of leaves)transform(g,`translate(100 138) scale(${dir*(.35+.65*open)} 1) rotate(${6*a+24*fold})`)
+          sx=.87;sy=.94
+        }
+        transform(node,`translate(${mix(cx,100+3*b,open)} ${mix(cy,100+5*a,open)}) rotate(${angle+(plume-glide)*fold*23}) scale(${sx*(.48+.52*open)} ${sy*(.55+.45*open)}) translate(-100 -100)`)
+        node.style.opacity=ease((p-.21)/.79)
       }
-      motes.style.opacity=open
+      motes.style.display=glide?'':'none';motes.style.opacity=ease(glide)
+      const flow=min(1,2*(1-flame*flame-plume*plume-glide*glide-lotus*lotus))
+      ribs.style.display=flow?'':'none'
+      if(flow){
+        ribs.style.opacity=flow*flow*(1-.79*ease(flame/.52))
+        const x=cx-39*plume,y=cy+35*plume+26*lotus
+        for(let i=0;i<7;i++){
+          const {leaf,light}=strands[i], k=i-3
+          const angle=k*.44*lotus+(-1.07+.19*i)*glide+(k*.085+.69)*plume+k*.73*flame+.12*sin(clock*3+i)
+          const span=glide*(98-6*i)+plume*(126-18*abs(k))+lotus*(96-7*abs(k))+flame*(16+10*sin(i+clock*2))
+          const width=7+8*lotus+3*cos(i+clock*4), bend=span*(.14*sin(i+clock*2)-.15*glide)
+          const ax=sin(angle),ay=-cos(angle), sx=x+ax*span, sy=y+ay*span
+          const mx=x+ax*span*.55-ay*bend,my=y+ay*span*.55+ax*bend
+          leaf.setAttribute('d',`M${x} ${y}Q${mx-ay*width} ${my+ax*width} ${sx} ${sy}Q${mx+ay*width} ${my-ax*width} ${x} ${y}`)
+          const u=(clock*1.36+i*.319)%1, v=1-u
+          transform(light,`translate(${v*v*x+2*v*u*mx+u*u*sx} ${v*v*y+2*v*u*my+u*u*sy})`)
+          light.style.opacity=sin(u*Math.PI)
+        }
+      }
       transform(centre,`translate(${cx} ${cy}) scale(${1+.13*sin(clock*3)})`)
-      halo.style.opacity=(id==='glide'?.19:luminous?0:.55)*open
-      star.style.opacity=id==='glide'||luminous?0:.9*open
+      halo.style.opacity=.19*glide+.55*(plume+lotus)+.22*flow
+      star.style.opacity=.9*(plume+lotus)
       for(let i=0;i<lights.length;i++){
         const v=(clock*.43+i*.381)%1,q=i*2.4+clock*.95,d=18+v*55
-        if(id==='flame'){
-          const r=open*(41+21*sin(pulse+i*4)), theta=q+.28*sin(pulse+i)
-          transform(lights[i],`translate(${cx+r*cos(theta)} ${cy+r*sin(theta)})`)
-        }else transform(lights[i],`translate(${cx+open*cos(q)*d} ${cy+open*(-72*v+sin(q)*20)})`)
-        lights[i].style.opacity=sin(v*Math.PI)*open*(id==='glide'?fold:.92)
+        const r=41+21*sin(pulse+i*4), theta=q+.28*sin(pulse+i)
+        transform(lights[i],`translate(${cx+mix(cos(q)*d,r*cos(theta),flame)} ${cy+mix(-72*v+sin(q)*20,r*sin(theta),flame)})`)
+        lights[i].style.opacity=sin(v*Math.PI)*.92*(1-glide)
       }
+      return glide
     }
   }
   // Paper axes: u is the spine, v the cross-sheet direction, z the distance
@@ -155,11 +171,12 @@ const vaneForms = (() => {
   function paper(svg,crane){
     const stack=element(svg,'g',{'data-form':'folds'})
     const facets=[]
-    let used=0
+    let used=0, cover=1
     const tone=k=>`rgb(${max(0,255-k*1.16)},${max(0,255-k)},${max(0,255-k*.78)})`
     function face(points,k){
       const f=facets[used] ||= element(stack,'polygon',{'stroke-linejoin':'round','stroke-width':.45})
-      used++;if(f.style.display)f.style.display=''
+      used++;if(f.style.opacity!==String(cover))f.style.opacity=cover
+      if(f.style.display)f.style.display=''
       const c=tone(Math.max(0,Math.round(k)))
       if(f.getAttribute('fill')!==c){f.setAttribute('fill',c);f.setAttribute('stroke',c)}
       f.setAttribute('points',points.map(([x,y])=>`${x.toFixed(2)},${y.toFixed(2)}`).join(' '))
@@ -197,93 +214,104 @@ const vaneForms = (() => {
       const lip=along(front,bow,.1)
       face([left,front,lip],2);face([front,right,lip],5)
     }
-    // A common valley fold lets a new destination take over mid-fold. The
-    // crane's articulated wing and neck groups open around their own hinges.
-    return function draw(id,p,t){
+    // All four shapes use a single spine. Keep the outer corners moving
+    // while the keel opens, then wrap the remaining paper around the crane.
+    return function draw({sheet,plane,glide,boat:sail},phase){
       used=0
-      const w=sin(t), pulse=cos(t*2+.5), u=ease(p)
-      const flying=id==='plane', flat=id==='sheet', sailing=id==='boat'
-      const lift=flat?6*w:flying?8*w:sailing?5*sin(2*t+.3):0
-      const angle=flat?7*w:flying?8*sin(t+.4):sailing?6*w+2*pulse:0
-      transform(stack,`translate(100 ${100+u*lift}) rotate(${angle*u}) translate(-100 -100)`)
-      const unfold=flat?u:flying?ease((p-.3)/.7):0
-      const bank=flying?u*(.25*sin(t)+.07*pulse):flat?.14*w*u:0
+      const w=sin(phase.sheet), pulse=cos(phase.sheet*2+.5), fly=sin(phase.plane), roll=cos(phase.plane*2+.5)
+      const lift=sheet*6*w+plane*8*fly+sail*5*sin(2*phase.boat+.3)
+      const angle=7*w*sheet+8*sin(phase.plane+.4)*plane+sail*(6*sin(phase.boat)+2*cos(2*phase.boat+.5))
+      const bank=plane*(.25*fly+.07*roll)+.14*w*sheet
       const pos=(x,v=0,z=0)=>{
         const y=v*cos(bank)-z*sin(bank), h=v*sin(bank)+z*cos(bank)
         return [100+.837*x+.547*y+.06*h,100-.547*x+.837*y-.42*h]
       }
-      const tip=pos(83+u*(flying?15:0)),tail=pos(-83+u*(flying?26:0))
-      const apex=(dir,r)=>{
-        const rot=dir*(1-unfold)*1.13
-        const x=flying?-65*ease(p/.74)+3*u*w:0
-        return pos(x,dir*r*cos(rot),dir*r*sin(rot)+(flat?u*(4+8*dir*pulse):0))
+      const fold=1-sheet-plane, keel=ease(plane), craneOpen=ease(glide)
+      const tip=pos(83+15*plane),tail=pos(-83+26*plane)
+      const apex=dir=>{
+        const rot=dir*fold*1.13, r=84-15*plane
+        return pos(plane*(-65+3*fly)-16*glide,dir*r*cos(rot),dir*r*sin(rot)+sheet*(4+8*dir*pulse))
       }
-      const far=apex(-1,84-u*(flying?15:0)),near=apex(1,84-u*(flying?15:0))
-      const base=[tip,near,tail,far]
-      const openCrane=id==='glide'?ease((p-.16)/.84):0
-      crane.style.display=openCrane?'':'none'
-      if(openCrane){
-        const r=1-openCrane
-        transform(crane,`translate(100 100) rotate(${-29*r}) scale(${1-.45*r} ${1-.78*r}) translate(-100 -100)`)
+      const far=apex(-1),near=apex(1), crease=pos(0,0,4+sheet*(2*w-1))
+      const root=pos(-83+32*keel,5*keel,1),low=pos(-83+4*keel,39*keel,-27*keel)
+      const wrap=ease((glide-.19)/.78)
+      transform(stack,`translate(100 ${100+lift+11*wrap}) rotate(${angle+28*wrap}) scale(${1-.68*wrap} ${1-.61*wrap}) translate(-100 -100)`)
+      crane.style.display=glide?'':'none'
+      if(glide){
+        const r=1-craneOpen
+        transform(crane,`translate(100 ${100+6*r}) rotate(${-29*r+angle}) scale(${1-.62*r} ${1-.92*r}) translate(-100 -100)`)
       }
-      if(sailing&&p>0){
-        boat(t,p,base)
-      }else if(openCrane<1){
-        const crease=pos(0,0,flat?4+u*(2*w-1):4)
-        const keel=flying?ease(p/.52):0
-        const root=pos(-83+32*keel,5*keel,1)
-        const low=pos(-83+4*keel,39*keel,-27*keel)
-        const shade=1-unfold
-        face([tail,far,tip],8+shade*31+u*(5+4*w))
-        face([far,crease,tip],3+shade*17)
-        face([tail,far,crease],11+shade*24)
-        face([tail,tip,low],99)
-        face([low,root,tip],65+10*w*u)
-        face([root,tip,near],5+shade*20)
-        face([root,near,crease],10+shade*23+u*(6+5*pulse))
-        if(flying){
-          face([root,pos(-83+33*keel,17*keel,4*keel),tip],23+7*pulse)
+      stack.style.opacity=1-ease((glide-.53)/.41)
+      if(glide<.94){
+        // At zero pocket depth the boat's two halves are the original paper.
+        // The aircraft's lower fin folds independently under the middle seam.
+        if(sail>0)boat(phase.boat,max(0,(sail-.16)/.84),[tip,near,tail,far])
+        cover=1-ease(sail/.16)
+        if(cover){
+          face([tail,far,tip],8+fold*31+sheet*(5+4*w)+plane*(5+4*fly))
+          face([far,crease,tip],3+fold*17)
+          face([tail,far,crease],11+fold*24)
+          face([root,tip,near],5+fold*20)
+          face([root,near,crease],10+fold*23+sheet*(6+5*pulse)+plane*(6+5*roll))
+        }
+        if(cover&&plane){
+          face([tail,tip,low],99)
+          face([low,root,tip],65+10*fly)
+          face([root,pos(-83+33*keel,17*keel,4*keel),tip],23+7*roll)
           face([tail,tip,pos(-43,-7*keel)],3)
-        }else if(flat){
-          const curl=(11+6*sin(2*t))*u
+        }
+        if(cover&&sheet){
+          const curl=(11+6*sin(2*phase.sheet))*sheet
           const left=near.map((a,i)=>mix(a,tail[i],curl/84))
           const right=near.map((a,i)=>mix(a,tip[i],curl/84))
           face([near,left,right],48)
-        }else if(id==='glide'){
-          // Pull the opposing points apart while the crane opens from its base.
-          const r=1-openCrane
-          const upper=far.map((a,i)=>mix(a,pos(-19,-65,43)[i],ease(openCrane*3)))
-          if(openCrane){face([tail,upper,crease],44);face([tip,upper,crease],12)}
-          transform(stack,`translate(100 ${100+11*openCrane}) rotate(${28*openCrane}) scale(${.28+.72*r} ${.36+.64*r}) translate(-100 -100)`)
-          stack.style.opacity=1-ease((openCrane-.48)/.48)
+        }
+        cover=1
+        if(glide){
+          cover=1-ease(sail/.23)
+          const upper=crease.map((a,i)=>mix(a,pos(-19,-65,43)[i],ease(glide*1.65)))
+          face([tail,upper,crease],44);face([tip,upper,crease],12)
+          cover=1
         }
       }
-      if(id!=='glide')stack.style.opacity=1
       for(let i=used;i<facets.length;i++)if(facets[i].style.display!=='none')facets[i].style.display='none'
-      return openCrane
+      return craneOpen
     }
   }
   function create(svg,kind){
     const isPaper=kind==='paper', group=element(svg,'g',{'data-form':'glide'})
     group.append(svg.querySelector(isPaper?'.crane-lift':'.spirit-lift'))
     const draw=isPaper?paper(svg,group):spirit(svg,group)
-    let current, amount=1, elapsed=0, clock=0
+    const periods=catalog[kind].periods, keys=Object.keys(periods)
+    const weights={}, phase={}, origin={}, tangent={}, velocity={}
+    let target, duration, progress=1, clock=0
     return (id,dt,transitionDt,still)=>{
-      if(still||!current){current=id;amount=1;elapsed=clock=0}
-      else{
-        clock+=dt/1000;elapsed+=dt
-        let step=transitionDt/(isPaper?430:340)
-        if(id!==current){
-          if(step>=amount){step-=amount;current=id;amount=0;elapsed=0}
-          else {amount-=step;step=0}
-        }
-        amount=min(1,amount+step)
+      if(still||!target){
+        progress=1;clock=0;target=id
+        for(const k of keys){weights[k]=Number(k===id);phase[k]=velocity[k]=0}
+      }else if(id!==target){
+        // Preserve the current mixture and outgoing velocity. Keep the cubic's
+        // control point inside the convex hull, even for a rapid reversal.
+        target=id;progress=0
+        duration=(isPaper?740:615)*(.45+.55*(1-weights[id]))
+        let lead=duration/3
+        for(const k of keys)if(velocity[k]<0)lead=min(lead,-weights[k]/velocity[k])
+        for(const k of keys){origin[k]=weights[k];tangent[k]=lead*velocity[k]}
       }
-      const t=tau*(elapsed%catalog[kind].periods[current])/catalog[kind].periods[current]
-      const open=draw(current,amount,t,clock)
-      const phase=amount<1?'changing':current
-      if(svg.dataset.form!==phase)svg.dataset.form=phase
-      return current==='glide'?(isPaper?open:amount):0
+      clock+=dt/1000
+      if(progress<1){
+        progress=min(1,progress+transitionDt/duration)
+        const u=progress,v=1-u
+        for(const k of keys){
+          const delta=Number(k===target)-origin[k]
+          weights[k]=u===1?Number(k===target):max(0,origin[k]+delta*ease(u)+3*v*v*u*tangent[k])
+          velocity[k]=(6*u*v*delta+3*v*(1-3*u)*tangent[k])/duration
+        }
+      }
+      for(const k of keys)phase[k]=tau*((clock*1000)%periods[k])/periods[k]
+      const state=progress<1?'changing':target
+      if(svg.dataset.form!==state)svg.dataset.form=state
+      return draw(weights,phase,clock)
     }
   }
   return {catalog,create}

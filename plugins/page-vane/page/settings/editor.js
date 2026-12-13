@@ -770,7 +770,9 @@ function mountVaneSettings() {
     saving = content.inert = true
     message('正在保存设置…')
     try {
-      const next = await (await configurationRequest('config', { method: 'POST', body: payload })).json()
+      const next = await vaneSettingsSave.save(configuration, payload,
+        async body => (await configurationRequest('config', { method: 'POST', body })).json(),
+        () => readPersisted(false))
       acceptSettings(next)
       if (close) {
         if (pageScope !== scope) {

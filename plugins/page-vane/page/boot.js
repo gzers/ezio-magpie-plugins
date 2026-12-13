@@ -37,12 +37,23 @@
     if (bridge.service && service.origin !== location.origin) throw Error('Magpie 返回的页面服务地址无效。');
     status.textContent = '正在等待 Vane 服务就绪…';
     const deadline = Date.now() + 8000;
-    let previous = 0, state = 0;
+    let previous = 0, state = 0, lastPulse = 0;
     const port = new URL(loopback).port;
-    while (startup.waiting && Date.now() < deadline) {
+    // The service keeps negotiating port ownership after the initial UI timeout.
+    // Keep exactly one sampler alive until this document leaves or hands off.
+    let left = false, delayed = false, wake;
+    window.addEventListener('pagehide', () => { left = true; wake?.(); }, { once: true });
+    window.addEventListener('pageshow', event => { if (left && delayed && event.persisted) location.reload(); });
+    retry.addEventListener('click', event => {
+      if (!delayed) return;
+      event.preventDefault();
+      wake?.();
+    });
+    while (!left && (startup.waiting || delayed)) {
       const width = await sample();
-      if (!startup.waiting) return;
+      if (left || (!startup.waiting && !delayed)) return;
       if (width > 0 && width <= 128 && previous && width !== previous && (width - 1 >> 5) === (previous - 1 >> 5)) {
+        lastPulse = Date.now();
         state = (width - 1 >> 5) + 1;
         if (state === 1) {
           startup.ready();
@@ -52,15 +63,27 @@
           location.replace(service.href);
           return;
         }
-        if (state === 2) status.textContent = '正在等待旧版 Vane 服务退出…';
-        else status.textContent = '正在等待 Vane 服务就绪…';
+        if (!delayed && state === 2) status.textContent = '正在等待旧版 Vane 服务退出…';
+        else if (!delayed) status.textContent = '正在等待 Vane 服务就绪…';
+      } else if (!width || Date.now() - lastPulse > 2000) {
+        state = 0;
       }
       previous = width;
-      await delay(200);
+      if (Date.now() >= deadline) {
+        const message = state === 2 ? `旧版 Vane 仍在使用端口 ${port}，退出后将自动连接。`
+          : state === 3 ? `Vane 服务端口 ${port} 仍被占用，释放后将自动连接。`
+          : state === 4 ? 'Vane 服务初始化失败，请检查插件加载状态。恢复后将自动连接。'
+          : 'Vane 服务未就绪，正在自动重试。请在插件列表查看加载状态。';
+        if (!delayed) startup.fail(message);
+        delayed = true;
+        if (status.textContent !== message) status.textContent = message;
+      }
+      await new Promise(resolve => {
+        const timer = setTimeout(resolve, delayed ? 950 : 200);
+        wake = () => { clearTimeout(timer); resolve(); };
+      });
+      wake = null;
     }
-    if (state === 2) throw Error(`旧版 Vane 仍在使用端口 ${port}。请等待旧服务退出后重试。`);
-    if (state === 3) throw Error(`Vane 服务端口 ${port} 仍被占用。请在端口释放后重试。`);
-    throw Error('Vane 服务未就绪。请在插件列表查看加载状态后重试。');
   } catch (error) {
     startup.fail(error.message);
   }

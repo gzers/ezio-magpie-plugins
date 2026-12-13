@@ -10,7 +10,7 @@ Vane 在 Magpie 里实时显示请求从 Agent 到供应商的流向。点击请
 
 设置改动可实时预览。用左上角返回或按 Esc 离开设置时保存。各页的「恢复默认」只重置该项说明列出的内容。恢复节点绑定会保留图库。保存失败时草稿留在当前页，可修改后重试。
 
-旧版外观和备份可继续导入。使用新分项后，含这些配置的备份和同步快照由 0.5.0 或更新版本读取。
+旧版外观和备份可继续导入。使用外观组合的备份和同步快照需要 0.5.0 或更新版本。包含自主动作配置的快照需要 0.5.1 或更新版本。
 
 在「备份同步」导出或恢复完整 ZIP，或连接专用 HTTPS WebDAV 目录。同步快照在本机加密，包含两端设置、外观修订、图库和绑定。首次设置请使用与 WebDAV 应用密码不同的同步口令。各设备使用相同的同步口令。展开「最近同步详情」可核对同步时间、方向与快照信息。
 
@@ -21,3 +21,9 @@ Vane 在 Magpie 里实时显示请求从 Agent 到供应商的流向。点击请
 Vane shows live request flow from agents to providers in Magpie. Expand a request in place to see routing attempts, timings, models and token usage. You can also open the dashboard in your browser for a second display.
 
 In Magpie’s Plugins page, add `npm:magpie-vane`, then open Vane in the sidebar.
+
+### 0.5.1 更新说明
+
+四款中心形象各有四种推荐动作。在「外观方案 → 中心形象 → 状态绑定」中可调整自主动作、请求中穿插、频率和完整结果。穿插不改变请求结果或计数。原有显式绑定保留。使用新动作字段的外观、备份和 WebDAV 快照请在各设备升级至 0.5.1 后互用。
+
+两端同时编辑时自动合并不冲突的设置。遇到同一项的不同修改会保留当前草稿。升级时若旧服务尚未释放端口，可保留入口等待自动恢复。

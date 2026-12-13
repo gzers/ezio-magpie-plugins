@@ -73,3 +73,7 @@ magpie tool magpie-vane_appearance_export --id mist-study --format profile
 内置预设包含回澜、流岚、霞纹、月晕、星空与深蓝。深蓝权重 0.42、上限 1.45，星空权重 0.5、上限 1.5。深蓝的鱼群和海草选项随已知的本地效果原件保存。月相、无限星区与动态海缸由随包渲染器绘制，单独导出的 SVG 提供可移植的基本画面。只有与随包原件精确匹配的内容使用相关渲染器。
 
 用 `magpie tools` 查询本机工具名，再用 `appearance_schema` 核对背景、形象与节点标识。`appearance_part_apply` 可指定 `scope`、`category`、`id` 和可选 `revision`。加 `dry_run` 预检后再应用。核对 `appearance_list` 的两端启用项和 `appearance_get` 读回。变更多项或细调参数使用 `appearance_save`。
+
+### 0.5.1 形象动作
+
+`poseBindings` 按形象保存。`fullResult` 控制结果播完一轮，关闭后目标就位再显示约 900 毫秒。`autonomy` 控制自主动作，`busyActions` 允许请求中穿插，三个开关均默认开启。`frequency` 的 `low`、`normal`、`high` 分别等待 40–75、15–40、6–15 秒。`idleActions` 为所属形象的动作 ID 数组，省略时排除其他结果动作，空数组表示只按绑定播放。原有细分绑定继续生效。导出包含以上新字段的方案时，请在 Vane 0.5.1 或更新版本导入。

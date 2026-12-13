@@ -205,3 +205,26 @@ test('changes one appearance part atomically and preserves both displays and leg
   expect(replica.read().appearance).toEqual(before.appearance);
   expect(replica.read().displays).toEqual(before.displays);
 }));
+
+test('new pose behavior round-trips via appearance files, CLI, revision activation and ZIP', () => fixture(async ({ root, storage, call }) => {
+  const legacy = { arrival: 'frog', output: 'frog-laugh', success: 'frog-guard' };
+  const rules = { ...legacy, fullResult: false, busyActions: false, autonomy: true, frequency: 'high', idleActions: [] };
+  await call('appearance_save', { id: 'pose', patch: { bird: 'frog', poseBindings: { frog: legacy } } });
+  await call('appearance_save', { id: 'pose', base_revision: 1, patch: { poseBindings: { frog: rules } } });
+  const file = await call('appearance_get', { id: 'pose', revision: 2 });
+  expect(file.poseBindings.frog).toEqual(rules);
+  const path = join(root, 'appearance.json');
+  writeFileSync(path, JSON.stringify(file));
+  await call('appearance_save', { id: 'imported', file: path });
+  expect((await call('appearance_get', { id: 'imported', revision: 1 })).poseBindings.frog).toEqual(rules);
+  expect((await call('appearance_get', { id: 'pose', revision: 1 })).poseBindings.frog).toEqual(legacy);
+  await call('appearance_activate', { id: 'pose', revision: 1, scope: 'embedded' });
+  await call('appearance_activate', { id: 'pose', revision: 2, scope: 'standalone' });
+  const restored = createConfiguration(join(root, 'pose-roundtrip'));
+  restored.update(undefined, (state, add) => restoreBackup(state, add, loadBackup(createBackup(storage))));
+  expect(browserConfig(restored, 'embedded', true).appearance.versions[0].poseBindings.frog).toEqual(legacy);
+  expect(browserConfig(restored, 'standalone', true).appearance.versions[0].poseBindings.frog).toEqual(rules);
+  for (const patch of [{ idleActions: ['frog','frog'] }, { idleActions: ['sheet'] }, { frequency: 'fast' }, { busyActions: 'no' }]) {
+    expect(() => call('appearance_save', { id: 'pose', base_revision: 2, patch: { poseBindings: { frog: patch } } })).toThrow();
+  }
+}));

@@ -118,9 +118,13 @@ test('a foreign listener remains untouched and the real service starts after rel
     assert((await next.marker()) >= 65 && (await next.marker()) <= 96);
     assert.deepEqual(observed, [['GET', '/ready', null]]);
     await assert.rejects(readFile(join(f.profile, 'vane', 'config.json')), { code: 'ENOENT' });
+    if (process.env.VANE_LONG_HANDOFF) await Bun.sleep(61000);
+    const released = Date.now();
     await occupied.stop(true);
     occupied = null;
     await waitFor(async () => (await next.marker()) < 33);
     assert.equal((await f.ready()).version, f.version);
+    assert(Date.now() - released < 5000);
+    console.log('Listener recovered in', Date.now() - released, 'ms');
   } finally { await occupied?.stop(true); await f.dispose(); }
-}, 20000);
+}, process.env.VANE_LONG_HANDOFF ? 85000 : 20000);

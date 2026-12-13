@@ -15,18 +15,18 @@ const vaneBirdMotion = (() => {
   }
   const library={
     classic:{name:'喜鹊',base:'glide',actions:new Map([['glide','轻展'],['fold','栖立小憩'],['descend','俯身啄食'],['blossom','衔梅报喜']]),
-      recommended:defaults({idle:'glide',active:'glide',success:'blossom',other:'descend'})},
+      recommended:defaults({idle:'fold',active:'glide',success:'blossom',other:'descend'})},
     spirit:{...vaneForms.catalog.spirit,
-      recommended:defaults({idle:'flame',active:'glide',success:'lotus',other:'flame'})},
+      recommended:defaults({idle:'flame',active:'glide',success:'lotus',other:'plume'})},
     paper:{...vaneForms.catalog.paper,
-      recommended:defaults({idle:'sheet',active:'glide',success:'glide',other:'boat'})},
+      recommended:defaults({idle:'sheet',active:'glide',success:'plane',other:'boat'})},
     frog:{name:'奶蛙',base:'frog',actions:vaneFrog.actions,
-      recommended:defaults({idle:'frog-rest',active:'frog-laugh',success:'frog-laugh',other:'frog-rest'})},
+      recommended:defaults({idle:'frog-rest',active:'frog-laugh',success:'frog',other:'frog-guard'})},
   }
   const rigs=new WeakMap()
-  let board, sample, signal='idle', resultMs=0
-  const ended=['success','failure','cancel','dropped']
-  const liveKey=kind=>vaneForms.catalog[kind]&&ended.includes(signal)&&resultMs>=3000?'idle':signal
+  let board, sample, signal = 'idle', activeIds = new Set()
+  const liveKey = kind => sample?.kind === kind ? sample.track.key : board?.track.key ?? signal
+  const changed = () => window.dispatchEvent(new Event('vane-form-idle'))
   function rig(svg,kind){
     if(kind==='frog')return {svg,player:vaneFrog.create(svg)}
     const prefix=kind==='paper'?'crane':'spirit'
@@ -35,12 +35,19 @@ const vaneBirdMotion = (() => {
     return {svg,kind,form:vaneForms.catalog[kind]&&vaneForms.create(svg,kind),perch:vanePerch(svg,kind),crest:part('crest'),beak:part('beak'),bank:svg.querySelector('.bird-bank'),body:part('lift'),near:part('near'),far:part('far'),tail:part('tail'),
       neck:part('neck'),shade:svg.querySelectorAll('.crane-shade'),shadow:part('shadow'),glow:svg.querySelectorAll('.spirit-rays,.spirit-shine,.spirit-flare')}
   }
-  function bind(svg,kind,bindings,rate=1){
+  function bind(svg,kind,bindings,rate=1,previous){
     const fixed=kind
     if(kind?.startsWith('frog'))kind='frog'
     if(!svg||!Object.hasOwn(library,kind))return null
     if(!rigs.has(svg))rigs.set(svg,rig(svg,kind))
-    return {joint:rigs.get(svg),kind,fixed,rules:bindings?.[kind]||{},rate}
+    const rules = bindings?.[kind] || {}
+    if (previous?.joint.svg === svg && previous.fixed === fixed && JSON.stringify(previous.rules) === JSON.stringify(rules)) {
+      previous.rate = rate
+      return previous
+    }
+    const slot = {joint:rigs.get(svg), kind, fixed, rules, rate, track:vanePlayback.create()}
+    slot.track.route(slot, signal, false)
+    return slot
   }
   function action(kind,rules,key,fixed){
     const id=rules?.[key]||library[kind].recommended[key]
@@ -64,6 +71,18 @@ const vaneBirdMotion = (() => {
   // A new clip can interrupt another at any instant. Keep both position and velocity.
   // The damped joints chase the moving target, without queuing a transition per event.
   const response=[.022,.024,.026,.036,.035,.019,.026,.022,.058]
+  // Search only when changing clips. Leave all joint velocities intact.
+  function entry(j,id,clip){
+    const probe=j.target, after=new Float64Array(9)
+    let best=Infinity, start=0
+    for(let i=0;i<48;i++){
+      const t=i*clip[0]/48
+      sampleClip(clip,t,probe);sampleClip(clip,t+12,after)
+      const score=j.perch.distance(id,i/48,probe,j.values,j.velocity,after[3]-probe[3])
+      if(score<best){best=score;start=t}
+    }
+    return start
+  }
   function advance(j,clip,dt,still,id,transition){
     j.time=still?0:(j.time+dt)%clip[0]
     sampleClip(clip,j.time,j.target)
@@ -79,8 +98,8 @@ const vaneBirdMotion = (() => {
   function pose(slot,dt,rest,energy,classic){
     if(!slot)return
     const {joint:j,kind,rules}=slot
-    const key=slot.key===undefined?liveKey(kind):slot.key
-    const id=slot.audition||action(kind,rules,key,slot.fixed)
+    const key=slot.key===undefined?slot.track.key:slot.key
+    const id=slot.audition||slot.track.current?.id||action(kind,rules,key,slot.fixed)
     // A paused board receives zero-length paints for data changes. Show its
     // current target without leaving an unfinished fold on screen.
     if(j.form&&!dt&&!state.motion)rest=true
@@ -90,8 +109,9 @@ const vaneBirdMotion = (() => {
     const clipId=j.form?'glide':id, clip=vaneBirdClips[kind][clipId]
     if(j.id!==id){
       j.id=id;j.svg.dataset.action=id
-      if(!j.form||j.time===undefined)j.time=0
-      j.blendMs=0
+      if(j.time===undefined)j.time=0
+      else if(!j.form&&j.values&&!rest)j.time=entry(j,clipId,clip)
+      j.blendMs=j.values&&!rest?0:400
       j.target ||= new Float64Array(9)
       j.velocity ||= new Float64Array(9)
     }
@@ -100,6 +120,10 @@ const vaneBirdMotion = (() => {
     j.drive=rest?0:(j.drive||0)+(drive-(j.drive||0))*(-Math.expm1(-dt/210))
     j.blendMs+=transitionDt
     const open=j.form?j.form(id,dt*(1+j.drive),transitionDt,rest):1
+    if(!j.form){
+      const form=!rest&&j.blendMs<375?'changing':id
+      if(j.svg.dataset.form!==form)j.svg.dataset.form=form
+    }
     if(!open)return
     // Substeps keep fast playback and long frames on the same joint trajectories.
     let remaining=Math.min(dt*(1+j.drive),clip[0]*2)
@@ -137,33 +161,75 @@ const vaneBirdMotion = (() => {
       for(const light of j.glow)light.style.opacity=Math.min(1,accent)
     }
   }
+  // Read terminal events separately from the dominant flow. Concurrent
+  // requests keep their main pose while one result is shown on top.
+  let lastTerminal
   function route(){
     if(!window.vanePoseReview)return
-    const next=window.vanePoseReview.resolve(document.getElementById('chart').dataset,liveFlows())
-    if (next === 'idle' && vaneForms.catalog[board?.kind] && ended.includes(signal) && resultMs < 3000) return
-    if(next!==signal)resultMs=0
-    signal=next
+    const flows=liveFlows(), chart=$('chart').dataset
+    const arriving=flows.some(flow=>!activeIds.has(flow.id))
+    activeIds=new Set(flows.map(flow=>flow.id))
+    const resolved=window.vanePoseReview.resolve(chart,flows)
+    const main=vanePlayback.results.has(resolved)?'idle':resolved
+    const terminal=terminalSignal
+    const ended=terminal && terminal!==lastTerminal && main && !activeIds.has(terminal.id)
+    lastTerminal=terminal
+    if(main===signal && !arriving && !ended)return
+    signal=main
+    for(const slot of [board,sample]){
+      if(!slot)continue
+      slot.track.route(slot,main,arriving)
+      if(ended && !arriving && state.motion && !reducedMotion && pageVisible()){
+        slot.track.result(slot,terminal.result||'dropped')
+      }
+    }
+    changed()
   }
   window.addEventListener('vane-viewchange',route)
   function release(slot,next){
     const j=slot?.joint
     if(j?.player&&j.svg!==next){j.player.remove();rigs.delete(j.svg)}
   }
-  return {library,groups,action,
-    liveKey,liveState(){return board&&{kind:board.kind,key:liveKey(board.kind),rules:board.rules,fixed:board.fixed}},
-    live(svg,kind,bindings){release(board,svg);board=bind(svg,kind,bindings);route()},
-    sample(svg,kind,bindings,rate){release(sample,svg);sample=bind(svg,kind,bindings,rate)},
-    test(key,bindings,step,fixed,audition){if(sample){sample.audition=audition;if(fixed)sample.fixed=fixed;sample.step=step;sample.key=key;sample.rules=bindings?.[sample.kind]||{}}},
-    paint(dt,rest,energy,draw,preview,settle){
-      if(ended.includes(signal)&&resultMs<3000&&!rest){
-        resultMs+=dt/(state.motionScale||1)
-        if(resultMs>=3000){route();window.dispatchEvent(new Event('vane-form-idle'))}
-      }
-      pose(board,dt,board?.joint.form?rest:settle,energy,draw)
+  function play(slot, dt, realMs, rest, energy, draw) {
+    if (!slot) return
+    const before = slot.track.current
+    slot.track.tick(slot, dt, realMs, rest)
+    pose(slot, dt, rest, energy, draw)
+    if (before !== slot.track.current) changed()
+  }
+  return {library, groups, action, liveKey,
+    liveState(){return board && {kind:board.kind, key:board.track.key, rules:board.rules, fixed:board.fixed, playing:board.track.current}},
+    get previewAction(){ return sample?.track.current },
+    get previewMain(){ return sample?.track.main },
+    live(svg,kind,bindings){release(board,svg);board=bind(svg,kind,bindings,1,board);route()},
+    sample(svg,kind,bindings,rate){release(sample,svg);sample=bind(svg,kind,bindings,rate,sample)},
+    test(key,bindings,step,fixed,audition){
+      if (!sample) return
+      const rules = bindings?.[sample.kind] || {}
+      if (sample.key !== key || sample.fixed !== fixed || sample.audition !== audition || JSON.stringify(sample.rules) !== JSON.stringify(rules)) sample.track.configure()
+      sample.audition=audition
+      if(fixed) sample.fixed=fixed
+      sample.step=step;sample.key=key;sample.rules=rules
+    },
+    tryResult(key){
+      if(!sample) return
+      sample.track.reset()
+      sample.track.result(sample,key,true)
+      changed()
+    },
+    tryIdle(){
+      if (!sample) return
+      sample.track.improvise(sample,true)
+      changed()
+    },
+    follow(){ sample?.track.reset() },
+    paint(dt,rest,energy,draw,preview){
+      const realMs = dt / (state.motionScale || 1)
+      play(board,dt,realMs,rest,energy,draw)
       if(sample){
-        const elapsed=dt*sample.rate/state.motionScale
-        pose(sample,elapsed,rest,energy,preview)
-        if(!rest)sample.step?.(elapsed)
+        const elapsed=realMs*sample.rate
+        play(sample,elapsed,realMs,rest,energy,preview)
+        if(!rest && !vanePlayback.crossing(sample.joint))sample.step?.(elapsed)
       }
     },
   }

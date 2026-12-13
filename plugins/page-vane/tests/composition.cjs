@@ -75,6 +75,16 @@ async function verify(engine, viewport, colorScheme) {
       await l('.combo-close').click();
     }
     await card('paper').click();
+    await l('[data-pose-view=rules]').click();
+    await l('[data-pose-all]').click();
+    assert(await l('[data-unused-actions]').isVisible());
+    await l('[data-pose-reset]').click();
+    assert.equal(await l('[data-idle-action][aria-pressed=true]').count(), 3);
+    await l('[data-all-actions]').click();
+    assert.equal(await l('[data-idle-action][aria-pressed=true]').count(), 4);
+    await l('[data-frequency=high]').click();
+    await l('[data-busy-actions]').uncheck();
+    await l('[data-full-result]').uncheck();
     await l('[data-choose]').click();
     await category('nodes');
     assert.equal(await l('.look-card').count(), 6);
@@ -96,6 +106,11 @@ async function verify(engine, viewport, colorScheme) {
     await board.waitForFunction(() => !document.documentElement.hasAttribute('data-starting'));
     await board.waitForFunction(() => document.documentElement.dataset.lookBird === 'paper');
     assert.deepEqual(await live(), ['paper','prism','ocean']);
+    const rules = await board.evaluate(() => vaneBirdMotion.liveState().rules);
+    assert.equal(rules.frequency, 'high');
+    assert.equal(rules.busyActions, false);
+    assert.equal(rules.fullResult, false);
+    assert.equal(rules.idleActions.length, 4);
     await open();
     await category('background');
     await card('builtin-ocean').click();

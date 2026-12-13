@@ -342,7 +342,7 @@ async function connect() {
 }
 function visibilityChanged() {
   if (pageVisible()) {
-    if (!paintedBoard) scheduleRender()
+    scheduleRender() // Resume the visual clock even while a fresh snapshot is pending.
     if (!stream || stream.signal.aborted) void connect()
     return
   }

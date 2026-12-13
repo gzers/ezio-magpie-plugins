@@ -58,7 +58,9 @@ async function main() {
       return result.json();
     }, { scope, patch });
     const binding = { role: 'provider', id: 'fixture', source: 'library', value: 'generic:cube', color: '#123456' };
-    const seeded = await config('embedded', { general: { embedded: { window: '7d' }, standalone: { window: 'all' } }, options: { overrides: [binding] } });
+    const appearance = start === '0.5.0' ? { active: 'old:1', versions: [{ id: 'old:1', profileId: 'old',
+      name: 'Old', revision: 1, settings: {}, tokens: {}, bird: 'paper', poseBindings: {paper:{arrival:'boat',output:'glide'}} }] } : undefined;
+    const seeded = await config('embedded', { appearance, general: { embedded: { window: '7d' }, standalone: { window: 'all' } }, options: { overrides: [binding] } });
     assert.deepEqual(seeded.options.overrides, [binding]);
     await settings.click();
     const dialog = board.getByRole('dialog', { name: '设置', exact: true });
@@ -108,6 +110,10 @@ async function main() {
       const actual = await config(scope);
       assert.equal(actual.options.window, window);
       assert.deepEqual(actual.options.overrides, [binding]);
+      if (appearance && scope === 'embedded') {
+        assert.equal(actual.appearance.active, appearance.active);
+        assert.deepEqual(actual.appearance.versions[0].poseBindings, appearance.versions[0].poseBindings);
+      }
     }
     record();
     try {

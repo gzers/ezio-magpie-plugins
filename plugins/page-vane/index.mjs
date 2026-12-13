@@ -11,6 +11,7 @@ import { createToolController } from './configuration/tools.mjs';
 import { settingsEndpoint } from './configuration/browser.mjs';
 import { createWebDAV } from './configuration/webdav.mjs';
 import { backupLimit, validateState } from './configuration/backup.mjs';
+import { pageSignal } from './configuration/page-signal.mjs';
 import manifest from './package.json' with { type: 'json' };
 
 const port = manifest.magpie.page.service.port;
@@ -70,11 +71,10 @@ function projectEvents(response) {
   } }));
 }
 
-let service, takeover;
+let service, starting;
 const serviceKeyId = (base, version) => createHash('sha256').update(`${manifest.name}:${version}:${base.origin}`).digest('hex');
-function instanceFor(base, input) {
-  return { key: createHash('sha256').update(JSON.stringify([manifest.name, manifest.version, base.origin, profileDirectory(input)])).digest('hex'),
-    legacy: serviceKeyId(base, manifest.version) };
+function instanceKey(base, input, version) {
+  return createHash('sha256').update(JSON.stringify([manifest.name, version, base.origin, profileDirectory(input)])).digest('hex');
 }
 
 function runtime(base, options, input) {
@@ -88,14 +88,8 @@ function runtime(base, options, input) {
 function start(base, { storage, legacy, tools }, input) {
   const pendingArchives = new Map();
   const readCalendar = hostCalendar(profileDirectory(input));
-  const instance = instanceFor(base, input);
-  const nonce = legacy.serviceKey(instance.legacy);
-  // These releases share the config API. Permit their existing settings page
-  // to finish saving as the live board reloads with this release's key.
-  const previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3', '0.4.4', '0.4.5', '0.4.6', '0.4.7', '0.4.8']
-    .map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
-  storage.read();
-  const board = Bun.file(`${page}board.html`).text();
+  const instance = instanceKey(base, input, manifest.version);
+  let board, nonce, previousSettingsKeys, webdav;
   const html = async scope => (await board).replace('<!--VANE_API-->',
     `<meta name="vane-api" content="${nonce}"><meta name="vane-options" content="${encodeURIComponent(JSON.stringify(flatOptions(storage.read(), scope)))}"><meta name="vane-service" content="${origin}"><meta name="vane-version" content="${manifest.version}"><meta name="vane-options-writable" content="true"><script>${recoveryScript}</script>`);
   let lastOpen = 0;
@@ -154,16 +148,15 @@ function start(base, { storage, legacy, tools }, input) {
     finally { if (!signal.aborted) release(); }
   }
 
-  let webdav;
   const listener = Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: backupLimit, async fetch(req, server) {
     const url = new URL(req.url), key = url.pathname.slice(1), reqOrigin = req.headers.get('Origin');
     if (req.headers.get('Host') !== `127.0.0.1:${port}` || (reqOrigin && reqOrigin !== 'null' && reqOrigin !== origin)) {
       return new Response(null, { status: 403 });
     }
     if (!key) return new Response(await html(url.searchParams.get('presentation') === 'embedded' ? 'embedded' : 'standalone'), { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8',
-      'Content-Security-Policy': contentPolicy, 'X-Vane-Instance': instance.key } });
+      'Content-Security-Policy': contentPolicy, 'X-Vane-Instance': instance } });
     if (req.method === 'GET' && assets.has(key)) return new Response(Bun.file(`${page}${key}`), { headers });
-    if (key === 'ready' && req.method === 'GET') return Response.json({ version: manifest.version }, { headers: { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, 'X-Vane-Instance': instance.key, Vary: 'Origin' } });
+    if (key === 'ready' && req.method === 'GET') return Response.json({ version: manifest.version }, { headers: { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, 'X-Vane-Instance': instance, Vary: 'Origin' } });
     if (!key.startsWith('api/')) return new Response(null, { status: 404 });
     const cors = { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, Vary: 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors,
@@ -250,63 +243,86 @@ function start(base, { storage, legacy, tools }, input) {
       return new Response(null, { status: 503, headers: cors });
     }
   } });
-  const maintenance = setTimeout(() => {
-    storage.cleanupMigration(validateState).catch(error => console.warn(`Vane: ${error.message}`));
-  }, 1500);
-  maintenance.unref();
-  webdav = createWebDAV(storage);
-  void webdav.catch(() => {});
-  return listener;
-}
-
-async function acquireService(base, profile, input) {
-  const instance = instanceFor(base, input);
-  const deadline = Date.now() + 8000;
-  for (;;) {
-    try { return start(base, profile, input); }
-    catch (error) {
-      if (error.code !== 'EADDRINUSE') throw error;
-      const response = await fetch(new URL('ready', origin), { redirect: 'error', signal: AbortSignal.timeout(400) }).catch(() => null);
-      // Confirm that another host loaded this exact release and profile. Old
-      // releases and unrelated listeners only get time to release the port.
-      const identity = response?.headers.get('X-Vane-Instance');
-      await response?.body?.cancel().catch(() => {});
-      if (identity === instance.key) return null;
-      if (Date.now() >= deadline) throw Object.assign(Error(`Vane 服务端口 ${port} 仍被占用。请关闭占用该端口的旧实例后重试。`), { code: error.code });
-      await Bun.sleep(180);
-    }
+  try {
+    storage.read();
+    nonce = legacy.serviceKey(serviceKeyId(base, manifest.version));
+    // Existing settings pages can finish saves through the compatible API.
+    previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3', '0.4.4', '0.4.5', '0.4.6', '0.4.7', '0.4.8', '0.4.9']
+      .map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
+    board = Bun.file(`${page}board.html`).text();
+    const maintenance = setTimeout(() => {
+      storage.cleanupMigration(validateState).catch(error => console.warn(`Vane: ${error.message}`));
+    }, 1500);
+    maintenance.unref();
+    webdav = createWebDAV(storage);
+    void webdav.catch(() => {});
+    return listener;
+  } catch (error) {
+    void listener.stop(true);
+    throw error;
   }
 }
 
-let starting;
+// Startup status ranges are read by the sandboxed entry through an image.
+const serviceReady = 1, oldVane = 33, portBusy = 65, startFailed = 97;
+const publishState = pageSignal(manifest.version);
+
+async function describeListener(base, input) {
+  const response = await fetch(new URL('ready', origin), { redirect: 'error', signal: AbortSignal.timeout(400) });
+  const identity = response.headers.get('X-Vane-Instance');
+  // Check identity before reading any body from another program on this port.
+  if (!response.ok || !/^[a-f0-9]{64}$/.test(identity || '')) {
+    await response.body?.cancel();
+    return portBusy;
+  }
+  const reader = response.body?.getReader();
+  if (!reader) return portBusy;
+  try {
+    let size = 0;
+    const chunks = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > 128) return portBusy;
+      chunks.push(value);
+    }
+    const { version } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (!/^0\.\d+\.\d+$/.test(version) || identity !== instanceKey(base, input, version)) return portBusy;
+    return version === manifest.version ? serviceReady : oldVane;
+  } finally { await reader.cancel().catch(() => {}); }
+}
+
+async function acquireService(base, profile, input) {
+  try {
+    service = start(base, profile, input);
+    publishState(serviceReady);
+  } catch (error) {
+    if (error.code !== 'EADDRINUSE') {
+      publishState(startFailed);
+      throw error;
+    }
+    publishState(await describeListener(base, input).catch(() => portBusy));
+    // Magpie can keep the previous application running while requests finish.
+    // Only a successful bind initializes storage and starts WebDAV scheduling.
+    // Let the owning host or an unrelated listener finish on its own terms.
+    setTimeout(() => {
+      starting = acquireService(base, profile, input).catch(error => {
+        starting = undefined;
+        console.error(`Vane service could not start: ${error.message}`);
+      });
+    }, 1000).unref();
+  }
+}
+
 export default {
   id: 'ezio-magpie-page-vane',
   async server(input, options) {
     const base = gatewayURL();
     const profile = runtime(base, options, input);
-    if (!service && !takeover) {
-      starting ??= acquireService(base, profile, input);
-      try {
-        const listener = await starting;
-        if (listener) service = listener;
-        else if (!takeover) {
-          takeover = setInterval(() => {
-            try {
-              service = start(base, profile, input);
-              clearInterval(takeover);
-              takeover = null;
-            } catch (error) {
-              if (error.code !== 'EADDRINUSE') {
-                clearInterval(takeover);
-                takeover = null;
-                console.error('Vane: could not resume the page service');
-              }
-            }
-          }, 1000);
-          takeover.unref();
-        }
-      } finally { starting = null; }
-    }
+    starting ??= acquireService(base, profile, input);
+    try { await starting; }
+    catch (error) { starting = undefined; throw error; }
     return { tool: profile.tools };
   },
 };

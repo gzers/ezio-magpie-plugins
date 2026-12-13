@@ -128,7 +128,7 @@ try {
     await mkdir(dist, { recursive: true });
     for (const item of ['package.json', 'README.md', 'index.mjs', ...target.files, 'page']) {
       await cp(join(plugin, item), join(stage, item), { recursive: true,
-        filter: source => name !== 'plugin-sync' || source !== join(plugin, 'page', '.runtime'),
+        filter: source => !['plugin-sync', 'page-vane'].includes(name) || source !== join(plugin, 'page', '.runtime'),
       });
     }
     const filename = `${directory}-${version}.zip`;

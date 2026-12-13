@@ -1,0 +1,41 @@
+name: Vane candidate tests
+on:
+  push:
+    paths:
+      - 'plugins/page-vane/**'
+      - '.github/workflows/vane.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  handoff:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Test process handoff and entry recovery
+        run: bun test plugins/page-vane/tests/port-handoff.test.mjs plugins/page-vane/tests/desktop-entry.test.mjs
+      - name: Test recovery in native Windows WebView2
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'vane-ui'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          gh release download v0.1.6343 -R yetone/magpie-releases -p magpie-windows-amd64.exe -p SHA256SUMS --dir $stage
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exe = Join-Path $stage 'magpie-windows-amd64.exe'
+          $line = Get-Content (Join-Path $stage 'SHA256SUMS') | Where-Object { $_ -match '\s\*?magpie-windows-amd64\.exe$' }
+          if (!$line -or (Get-FileHash $exe -Algorithm SHA256).Hash -ne ($line -split '\s+')[0]) { throw 'Magpie checksum mismatch' }
+          npm install --prefix $stage --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BUN_EXE = (Get-Command bun).Source
+          node plugins/page-vane/tests/windows-sidebar.mjs $exe (Join-Path $stage 'node_modules/playwright-core/index.mjs')

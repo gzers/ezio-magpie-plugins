@@ -8,11 +8,12 @@ function createLensStudy() {
   const field = stage.getContext('2d')
   stage.setAttribute('aria-hidden', 'true')
   document.body.prepend(stage)
-  const plumage = createPlumage(document.querySelector('.flight-bird'))
+  const plumage = createPlumage(document.querySelector('.hub .flight-bird'))
   let surfaces = new Map()
-  let width, height, scaleX, scaleY, plotLeft, plotTop, span
+  let sampledGlass = true
+  let width, height, scaleX, scaleY, plotLeft, plotTop, plotBottom, span
   const washes = new Map()
-  let opticalElapsed = 0
+  let ambientElapsed = 0
   const pool = { x: 0, y: 0, level: 0, tint: null, strength: null }
   const backdrop = document.getElementById('vane-effect-backdrop')
   const fieldMoods = {
@@ -30,7 +31,7 @@ function createLensStudy() {
       canvas.setAttribute('aria-hidden', 'true')
       element.prepend(canvas)
     }
-    const size = Math.max(8, Math.ceil(diameter * Math.min(1.5, devicePixelRatio)))
+    const size = sampledGlass ? Math.max(8, Math.ceil(diameter * Math.min(1.5, devicePixelRatio))) : 0
     if (canvas.width !== size || canvas.height !== size) {
       canvas.width = size
       canvas.height = size
@@ -45,13 +46,16 @@ function createLensStudy() {
     return optics
   }
 
-  function layout(plot, bounds, bird, cards, rects) {
+  let labelSlots
+  function layout(plot, bounds, bird, cards, rects, slots) {
+    labelSlots=slots
     // The optics use plot coordinates; the light field also runs under the type and controls.
     const viewport = stage.getBoundingClientRect()
     width = viewport.width
     height = viewport.height
     plotLeft = bounds.left - viewport.left
     plotTop = bounds.top - viewport.top
+    plotBottom = plotTop + bounds.height
     span = Math.min(bounds.width * .98, bounds.height * 1.68)
     const fieldScale = Math.min(1, 900 / Math.max(width, height))
     const w = Math.ceil(width * fieldScale), h = Math.ceil(height * fieldScale)
@@ -59,6 +63,7 @@ function createLensStudy() {
     if (stage.height !== h) stage.height = h
     scaleX = w / width
     scaleY = h / height
+    sampledGlass = vaneNodeStyles.current === 'glass' && !vaneOptics.reduced.matches
     surfaces = new Map(cards.map((card, i) => [card.dataset.node, surface(card.querySelector('.node-symbol'), rects[i].width)]))
     surfaces.set('gateway', surface(plot.querySelector('.hub-lens'), bird.width))
   }
@@ -85,7 +90,7 @@ function createLensStudy() {
     return tile
   }
 
-  let effectKind = ''
+  let effectKind = '', oceanMode, releaseOcean
   // Each lobe keeps its own phase for the lifetime of the board.
   const seeds = Array.from({length: 8}, () => Math.random() * 2 * Math.PI)
   function tide(phase, i) {
@@ -106,28 +111,7 @@ function createLensStudy() {
     }
   }
 
-  const halos = new Map()
-  function haloTexture(light) {
-    if (halos.has(light)) return halos.get(light)
-    const tile = document.createElement('canvas')
-    tile.width = tile.height = 512
-    const ctx = tile.getContext('2d')
-    const ring = ctx.createRadialGradient(256,256,0,256,256,256)
-    const stops = light
-      ? [[0,0],[.68,0],[.80,.09],[.86,.32],[.89,.57],[.902,.82],[.918,.52],[.955,.13],[1,0]]
-      : [[0,0],[.70,0],[.82,.07],[.875,.29],[.90,.91],[.92,.40],[.956,.11],[1,0]]
-    for (const [offset,alpha] of stops) {
-      const color = light ? (offset === .902 ? '245,250,251' : offset < .90 ? '97,135,156' : '126,141,174') : '178,207,225'
-      ring.addColorStop(offset,`rgba(${color},${alpha})`)
-    }
-    ctx.fillStyle = ring;ctx.fillRect(0,0,512,512)
-    ctx.globalCompositeOperation = 'destination-in'
-    const shade = ctx.createLinearGradient(45,45,467,467)
-    for (const [offset,alpha] of [[0,1],[.48,.68],[.77,.19],[1,.46]]) shade.addColorStop(offset,`rgba(0,0,0,${alpha})`)
-    ctx.fillStyle = shade;ctx.fillRect(0,0,512,512)
-    halos.set(light,tile)
-    return tile
-  }
+  const skyCells = []
 
   function paintField(angle, hub, focus, light, mix) {
     // Lighting follows the actual responding channel. Inactive scenes return to ambient light.
@@ -144,18 +128,29 @@ function createLensStudy() {
     pool.strength ??= strength
     pool.strength += (strength - pool.strength) * mix
     for (let i = 0; i < 3; i++) pool.tint[i] += (moodTint[i] - pool.tint[i]) * mix
+    if (state.ambient === 'off' || state.effectBrightness === 0) {
+      skyCells.length = 0
+      if(releaseOcean){releaseOcean();releaseOcean=null}
+      return
+    }
+    if (effectKind === 'ocean') {
+      if(!releaseOcean){
+        const lease=releaseOcean=vaneOcean.acquire()
+        vaneOcean.ready().then(()=>{if(releaseOcean===lease && !flowFrame) requestAnimationFrame(drawWires)})
+      }
+      field.save()
+      field.globalAlpha=.68+.32*pool.strength
+      vaneOcean.paint(field,width,height,angle*6/Math.PI,light,oceanMode,pool.level,Math.max(44,plotTop),labelSlots)
+      field.restore()
+      return
+    }
     if (effectKind) {
       field.save()
       field.globalAlpha = pool.strength
       field.drawImage(ambientWash(light),0,0,width,height)
       if (effectKind === 'reflection') paintClouds(x,y,angle,light)
-      if (effectKind === 'halo') {
-        const r=span*.30
-        field.save()
-        field.globalAlpha *= .72+.22*Math.cos(angle)
-        field.drawImage(haloTexture(light),x-r,y-r,2*r,2*r)
-        field.restore()
-      }
+      if (effectKind === 'halo') vaneSky.moon(field,x,y,span*.27,angle*6/Math.PI,light)
+      if (effectKind === 'stars') vaneSky.stars(field,width,height,angle*6/Math.PI,light,skyCells,plotTop,reducedMotion ? null : backgroundMotion.flyby,plotBottom)
       field.restore()
       return
     }
@@ -199,7 +194,7 @@ function createLensStudy() {
     field.fillRect(0, 0, width, height)
   }
 
-  function paintLens(port, x, y, lights, mix, projection, light) {
+  function paintLens(port, x, y, lights, mix, projection, light, glass = true) {
     if (!port || !port.diameter) return
     const { ctx, size, diameter } = port
     const r = size / 2
@@ -230,21 +225,13 @@ function createLensStudy() {
       const offset = diameter * .53
       projection.style.transform = `translate(-50%, -50%) rotate(${incidence}rad) translateX(${offset}px)`
     }
-    ctx.clearRect(0, 0, size, size)
-    // Shrinking samples towards the centre emulate a convex section. The rim gathers a wider field.
-    for (const [radius, reach] of [[1, 2.65], [.93, 2.06], [.86, 1.50], [.77, 1.1], [.66, .86]]) {
-      const d = diameter * reach
-      ctx.save()
-      ctx.beginPath()
-      ctx.arc(r, r, r * radius, 0, Math.PI * 2)
-      ctx.clip()
-      const sourceX = x + plotLeft - d / 2 + pressureX * reach, sourceY = y + plotTop - d / 2 + pressureY * reach
-      ctx.drawImage(stage, sourceX * scaleX, sourceY * scaleY, d * scaleX, d * scaleY, 0, 0, size, size)
-      ctx.restore()
-    }
+    if (!glass) return
+    vaneOptics.refract(ctx, stage, (x+plotLeft)*scaleX, (y+plotTop)*scaleY,
+      diameter*scaleX, diameter*scaleY, pressureX*scaleX, pressureY*scaleY)
+    if (near < .006) return
     const incidenceX = r * (1 + .84 * Math.cos(incidence)), incidenceY = r * (1 + .84 * Math.sin(incidence))
-    const cast = ctx.createRadialGradient(incidenceX, incidenceY, 0, incidenceX, incidenceY, r * (light ? .72 : 1.17))
-    cast.addColorStop(0, `rgba(${tint},${near * .98})`)
+    const cast = ctx.createRadialGradient(incidenceX, incidenceY, 0, incidenceX, incidenceY, r * (light ? .65 : .91))
+    cast.addColorStop(0, `rgba(${tint},${Math.min(.78,near * .92)})`)
     cast.addColorStop(1, `rgba(${tint},0)`)
     ctx.fillStyle = cast
     ctx.fillRect(0, 0, size, size)
@@ -254,9 +241,9 @@ function createLensStudy() {
       ctx.translate(r, r)
       ctx.rotate(incidence + Math.PI)
       ctx.beginPath()
-      ctx.ellipse(0, 0, r * .89, r * .84, 0, -.46, .46)
+      ctx.ellipse(0, 0, r * .945, r * .94, 0, -.34, .31)
       ctx.strokeStyle = `rgba(192,251,251,${Math.min(.9, near * 1.5)})`
-      ctx.lineWidth = r * (.025 + near * .05)
+      ctx.lineWidth = r * (.012 + near * .032)
       ctx.lineCap = 'round'
       ctx.stroke()
       ctx.restore()
@@ -267,12 +254,12 @@ function createLensStudy() {
     if (!stage.width || !stage.height) return
     // The route clock stops during pause and while hidden. The material never
     // has to catch up with wall time, even on a high-refresh secondary display.
-    // Keep the paths and light points on the main frame clock. The softer
-    // optical layer needs at most one paint per 30 ms, even on a 120 Hz screen.
-    opticalElapsed += elapsedMs
-    if (!staticPose && elapsedMs > 0 && opticalElapsed < 32) return
-    elapsedMs = opticalElapsed
-    opticalElapsed = 0
+    const mood = document.getElementById('chart').dataset.mood
+    const ambient = ['empty', 'idle', 'history', 'offline'].includes(mood)
+    ambientElapsed += elapsedMs
+    if (ambient && !staticPose && elapsedMs > 0 && ambientElapsed < 32) return
+    elapsedMs = ambientElapsed
+    ambientElapsed = 0
     const mix = staticPose ? 1 : -Math.expm1(-elapsedMs / 115)
     const lights = []
     let weight = 0, x = 0, y = 0
@@ -300,16 +287,22 @@ function createLensStudy() {
       field.fillRect(0,0,width,height)
       field.globalCompositeOperation = 'source-over'
     }
+    const useGlass = sampledGlass && !vaneOptics.reduced.matches
     for (const edge of edges) {
-      paintLens(surfaces.get(edge.id), edge.port.x + edge.centerOffset, edge.port.y, lights, mix, edge.light.firstElementChild, light)
+      paintLens(surfaces.get(edge.id), edge.port.x + edge.centerOffset, edge.port.y, lights, mix, edge.light.firstElementChild, light, useGlass)
     }
     const glass = surfaces.get('gateway')
     const incident = plumage.paint(hub.point, glass.diameter / 2, lights, routes.some(route => route.replay), elapsedMs, staticPose, flightBlend.current[0])
-    paintLens(glass, hub.point.x, hub.point.y, incident, mix, hub.light.firstElementChild, light)
+    paintLens(glass, hub.point.x, hub.point.y, incident, mix, hub.light.firstElementChild, light, useGlass)
   }
-  return { layout, paint, signal: plumage.signal,
-    setEffect(kind,light) {
+  vaneOptics.reduced.addEventListener('change', () => requestAnimationFrame(drawWires))
+  return { layout, paint, signal: plumage.signal, previewBird: plumage.previewBird,
+    setEffect(kind,light,bits) {
+      oceanMode=bits
+      if(kind!=='ocean' && releaseOcean){releaseOcean();releaseOcean=null}
       if (kind === effectKind && (kind !== 'reflection' || vaneCloudArt.texture(0,light))) return
+      if (kind !== 'stars') skyCells.length=0
+      backgroundMotion.flyby = kind==='stars' ? 0 : null
       effectKind = kind
       if (kind === 'reflection') vaneCloudArt.prepare(light).then(() => {
         if (effectKind === kind && !flowFrame) requestAnimationFrame(drawWires)

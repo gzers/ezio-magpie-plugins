@@ -46,7 +46,7 @@ function mountVaneSettings() {
   }
   const localIcons = { agent: new Map(), provider: new Map() }
   const defaultBackdrop = { enabled: true, light: '#dce7e9', dark: '#121b26' }
-  let configuration, motionScale = 1, scope
+  let configuration, motionScale = 1, scope, ambient = 'standard', effectBrightness = 100
   const view = () => ({ themeMode: state.themeMode, motion: state.motion, period: state.period })
   let saved = unpack(preferences), before, activeTab = 'general'
   const trigger = document.createElement('button')
@@ -69,9 +69,10 @@ function mountVaneSettings() {
   const serviceRequest = (path, options = {}, key = settingsKey) => fetch(path, {
     cache: 'no-store', signal: AbortSignal.timeout(8000), ...options, headers: { 'X-Vane-Key': key, 'Content-Type': 'application/json' },
   })
-  async function configurationRequest(path, { method = 'GET', body, ...request } = {}) {
+  async function configurationRequest(path, { method = 'GET', body, activeOnly, ...request } = {}) {
     const url = new URL(`api/${path}`, location.href)
     url.searchParams.set('scope', scope)
+    if (activeOnly) url.searchParams.set('appearance', 'active')
     const options = { method, ...request, ...(body !== undefined && { body: body instanceof Blob ? body : JSON.stringify(body) }) }
     let response = await serviceRequest(url, options)
     if (response.status === 401) {
@@ -88,13 +89,13 @@ function mountVaneSettings() {
     }
     return response
   }
-  async function readPersisted(deriveUrls = true) {
-    const next = await (await configurationRequest('config')).json()
+  async function readPersisted(deriveUrls = true, activeOnly = false) {
+    const next = await (await configurationRequest('config', { activeOnly })).json()
     if (!deriveUrls) return next
     const urls = [...new Set(next.options.overrides.filter(row => row.source === 'url' && !Object.hasOwn(row, 'urlColor')).map(row => row.value))].slice(0, 32)
     if (!urls.length) return next
     const colors = await Promise.all(urls.map(async url => ({ url, color: await vaneIconColors.fromSource(url) })))
-    return (await configurationRequest('icon-colors', { method: 'POST', body: { colors } })).json()
+    return (await configurationRequest('icon-colors', { method: 'POST', body: { colors }, activeOnly })).json()
   }
   standalone.addEventListener('click', async () => {
     try {
@@ -172,25 +173,15 @@ function mountVaneSettings() {
             </div>
           </div>
           <div class="vane-appearance-sample"><span class="vane-appearance-icon"><img src="magpie.svg" alt=""></span><span>Magpie</span></div>
-          <div class="vane-setting-row vane-choice-row" role="group" aria-labelledby="vane-ambient-label">
-            <strong id="vane-ambient-label">背景光</strong>
-            <div class="vane-setting-choices">
-              <label><input type="radio" name="ambient" value="standard"><span>标准</span></label>
-              <label><input type="radio" name="ambient" value="soft"><span>柔和</span></label>
-              <label><input type="radio" name="ambient" value="off"><span>关闭</span></label>
-            </div>
-          </div>
         </section>
         <section class="vane-settings-section">
           <h3>动效</h3>
           <label class="vane-setting-row"><span><strong>播放动效</strong><small>遵循系统的减少动态设置</small></span><input name="motion" type="checkbox" role="switch"></label>
           <div class="vane-setting-row vane-padding-row" role="group" aria-labelledby="motion-speed-label">
-            <span><strong id="motion-speed-label">动画速度</strong><small>调节流光、漂移和背景光的速度</small></span>
+            <span><strong id="motion-speed-label">整体速度</strong><small>控制整套动效的基础速度</small></span>
             <div class="vane-padding-controls"><input type="range" name="motionScaleRange" min="0.05" max="2" step="any" value="1" aria-label="动画速度滑块">
               <label class="vane-padding-number"><input type="number" name="motionScale" min="0" step="any" inputmode="decimal" value="1" aria-label="动画速度倍率"><span aria-hidden="true">×</span></label></div>
           </div>
-          <label class="vane-setting-row vane-limit-row"><span><strong>背景亮度</strong><small>只调节光效，文字与图标保持清晰</small></span><span class="vane-limit-controls"><input type="range" name="effectBrightness" min="0" max="100" step="1" value="100" aria-label="背景亮度"><output data-brightness>100%</output></span></label>
-          <div class="vane-motion-sample" aria-hidden="true"><i></i></div>
         </section>
 </div></section>
       <div class="vane-settings-stack vane-settings-width" id="vane-nodes" role="tabpanel" aria-labelledby="vane-tab-nodes" hidden>
@@ -310,19 +301,10 @@ function mountVaneSettings() {
   paddingNumber.addEventListener('keydown', event => {
     if (event.key === 'Enter') commitPaddingNumber()
   })
-  const previewDot = dialog.querySelector('.vane-motion-sample i')
-  const sampleMotion = previewDot.animate([
-    { left: '0%', opacity: .2, offset: 0 }, { opacity: 1, offset: .14 },
-    { opacity: 1, offset: .85 }, { left: '100%', opacity: .1, offset: 1 },
-  ], { duration: 2250, iterations: Infinity })
-  sampleMotion.pause()
-  function updateMotionSample(settings) {
+  function syncMotionControls(settings) {
     const available = settings.motion && !reducedMotion
     field('motionScale').disabled = !available
     syncVaneSelects(dialog)
-    sampleMotion.updatePlaybackRate(settings.motionScale)
-    if (available && dialog.open && activeTab === 'appearance') sampleMotion.play()
-    else sampleMotion.pause()
   }
   let draftPins = structuredClone(defaults.nodeDisplay.pins)
   const pinRoles = {
@@ -358,8 +340,8 @@ function mountVaneSettings() {
   }
   const nodeDisplay = () => ({ limit: Number(field('limit').value), sort: field('nodeSort').value,
     showIdle: field('showIdle').checked, pins: structuredClone(draftPins) })
-  const read = () => ({ canvasMaterial: selectedValue('canvasMaterial'), controlMaterial: selectedValue('controlMaterial'), period: field(`${scope}Period`).value, theme: selectedValue('theme'), ambient: selectedValue('ambient'),
-    motion: field('motion').checked, motionScale, effectBrightness: Number(field('effectBrightness').value),
+  const read = () => ({ canvasMaterial: selectedValue('canvasMaterial'), controlMaterial: selectedValue('controlMaterial'), period: field(`${scope}Period`).value, theme: selectedValue('theme'), ambient,
+    motion: field('motion').checked, motionScale, effectBrightness,
     backdrop: { enabled: field('baseEnabled').checked, light: field('baseLight').value, dark: field('baseDark').value },
     showStandaloneShortcut: field('showStandaloneShortcut').checked,
     nodeDisplay: nodeDisplay(),
@@ -381,7 +363,8 @@ function mountVaneSettings() {
   }
   function populate(settings) {
     syncSpeed(settings.motionScale)
-    field('effectBrightness').value = settings.effectBrightness
+    ambient = settings.ambient
+    effectBrightness = settings.effectBrightness
     const backdrop = settings.backdrop || defaultBackdrop
     field('baseEnabled').checked = backdrop.enabled
     field('baseLight').value = backdrop.light
@@ -395,7 +378,7 @@ function mountVaneSettings() {
     draftPins = structuredClone(display.pins)
     paddingSlider.value = settings.nodePadding
     paddingNumber.value = paddingSlider.value
-    for (const key of ['theme', 'ambient', 'canvasMaterial', 'controlMaterial']) dialog.querySelector(`input[name="${key}"][value="${settings[key]}"]`).checked = true
+    for (const key of ['theme', 'canvasMaterial', 'controlMaterial']) dialog.querySelector(`input[name="${key}"][value="${settings[key]}"]`).checked = true
     field('motion').checked = settings.motion
     draftIcons = structuredClone(settings.icons)
     draftColors = structuredClone(settings.colors)
@@ -500,7 +483,6 @@ function mountVaneSettings() {
     root.style.setProperty('--board-base-light', backdrop.light)
     root.style.setProperty('--board-base-dark', backdrop.dark)
     root.style.setProperty('--effect-gain', settings.effectBrightness / 100)
-    dialog.querySelector('[data-brightness]').textContent = `${settings.effectBrightness}%`
     state.effectBrightness = settings.effectBrightness
     updateNodePadding(settings.nodePadding)
     const color = settings.textColor
@@ -520,7 +502,7 @@ function mountVaneSettings() {
     state.motionScale = settings.motionScale
     state.ambient = settings.ambient
     state.nodeDisplay = settings.nodeDisplay
-    updateMotionSample(settings)
+    syncMotionControls(settings)
     const period = settings.period === saved.period ? before.period
       : settings.period === state.period.key ? state.period : readPeriod(settings.period)
     if (period !== state.period) applyPeriod(period, { updateURL: false })
@@ -552,7 +534,7 @@ function mountVaneSettings() {
     content.dataset.panel = id
     activeTab = id
     if (id === 'nodes') syncNodeDisplayControls(nodeDisplay())
-    if (dialog.open) updateMotionSample(read())
+    if (dialog.open) syncMotionControls(read())
     for (const tab of dialog.querySelectorAll('[data-tab]')) {
       const selected = id === tab.dataset.tab
       tab.setAttribute('aria-selected', String(selected))
@@ -623,7 +605,7 @@ function mountVaneSettings() {
     uiNotifications.dismiss()
     dialog.showModal()
     if (!writable) message('此入口无法保存设置。请在 Magpie 的 Vane 概览中修改。')
-    updateMotionSample(saved)
+    syncMotionControls(saved)
     dialog.querySelector('.vane-options-content').scrollTop = 0
     dialog.querySelector('[data-tab][aria-selected="true"]').focus({ preventScroll: true })
     refreshOpenEndpoints(true)
@@ -676,7 +658,7 @@ function mountVaneSettings() {
         control.value = typed
       }
       preview(read())
-    } else if (control.name === 'effectBrightness') preview(read())
+    }
   })
   dialog.addEventListener('cancel', event => { if (event.target === dialog) { event.preventDefault(); void saveSettings() } })
   dialog.addEventListener('close', event => {
@@ -686,10 +668,9 @@ function mountVaneSettings() {
     sync.stop()
     for (const picker of Object.values(pinPickers)) picker.close()
     looks.setVisible(false)
-    sampleMotion.pause()
     trigger.focus({ preventScroll: true })
   })
-  motionPreference.addEventListener('change', () => { if (dialog.open) updateMotionSample(read()) })
+  motionPreference.addEventListener('change', () => { if (dialog.open) syncMotionControls(read()) })
   systemDark.addEventListener('change', () => { if (dialog.open && state.themeMode === 'system') updateAppearance(read()) })
   dialog.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
@@ -980,9 +961,15 @@ function mountVaneSettings() {
     read, persist: () => saveSettings(false), exportFile: embedded ? async doc => {
       const info = await (await configurationRequest('appearance-export', { method: 'POST', body: doc })).json()
       return `方案已保存到 ${info.file}`
-    } : null, speed: () => motionScale, editorChanged: () => { if (dialog.open) updateMotionSample(read()) },
+    } : null, speed: () => motionScale, editorChanged: () => { if (dialog.open) syncMotionControls(read()) },
     motion: () => dialog.open ? field('motion').checked : state.motion,
-    ambient: () => dialog.querySelector('input[name="ambient"]:checked')?.value || state.ambient,
+    ambient: () => ambient,
+    applyBackground(settings) {
+      ambient = settings.ambient
+      effectBrightness = settings.effectBrightness
+      state.ambient = ambient
+      updateAppearance(read())
+    },
     apply(appearance) {
       const settings = { ...read(), ...appearance }
       populate(settings); preview(settings)
@@ -1049,7 +1036,7 @@ function mountVaneSettings() {
     if (document.documentElement.hasAttribute('data-starting')) return
     if (dialog.open || saving || opening) return
     try {
-      const next = await readPersisted()
+      const next = await readPersisted(true, true)
       if (!dialog.open && !saving && !opening && next.generation !== configuration?.generation) acceptSettings(next)
     } catch { /* The next settings opening retries the authoritative read. */ }
   }
@@ -1069,12 +1056,13 @@ function mountVaneSettings() {
   selectTab('general')
   async function openBoard() {
     try {
-      const next = await readPersisted()
+      const settingsEntry = new URLSearchParams(location.search).get('settings') === '1'
+      const next = await readPersisted(true, !settingsEntry)
       if (!window.pluginStartup.waiting) return
       acceptSettings(next)
       if (!window.pluginStartup.ready()) return
       render()
-      if (new URLSearchParams(location.search).get('settings') === '1') {
+      if (settingsEntry) {
         if (embedded) parent.postMessage({ magpie: 1, method: 'size', params: { height: 660 } }, '*')
         await openSettings(true)
       }

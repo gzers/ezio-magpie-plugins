@@ -156,7 +156,7 @@ async function observe(surface, expected, collect = false) {
   assert.equal(reading.markers, expected);
   assert.equal(reading.nodes, 6, 'Three agents and three providers stay on the board');
   assert.equal(reading.selectedAppearance, appearance.startsWith('fixture-') ? `${appearance}:1` : appearance);
-  const builtins = { default: 'default', 'builtin-reflection': 'reflection', 'builtin-wave': 'silk', 'builtin-halo': 'halo', 'builtin-stars': 'starfield' };
+  const builtins = { default: 'default', 'builtin-reflection': 'reflection', 'builtin-wave': 'silk', 'builtin-halo': 'halo', 'builtin-stars': 'stars', 'builtin-ocean': 'ocean' };
   assert.equal(reading.appearance, builtins[appearance] || 'image');
   assert.deepEqual(errors, []);
   return reading;

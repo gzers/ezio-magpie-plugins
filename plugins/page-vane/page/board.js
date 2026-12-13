@@ -340,6 +340,8 @@ function renderMap(rows) {
   const arrivals = []
   renderNodeBank($('clients'), clients, 'client', rows, peers, current, record, live, arrivals)
   renderNodeBank($('providers'), providers, 'provider', rows, peers, current, record, live, arrivals)
+  for (const symbol of $('plot').querySelectorAll('.node-card .node-symbol')) vaneNodeStyles.mount(symbol, vaneNodeStyles.current)
+  vaneNodeStyles.routeRoll(displayed, state.inspect === 'record' ? state.selected : null)
   if (arrivals.length) {
     // The ledger and live snapshot can arrive separately while the opening shot is running.
     if (performance.now() < hubEntranceReadyAt()) {
@@ -464,7 +466,7 @@ function smoothDrift(dt, target) {
 }
 const orbitalField = $('orbital-field')
 const orbitClock = { angle: 0, speed: null }
-const backgroundMotion = { speedWeight: 1, maxSpeed: 2, paint: null }
+const backgroundMotion = { speed: 1, speedWeight: 1, maxSpeed: 2, flyby: null, paint: null }
 const nodeLights = new Map()
 const hubMotion = { x: 0, y: 0, style: '', parts: [], point: null, centerX: 0, centerY: 0, range: 1 }
 const lastPortOffset = new WeakMap()
@@ -495,13 +497,17 @@ function paintOrbit(elapsedMs, responding, rate) {
   const mood = $('chart').dataset.mood
   const scale = responding && mood === 'responding' ? 1 + backgroundMotion.speedWeight * (measured - 1)
     : (moodMotion[mood] || moodMotion.idle).orbit
-  const target = Math.min(backgroundMotion.maxSpeed, scale * state.motionScale) * Math.PI / 6
+  const target = Math.min(backgroundMotion.maxSpeed, scale * state.motionScale * backgroundMotion.speed) * Math.PI / 6
   if (orbitClock.speed === null) orbitClock.speed = target
   const seconds = elapsedMs / 1000
   const tau = .44
   const mix = -Math.expm1(-seconds / tau)
   orbitClock.angle += target * seconds + (orbitClock.speed - target) * tau * mix
   orbitClock.speed += (target - orbitClock.speed) * mix
+  if (backgroundMotion.flyby !== null) {
+    const cruising = Math.min(1, state.motionScale * backgroundMotion.speed)
+    backgroundMotion.flyby += seconds * Math.min(backgroundMotion.maxSpeed, Math.max(cruising, orbitClock.speed * 6 / Math.PI))
+  }
   if (!lensStudy) orbitalField.style.setProperty('--orbit-phase', `${orbitClock.angle.toFixed(5)}rad`)
   backgroundMotion.paint?.(orbitClock.angle * 6 / Math.PI)
 }
@@ -777,7 +783,7 @@ function paintCurrent(now) {
   setFlightRate(rate)
   if (hubMotion.point) {
     paintOrbit(hubReady && state.ambient !== 'off' ? sample : 0, replying.length > 0, rate)
-    lensStudy?.paint(orbitClock.angle, hubMotion, wireEdges, paintedFlows, state.theme, sample, reducedMotion)
+    lensStudy?.paint(orbitClock.angle, hubMotion, wireEdges, paintedFlows, state.theme, visualDt, reducedMotion)
   }
   if (floating) flowFrame = requestAnimationFrame(paintCurrent)
 }
@@ -833,7 +839,7 @@ function drawWires() {
   hubMotion.centerY = hub.y - hubMotion.y
   hubMotion.range = Math.min(1.18, Math.max(.71, bird.width / 98))
   hubMotion.light = lightForNode('gateway', bird.width, false, !replay && live.some(f => f.phase === 'responding'))
-  lensStudy?.layout(plot, bounds, bird, cards, rects)
+  lensStudy?.layout(plot, bounds, bird, cards, rects, cards.map(card => card.getBoundingClientRect()))
   const rows = ledger(), pairs = paired(rows), links = relatedPairs(pairs)
   const values = cards.map((card) => totalRows(rows.filter((row) => row[card.dataset.role] === card.dataset.node)))
   const max = Math.max(1, ...values.map((value) => value.tokens))

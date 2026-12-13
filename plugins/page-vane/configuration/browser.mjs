@@ -1,17 +1,19 @@
 import { ensureIconColors } from './icon-colors.mjs';
 import { createBackup, loadBackup, restoreBackup, backupLimit } from './backup.mjs';
 import { builtin, exactFields, findVersion, flatOptions, legacyBindings, mergeFields, scopes, validateBinding, validateDisplay } from './data.mjs';
-import { getAppearance, saveAppearance, saveEffect, validateAppearanceFields } from './appearance.mjs';
+import { getAppearance, saveAppearance, validateAppearanceDocument } from './appearance.mjs';
 import { commonIcon, libraryIcon } from './icons.mjs';
+import { compositionOf } from './composition.mjs';
 import { saveExport } from './tools.mjs';
 
-export function browserConfig(storage, scope) {
+export function browserConfig(storage, scope, activeOnly = false) {
   const state = storage.read(), display = state.displays[scope];
-  const versions = state.appearance.profiles.flatMap(({ id, revisions }) => revisions.map(row => {
-    const { name, revision, settings, tokens, effect } = getAppearance(state, storage, id, row.revision);
-    return { id: `${id}:${revision}`, profileId: id, revision, name, settings, tokens, effect, ...(row.effectRef?.builtin && { builtinEffect: row.effectRef.builtin }) };
-  }));
   const { profileId, revision } = display.active;
+  const versions = state.appearance.profiles.flatMap(({ id, revisions }) => revisions
+    .filter(row => !activeOnly || (id === profileId && row.revision === revision)).map(row => {
+    const { name, revision, settings, tokens, effect } = getAppearance(state, storage, id, row.revision);
+    return { id: `${id}:${revision}`, profileId: id, revision, name, settings, tokens, effect, ...compositionOf(row), ...(row.assetOnly && {assetOnly: true}), ...(row.effectRef?.builtin && { builtinEffect: row.effectRef.builtin }) };
+  }));
   return { generation: state.generation, general: Object.fromEntries(scopes.map(key => [key, state.displays[key].general])), options: flatOptions(state, scope), backdrop: display.backdrop,
     appearance: { active: builtin(profileId) ? profileId : `${profileId}:${revision}`, versions }, icons: state.iconLibrary };
 }
@@ -36,7 +38,8 @@ function saveBrowser(storage, payload, scope) {
         const previousDraft = draftRevisions.get(profileId) ?? latest?.revision ?? 0;
         if (!draftRevisions.has(profileId) && revision <= previousDraft) continue;
         if (revision !== previousDraft + 1) throw Error('外观修订顺序无效。');
-        const patch = { name: version.name, settings: version.settings, tokens: version.tokens, ...(version.builtinEffect ? {} : { effect: version.effect }) };
+        const patch = { name: version.name, settings: version.settings, tokens: version.tokens, ...compositionOf(version), ...(Object.hasOwn(version,'assetOnly') && {assetOnly: version.assetOnly}),
+          ...(Object.hasOwn(version, 'effect') && { effect: version.effect }) };
         const row = saveAppearance(state, { blob }, addBlob, { id: profileId, base_revision: latest?.revision, patch, scope, replaceEffect: true });
         // The persisted revision may be reused if a draft normalizes to the same content.
         draftRevisions.set(profileId, revision);
@@ -76,7 +79,8 @@ function saveBrowser(storage, payload, scope) {
       validateDisplay(key, target);
     }
     validateDisplay(scope, next);
-    findVersion(state, next.active.profileId, next.active.revision);
+    if (findVersion(state, next.active.profileId, next.active.revision).assetOnly) throw Error('请在方案中使用该背景。');
+    if (next.active.profileId === 'builtin-ocean') state.schemaVersion = 3;
     state.displays[scope] = next;
     return next;
   });
@@ -85,6 +89,7 @@ function saveBrowser(storage, payload, scope) {
 export async function settingsEndpoint({ key, req, url, headers, storage, tools, nonce }) {
   const scope = url.searchParams.get('scope') || 'standalone';
   const reply = value => Response.json(value, { headers });
+  const activeOnly = url.searchParams.get('appearance') === 'active';
   if (!scopes.includes(scope)) return new Response(null, { status: 400, headers });
   if (key === 'api/icon-image' && req.method === 'GET') {
     if (url.searchParams.get('key') !== nonce) return new Response(null, { status: 403, headers });
@@ -93,7 +98,7 @@ export async function settingsEndpoint({ key, req, url, headers, storage, tools,
   }
   if (key === 'api/config' && req.method === 'GET') {
     await ensureIconColors(storage);
-    return reply(browserConfig(storage, scope));
+    return reply(browserConfig(storage, scope, activeOnly));
   }
   if (key === 'api/backup' && req.method === 'GET') return new Response(createBackup(storage), { headers: { ...headers, 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="vane-backup.zip"' } });
   if (req.method !== 'POST') return new Response(null, { status: 405, headers });
@@ -104,7 +109,7 @@ export async function settingsEndpoint({ key, req, url, headers, storage, tools,
     storage.update(undefined, state => {
       for (const row of state.bindings) if (row.url && byUrl.has(row.url) && !Object.hasOwn(row, 'urlColor')) row.urlColor = byUrl.get(row.url);
     });
-    return reply(browserConfig(storage, scope));
+    return reply(browserConfig(storage, scope, activeOnly));
   }
   if (key === 'api/config') {
     saveBrowser(storage, await req.json(), scope);
@@ -113,10 +118,7 @@ export async function settingsEndpoint({ key, req, url, headers, storage, tools,
   if (key === 'api/backup') return reply(tools.backup_export.execute({}));
   if (key === 'api/appearance-export') {
     const doc = await req.json();
-    exactFields(doc, ['format','schemaVersion','id','name','revision','settings','tokens','effect'], '方案文件包含未知字段。');
-    if (doc.format !== 'vane-appearance' || doc.schemaVersion !== 1 || typeof doc.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(doc.id) || !Number.isSafeInteger(doc.revision) || doc.revision < 1) throw Error('方案文件身份无效。');
-    validateAppearanceFields(doc);
-    saveEffect(doc.effect, () => '');
+    validateAppearanceDocument(doc);
     return reply(saveExport(storage, `vane-${doc.id}-v${doc.revision}`, 'json', JSON.stringify(doc, null, 2)));
   }
   if (key === 'api/restore') {

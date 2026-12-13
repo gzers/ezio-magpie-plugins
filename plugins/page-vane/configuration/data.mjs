@@ -15,8 +15,9 @@ export const object = value => value !== null && typeof value === 'object' && !A
 export const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 export const appearanceKeys = ['theme', 'canvasMaterial', 'controlMaterial', 'textColor', 'nodePadding', 'ambient', 'motion', 'motionScale', 'effectBrightness'];
 export const appearanceSettings = options => Object.fromEntries(appearanceKeys.map(key => [key, options[key] ?? 100]));
-export const builtinNames = { default: '回澜', 'builtin-reflection': '流岚', 'builtin-wave': '霞纹', 'builtin-halo': '月晕', 'builtin-stars': '星空' };
+export const builtinNames = { default: '回澜', 'builtin-reflection': '流岚', 'builtin-wave': '霞纹', 'builtin-halo': '月晕', 'builtin-stars': '星空', 'builtin-ocean': '深蓝' };
 export const builtin = id => Object.hasOwn(builtinNames, id);
+export const supportedSchema = version => version === 2 || version === 3;
 export const roleOf = role => role === 'client' ? 'agent' : role;
 const legacyRole = role => role === 'agent' ? 'client' : role;
 const readIfPresent = path => {
@@ -141,7 +142,7 @@ export function createConfiguration(directory, legacy = {}) {
   }
   function stateFrom(bytes) {
     const state = JSON.parse(bytes);
-    if (state.schemaVersion !== 2 || !Number.isSafeInteger(state.generation)) throw Error('Vane 配置版本无法读取。');
+    if (!supportedSchema(state.schemaVersion) || !Number.isSafeInteger(state.generation)) throw Error('Vane 配置版本无法读取。');
     return state;
   }
   function read() {
@@ -193,6 +194,10 @@ export function createConfiguration(directory, legacy = {}) {
       };
       const result = operation(state, addBlob, key => pending.get(key) || blob(key));
       if (!dryRun && JSON.stringify(state) !== before) {
+        if (state.schemaVersion === 3 && JSON.parse(before).schemaVersion === 2) {
+          const rollback = join(folder, 'config.before-appearance-v3.json');
+          if (!readIfPresent(rollback)) atomic(rollback, before);
+        }
         if (pending.size) mkdirSync(blobs, { recursive: true, mode: 0o700 });
         for (const [key, bytes] of pending) {
           const path = join(blobs, key);

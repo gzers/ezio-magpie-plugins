@@ -55,6 +55,7 @@ function updateModelMarkup(element, markup) {
   if (element.hidden !== !markup) element.hidden = !markup
 }
 function renderModelReadings() {
+  vaneNodeStyles.sampleTraffic(outputRate)
   const groups = providerModelGroups()
   for (const card of $('providers').querySelectorAll('.node-card:not([inert])')) {
     const models = groups.get(card.dataset.node)

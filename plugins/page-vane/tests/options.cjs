@@ -27,10 +27,12 @@ async function verify(engine, viewport, colorScheme) {
     await choose('副屏默认时间范围', '今天');
     await tab('外观方案');
     await settings.getByRole('button', { name: /星空/ }).first().click();
-    await button('关闭方案详情').click();
-    await button('新增').click();
+    await settings.locator('.combo-close').click();
+    await settings.locator('.look-header [data-look=new]').click();
     await settings.getByRole('textbox', { name: '方案名称' }).fill('测试外观');
     await button('创建并编辑').click();
+    await button('关闭方案详情').click();
+    await settings.locator('[data-category=settings]').click();
     await settings.getByRole('radio', { name: '浅色', exact: true }).check();
     await settings.getByRole('spinbutton', { name: '动画速度倍率' }).fill('2.75');
     await button('返回看板').click();
@@ -65,7 +67,7 @@ async function verify(engine, viewport, colorScheme) {
     await icons.getByRole('button', { name: '立方体', exact: true }).click();
     await icons.getByRole('button', { name: '应用到节点', exact: true }).click();
     await tab('关于');
-    assert.equal(await settings.locator('.vane-cli-entry').count(), 22);
+    assert.equal(await settings.locator('.vane-cli-entry').count(), 23);
     await tab('常规');
     await page.keyboard.press('Escape');
     await settings.waitFor({ state: 'hidden' });
@@ -103,8 +105,8 @@ async function verify(engine, viewport, colorScheme) {
     assert.equal(await page.evaluate(() => preferences.window), 'all');
     await start();
     await tab('外观方案');
-    await settings.getByText('两端各自选用方案，共用方案库和版本历史。',{exact:true}).waitFor();
-    await settings.locator('[data-look-id]').filter({hasText:'测试外观'}).click();
+    assert.equal(await settings.locator("[name=appearanceScope][value=standalone]").isChecked(), true);
+    await settings.locator('[data-category=settings]').click();
     await settings.getByRole('spinbutton', { name: '动画速度倍率' }).fill('1.25');
     const savedRevision = page.waitForResponse(response => response.url().includes('/api/config') && response.request().method() === 'POST');
     await button('保存新版本').click();
@@ -123,10 +125,11 @@ async function verify(engine, viewport, colorScheme) {
     assert.equal(await settings.locator('#vil-bulk').evaluate(el => getComputedStyle(el).paddingTop), '20px');
     assert.equal(await settings.locator('.vil-prompt-box').evaluate(el => getComputedStyle(el).paddingTop), '14px');
     await tab('外观方案');
-    await settings.getByRole('button', { name: /星空/ }).first().click();
+    await settings.locator('[data-look-id=builtin-stars]').click();
+    await settings.locator('[data-choose]').click();
     await button('返回看板').click();
     await settings.waitFor({ state: 'hidden' });
-    assert.deepEqual(await page.locator('#vane-effect-backdrop .look-timeline').evaluate(el => {
+    assert.deepEqual(await page.locator('canvas.glass-field').evaluate(el => {
       const r = el.getBoundingClientRect();
       return [r.x, r.y, r.width, r.height];
     }), [0, 0, viewport.width, viewport.height]);

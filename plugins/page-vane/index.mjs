@@ -17,7 +17,7 @@ import manifest from './package.json' with { type: 'json' };
 const port = manifest.magpie.page.service.port;
 const page = fileURLToPath(new URL('./page/', import.meta.url));
 const assets = new Set(readdirSync(page, { recursive: true })
-  .filter(path => /\.(?:js|css|svg|json|md)$/.test(path))
+  .filter(path => /\.(?:js|css|svg|webp|json|md)$/.test(path))
   .map(path => path.split(sep).join('/')));
 const origin = `http://127.0.0.1:${port}`;
 const snapshotPath = '/v1/magpie/route-events/snapshot';
@@ -155,7 +155,11 @@ function start(base, { storage, legacy, tools }, input) {
     }
     if (!key) return new Response(await html(url.searchParams.get('presentation') === 'embedded' ? 'embedded' : 'standalone'), { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': contentPolicy, 'X-Vane-Instance': instance } });
-    if (req.method === 'GET' && assets.has(key)) return new Response(Bun.file(`${page}${key}`), { headers });
+    if (req.method === 'GET' && assets.has(key)) {
+      const assetHeaders = key.startsWith('ocean/') && key.endsWith('.webp')
+        ? { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, Vary: 'Origin' } : headers;
+      return new Response(Bun.file(`${page}${key}`), { headers: assetHeaders });
+    }
     if (key === 'ready' && req.method === 'GET') return Response.json({ version: manifest.version }, { headers: { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, 'X-Vane-Instance': instance, Vary: 'Origin' } });
     if (!key.startsWith('api/')) return new Response(null, { status: 404 });
     const cors = { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, Vary: 'Origin' };
@@ -165,6 +169,9 @@ function start(base, { storage, legacy, tools }, input) {
     const pageKey = req.headers.get('X-Vane-Key');
     if (!pageKey) return new Response(null, { status: 403, headers: cors });
     if (pageKey !== nonce && !(key === 'api/config' && previousSettingsKeys.includes(pageKey))) return new Response(null, { status: 401, headers: cors });
+    if (key === 'api/config' && pageKey !== nonce && storage.read().schemaVersion === 3) {
+      return Response.json({error:'外观格式已升级，请刷新 Vane 页面后继续。'}, {status:409,headers:cors});
+    }
     if (key === 'api/open-browser' && req.method === 'POST' && reqOrigin === 'null') {
       if (standalone || !flatOptions(storage.read(), 'embedded').showStandaloneShortcut || process.platform !== 'darwin') return new Response(null, { status: 403, headers: cors });
       if (Date.now() - lastOpen < 1000) return new Response(null, { status: 429, headers: cors });
@@ -247,7 +254,7 @@ function start(base, { storage, legacy, tools }, input) {
     storage.read();
     nonce = legacy.serviceKey(serviceKeyId(base, manifest.version));
     // Existing settings pages can finish saves through the compatible API.
-    previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3', '0.4.4', '0.4.5', '0.4.6', '0.4.7', '0.4.8', '0.4.9']
+    previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3', '0.4.4', '0.4.5', '0.4.6', '0.4.7', '0.4.8', '0.4.9', '0.4.10']
       .map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
     board = Bun.file(`${page}board.html`).text();
     const maintenance = setTimeout(() => {

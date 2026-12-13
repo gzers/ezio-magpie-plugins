@@ -37,11 +37,25 @@ function targetsForSignal(signal) {
     Number(signal.result === 'success'), Number(signal.result === 'failure'), Number(signal.result === 'cancel'), Number(signal.phase === 'dropped')]
 }
 
+// The settings dialog sits outside #chart, so the sample cannot inherit its bank angle.
+let flightSample = null
+function setFlightSample(sample) {
+  flightSample = sample
+  if (sample) {
+    for (const key of ['--flight-turn', '--flight-failure']) {
+      sample.style.setProperty(key, $('chart').style.getPropertyValue(key))
+    }
+  }
+}
+
 function applyFlight(values) {
   const chart = $('chart')
   flightChannels.forEach((channel, index) => {
     const value = values[index].toFixed(3)
-    if (chart.style.getPropertyValue(`--flight-${channel}`) !== value) chart.style.setProperty(`--flight-${channel}`, value)
+    const key = `--flight-${channel}`
+    if (chart.style.getPropertyValue(key) === value) return
+    chart.style.setProperty(key, value)
+    if (flightSample && (channel === 'turn' || channel === 'failure')) flightSample.style.setProperty(key, value)
   })
   flightBlend.current = values
 }

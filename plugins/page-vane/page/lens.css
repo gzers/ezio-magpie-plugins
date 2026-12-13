@@ -13,33 +13,11 @@
 [data-design='lens'] #chart { --bank-reflection: .035; --active-reflection: .26; --near-cast: .56; --far-cast: .14; }
 [data-design='lens'] .plot :is(.node-symbol,.hub-lens) {
   --glass-ink: var(--rim-ink, var(--teal));
-  background: #111d2b;
-  box-shadow: 0 7px 16px -10px #01030b, 0 0 10px -6px color-mix(in srgb,var(--glass-ink) 35%,transparent);
 }
-[data-design='lens'] .glass-sample {
-  position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; pointer-events: none;
-}
-[data-design='lens'] .plot :is(.node-symbol,.hub-lens)::before {
-  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  background:
-    radial-gradient(ellipse 60% 38% at 56% 7%, rgb(222 242 255 / .18), transparent 86%),
-    radial-gradient(ellipse 62% 58% at 41% 53%, transparent 44%, color-mix(in srgb,var(--glass-ink) 27%,transparent) 87%, transparent),
-    radial-gradient(ellipse 47% 25% at 49% 90%, color-mix(in srgb,var(--glass-ink) 32%,transparent), transparent 98%),
-    linear-gradient(127deg, transparent 30%, rgb(173 221 236 / .07) 35%, transparent 48%);
-  box-shadow: inset 0 0 0 1px rgb(233 253 255 / .38), inset 0 -2px 4px -3px #d4e7ef;
-  z-index: 1;
-}
-[data-design='lens'] .plot .node-symbol::after,
-[data-design='lens'] .plot .gateway .hub-visual .orbit {
-  inset: 1px;
-  background: conic-gradient(from -58deg,
-    #b7d6ee, #f1ffff 22deg, #aadbe4 35deg, #52657e 65deg, #101727 89deg,
-    var(--glass-ink) 114deg, #fbf1e3 124deg, #8f8eca 136deg, #353d63 159deg,
-    #17212d 195deg, var(--glass-ink) 221deg, #c9fff5 242deg, #927fbd 267deg,
-    #323650 295deg, #151f2c 320deg, #b7d6ee);
-  mask-image: radial-gradient(closest-side, transparent 74%, rgb(0 0 0 / .32) 84%, #000b 91%, #000 97%, #0007 99%);
-  opacity: .67;
-  pointer-events: none;
+/* The shared lens owns the bevel. Keep the icon above the travelling light. */
+[data-design='lens'] .plot .node-symbol::after {display:none}
+[data-design='lens'] .plot .node-symbol:has(> .lens-glint) {
+  background:var(--lens-base);box-shadow:0 5px 10px -5px var(--lens-shadow),0 1px 2px var(--lens-shadow);
 }
 [data-design='lens'] .plot .node-figure { z-index: 3; width: 60%; height: 60%; }
 [data-design='lens'] .plot .node-card:active .node-figure { scale: .97; }
@@ -55,7 +33,7 @@
   [data-design='lens'] .plot .node-card { --preferred-stage-glyph: calc(clamp(68px, 6.35cqw, 91px) + 2 * var(--node-padding, 0px)); }
   [data-design='lens'] .plot .hub-visual { --hub-diameter: clamp(94px, 8.4cqw, 119px); }
 }
-[data-design='lens'] #chart:is([data-signal='attempt'],[data-signal='attempt_done'],[data-signal='done']) .node-card[data-channel-port] .node-symbol::before {
+[data-design='lens'] #chart:is([data-signal='attempt'],[data-signal='attempt_done'],[data-signal='done']) .node-card[data-channel-port] .lens-glint {
   box-shadow: inset 3px 0 5px -1px var(--glass-ink), inset 0 0 0 1px rgb(235 253 255 / .65), inset 0 -3px 5px -3px white;
 }
 
@@ -79,27 +57,6 @@
   pointer-events: none; opacity: 0;
   background: radial-gradient(ellipse closest-side, var(--cast-color), transparent);
 }
-[data-design='lens'] .node-card:is([data-channel-port], [data-entry-port]) .node-symbol::after { opacity: .88; }
-
-/* Daylight keeps the centre open and concentrates contrast at the glass edge. */
-[data-design='lens'][data-theme='light'] .plot :is(.node-symbol,.hub-lens) {
-  background: #e1ebea;
-  box-shadow: 0 5px 12px -9px #335367, 0 0 10px -7px var(--glass-ink);
-}
-[data-design='lens'][data-theme='light'] .plot :is(.node-symbol,.hub-lens)::before {
-  background: radial-gradient(ellipse 55% 25% at 39% 4%, rgb(255 255 255 / .65), transparent 92%),
-    radial-gradient(ellipse 52% 20% at 62% 99%, color-mix(in srgb, var(--glass-ink) 20%, transparent), transparent 97%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .65);
-}
-[data-design='lens'][data-theme='light'] .plot .node-symbol::after,
-[data-design='lens'][data-theme='light'] .plot .gateway .hub-visual .orbit {
-  background: conic-gradient(from -58deg,
-    #effdff, #fff 26deg, #d7f2f5 54deg, #71909e 93deg,
-    color-mix(in srgb, var(--glass-ink) 45%, #a9c5cc) 124deg,
-    #effbfa 164deg, #fff 197deg, #d1edef 222deg, #8ba6b0 263deg,
-    color-mix(in srgb, var(--glass-ink) 37%, #bbd0d6) 312deg, #effdff);
-  mask-image: radial-gradient(closest-side, transparent 80%, rgb(0 0 0 / .3) 90%, #000 97%, #0007 99%);
-}
 [data-design='lens'][data-theme='light'] .plot .node-card:is(:hover,:focus-visible,.is-focus) .node-symbol,
 [data-design='lens'][data-theme='light'] .plot .gateway:is(:hover,:focus-visible,[aria-pressed='true']) .hub-lens {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--glass-ink) 73%, #fff), 0 0 14px -5px var(--glass-ink);
@@ -119,24 +76,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='lens'] #chart[data-motion='on'] .node-card .node-symbol::after { transition: opacity .22s ease; }
-  [data-design='lens'] #chart[data-motion='on'] .node-card .node-symbol::before { transition: box-shadow .26s ease-out; }
+  [data-design='lens'] #chart[data-motion='on'] .node-card .lens-glint { transition: box-shadow .26s ease-out; }
 }
 
-/* The lens catches a single feather edge. Ink, belly and bill keep their silhouette. */
-.lens-plumage { display: none; }
-[data-design='lens'] .lens-plumage { display: inline; }
+/* The live lens controls flight joints and the highlights in plumage.js. */
 [data-design='lens'] .flight-bird,
 [data-design='lens'] .flight-bird :is(.bird-lift,.bird-near-wing,.bird-far-wing,.bird-wingtip,.bird-tail) { animation: none; }
-[data-design='lens'] .flight-bird :is(.feather-reflex,.tail-wake,.wing-wake),
-[data-design='lens'] .bird-wingtip > :not(.lens-plumage) { display: none; }
-[data-design='lens'] .bird-far-wing { opacity: .77; }
-[data-design='lens'] .bird-far-wing > path { opacity: .45; }
-[data-design='lens'] #plumage-back stop:first-child { stop-color: #192f42; }
-[data-design='lens'] #plumage-back stop:nth-child(3) { stop-color: #3f6173; }
-[data-design='lens'] #plumage-back stop:last-child { stop-color: #698090; }
-[data-design='lens'] .bird-torso { stroke: #9babb3; stroke-width: .8px; }
-[data-design='lens'] .tail-catch, [data-design='lens'] .shoulder-catch { opacity: 0; }
 
 /* Background light level leaves the node material, links and signal accents in place. */
 [data-ambient='soft'] .glass-field, [data-ambient='soft'] .stage-optics { opacity: .48; }
@@ -144,11 +89,3 @@
 
 /* The gateway and ambient field remain visible in a window awaiting traffic. */
 [data-design='lens'] #chart[data-mood='empty'] .gateway { opacity: .88; }
-
-/* Tint the glass over its sampled backing while keeping signal light and the hub independent. */
-[data-design='lens'] .plot .node-symbol::before {
-  background-color: color-mix(in srgb, var(--node-color, var(--neutral)) 14%, transparent);
-}
-[data-design='lens'][data-theme='light'] .plot .node-symbol::before {
-  background-color: color-mix(in srgb, var(--node-color, var(--neutral)) 10%, transparent);
-}

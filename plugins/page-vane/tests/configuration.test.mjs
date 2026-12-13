@@ -171,3 +171,37 @@ test('derives and shares portable main colors, migrates old icons and respects m
   restored.update(undefined,(state,addBlob)=>restoreBackup(state,addBlob,backup));
   expect(restored.read().iconLibrary).toEqual(storage.read().iconLibrary);
 }));
+
+test('changes one appearance part atomically and preserves both displays and legacy revisions', () => fixture(async ({ storage, root, call }) => {
+  await call('icons_apply', { manifest: inline });
+  await call('appearance_save', { id: 'existing', patch: { name: 'Existing', settings: { theme: 'dark' }, effect: { name: 'pair.svg', svg: sample, lightSvg: faded } } });
+  await call('appearance_activate', { id: 'existing', revision: 1, scope: 'embedded' });
+  await call('appearance_activate', { id: 'existing', revision: 1, scope: 'standalone' });
+  const backupBefore = loadBackup(createBackup(storage));
+  const before = storage.read();
+  const pick = { id: 'spirit', scope: 'standalone', category: 'bird', generation: before.generation };
+  expect((await call('appearance_part_apply', { ...pick, dry_run: true })).result.active).toEqual({ profileId: 'existing', revision: 2 });
+  expect(storage.read()).toEqual(before);
+  await call('appearance_part_apply', pick);
+  await call('appearance_part_apply', { id: 'prism', scope: 'standalone', category: 'nodes' });
+  await call('appearance_part_apply', { id: 'builtin-stars', scope: 'standalone', category: 'background' });
+  expect(await call('appearance_get', { id: 'existing', revision: 1 })).toMatchObject({ schemaVersion: 1, effect: { svg: sample, lightSvg: faded } });
+  expect(await call('appearance_get', { id: 'existing', revision: 4 })).toMatchObject({ schemaVersion: 2, bird: 'spirit', nodes: 'prism', settings: { theme: 'dark' } });
+  expect(browserConfig(storage, 'embedded').appearance.active).toBe('existing:1');
+  expect(browserConfig(storage, 'standalone').appearance.active).toBe('existing:4');
+  const snapshot = storage.read();
+  expect(snapshot.schemaVersion).toBe(3);
+  expect(snapshot.iconLibrary).toEqual(before.iconLibrary);
+  expect(snapshot.bindings).toEqual(before.bindings);
+  expect(() => storage.update(snapshot.generation, () => { throw Error('failed'); })).toThrow('failed');
+  expect(() => call('appearance_part_apply', { id: 'unknown', scope: 'standalone', category: 'nodes' })).toThrow();
+  expect(storage.read()).toEqual(snapshot);
+  const replica = createConfiguration(join(root, 'two'));
+  replica.update(undefined, (state, addBlob) => restoreBackup(state, addBlob, loadBackup(createBackup(storage))));
+  expect(replica.read().appearance).toEqual(snapshot.appearance);
+  expect(replica.read().bindings).toEqual(snapshot.bindings);
+  expect(replica.read().displays).toEqual(snapshot.displays);
+  replica.update(undefined, (state, addBlob) => restoreBackup(state, addBlob, backupBefore));
+  expect(replica.read().appearance).toEqual(before.appearance);
+  expect(replica.read().displays).toEqual(before.displays);
+}));

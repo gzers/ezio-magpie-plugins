@@ -6,6 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <!--VANE_API-->
+    <style>
+      html[data-starting] body > :not(.plugin-startup),
+      html[data-starting] body > :not(.plugin-startup) * { visibility: hidden !important; }
+    </style>
     <link rel="stylesheet" href="shared/startup.css">
     <title>Vane · 请求流向</title>
     <link rel="icon" href="icons/vane.svg" type="image/svg+xml" />
@@ -41,6 +45,17 @@
     <script src="topology/node-identities.js?v=0.2.4" defer></script>
     <script src="topology/node-banks.js" defer></script>
     <script src="topology/ports.js?v=hub-spiral-facing" defer></script>
+    <script src="bird-clips.js" defer></script>
+    <script src="frog-motion.js" defer></script>
+    <script src="bird-perch.js" defer></script>
+    <script src="shape-motion.js" defer></script>
+    <script src="bird-motion.js" defer></script>
+    <script src="spirit-bird.js" defer></script>
+    <script src="paper-crane.js" defer></script>
+    <script src="settings/sky-art.js" defer></script>
+    <script src="settings/ocean-art.js" defer></script>
+    <script src="shared/optics.js" defer></script>
+    <script src="node-styles.js" defer></script>
     <script src="plumage.js?v=76b4658c" defer></script>
     <script src="settings/cloud-art.js" defer></script>
     <script src="settings/tide-art.js" defer></script>
@@ -59,10 +74,19 @@
     <link rel="stylesheet" href="settings/backup-sync.css">
     <script src="settings/cli-reference.js" defer></script>
     <script src="settings/appearance-gallery.js" defer></script>
+    <script src="pose-review.js" defer></script>
+    <script src="settings/look-composer.js" defer></script>
     <script src="settings/appearance-profiles.js" defer></script>
     <script src="settings/icon-library-model.js" defer></script>
     <script src="settings/icon-library-view.js" defer></script>
     <script src="settings/backup-sync.js" defer></script>
+    <link rel="stylesheet" href="settings/look-composer.css">
+    <link rel="stylesheet" href="node-styles.css">
+    <link rel="stylesheet" href="spirit-bird.css">
+    <link rel="stylesheet" href="paper-crane.css">
+    <link rel="stylesheet" href="bird-surfaces.css">
+    <link rel="stylesheet" href="shared/glass.css">
+    <link rel="stylesheet" href="shared/round-glass.css">
     <script src="settings/editor.js?v=0.4.0" defer></script>
   </head>
   <body>
@@ -268,103 +292,108 @@
                   <div class="hub">
                     <svg class="flight-bird" viewBox="0 0 160 128" focusable="false">
                       <defs>
-                        <linearGradient id="plumage-ink" x1=".18" y1="1" x2=".78" y2="0">
-                          <stop stop-color="#193c47"/><stop offset=".33" stop-color="#172c39"/><stop offset=".69" stop-color="#192936"/><stop offset="1" stop-color="#424d5f"/>
+                        <radialGradient id="magpie-coat" cx=".73" cy=".07" r=".93">
+                          <stop stop-color="#39485a"/><stop offset=".3" stop-color="#111b28"/><stop offset=".58" stop-color="#090f18"/><stop offset=".86" stop-color="#172c3d"/><stop offset="1" stop-color="#314559"/>
+                        </radialGradient>
+                        <radialGradient id="magpie-breast" cx=".6" cy=".21" r=".81">
+                          <stop stop-color="#fffffa"/><stop offset=".43" stop-color="#f4f4f0"/><stop offset=".77" stop-color="#ccd6de"/><stop offset="1" stop-color="#8297ac"/>
+                        </radialGradient>
+                        <linearGradient id="magpie-scapular" x1=".15" y1=".85" x2=".74" y2=".14">
+                          <stop stop-color="#728498"/><stop offset=".27" stop-color="#d5e0e6"/><stop offset=".56" stop-color="#fffffa"/><stop offset="1" stop-color="#becdd7"/>
                         </linearGradient>
-                        <linearGradient id="plumage-hand" x1="0" y1="0" x2=".83" y2="1">
-                          <stop stop-color="#657391"/><stop offset=".22" stop-color="#77879f"/><stop offset=".49" stop-color="#4e7485"/><stop offset=".76" stop-color="#2d5764"/><stop offset="1" stop-color="#203749"/>
+                        <linearGradient id="magpie-shoulder-shadow" x1="0" y1=".3" x2="1" y2=".74">
+                          <stop offset=".57" stop-color="#152537" stop-opacity="0"/><stop offset=".85" stop-color="#14263a" stop-opacity=".28"/><stop offset="1" stop-color="#0e1824" stop-opacity=".95"/>
                         </linearGradient>
-                        <linearGradient id="plumage-back" x1=".15" y1="1" x2=".90" y2="0">
-                          <stop stop-color="#1c3543"/><stop offset=".43" stop-color="#426475"/><stop offset=".82" stop-color="#84959d"/><stop offset="1" stop-color="#b1adb5"/>
+                        <linearGradient id="magpie-bill" x1=".48" y1="0" x2=".38" y2=".76">
+                          <stop stop-color="#667488"/><stop offset=".38" stop-color="#2a3443"/><stop offset="1" stop-color="#080f18"/>
                         </linearGradient>
-                        <linearGradient id="plumage-tail" x1=".13" y1="1" x2=".83" y2="0">
-                          <stop stop-color="#28495a"/><stop offset=".25" stop-color="#517a81"/><stop offset=".48" stop-color="#416f75"/><stop offset=".75" stop-color="#485974"/><stop offset="1" stop-color="#1a313e"/>
+                        <linearGradient id="magpie-distant" x1="0" y1=".3" x2=".92" y2=".67">
+                          <stop stop-color="#596d80"/><stop offset=".33" stop-color="#263c51"/><stop offset=".79" stop-color="#101e2e"/><stop offset="1" stop-color="#29354c"/>
                         </linearGradient>
-                        <linearGradient id="plumage-white" x1=".15" y1="0" x2=".82" y2="1">
-                          <stop stop-color="#fcfaf0"/><stop offset=".42" stop-color="#f0f2e8"/><stop offset=".67" stop-color="#d2dfdc"/><stop offset="1" stop-color="#93acb7"/>
+                        <linearGradient id="magpie-train" gradientUnits="userSpaceOnUse" x1="12" y1="108" x2="78" y2="83">
+                          <stop stop-color="#181e32"/><stop offset=".22" stop-color="#423b6a"/><stop offset=".43" stop-color="#244b71"/><stop offset=".68" stop-color="#166065"/><stop offset=".89" stop-color="#163442"/><stop offset="1" stop-color="#0a1521"/>
                         </linearGradient>
-                        <linearGradient id="quill-sheen" x1="0" x2="1" y1=".1" y2=".85">
-                          <stop stop-color="#77e0d3" stop-opacity="0"/><stop offset=".35" stop-color="#93ebe1" stop-opacity=".3"/><stop class="plume-glint" offset=".58" stop-color="#c3f3e6"/><stop offset=".77" stop-color="#b5afd9" stop-opacity=".60"/><stop offset="1" stop-color="#aca5de" stop-opacity="0"/>
+                        <linearGradient id="magpie-remiges" gradientUnits="userSpaceOnUse" x1="55" y1="5" x2="34" y2="60">
+                          <stop stop-color="#111726"/><stop offset=".34" stop-color="#1c293d"/><stop offset=".6" stop-color="#233f5e"/><stop offset=".87" stop-color="#172838"/><stop offset="1" stop-color="#0b1323"/>
                         </linearGradient>
-                        <linearGradient id="quill-wake" x1="0" x2="1" y1="1" y2=".15">
-                          <stop stop-color="#6886a8" stop-opacity="0"/><stop offset=".4" stop-color="#78a3aa" stop-opacity=".2"/><stop offset=".74" stop-color="#a0c8bd" stop-opacity=".77"/><stop offset="1" stop-color="#7a91a0" stop-opacity=".4"/>
+                        <linearGradient id="magpie-flag" gradientUnits="userSpaceOnUse" x1="66" y1="21" x2="33" y2="51">
+                          <stop stop-color="#abbac9"/><stop offset=".4" stop-color="#fffef6"/><stop offset=".76" stop-color="#e4edf2"/><stop offset="1" stop-color="#91a5bc"/>
                         </linearGradient>
-                        <linearGradient id="lens-primary" x1=".82" y1=".28" x2=".20" y2=".78">
-                          <stop stop-color="#162c4d"/><stop offset=".37" stop-color="#234967"/><stop class="quill-face" offset=".59" stop-color="#328b92"/><stop offset=".74" stop-color="#214f68"/><stop offset="1" stop-color="#102137"/>
-                        </linearGradient>
-                        <linearGradient id="lens-long-tail" x1="0" y1="1" x2=".9" y2="0">
-                          <stop stop-color="#71649e"/><stop offset=".32" stop-color="#4b4c80"/><stop offset=".68" stop-color="#32677a"/><stop offset="1" stop-color="#132a40"/>
+                        <linearGradient id="magpie-mantle" x1=".96" y1=".27" x2=".18" y2=".83">
+                          <stop stop-color="#0a111b"/><stop offset=".26" stop-color="#132335"/><stop offset=".49" stop-color="#205374"/><stop class="quill-face" offset=".61" stop-color="#237c84"/><stop offset=".76" stop-color="#194655"/><stop offset="1" stop-color="#111c2d"/>
                         </linearGradient>
                         <linearGradient id="lens-tail-flash" gradientUnits="userSpaceOnUse" x1="-28" x2="20" y1="0" y2="0">
-                          <stop stop-color="#b7b2f3" stop-opacity="0"/><stop offset=".50" stop-color="#a3a8e2" stop-opacity=".49"/><stop offset=".73" stop-color="#d8fff4"/><stop offset="1" stop-color="#96d9d1" stop-opacity="0"/>
+                          <stop stop-color="#9393e3" stop-opacity="0"/><stop offset=".5" stop-color="#8f97e0" stop-opacity=".44"/><stop offset=".73" stop-color="#cafff2" stop-opacity=".7"/><stop offset="1" stop-color="#90d3d0" stop-opacity="0"/>
                         </linearGradient>
                         <linearGradient id="lens-wing-flash" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-15" y2="15">
-                          <stop stop-color="#39bdb5" stop-opacity="0"/><stop offset=".48" stop-color="#8ce9de"/><stop offset=".65" stop-color="#f6fff3"/><stop offset="1" stop-color="#48d2cf" stop-opacity="0"/>
+                          <stop stop-color="#39bdb5" stop-opacity="0"/><stop offset=".48" stop-color="#8ce9de" stop-opacity=".7"/><stop offset=".65" stop-color="#f6fff3" stop-opacity=".8"/><stop offset="1" stop-color="#48d2cf" stop-opacity="0"/>
                         </linearGradient>
-                        <filter id="feather-pearl" x="-35%" y="-45%" width="170%" height="190%"><feGaussianBlur stdDeviation="2.3 1.45"/></filter>
-                        <filter id="feather-echo" x="-16%" y="-19%" width="132%" height="138%"><feGaussianBlur stdDeviation="1.05 .7"/></filter>
-                        <path id="magpie-hand" d="M76.5 61.1C69 63 58.5 58.7 49.8 50.8c-9.9-8.7-21.3-23.4-28.4-38.2-1.7-3.7-1-4.3 1.6-2.5 7.9 6.3 15.7 14.9 24.5 24.6-5.5-8-10.8-16.8-13.5-25.4-.7-2.3.1-3.1 2.1-1.6 8.1 6.1 16.8 15.5 24 24.6-3.8-8-6.6-15.6-7.9-22.1-.4-2.1.1-2.9 1.9-1.3 8.7 7.3 15.6 17.3 19.7 26.1 2.8 5.7 6.3 19.8 2.7 26.1Z"/>
-                        <path id="magpie-rear" d="M82 71c2.5-16.4 7.3-28.2 16.7-40.4C106.3 21.2 116.8 14 126 9.8c.8-.4 1.3.1 1 1.1-2.9 7.2-8.8 15.2-15.2 22.7 6.5-5.2 13.1-9.6 18.7-11.8 1.2-.5 1.5.1 1 1.3-3.4 8-11.6 17.4-19.3 24.8 5.9-3.4 11-6 16.3-7.2-4.3 9.6-13.3 19-23.2 25.4C96.8 71.3 88.2 73.3 82 71Z"/>
-                        <path id="magpie-tail" d="M79.4 76.8C60.5 80.6 38.1 92.1 12 102L1.3 106.4c-2 .9-2.1 2 .2 2.1 14 .4 28.9-3.5 46.1-9.9-13.5 6.3-24.5 12-32.5 17.2-1.2.8-.8 1.4.8 1.3 17.9-2.7 41.4-12.4 60.7-24.8l9.3-9.9Z"/>
-                        <path id="magpie-shoulder" d="M90 73c-2.9-11.7-8.8-22.8-16.3-29-4.8-4-13.3-7.8-21.1-10.2 4.7 11.3 11.3 19.9 17.5 28 3.5 4.6 9.4 12.9 14.2 15.2 2 .9 5.2-.6 5.7-4Z"/>
-                        <clipPath id="hand-clip"><use href="#magpie-hand"/></clipPath>
-                        <clipPath id="rear-clip"><use href="#magpie-rear"/></clipPath>
-                        <clipPath id="tail-clip"><use href="#magpie-tail"/></clipPath>
-                        <clipPath id="shoulder-clip"><use href="#magpie-shoulder"/></clipPath>
                       </defs>
                       <g class="bird-bank">
                         <g class="bird-lift" stroke-linecap="round" stroke-linejoin="round">
+                          <!-- Far primaries are foreshortened behind the nape. -->
                           <g class="bird-far-wing">
-                            <use href="#magpie-rear" fill="url(#plumage-back)" stroke="#78919c" stroke-width=".56"/>
-                            <path fill="#c0c9c5" d="M86.2 64.9c4.9-14.1 13.8-29.6 24.9-37.2-3.7 7.3-8.2 14.4-14.2 20.5 5.9-4.4 11.9-9.2 16.4-11.5-6.3 8.6-12.5 14.6-19.3 21.3Z"/>
-                            <path fill="none" stroke="#91a7a9" stroke-width=".66" d="M90 64q11-27 29-46m-26 47q16-19 30-33m-24 29q12-8 20-12"/>
-                            <g clip-path="url(#rear-clip)"><path class="feather-reflex rear-reflex" fill="url(#quill-sheen)" d="M84 67c5-18 17-38 30-53-7 19-18 34-23 51Z"/></g>
+                            <path fill="url(#magpie-distant)" d="M78 71C82 53 86 36 94 26Q103 14 112 9C114 10 109 19 103 27Q111 18 119 15C120 17 114 25 107 32Q116 24 122 23Q123 26 110 38Q119 32 122 32Q122 36 110 45Q116 43 119 43Q117 49 107 55L111 55Q103 67 93 72Z"/>
+                            <path fill="#9badc2" d="M88 55Q94 34 108 21Q98 37 94 47ZM92 52Q101 33 113 24Q105 37 97 48ZM97 51Q103 39 116 30Q109 41 100 49ZM100 52Q107 43 115 39L104 51Z"/>
+                            <path fill="#101e2d" d="M82 63Q86 48 98 35L94 45L101 40L96 49L104 45L98 54L106 51L95 66Z"/>
+                            <path fill="#80b8cb" opacity=".45" d="M84 53Q94 20 112 9Q95 24 84 53Z"/>
                           </g>
+                          <!-- Graduated tail, with the longest feathers overlapping in the centre. -->
                           <g class="bird-tail">
-                            <g class="tail-wake" fill="url(#quill-wake)"><path d="M59 89C38.3 96.2 18.5 104.5-2 108.6c-8.5 1.8-15.7 2.3-23.7 4.7 12.3.1 23.6-1.6 32.1-3.1 16.6-3.1 38.7-12 52.6-21.2Z"/><path d="M52 96.8c-13 6.8-28.3 15.7-43 20.4-5.9 1.8-12.9 4.2-20.2 6.4 10.6-1.7 18.1-4.1 25.5-6.4 12.8-4 25.8-11.4 37.7-20.4Z"/></g>
-                            <use href="#magpie-tail" fill="url(#plumage-tail)" stroke="#769198" stroke-width=".58"/>
-                            <path fill="none" stroke="#8cb4b2" stroke-width=".85" d="M5.8 106.7c19.9-3.3 41.3-13.1 63.4-22.5m-47.5 29.7c15.6-5.4 31.3-13.3 47.9-23.4"/>
-                            <path fill="none" stroke="#283f55" stroke-width=".72" d="M17.6 105.3c17.6-3.8 36.3-12.4 51.4-18.3"/>
-                            <g clip-path="url(#tail-clip)"><path class="feather-reflex tail-reflex" fill="url(#quill-sheen)" d="M-9 113c21-4 45-14 74-31-8 9-17 15-28 20-15 7-32 12-46 11Zm27 5c15-6 30-13 47-24-4 6-12 11-20 15-10 5-18 8-27 9Z"/></g>
-                            <g class="lens-plumage">
-                              <path fill="url(#lens-long-tail)" d="M78 84C62 91 33 108 10 118c15-2 43-13 63-25l9-8Z"/>
-                              <path class="tail-catch" fill="url(#lens-tail-flash)" d="M0 107c19-5 43-16 71-25-16 9-42 20-64 25Zm15 9c17-8 39-19 58-27-12 8-39 20-54 26Z"/>
-                            </g>
+                            <path fill="#111c2d" d="M79 78Q52 84 31 94Q28 97 42 96Q20 103 15 108Q14 110 24 109Q31 108 39 105Q29 111 28 114Q35 116 57 104Q51 108 48 110Q58 109 85 88Z"/>
+                            <path fill="url(#magpie-train)" d="M85 85Q65 91 27 113Q24 116 36 113Q55 107 85 89ZM80 86Q53 99 40 110Q51 111 83 89ZM79 78Q46 84 18 99Q24 100 34 97L80 84Z"/>
+                            <path fill="#090f20" d="M77 80Q35 91 6 106Q1 110 17 109L43 102Q21 111 18 114Q17 116 29 113Q55 105 82 88Z"/>
+                            <path fill="url(#magpie-train)" d="M80 79C53 85 30 95 5 105Q1 107 5 108Q21 110 81 84ZM79 84Q39 97 13 111Q10 114 17 113Q44 108 81 87Z"/>
+                            <path fill="#a3b1e1" opacity=".36" d="M5 107Q31 98 63 86Q31 100 5 107ZM17 112Q43 101 67 91Q44 102 17 112Z"/>
+                            <path fill="#070f1e" opacity=".65" d="M10 108Q36 101 74 83Q46 98 10 108ZM30 111L76 89Q54 102 30 111Z"/>
+                            <path class="tail-catch" opacity="0" fill="url(#lens-tail-flash)" d="M8 106Q41 92 73 82Q48 94 8 106ZM20 111Q42 100 68 91Q45 102 20 111Z"/>
                           </g>
-                          <path class="bird-torso" fill="url(#plumage-ink)" stroke="#84999e" stroke-width=".64" d="M55.8 83.9c9.1-5.2 18-10.5 29-15 6.5-2.7 10.5-5.7 13.2-9.5 4.3-6.5 6.5-11.7 13-14.7 6.4-3 12.8-1.3 17.2 2.7 2.3 2 3.4 4.8 5.3 6.7l4.7 3.9-3.2 4.5c-1.3 2.2-2.1 5.2-3.6 7.8-3.5 6.1-9.3 11.7-17 16-16.5 8.8-36.1 9.7-58.6-2.4Z"/>
-                          <path fill="url(#plumage-white)" d="M59.2 84.4c10.7-2.5 15-6.2 23.7-8.1 7.8-1.7 14.2-.6 18.7.5 3.8.9 7.2.7 12-1.8-4.8 7.4-11.5 12.6-19.5 15.5l-3.8 1.5-2.1-.4-3.7 1.1c-7.2-.1-16.6-2.3-25.3-8.3Z"/>
-                          <path fill="#7f979c" opacity=".66" d="M87.2 92.1c9.7-2.2 16.6-6.4 22.2-12.6-3.4 5.8-8.3 10.5-16.9 13Z"/>
-                          <path fill="#486e79" d="M63.8 80.6c9.7-5.1 17.6-10.2 26.5-12.4-6 3.6-9.9 7.7-16 10l-11.8 4.1Z"/>
+                          <!-- The throat, neck and undertail form a single ink silhouette. -->
+                          <path fill="url(#magpie-coat)" d="M51 86Q57 83 65 77L63 77C78 69 92 66 102 54Q104 51 108 48L106 49Q111 43 120 43C127 43 131 46 135 51L141 55L134 60Q130 64 129 69L129 67Q126 78 117 84L119 82Q109 92 94 94Q82 96 68 92L71 94L55 92L61 89L47 91Z"/>
+                          <path fill="url(#magpie-breast)" d="M64 85Q78 77 95 76Q108 77 119 71L116 75L118 74Q115 80 111 82L113 81Q106 89 97 91L101 91Q93 96 81 93Q72 91 66 90L69 89L60 89Z"/>
+                          <path fill="#758ca4" opacity=".38" d="M108 84Q99 94 83 93L89 92L84 92Q98 91 108 84ZM74 88L65 89L76 83L91 79Z"/>
+                          <path fill="none" stroke="#8797a7" opacity=".47" stroke-width=".42" d="M78 91L86 92M92 91L99 89M71 87L82 83M76 88L83 85M105 82L114 77M104 85L110 81M91 93Q101 91 106 86"/>
+                          <path fill="#101b27" d="M49 88Q67 74 93 66Q83 80 68 84L71 82L58 87L62 84Z"/>
+                          <path fill="#356170" opacity=".68" d="M54 85L78 73L64 81L71 79L59 85L62 82Z"/>
+                          <path fill="#607688" opacity=".5" d="M94 63Q106 53 109 48L107 51Q115 42 126 45Q118 41 110 46L111 45Q105 48 101 54Z"/>
+                          <path fill="#364756" opacity=".67" d="M126 60Q122 70 112 73L118 69L113 70L122 65L118 66ZM101 61Q108 52 117 51L110 54L112 54L103 59Z"/>
+                          <path fill="#0a1120" opacity=".68" d="M113 55Q122 49 134 53L130 60Q126 62 115 61L123 59Q117 59 114 58L120 57Z"/>
+                          <path fill="#141d28" d="M130 52Q148 54 155 59Q143 60 135 60L129 57Z"/>
+                          <path fill="url(#magpie-bill)" d="M129 52L133 51C140 52 153 55 156 59.5Q150 57.7 140 57L130 56L133 55Z"/>
+                          <path fill="#8594a7" opacity=".72" d="M133 52Q144 53 152 57Q140 53 133 52ZM133 57L151 58.2L136 58Z"/>
+                          <path fill="#070c15" d="M131 54Q133 52 136 54Z"/>
+                          <path fill="none" stroke="#7993ad" opacity=".36" stroke-width=".4" d="M110 48Q117 43 125 45M108 52Q115 47 120 47M110 52L114 50M105 57L110 54M117 48L124 47M111 69L116 66M119 69L124 64M123 69L126 65M129 49L131 50"/>
+                          <path fill="#6d7884" d="M119 53.7Q123 48 127 52.6Q123 50 119 53.7ZM120 55Q124 57 126 54Q124 58 120 55Z"/>
+                          <g class="bird-eye">
+                          <circle cx="123.5" cy="53.4" r="2.32" fill="#020408"/>
+                          <circle cx="124.2" cy="52.5" r=".75" fill="#fffdf3"/>
+                          </g>
                           <g class="bird-near-wing">
                             <g class="bird-wingtip">
-                              <g class="wing-wake" fill="url(#quill-wake)"><path d="M61.1 51.4c-13-9-23.7-19.1-32.1-30.1-6.4-8-13.2-14-19.8-18.1 6 9.6 12.6 18.5 21.7 27.4 10.7 11 20 17.7 30.2 20.8Z"/></g>
-                              <use href="#magpie-hand" fill="url(#plumage-hand)" stroke="#93a5aa" stroke-width=".65"/>
-                              <path fill="#d3dfdb" d="M42.2 34.9c8.6 7.7 17.4 13.5 26.8 17.4 3.6 1.5 6.5 4 7.4 7.7-12-3.7-24.8-13.1-34.2-25.1Z"/>
-                              <path fill="none" stroke="#a0b1b4" stroke-width=".78" d="M26.5 15.9c6.8 10.9 16.8 21.7 31.3 32.4M38 12.7c7.6 12.2 16.6 23.5 28 32.7m-11-32.3c6.6 11.5 11.3 19.3 18.4 27.7"/>
-                              <path fill="none" stroke="#335567" stroke-width=".8" d="M28.6 19.7c8.7 13.2 17.8 23 26.7 29.8m-12-31.6c6.4 10.3 15.1 21.5 23.3 28.3"/>
-                              <g clip-path="url(#hand-clip)"><path class="feather-reflex hand-reflex" fill="url(#quill-sheen)" d="M21.4-4.4c12 20.7 23.3 32.7 43.9 46.3 9.6 6.4 13.9 11.7 19.8 23.1C73.8 54.4 66.7 50.8 58 45.9 38.7 35.2 24.6 22.9 15.3 2Z"/></g>
-                              <g class="lens-plumage" fill="url(#lens-primary)" stroke="#789ba7" stroke-width=".6">
-                                <path d="M78 58C69 55 42 35 30 18 24 10 20 2 18-3c9 5 25 20 35 32 14 16 24 22 25 29Z"/>
-                                <path d="M78 59C64 54 42 32 34 12c-1.7-4.3-3-9.1-3.5-13.4C44 8 54 20 63 34c9 12 16 18 15 25Z"/>
-                                <path d="M80 59C69 54 57 38 52 26c-4-9-7-18-7.5-25C55 8 68 23 75 37c4 8 7 17 5 22Z"/>
-                                <path fill="none" stroke="#a4e1db" stroke-opacity=".5" stroke-width="1.1" d="M21 2q17 28 42 44M34 4q12 25 33 43M48 6q10 20 23 36"/>
-                                <path fill="#327781" stroke="none" d="M76 57C62 53 49 41 42 28c6 7 13 13 20 17-6-6-11-13-15-21 8 9 14 15 21 20-5-6-8-12-10-18 9 11 17 20 18 31Z"/>
-                                <path class="primary-catch" fill="url(#lens-wing-flash)" stroke="none" d="M32 0c9 14 20 28 35 44l9 9c-15-5-35-28-44-53Z"/>
-                              </g>
+                              <!-- A continuous vane with split tips. Each white panel follows its own shaft. -->
+                              <path fill="url(#magpie-remiges)" d="M80 54C78 34 66 13 49 4Q46 3 49 9Q52 15 58 22C50 15 41 6 31 6Q30 9 36 15L48 27C40 21 28 14 19 14Q17 16 24 22L41 33C31 28 21 25 13 26Q12 29 21 33L39 41Q21 35 14 38Q14 41 24 44L40 48Q23 47 20 50Q21 53 31 54L47 56Q31 56 30 59Q33 63 52 63Q41 64 40 66Q45 69 59 68Q52 70 52 72Q58 74 71 72L81 63Z"/>
+                              <path fill="#090f1b" opacity=".75" d="M51 10Q66 33 75 49L57 22ZM36 10Q51 28 69 45L47 26ZM24 17Q40 32 65 45L41 33ZM17 27Q36 39 62 46L38 40ZM16 39Q37 47 62 50L38 47ZM21 50Q44 55 62 54L43 55ZM30 58L65 59L49 62ZM39 65L70 62L58 68Z"/>
+                              <path fill="url(#magpie-flag)" d="M71 43Q63 30 57 17Q67 25 76 41ZM66 45Q53 32 44 18Q57 26 70 41ZM61 47Q46 36 33 23Q49 29 66 43ZM57 49Q39 42 27 32Q46 37 62 46ZM56 52Q40 50 27 42Q47 44 59 49ZM57 55Q44 56 32 51L59 52Z"/>
+                              <path fill="#6e95af" opacity=".46" d="M49 5Q64 14 74 36Q62 15 49 5ZM34 7Q44 9 56 23Q43 11 34 7ZM23 15Q33 16 44 25Q31 17 23 15ZM16 26Q24 24 40 33Q26 27 16 26ZM19 38L35 40L25 38Z"/>
+                              <path class="primary-catch" opacity="0" fill="url(#lens-wing-flash)" d="M34 7Q46 12 64 35Q46 16 34 7Z"/>
                             </g>
-                            <use href="#magpie-shoulder" fill="url(#plumage-ink)" stroke="#7d9aa3" stroke-width=".62"/>
-                            <path fill="url(#plumage-white)" d="M87.8 69.3c-5.5-11.3-10.5-17.8-16.8-22.8-4-3.3-10.4-6.9-15.1-8.9 5.4 8.4 11.2 16.4 19 23.6l11.6 11.1Z"/>
-                            <path fill="#75959a" d="M87.4 74.1c-6.1-4.6-13.2-11.7-17.5-18.3 5.9 4 11.1 8.1 15.5 13.4Z"/>
-                            <g clip-path="url(#shoulder-clip)"><path class="feather-reflex shoulder-reflex" fill="url(#quill-sheen)" d="M53 35q26 8 41 29l6 10q-18-18-48-29Z"/></g>
-                            <path class="lens-plumage shoulder-catch" fill="none" stroke-width="2.7" d="M56 37q19 9 30 31"/>
+                            <path fill="url(#magpie-mantle)" d="M95 70Q90 52 77 35Q73 30 66 27Q66 30 69 33Q62 27 57 26Q58 31 65 37Q56 31 50 31Q52 35 60 41Q50 36 44 37Q46 42 56 46Q43 42 40 44Q44 48 53 50Q43 49 38 51Q43 55 51 55Q42 55 38 58Q42 61 51 60Q45 62 44 65Q49 66 57 65Q52 68 51 70Q55 72 65 70L61 74L74 72L70 75Q89 75 96 70Z"/>
+                            <path fill="#0d1929" opacity=".45" d="M52 69L75 56L64 65L70 63ZM46 64L71 52L58 61ZM39 58L66 52L55 57ZM43 51L67 48L56 52ZM46 44L65 46L59 48ZM49 38L67 43L58 43ZM57 33L72 43L62 39ZM62 29L76 43L69 38Z"/>
+                            <path fill="#80c7d0" opacity=".44" d="M51 68L65 62L57 67ZM45 63L61 58L52 62ZM44 57L60 55L51 57ZM48 50L60 50L55 51ZM52 43L62 45L58 45ZM60 38L68 43L64 41Z"/>
+                            <path fill="#0d1b2a" d="M93 71Q83 46 67 37Q69 42 73 45Q64 40 59 41Q60 44 66 48Q59 45 53 46Q55 50 64 52Q53 51 50 53Q52 56 62 57Q52 57 49 60Q52 62 63 61Q54 64 54 66Q60 67 69 65Q62 69 62 71L76 69L73 73Q90 77 93 71Z"/>
+                            <path fill="none" stroke="#8caabb" opacity=".44" stroke-width=".46" d="M64 42Q76 47 83 54M59 47L71 51M54 54L65 55M55 60L63 59"/>
+                            <path class="shoulder-catch" opacity="0" fill="none" stroke-width="1.8" d="M73 38Q84 47 88 58"/>
                           </g>
-                          <path fill="#647b85" opacity=".45" d="M107 50.4c4.6-5.1 10.4-7 16.7-4.1-5.9-1.3-10.6.5-15.6 4.7Z"/>
-                          <path fill="#374d5b" d="M118.5 72.5c3-2 5.5-4.5 7.1-7.1-.9 3.9-3 7-6.2 9.2l-2.8 1.2Z"/>
-                          <path fill="#2b3b48" d="M129 52.5c4.7 1 12.5 4.3 21.2 8.1-3.9 1.1-11.7 1-19.5.4-1.3-1.4-2.1-4.2-1.7-8.5Z"/>
-                          <path fill="none" stroke="#87999b" stroke-width=".63" d="M129 52.5c6.3 1.7 14 5 21.2 8.1m-1.2.2c-7.1 1.1-12.6.6-17.7.2"/>
-                          <path fill="none" stroke="#667e87" stroke-width=".62" d="m132.8 57.3 13.1 2.7"/>
-                          <ellipse cx="123.7" cy="52.7" rx="2.05" ry="1.85" fill="#10202c" stroke="#a9bab4" stroke-width=".53"/>
-                          <circle cx="124.3" cy="52.1" r=".68" fill="#fcf7e8"/>
+                          <!-- The scapulars overlap the moving arm at the back of the neck. -->
+                          <g class="bird-scapular">
+                            <path fill="url(#magpie-scapular)" d="M97 70C95 63 83 51 75 49Q76 51 80 53Q72 48 67 49Q68 51 75 54Q68 51 64 52Q64 55 73 57Q64 56 62 58Q64 60 73 61Q62 62 60 65Q62 66 72 66Q65 68 63 71Q65 72 75 70L69 74C80 72 87 74 94 72Q97 71 97 70Z"/>
+                            <path fill="#8798aa" opacity=".44" d="M70 73Q85 68 92 66L80 71ZM70 68L84 64L77 67ZM71 62L85 62L78 64ZM75 55L85 59L80 58Z"/>
+                            <path fill="#fdfdfa" opacity=".85" d="M77 51Q88 57 93 66Q86 58 77 51ZM73 57L88 63L80 62Z"/>
+                            <path fill="none" stroke="#8caabb" opacity=".44" stroke-width=".46" d="M66 71L78 68M72 73L84 69M65 65L78 63M65 58L80 60M72 49L84 56M80 53L88 58"/>
+                            <path fill="url(#magpie-shoulder-shadow)" d="M97 70C95 63 83 51 75 49L68 55L70 74Q86 73 94 72Q97 71 97 70Z"/>
+                          </g>
+                          <!-- The mantle covers the shoulder joint at every sweep angle. -->
+                          <path fill="#101a27" d="M83 67C92 64 96 61 102 54Q104 62 109 64L102 69Q98 73 91 73Q95 72 95 70L93 70Q95 69 94 68L91 67Q94 67 95 65Q89 65 83 67Z"/>
                         </g>
                       </g>
                     </svg>

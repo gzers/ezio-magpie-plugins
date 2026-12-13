@@ -145,7 +145,7 @@ async function denseTopology(browser, fixture) {
     await page.getByRole('button', { name: '设置', exact: true }).click();
     const settings = page.getByRole('dialog', { name: '设置', exact: true });
     await settings.getByRole('tab', { name: '外观方案', exact: true }).click();
-    await settings.getByRole('button', { name: /回澜/ }).first().click();
+    await settings.locator('button[data-category=settings]').click();
     await settings.locator('input[name=nodePadding][type=range]').press('End');
     await settings.getByRole('tab', { name: '节点展示' }).click();
     await settings.getByRole('slider', { name: '每侧直显数量' }).press('End');

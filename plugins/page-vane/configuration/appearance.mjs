@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { appearanceKeys, appearanceSettings, builtin, builtinNames, digest, exactFields, findVersion, hex, mergeFields, profileId, scopes } from './data.mjs';
 import { defaultOptions } from '../options/index.mjs';
 import { readLimited } from './icons.mjs';
+import { compositionFields, compositionOf, compactComposition, validateComposition, figures, finishes } from './composition.mjs';
 
 const settingsPage = new URL('../page/settings/', import.meta.url);
 const source = file => readFileSync(new URL(file, settingsPage), 'utf8');
@@ -13,11 +14,13 @@ const guide = source('background-authoring.md');
 const artwork = runInNewContext([source('cloud-art.js'), source('appearance-gallery.js'),
   '[vaneAppearancePresets({},false), vaneAppearancePresets({},true)]'].join('\n'));
 const effects = new Map(artwork[0].slice(1).map((row, i) => [row.id, { ...row.effect, lightSvg: artwork[1][i + 1].effect.svg }]));
+const ocean = runInNewContext(source('ocean-art.js') + '\nvaneOcean.effect(0)');
+effects.set('builtin-ocean', ocean);
 const themes = ['system','light','dark'];
 const materials = ['solid','translucent','glass'];
 const ambients = ['standard','soft','off'];
 const tokens = ['type-caption','type-control','type-body','type-title','type-metric','type-overview','gap-xs','gap-sm','gap-md','gap-lg','gap-xl','gap-2xl','radius-control','radius-popup','radius-panel','control-min','row-min','settings-max'];
-export const appearanceHelp = () => ({ schema: appearanceSchema, defaults: appearanceSettings(defaultOptions), template, guide });
+export const appearanceHelp = () => ({ schema: appearanceSchema, defaults: appearanceSettings(defaultOptions), template, guide, parts: { backgrounds: builtinNames, figures, finishes } });
 
 export function svgBytes(text) {
   if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 262144 || /<!DOCTYPE|<!ENTITY|<(?:[\w.-]+:)?(?:script|foreignObject)(?:[\s/>])|\son[a-z]+\s*=/i.test(text)) throw Error('SVG 需为 256 KiB 以内的独立文件。');
@@ -83,16 +86,32 @@ export function getAppearance(state, storage, id, revision) {
     name: effectRef.name, svg: storage.blob(effectRef.digest).toString('utf8'),
     ...(effectRef.lightDigest && { lightSvg: storage.blob(effectRef.lightDigest).toString('utf8') }), ...(effectRef.response && { response: effectRef.response }),
   } : null);
-  return { format: 'vane-appearance', schemaVersion: 1, id, revision: row.revision, name, settings, tokens, effect };
+  const composition = compositionOf(row);
+  return { format: 'vane-appearance', schemaVersion: Object.keys(composition).length ? 2 : 1,
+    id, revision: row.revision, name, settings, tokens, effect, ...composition };
+}
+
+export function validateAppearanceDocument(value) {
+  const fields = ['format','schemaVersion','id','revision','name','settings','tokens','effect','surface'];
+  if (value?.schemaVersion === 2) fields.push(...compositionFields);
+  exactFields(value, fields, '方案文件包含未知字段。');
+  if (value.format !== 'vane-appearance' || ![1,2].includes(value.schemaVersion) ||
+      typeof value.id !== 'string' || !profileId.test(value.id) ||
+      (value.revision !== undefined && (!Number.isSafeInteger(value.revision) || value.revision < 1))) throw Error('请选择 Vane 外观方案文件。');
+  validateAppearanceFields(value);
+  validateComposition(value);
+  saveEffect(value.effect, () => '');
+  return value;
 }
 
 export function appearanceFile(file) {
   const text = readLimited(file, 524288).toString('utf8');
   if (extname(file).toLowerCase() === '.svg') return { effect: { name: basename(file), svg: text } };
   const value = JSON.parse(text);
-  exactFields(value, ['format','schemaVersion','id','revision','name','settings','tokens','effect','surface'], '方案文件包含未知字段。');
-  if (value.format !== 'vane-appearance' || value.schemaVersion !== 1) throw Error('请选择 vane-appearance v1 文件。');
-  return Object.fromEntries(['name','settings','tokens','effect'].filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]));
+  if (value?.format === 'vane-appearance' && value.schemaVersion === 1) {
+    exactFields(value, ['format','schemaVersion','id','revision','name','settings','tokens','effect','surface'], '方案文件包含未知字段。');
+  } else validateAppearanceDocument(value);
+  return Object.fromEntries(['name','settings','tokens','effect',...compositionFields].filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]));
 }
 
 export function saveAppearance(state, storage, addBlob, args, filePatch = {}) {
@@ -106,12 +125,13 @@ export function saveAppearance(state, storage, addBlob, args, filePatch = {}) {
     error.status = 409;
     throw error;
   }
-  const base = previous || findVersion(state, display.active.profileId, display.active.revision);
+  const base = args.fromActive ? findVersion(state, display.active.profileId, display.active.revision)
+    : previous || findVersion(state, display.active.profileId, display.active.revision);
   const baseEffectRef = previous || !effects.has(display.active.profileId) ? base.effectRef : { builtin: display.active.profileId };
   const patch = mergeFields(filePatch, args.patch || {});
-  exactFields(patch, ['name','settings','tokens','effect'], '方案补丁包含未知字段。');
+  exactFields(patch, ['name','settings','tokens','effect','assetOnly',...compositionFields], '方案补丁包含未知字段。');
   const { name, settings, tokens } = mergeFields({ name: base.name, settings: base.settings, tokens: base.tokens },
-    Object.fromEntries(Object.entries(patch).filter(([key]) => key !== 'effect')));
+    Object.fromEntries(Object.entries(patch).filter(([key]) => ['name','settings','tokens'].includes(key))));
   let effectRef = baseEffectRef;
   if (Object.hasOwn(patch, 'effect')) {
     const carried = patch.effect && !args.replaceEffect && !filePatch.effect ? getAppearance(state, storage, previous ? id : display.active.profileId,
@@ -119,8 +139,15 @@ export function saveAppearance(state, storage, addBlob, args, filePatch = {}) {
     effectRef = saveEffect(carried ? mergeFields(carried, patch.effect) : patch.effect, addBlob);
   }
   const revision = (previous?.revision || 0) + 1;
-  const row = { revision, name: typeof name === 'string' ? name.trim() : name, settings, tokens, effectRef };
+  const composition = { ...compositionOf(base), ...compositionOf(patch) };
+  const assetOnly = patch.assetOnly ?? base.assetOnly;
+  if (patch.assetOnly !== undefined && typeof patch.assetOnly !== 'boolean') throw Error('背景库标识无效。');
+  if (assetOnly && !effectRef) throw Error('背景预设需要有效原件。');
+  validateComposition(composition);
+  const row = { revision, name: typeof name === 'string' ? name.trim() : name, settings, tokens, effectRef,
+    ...compactComposition(composition), ...(assetOnly && { assetOnly: true }) };
   validateAppearanceFields(row);
+  if (assetOnly || Object.keys(compositionOf(row)).length || effectRef?.builtin === 'builtin-ocean') state.schemaVersion = 3;
   if (previous && JSON.stringify({ ...row, revision: previous.revision }) === JSON.stringify(previous)) return { id, ...previous, unchanged: true };
   if (profile) profile.revisions.push(row);
   else state.appearance.profiles.push({ id, revisions: [row] });
@@ -130,6 +157,6 @@ export function saveAppearance(state, storage, addBlob, args, filePatch = {}) {
 export function listAppearance(state) {
   return { active: Object.fromEntries(scopes.map(scope => [scope, state.displays[scope].active])), profiles: [
     ...Object.entries(builtinNames).map(([id, name]) => ({ id, builtin: true, revisions: [{ name, revision: 1 }] })),
-    ...state.appearance.profiles.map(({ id, revisions }) => ({ id, builtin: false, revisions: revisions.map(({ name, revision }) => ({ name, revision })) })),
+    ...state.appearance.profiles.map(({ id, revisions }) => ({ id, builtin: false, revisions: revisions.map(({ name, revision, assetOnly }) => ({ name, revision, ...(assetOnly && {assetOnly}) })) })),
   ] };
 }

@@ -1,90 +1,91 @@
-// Each material point keeps its bearing as the crest moves through the resting radius.
+// One fold profile is shared by the board, the gallery posters and the active preview.
 const vaneTide = (() => {
-  const tau = 2*Math.PI, count = 60
-  const offset = Math.random()*tau
-  function knot(i,phase) {
-    const a = i*Math.PI/3, sign = i%2 ? -1 : 1
-    // Keep angular drift slower than the overall rotation. Stagger the radial
-    // phases so the other two crests keep folding when one changes direction.
-    const drift = .30*Math.sin(phase) + .18*Math.sin(phase+a+offset) + .05*Math.sin(2*phase-a)
-    const depth = .29 + .14*Math.sin(phase+a+offset) + .025*Math.cos(2*phase-a)
-    return {a:a+drift, r:76*(1+sign*depth)}
+  const tau = Math.PI*2, count = 72, offset = Math.random()*tau
+  const samples = () => new Float32Array(count)
+  const cos = samples(), sin = samples()
+  const angles = new Float64Array(7), radii = new Float64Array(7)
+  const innerGap = new Float64Array(7), outerGap = new Float64Array(7)
+  const bands = [-1, 0, 1].map(side => ({side, raw:samples(), r:samples(), shine:samples(), width:samples()}))
+  for (let j=0;j<count;j++) {
+    cos[j]=Math.cos(j*tau/count)
+    sin[j]=Math.sin(j*tau/count)
   }
-  // Smooth radii around the closed loop before drawing, including across its seam.
-  const shoulder = Array.from({length:15}, (_,i) => Math.exp(-.5*((i-7)/2.8)**2))
-  const weightSum = shoulder.reduce((sum,w)=>sum+w,0)
-  const directions = Array.from({length:count}, (_,i) => {
-    const a = i*tau/count
-    return {a,x:Math.cos(a),y:Math.sin(a)}
-  })
-  function contour(phase,band=0) {
-    // Six ordered extrema keep neighbouring folds monotone between crest and trough.
-    const knots = Array.from({length:6}, (_,i) => {
-      const point = knot(i,phase)
-      const gapPhase = i*tau/6 + (band < 0 ? .8 : 2.5) + offset
-      const gap = 17 + 6*Math.sin(gapPhase+phase) + 3*Math.cos(2*gapPhase-phase)
-      // Taper inner spacing at a deep trough so the inner rim cannot fold to a point.
-      const spacing = band < 0 ? gap*(.45+.55*point.r/76) : gap
-      return {a:point.a,r:point.r+band*spacing}
-    })
-    const radii = directions.map(({a}) => {
-      const unwrapped = (a-knots[0].a+tau)%tau+knots[0].a
-      const end = knots.findIndex(k=>k.a>unwrapped)
-      const left = knots[end<0 ? 5 : (end+5)%6], right = knots[end<0 ? 0 : end]
-      const u = (unwrapped-left.a)/(right.a+(end<0?tau:0)-left.a)
-      return left.r+(right.r-left.r)*(.5-.5*Math.cos(Math.PI*u))
-    })
-    const points = directions.map(({x,y},i) => {
-      let radius = 0
-      for (let j=0;j<shoulder.length;j++) radius += shoulder[j]*radii[(i+j-7+count)%count]
-      return [x*radius/weightSum,y*radius/weightSum]
-    })
-    const pair = (x,y) => `${x.toFixed(2)} ${y.toFixed(2)}`
-    const midpoint = (p,q) => pair((p[0]+q[0])/2,(p[1]+q[1])/2)
-    let d = `M${midpoint(points[count-1],points[0])}`
-    points.forEach((p,i) => { d += `Q${pair(...p)} ${midpoint(p,points[(i+1)%count])}` })
-    return d+'Z'
-  }
-  // The historical material gathers light on short stretches of a translucent fold.
-  // A broad tint sits beneath a near-white crest; its falloff varies along the ring.
-  const glints = [[-47,-44,68],[60,18,64],[-26,71,51]]
-  const pigments = ['#4ba99f','#9984bc','#c28699']
-  const washExtent = 166, washWidth = 18, washBlur = 10
-  const washStrength = light => light ? .42 : .53
-  const daylightEdges = ['#5a9898','#897ea7','#aa8490']
-  const softEdge = [[4.7,.055],[2.4,.10]]
-  const crest = [[6,.045],[4,.07],[2.6,.10],[1.5,.17],[.85,.13]]
-  function stops(color) {
-    return [[0,color,1],[.34,color,.85],[.70,color,.28],[1,color,0]]
-  }
-  // Render the two gap centrelines at full strength and soften their combined mask.
-  // Composite once at display opacity so low-alpha rounding cannot build a lattice.
-  let washTile, paletteTile, lastWashPhase
-  function gapWash(paths,phase) {
-    if (!washTile) {
-      washTile = document.createElement('canvas'); washTile.width = washTile.height = washExtent*2
-      paletteTile = document.createElement('canvas'); paletteTile.width = paletteTile.height = washTile.width
-      const palette = paletteTile.getContext('2d')
-      palette.translate(washExtent,washExtent)
-      glints.forEach(([x,y,reach],i) => {
-        const ink = palette.createRadialGradient(x,y,0,x,y,reach*1.65)
-        for (const [at,color,alpha] of stops(pigments[i])) ink.addColorStop(at,color+Math.round(alpha*255).toString(16).padStart(2,'0'))
-        palette.fillStyle = ink; palette.fillRect(-washExtent,-washExtent,washTile.width,washTile.height)
-      })
+
+  // Six ordered extrema. Round each shoulder, including the seam at the first crest.
+  function surface(phase,rotation) {
+    for (let i=0;i<6;i++) {
+      const a=i*tau/6, t=phase+a+offset
+      angles[i]=a+.24*Math.sin(phase)+.18*Math.sin(t)+.05*Math.sin(2*phase-a)
+      radii[i]=76*(1+(i%2 ? -1 : 1)*(.24+.10*Math.sin(t)+.022*Math.cos(2*phase-a)))
+      innerGap[i]=(16+6.5*Math.sin(2*a+phase+offset)+2*Math.sin(3*a-.57*phase))*(.52+.48*radii[i]/76)
+      outerGap[i]=18+7*Math.cos(2*a-.74*phase+offset)+3*Math.sin(3*a+.83*phase)
     }
-    if (phase === lastWashPhase) return washTile
-    const ctx = washTile.getContext('2d'), size = washTile.width
-    ctx.clearRect(0,0,size,size)
-    ctx.save()
-    // Only the blurred shadow lands on the tile. The opaque source is offscreen.
-    ctx.translate(washExtent-size,washExtent)
-    ctx.shadowColor = 'white'; ctx.shadowOffsetX = size; ctx.shadowBlur = washBlur*2
-    ctx.lineWidth = washWidth; ctx.strokeStyle = 'white'
-    const mask = new Path2D(paths[1]); mask.addPath(paths[3]); ctx.stroke(mask)
-    ctx.restore()
-    ctx.save(); ctx.globalCompositeOperation = 'source-in'; ctx.drawImage(paletteTile,0,0); ctx.restore()
-    lastWashPhase = phase
-    return washTile
+    angles[6]=angles[0]+tau
+    radii[6]=radii[0]
+    innerGap[6]=innerGap[0]
+    outerGap[6]=outerGap[0]
+    // Interpolate the gaps at the same knots. Varying them independently at
+    // each pixel can create a fourth small peak on a nearly flat shoulder.
+    for (let j=0;j<count;j++) {
+      const a=j*tau/count, angle=angles[0]+(a-angles[0]+tau)%tau
+      let i=0
+      while (i<5 && angle>angles[i+1]) i++
+      const u=(angle-angles[i])/(angles[i+1]-angles[i])
+      const h=.5-.5*Math.cos(Math.PI*u)
+      const r=radii[i]+(radii[i+1]-radii[i])*h
+      const inner=innerGap[i]+(innerGap[i+1]-innerGap[i])*h
+      const outer=outerGap[i]+(outerGap[i+1]-outerGap[i])*h
+      bands[0].raw[j]=r-inner
+      bands[1].raw[j]=r
+      bands[2].raw[j]=r+outer
+    }
+    for (const {raw,r} of bands) {
+      for (let j=0;j<count;j++) {
+        r[j]=(6*raw[j]+4*(raw[(j+count-3)%count]+raw[(j+3)%count])+raw[(j+count-6)%count]+raw[(j+6)%count])/16
+      }
+    }
+    for (let j=0;j<count;j++) {
+      const a=j*tau/count, screen=a+rotation
+      const inner=bands[1].r[j]-bands[0].r[j], outer=bands[2].r[j]-bands[1].r[j]
+      // Keep reflected light quiet along the horizontal approach to the hub.
+      const vertical=Math.sin(screen)
+      const strength=.22+.78*vertical*vertical
+      for (const band of bands) {
+        const s=band.side, gap=s<0?inner:s>0?outer:Math.min(inner,outer)
+        const focus=Math.min(1,Math.max(0,(23-gap)/17))
+        const wave=3*a+.72*phase+offset+1.06*s+.78*Math.sin(2*a-.46*phase+s)
+        const lit=.5+.5*Math.cos(wave)
+        const ripple=.5+.5*Math.cos(5*a-1.13*phase+s)
+        band.shine[j]=(.014+.986*lit*lit)*(.53+.94*focus)*strength*(s===0?1:.76)
+        band.width[j]=(.78+.70*ripple)*(1.15-.48*focus)
+      }
+    }
+  }
+
+  // Fill a tapered, closed strip between two smooth curves. The paths are
+  // consumed immediately, so neither a path history nor per-frame SVG is needed.
+  const x=samples(), y=samples()
+  function rim(ctx,band,side,width,spread,shift) {
+    for (let j=0;j<count;j++) {
+      const w=band.width[j]
+      const radius=band.r[j]+w*shift+side*(width*w+spread)*band.shine[j]
+      x[j]=cos[j]*radius; y[j]=sin[j]*radius
+    }
+    const last=count-1
+    ctx.moveTo((x[last]+x[0])/2,(y[last]+y[0])/2)
+    for (let j=0;j<count;j++) {
+      const k=(j+1)%count
+      ctx.quadraticCurveTo(x[j],y[j],(x[j]+x[k])/2,(y[j]+y[k])/2)
+    }
+    ctx.closePath()
+  }
+  function ribbon(ctx,band,width,spread,shift,ink,alpha) {
+    ctx.beginPath()
+    rim(ctx,band,1,width,spread,shift)
+    rim(ctx,band,-1,width,spread,shift)
+    ctx.fillStyle=ink
+    ctx.globalAlpha=alpha
+    ctx.fill('evenodd')
   }
   // Broad washes drift in board space, independently of the rotating folds.
   const pools = [
@@ -111,84 +112,72 @@ const vaneTide = (() => {
   }
   function poolOpacity(light) { return light ? .125 : .205 }
   function paint(ctx,span,rotation,light) {
-    const phase = rotation*1.5
-    const gain = ctx.globalAlpha
-    const paths = [-1,-.5,0,.5,1].map(band=>new Path2D(contour(phase,band)))
-    ctx.scale(span*.25/76,span*.25/76)
-    pools.forEach((pool,i) => {
-      const pose = poolPose(i,rotation*12/pool.period)
-      ctx.save(); ctx.translate(pose.x,pose.y); ctx.rotate(pose.angle)
-      ctx.globalAlpha = gain*poolOpacity(light)
+    const gain=ctx.globalAlpha
+    surface(rotation*1.5,rotation)
+    ctx.scale(span/332,span/332)
+    pools.forEach((pool,i)=>{
+      const pose=poolPose(i,rotation*12/pool.period)
+      ctx.save();ctx.translate(pose.x,pose.y);ctx.rotate(pose.angle)
+      ctx.globalAlpha=gain*poolOpacity(light)
       ctx.drawImage(poolTile(light?pool.light:pool.dark),-pool.x,-pool.y,2*pool.x,2*pool.y)
       ctx.restore()
     })
     ctx.rotate(rotation)
-    ctx.globalAlpha = gain*washStrength(light)
-    ctx.drawImage(gapWash(paths,phase),-washExtent,-washExtent)
-    function stroke(path,ink,layers,strength) {
-      ctx.strokeStyle = ink
-      for (const [width,alpha] of layers) {
-        ctx.globalAlpha = gain*alpha*strength; ctx.lineWidth = width; ctx.stroke(path)
-      }
+    const ink=ctx.createLinearGradient(-75,-70,72,65)
+    ink.addColorStop(0,light?'#408d8a':'#6fcec0')
+    ink.addColorStop(.52,light?'#7966a3':'#a596dc')
+    ink.addColorStop(1,light?'#b67689':'#e39aaf')
+    const pearl=light?'#ffffff':'#d6f6fa'
+    const sheen=gain*(light ? .58 : 1)
+    for (const band of bands) {
+      const s=band.side||1
+      // The soft coloured shoulder faces the space between folds. The narrow
+      // white ridge slides past it, picking up light as the gap closes.
+      ribbon(ctx,band,4,19,-s*4,ink,sheen*.058)
+      ribbon(ctx,band,3,12,-s*3,ink,sheen*.074)
+      ribbon(ctx,band,2,7,-s*2,ink,sheen*.079)
+      ribbon(ctx,band,1.4,3,-s,ink,sheen*(light ? .15 : .11))
+      ribbon(ctx,band,3.5,1,0,pearl,sheen*.087)
+      ribbon(ctx,band,1.75,.57,0,pearl,sheen*.16)
+      ribbon(ctx,band,.85,.24,0,pearl,sheen*(light ? .55 : .35))
     }
-    glints.forEach(([x,y,reach],i) => {
-      function glow(color,radius) {
-        const g = ctx.createRadialGradient(x,y,0,x,y,radius)
-        for (const [at,ink,alpha] of stops(color)) g.addColorStop(at,ink+Math.round(alpha*255).toString(16).padStart(2,'0'))
-        return g
-      }
-      if (light) {
-        const edge = glow(daylightEdges[i],reach*1.15)
-        for (const j of [0,2,4]) stroke(paths[j],edge,softEdge,j===2 ? 1 : .72)
-      }
-      const gleam = glow(light?'#fbffff':'#c7d8e0',reach)
-      stroke(paths[0],gleam,crest,.77)
-      stroke(paths[2],gleam,crest,light ? 1.55 : 1.25)
-      stroke(paths[4],gleam,crest,.66)
-    })
   }
-  const previews = new Map()
-  function preview(light = false) {
-    if (previews.has(light)) return previews.get(light)
-    const phases = Array.from({length:25},(_,i)=>i*tau/24)
-    const defs = [], mist = [], lines = []
-    for (const [index,band] of [-1,-.5,0,.5,1].entries()) {
-      const frames = phases.map(phase=>contour(phase,band))
-      defs.push(`<path id="wave${index}" d="${frames[0]}"><animate attributeName="d" values="${frames.join(';')}" dur="8s" repeatCount="indefinite"/></path>`)
+  const posters=new Map()
+  function frame(canvas,light,angle) {
+    const ctx=canvas.getContext('2d')
+    ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height)
+    ctx.translate(canvas.width/2,canvas.height/2);ctx.scale(1,.82)
+    ctx.globalAlpha=light ? .96 : .74
+    paint(ctx,canvas.width*.83,angle,light)
+  }
+  function poster(light) {
+    if (!posters.has(light)) {
+      const canvas=document.createElement('canvas')
+      canvas.width=480;canvas.height=240
+      frame(canvas,light,0)
+      posters.set(light,canvas.toDataURL())
+      canvas.width=canvas.height=0
     }
-    pools.forEach((pool,i) => {
-      const color = light ? pool.light : pool.dark
-      const ramp = falloff.map(([at,alpha])=>`<stop offset="${at}" stop-color="${color}" stop-opacity="${alpha}"/>`).join('')
-      defs.push(`<radialGradient id="pool${i}">${ramp}</radialGradient>`)
-      const poses = phases.map(t=>poolPose(i,t))
-      const positions = poses.map(p=>`${p.x.toFixed(2)} ${p.y.toFixed(2)}`)
-      const angles = poses.map(p=>(p.angle*360/tau).toFixed(2))
-      mist.push(`<g transform="translate(${positions[0]})"><animateTransform attributeName="transform" type="translate" values="${positions.join(';')}" dur="${pool.period}s" repeatCount="indefinite"/><g transform="rotate(${angles[0]})"><animateTransform attributeName="transform" type="rotate" values="${angles.join(';')}" dur="${pool.period}s" repeatCount="indefinite"/><ellipse rx="${pool.x}" ry="${pool.y}" fill="url(#pool${i})" opacity="${poolOpacity(light)}"/></g></g>`)
-    })
-    defs.push(`<filter id="soft-gap" filterUnits="userSpaceOnUse" x="-${washExtent}" y="-${washExtent}" width="${2*washExtent}" height="${2*washExtent}"><feGaussianBlur stdDeviation="${washBlur}"/></filter>`,
-      `<mask id="gap-mask" maskUnits="userSpaceOnUse" x="-${washExtent}" y="-${washExtent}" width="${2*washExtent}" height="${2*washExtent}"><g filter="url(#soft-gap)" fill="none" stroke="white" stroke-width="${washWidth}"><use href="#wave1"/><use href="#wave3"/></g></mask>`)
-    const colorFields = glints.map(([x,y,reach],i)=>`<circle cx="${x}" cy="${y}" r="${reach*1.65}" fill="url(#wash${i})"/>`)
-    lines.push(`<g mask="url(#gap-mask)" opacity="${washStrength(light)}">${colorFields.join('')}</g>`)
-    glints.forEach(([x,y,reach],i) => {
-      function glow(id,color,radius) {
-        const ramp = stops(color).map(([at,ink,alpha])=>`<stop offset="${at}" stop-color="${ink}" stop-opacity="${alpha}"/>`).join('')
-        defs.push(`<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${radius}">${ramp}</radialGradient>`)
-      }
-      function stroke(index,id,layers,strength) {
-        for (const [width,alpha] of layers) lines.push(`<use href="#wave${index}" stroke="url(#${id})" stroke-width="${width}" opacity="${alpha*strength}"/>`)
-      }
-      glow(`wash${i}`,pigments[i],reach*1.65); glow(`crest${i}`,light?'#fbffff':'#c7d8e0',reach)
-      if (light) {
-        glow(`edge${i}`,daylightEdges[i],reach*1.15)
-        for (const j of [0,2,4]) stroke(j,`edge${i}`,softEdge,j===2 ? 1 : .72)
-      }
-      stroke(0,`crest${i}`,crest,.77)
-      stroke(2,`crest${i}`,crest,light ? 1.55 : 1.25)
-      stroke(4,`crest${i}`,crest,.66)
-    })
-    const source = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="-240 -120 480 240"><defs>${defs.join('')}</defs><g transform="scale(1 .82)" fill="none">${mist.join('')}<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="12s" repeatCount="indefinite"/>${lines.join('')}</g></g></svg>`
-    previews.set(light,source)
-    return source
+    return posters.get(light)
   }
-  return {paint,preview}
+  function play(still,light,readSpeed) {
+    const canvas=document.createElement('canvas')
+    canvas.className='combo-effect look-play';canvas.setAttribute('aria-hidden','true')
+    canvas.width=480;canvas.height=240;canvas.style.opacity=still.style.opacity
+    still.after(canvas)
+    let raf=0,previous=0,angle=0
+    function tick(time) {
+      if (!canvas.isConnected || document.hidden) return
+      if (!previous || time-previous>=32) {
+        if (previous) angle+=Math.min(80,time-previous)*Math.min(2,readSpeed())*tau/12000
+        frame(canvas,light,angle)
+        previous=time
+      }
+      raf=requestAnimationFrame(tick)
+    }
+    frame(canvas,light,angle)
+    raf=requestAnimationFrame(tick)
+    return () => {cancelAnimationFrame(raf);canvas.remove();canvas.width=canvas.height=0}
+  }
+  return {paint,poster,play}
 })()

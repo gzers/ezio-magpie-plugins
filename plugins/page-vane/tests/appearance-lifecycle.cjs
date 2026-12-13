@@ -72,9 +72,9 @@ async function check(engine) {
       const card = board.locator(`[data-look-id="${version.id}"]`);
       await card.hover();
       await card.click();
-      await board.locator('.vane-look-sample img[src]').waitFor();
+      await board.locator('.combo-stage .combo-effect[src]:not(.look-play)').waitFor({state:'attached'});
       await board.getByRole('button', { name: '返回看板', exact: true }).click();
-      await board.waitForFunction(() => !document.querySelector('[data-look-grid] canvas,.look-play,.vane-look-sample img[src]'));
+      await board.waitForFunction(() => !document.querySelector('[data-look-grid] canvas,.look-play,.combo-stage .combo-effect[src]'));
       assert.equal(await board.locator('canvas').count(), before);
     }
     assert.deepEqual(errors, []);

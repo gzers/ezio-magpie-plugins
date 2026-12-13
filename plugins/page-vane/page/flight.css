@@ -19,8 +19,6 @@
   --slide-distance: calc(.5px + 2.5px * var(--effort));
   --glide-x: calc(.7% + 1.75% * var(--effort));
   --glide-y: calc(.35% + .55% * var(--effort));
-  --plume-alpha: calc((.21 + .43 * var(--effort)) * (1 - var(--calm)));
-  --wake-alpha: calc((.03 + .66 * var(--effort)) * (1 - var(--calm)) * (1 - .92 * var(--lost)));
   --glint-turn: color-mix(in srgb, #b8eee0, #f2cfac calc(68% * var(--turn)));
   --glint-result: color-mix(in srgb, var(--glint-turn), #e7bac2 calc(74% * var(--flight-failure, 0)));
   --glint-close: color-mix(in srgb, var(--glint-result), #b3dec9 calc(68% * var(--flight-success, 0)));
@@ -86,15 +84,11 @@
   overflow: visible;
   animation: flight-glide var(--glide-period) ease-in-out infinite;
 }
-[data-theme='dark'] .bird-torso { stroke: #9ab0b5; stroke-width: .85px; }
-[data-theme='dark'] #plumage-hand stop:first-child { stop-color: #9ea9bf; }
-[data-theme='dark'] #plumage-tail stop:nth-child(2) { stop-color: #74a2a5; }
 .bird-bank {
   transform-box: view-box;
   transform-origin: 86px 71px;
   transform: translateY(calc(-2px * var(--turn))) rotate(calc(-6deg * var(--turn) + 2deg * var(--flight-failure, 0)));
 }
-.plume-glint { stop-color: color-mix(in srgb, var(--glint-close), #c1b9cd calc(67% * var(--flight-cancel, 0))); }
 .bird-lift, .bird-near-wing, .bird-far-wing, .bird-wingtip, .bird-tail {
   transform-box: view-box;
   animation-duration: var(--wing-period);
@@ -102,35 +96,11 @@
   animation-iteration-count: infinite;
 }
 .bird-lift { transform-origin: 88px 67px; animation-name: flight-lift; }
-.bird-near-wing { transform-origin: 86px 72px; animation-name: flight-near-wing; }
+.bird-scapular { transform-box: view-box; transform-origin: 96px 69px; }
+.bird-near-wing { transform-origin: 96px 69px; animation-name: flight-near-wing; }
 .bird-wingtip { transform-origin: 67px 50px; animation-name: flight-primaries; }
 .bird-far-wing { transform-origin: 85px 69px; animation-name: flight-far-wing; }
 .bird-tail { transform-origin: 77px 82px; animation-name: flight-tail; }
-.feather-reflex {
-  --glint-x: -9px;
-  --glint-y: 5px;
-  opacity: var(--plume-alpha);
-  filter: url(#feather-pearl);
-  animation: feather-light 3.7s ease-in-out infinite alternate;
-}
-.rear-reflex { --glint-x: 8px; --glint-y: -4px; animation-delay: -1s; }
-.tail-reflex { --glint-x: 22px; --glint-y: -7px; animation-delay: -2.5s; }
-.shoulder-reflex { --glint-x: 4px; --glint-y: -5px; animation-delay: -.6s; }
-.tail-wake, .wing-wake {
-  opacity: var(--wake-alpha);
-  filter: url(#feather-echo);
-  transform-box: view-box;
-  transform-origin: 75px 86px;
-  transform: scale(calc(.55 + .19 * var(--effort)), calc(.65 + .17 * var(--effort)));
-}
-.wing-wake {
-  transform-origin: 65px 51px;
-  transform: translate(calc(-1.5px * var(--effort)), calc(1px * var(--effort))) scale(calc(.75 + .13 * var(--effort)));
-}
-@keyframes feather-light {
-  from { transform: translate(calc(-.55 * var(--glint-x)), calc(-.55 * var(--glint-y))); }
-  to { transform: translate(var(--glint-x), var(--glint-y)); }
-}
 @keyframes flight-near-wing {
   0%, 100% { transform: rotate(4deg) scaleY(1); }
   17% { transform: rotate(var(--near-low)) scaleY(.78); }
@@ -174,5 +144,4 @@
 @media (prefers-reduced-motion: reduce) {
   .hub-visual * { animation: none; }
   .gateway .hub-visual .orbit::after { animation: none; }
-  .feather-reflex, .tail-wake, .wing-wake { opacity: 0; }
 }

@@ -57,3 +57,19 @@ magpie tool magpie-vane_appearance_activate --id mist-study --revision 1 --scope
 magpie tool magpie-vane_appearance_save --id mist-study --base_revision 1 --patch '{"effect":{"response":{"speedWeight":0.4,"maxSpeed":1.2}}}' --dry_run true
 magpie tool magpie-vane_appearance_export --id mist-study --format profile
 ```
+
+## 外观组合与兼容
+
+0.5.0 的 `vane-appearance` v2 可以随同 `settings`、`tokens` 与 `effect` 保存五类组合字段。详见同目录的 `appearance.schema.json`。只使用旧字段的方案仍可导出为 v1。
+
+| 字段 | 归属 |
+| --- | --- |
+| `bird` | 中心形象或奶蛙的基础动作，默认喜鹊 `classic` |
+| `poseBindings` | 每个形象的基础动作、动画和过渡倍率及细分请求状态覆盖 |
+| `nodes` | 节点样式，默认琉璃 `glass` |
+| `nodeMotion` | 按样式保存的速度、亮度、速率与并发响应倍率 |
+| `backgroundTuning` | 相对整体动效速度的背景倍率 `speed` 及相对预设权重的 `response` |
+
+内置预设包含回澜、流岚、霞纹、月晕、星空与深蓝。深蓝权重 0.42、上限 1.45，星空权重 0.5、上限 1.5。深蓝的鱼群和海草选项随已知的本地效果原件保存。月相、无限星区与动态海缸由随包渲染器绘制，单独导出的 SVG 提供可移植的基本画面。只有与随包原件精确匹配的内容使用相关渲染器。
+
+用 `magpie tools` 查询本机工具名，再用 `appearance_schema` 核对背景、形象与节点标识。`appearance_part_apply` 可指定 `scope`、`category`、`id` 和可选 `revision`。加 `dry_run` 预检后再应用。核对 `appearance_list` 的两端启用项和 `appearance_get` 读回。变更多项或细调参数使用 `appearance_save`。

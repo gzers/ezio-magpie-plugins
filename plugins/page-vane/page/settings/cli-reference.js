@@ -23,10 +23,11 @@ const vaneCli = (() => {
       ['request_get', '查看请求详情', '必填 --request_id，使用列表返回的 ID。返回可用的路由尝试、耗时、模型、用量及上下文摘要，并标明数据缺项。', '--request_id REQUEST_ID'],
     ]],
     ['外观方案', [
-      ['appearance_schema', '获取可配置字段', '返回 vane-appearance v1 格式、深浅色背景模板、七种状态的速度与亮度、相位和静帧约定。', ''],
+      ['appearance_schema', '获取可配置字段', '返回 vane-appearance v1/v2 格式、背景、形象和节点样式标识、深浅色背景模板、七种状态的速度与亮度、相位和静帧约定。', ''],
       ['appearance_list', '列出方案与版本', '无需参数。返回方案 ID、名称、各修订号以及内嵌和副屏各自启用的版本。', ''],
       ['appearance_get', '读取外观版本', '必填 --id，可选 --revision，省略时读取该方案最新版本。返回完整参数、深浅色 SVG 原件及 effect.response。', '--id aurora --revision 1'],
-      ['appearance_save', '创建或修改版本', '必填 --id。--patch 可写 name、settings、tokens、effect 的全部可编辑字段，可与 --file（同机 JSON 或 SVG）组合。默认款可用新 ID 另存。新方案继承当前外观；已有方案基于 --base_revision 更新，冲突返回最新修订号。effect.lightSvg 为浅色原件，effect.response 设置运动方式、回传速度权重和速度上限。对嵌套对象逐字段合并，先读取文件再合并 patch，effect 为 null 时恢复内置光团。--dry_run true 返回差异；写入后用 activate 切换。', `--id mist-study --file ./background-template.vane.json --patch '{"effect":{"response":{"movement":"drift","speedWeight":0.6,"maxSpeed":1.5}}}' --dry_run true`],
+      ['appearance_save', '创建或修改版本', '必填 --id。--patch 可写 name、settings、tokens、effect 及组合 v2 的分项参数，可与 --file（同机 JSON 或 SVG）组合。默认款可用新 ID 另存。新方案继承当前外观；已有方案基于 --base_revision 更新，冲突返回最新修订号。effect.lightSvg 为浅色原件，effect.response 设置运动方式、回传速度权重和速度上限。对嵌套对象逐字段合并，先读取文件再合并 patch，effect 为 null 时恢复内置光团。--dry_run true 返回差异；写入后用 activate 切换。', `--id mist-study --file ./background-template.vane.json --patch '{"effect":{"response":{"movement":"drift","speedWeight":0.6,"maxSpeed":1.5}}}' --dry_run true`],
+      ['appearance_part_apply', '只替换一个分项', '指定 --scope、--category background、bird 或 nodes、--id。背景可指定 --revision，使用 --dry_run true 预检。确认后创建并启用新修订。', '--scope standalone --category bird --id spirit --dry_run true'],
       ['appearance_activate', '启用或回退版本', '指定 --scope embedded 或 standalone、--id 和 --revision，切换该场景的外观。', '--scope standalone --id aurora --revision 1'],
       ['appearance_export', '导出外观文件', '必填 --id，可选 --revision、--format profile 或 svg。默认 profile 含双主题原件与状态响应。单独导出 svg 可用 --theme light 或 dark，缺少浅色原件时使用共用图。', '--id aurora --format profile'],
     ]],
@@ -71,6 +72,6 @@ const vaneCli = (() => {
       host.append(section)
     }
   }
-  const appearancePrompt = `请用 Magpie CLI 配置 Vane 外观。先用 magpie tools 确认本机工具名，调用 ${call('appearance_schema')} 读取背景制作模板和状态权重；准备透明的深浅色 SVG，并指定 effect.response 的运动方式、速度权重和上限。用 ${name('appearance_list')} 和 ${name('appearance_get')} 读取当前方案。按我的要求用 ${name('appearance_save')} 新建或修改，先用 --dry_run true 预检；修改已有版本时带 --base_revision。保存后用 ${name('appearance_activate')} 按目标场景指定 --scope 启用并读回结果。`
+  const appearancePrompt = `请用 Magpie CLI 配置 Vane 外观。先用 magpie tools 确认本机工具名，调用 ${call('appearance_schema')} 读取背景制作模板和状态权重；准备透明的深浅色 SVG，并指定 effect.response 的运动方式、速度权重和上限。用 ${name('appearance_list')} 和 ${name('appearance_get')} 读取当前方案。只换一项时用 ${name('appearance_part_apply')}。要修改参数或同时保存多个分项时用 ${name('appearance_save')}，先用 --dry_run true 预检；修改已有版本时带 --base_revision。保存后用 ${name('appearance_activate')} 按目标场景指定 --scope 启用并读回结果。`
   return { mount, prompt, appearancePrompt, help: `magpie tools ${name('icons_apply')}` }
 })()

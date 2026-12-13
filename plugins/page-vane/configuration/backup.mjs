@@ -1,6 +1,7 @@
 import { zipSync, unzipSync } from './vendor/zip.mjs';
-import { appearanceKeys, builtin, digest, exactFields, findVersion, hash, legacyBindings, mergeFields, nodeId, profileId, resourceId, roles, scopes, validateBinding, validateDisplay } from './data.mjs';
+import { appearanceKeys, builtin, digest, exactFields, findVersion, hash, legacyBindings, mergeFields, supportedSchema, nodeId, profileId, resourceId, roles, scopes, validateBinding, validateDisplay } from './data.mjs';
 import { checkEffectRef, validateAppearanceFields } from './appearance.mjs';
+import { compositionFields, compositionOf, validateComposition } from './composition.mjs';
 import { cleanIconPath, raster } from './icons.mjs';
 import { importOptions } from '../options/index.mjs';
 
@@ -42,22 +43,24 @@ export function validateState(state, blob) {
   exactFields(state, ['schemaVersion','generation','displays','appearance','iconLibrary','bindings'], '配置索引包含未知字段。');
   exactFields(state.displays, scopes, '配置场景无效。');
   exactFields(state.appearance, ['profiles'], '外观索引无效。');
-  if (state.schemaVersion !== 2 || !Number.isSafeInteger(state.generation) || state.generation < 0 || !Array.isArray(state.appearance.profiles) || !Array.isArray(state.iconLibrary) || !Array.isArray(state.bindings)) throw Error('备份的配置索引无法读取。');
+  if (!supportedSchema(state.schemaVersion) || !Number.isSafeInteger(state.generation) || state.generation < 0 || !Array.isArray(state.appearance.profiles) || !Array.isArray(state.iconLibrary) || !Array.isArray(state.bindings)) throw Error('备份的配置索引无法读取。');
   const profiles = new Set();
   for (const row of state.appearance.profiles) {
     exactFields(row, ['id','revisions'], '方案字段无效。');
     if (typeof row.id !== 'string' || !profileId.test(row.id) || builtin(row.id) || profiles.has(row.id) || !Array.isArray(row.revisions) || !row.revisions.length) throw Error('方案身份或修订无效。');
     profiles.add(row.id);
     for (const [index, entry] of row.revisions.entries()) {
-      exactFields(entry, ['revision','name','settings','tokens','effectRef'], '方案修订字段无效。');
+      exactFields(entry, ['revision','name','settings','tokens','effectRef',...compositionFields,'assetOnly'], '方案修订字段无效。');
       if (entry.revision !== index + 1) throw Error('方案修订顺序不完整。');
       validateAppearanceFields(entry);
       checkEffectRef(entry.effectRef, blob);
+      validateComposition(entry);
+      if (entry.assetOnly !== undefined && (entry.assetOnly !== true || !entry.effectRef)) throw Error('背景库条目无效。');
     }
   }
   for (const scope of scopes) {
     const display = validateDisplay(scope, state.displays[scope]);
-    findVersion(state, display.active.profileId, display.active.revision);
+    if (findVersion(state, display.active.profileId, display.active.revision).assetOnly) throw Error('启用版本不能是单独的背景。');
   }
   const ids = new Set();
   for (const row of state.iconLibrary) {
@@ -153,7 +156,7 @@ export function restoreBackup(target, addBlob, input) {
         const revision = profile.revisions.length + 1;
         const effectRef = builtin(display.active.profileId) && display.active.profileId !== 'default'
           ? { builtin: display.active.profileId } : version.effectRef;
-        profile.revisions.push({ revision, name: '导入的旧版外观', settings: {...version.settings, ...settings}, tokens: version.tokens, effectRef });
+        profile.revisions.push({ revision, name: '导入的旧版外观', settings: {...version.settings, ...settings}, tokens: version.tokens, effectRef, ...compositionOf(version) });
         next.active = { profileId: id, revision };
         changes.push(`${label} · 外观修订`);
       }

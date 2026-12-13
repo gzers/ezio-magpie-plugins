@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { colorAssets, ensureIconColors } from './icon-colors.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { archive, activity, advisorRelations, ledgerFingerprint, providerCatalog, supportedWindow, trace } from '../projection.mjs';
 import { appearanceFile, appearanceHelp, getAppearance, listAppearance, saveAppearance } from './appearance.mjs';
 import { backupLimit, createBackup, loadBackup, restoreBackup } from './backup.mjs';
-import { displayDefaults, exactFields, findVersion, hash, mergeFields, roles, scopes, validateDisplay } from './data.mjs';
+import { builtin, displayDefaults, exactFields, findVersion, hash, mergeFields, roles, scopes, validateDisplay } from './data.mjs';
 import { applyIcons, commonIcons, prepareIcons, readLimited, removeIcon, renameIcon, setBinding } from './icons.mjs';
 import { hostCalendar } from './host-calendar.mjs';
 
@@ -239,7 +240,9 @@ export function createToolController({ storage, directory, gateway }) {
   });
   define('appearance_activate', '在内嵌或副屏启用指定外观版本。', { scope: scopeArg, id: string, revision: number }, ['scope','id','revision'], args =>
     edit(args, state => {
-      const { revision } = findVersion(state, args.id, args.revision);
+      const { revision, assetOnly } = findVersion(state, args.id, args.revision);
+      if (assetOnly) throw Error('请在方案中使用该背景。');
+      if (args.id === 'builtin-ocean') state.schemaVersion = 3;
       return state.displays[scopesOf(args.scope)].active = { profileId: args.id, revision };
     }));
   define('appearance_export', '导出指定外观或一个主题的 SVG。', { id: string, revision: number, format: pick(['profile','svg']), theme: pick(['light','dark']) }, ['id'], args => {
@@ -248,6 +251,32 @@ export function createToolController({ storage, directory, gateway }) {
     if (!profile.effect) throw Error('该版本使用看板默认效果。');
     return args.theme === 'light' && profile.effect.lightSvg ? profile.effect.lightSvg : profile.effect.svg;
   });
+  define('appearance_part_apply', '预检或替换当前方案的一个外观分项，并启用新修订。', {
+    scope: scopeArg, category: pick(['background','bird','nodes']), id: string, revision: number, generation: number, ...dry,
+  }, ['scope','category','id'], args => edit(args, (state, addBlob, blob) => {
+    const { id, category } = args;
+    const scope = scopesOf(args.scope), display = state.displays[scope];
+    const active = display.active;
+    const current = findVersion(state, active.profileId, active.revision);
+    const patch = {};
+    const reader = { blob: blob ?? storage.blob };
+    if (category === 'background') {
+      patch.effect = getAppearance(state, reader, id, args.revision).effect;
+      const before = getAppearance(state, reader, active.profileId, active.revision).effect;
+      if (JSON.stringify(before) === JSON.stringify(patch.effect)) return { category, scope, active, unchanged: true };
+    } else if (category === 'bird') patch.bird = id;
+    else patch.nodes = id;
+    if (category === 'bird' && id === (current.bird || 'classic') || category === 'nodes' && id === (current.nodes || 'glass')) {
+      return { category, scope, active, unchanged: true };
+    }
+    const target = builtin(active.profileId) ? `appearance-${randomUUID()}` : active.profileId;
+    if (builtin(active.profileId)) patch.name = `${current.name} 副本`;
+    const revision = state.appearance.profiles.find(row=>row.id===target)?.revisions.at(-1)?.revision;
+    const result = saveAppearance(state, reader, addBlob, { id: target, scope, base_revision: revision,
+      patch, replaceEffect: true, fromActive: true });
+    display.active = { profileId: target, revision: result.revision };
+    return { category, scope, active: display.active, unchanged: Boolean(result.unchanged) };
+  }));
   define('settings_get', '读取显示场景配置。', { scope: scopeArg }, [], ({ scope }) => scope ? snapshot().displays[scopesOf(scope)] : snapshot().displays);
   define('settings_update', '更新某场景的常规、底色或节点展示设置。', { scope: scopeArg, patch: object, ...dry }, ['scope','patch'], args => edit(args, state => {
     const scope = scopesOf(args.scope), current = state.displays[scope];

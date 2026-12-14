@@ -224,7 +224,20 @@ test('new pose behavior round-trips via appearance files, CLI, revision activati
   restored.update(undefined, (state, add) => restoreBackup(state, add, loadBackup(createBackup(storage))));
   expect(browserConfig(restored, 'embedded', true).appearance.versions[0].poseBindings.frog).toEqual(legacy);
   expect(browserConfig(restored, 'standalone', true).appearance.versions[0].poseBindings.frog).toEqual(rules);
-  for (const patch of [{ idleActions: ['frog','frog'] }, { idleActions: ['sheet'] }, { frequency: 'fast' }, { busyActions: 'no' }]) {
+  for (const patch of [{ idleActions: ['frog','frog'] }, { idleActions: ['sheet'] }, { frequency: 'fast' }, { busyActions: 'no' },
+    { switchMode: 'later' }, { switchMode: false }, { switchMode: 'natural', fullResult: true }]) {
     expect(() => call('appearance_save', { id: 'pose', base_revision: 2, patch: { poseBindings: { frog: patch } } })).toThrow();
   }
+  const poseBindings = { frog: { ...legacy, switchMode: 'natural' }, classic: { switchMode: 'instant' }, paper: { switchMode: 'complete' } };
+  await call('appearance_save', { id: 'pose', base_revision: 2, patch: { poseBindings } });
+  const selected = await call('appearance_get', { id: 'pose', revision: 3 });
+  expect(selected.poseBindings).toEqual(poseBindings);
+  writeFileSync(path, JSON.stringify(selected));
+  await call('appearance_save', { id: 'switched', file: path });
+  expect((await call('appearance_get', { id: 'switched', revision: 1 })).poseBindings).toEqual(poseBindings);
+  await call('appearance_activate', { id: 'pose', revision: 3, scope: 'embedded' });
+  const upgraded = createConfiguration(join(root, 'switch-roundtrip'));
+  upgraded.update(undefined, (state, add) => restoreBackup(state, add, loadBackup(createBackup(storage))));
+  expect(browserConfig(upgraded, 'embedded', true).appearance.versions[0].poseBindings).toEqual(poseBindings);
+  expect(browserConfig(upgraded, 'standalone', true).appearance.versions[0].poseBindings.frog).toEqual(rules);
 }));

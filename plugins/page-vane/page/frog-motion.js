@@ -21,7 +21,7 @@ const vaneFrog = (() => {
   const exits = [[0,8,14,21,27,34,40], [0,24], [0,8,16,24,32,40,48,56], [0,16,24]]
   function handoff(source, target, frame) {
     const {index:i,count}=source, j=target.index, seats=i===1||j===1
-    const anchor=exits[i].find(n=>n>=frame) ?? count
+    const anchor=exits[i].find(n=>n>=frame-1e-5) ?? count
     const lateral=(i===0&&j===2)||(i===2&&j===0)
     const name=lateral?`side-${i}-${anchor%count}`:`route-${i}-${anchor%count}-${j}`
     const img=new Image()
@@ -134,7 +134,7 @@ const vaneFrog = (() => {
         return
       }
       if(next?.img.naturalWidth&&!current){
-        current=next;next=null;frame=0
+        current=next;next=null;frame=0;dt=0
       }
       if(!current)return
       if(current.entering){
@@ -145,7 +145,10 @@ const vaneFrog = (() => {
       }else if(route||next){
         route ||= handoff(current,next,frame)
         if(advanceRoute(id,dt,transitionDt))return
-      }else frame=(frame+dt*current.count/current.ms)%current.count
+      }else {
+        frame=(frame+dt*current.count/current.ms)%current.count
+        if(current.count-frame<1e-5)frame=0
+      }
       const {count,intro,entering}=current
       const start=8+(entering?count:0)
       const end=start+(entering?intro:count)
@@ -154,7 +157,7 @@ const vaneFrog = (() => {
       const tag=`${current.index}-${n}-${fraction}`
       drawFrame(current.img,8,n,n+1===end?8:n+1,fraction,tag)
     }
-    return {paint,get action(){return canvas.dataset.action},get crossing(){return route || next || current?.entering ? canvas.dataset.action : null},remove(){
+    return {paint,get phase(){return current ? frame/current.count : undefined},get action(){return canvas.dataset.action},get crossing(){return route || next || current?.entering ? canvas.dataset.action : null},remove(){
       canvas.remove();canvas.width=canvas.height=0;current=next=route=null
       if(base===null)poster.removeAttribute('src')
       else if(poster.getAttribute('src')!==base)poster.src=base

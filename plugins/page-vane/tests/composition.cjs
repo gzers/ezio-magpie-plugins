@@ -84,7 +84,14 @@ async function verify(engine, viewport, colorScheme) {
     assert.equal(await l('[data-idle-action][aria-pressed=true]').count(), 4);
     await l('[data-frequency=high]').click();
     await l('[data-busy-actions]').uncheck();
-    await l('[data-full-result]').uncheck();
+    assert.equal(await l('[data-switch-mode=complete]').getAttribute('aria-pressed'), 'true');
+    for (const mode of ['instant', 'complete', 'natural']) {
+      await l(`[data-switch-mode=${mode}]`).click();
+      assert.equal(await l(`[data-switch-mode=${mode}]`).getAttribute('aria-pressed'), 'true');
+      await l('[data-pose-sequence]').click();
+      assert.equal(await l('[data-pose-sequence]').getAttribute('aria-pressed'), 'true');
+      await l('[data-pose-sequence]').click();
+    }
     await l('[data-choose]').click();
     await category('nodes');
     assert.equal(await l('.look-card').count(), 6);
@@ -109,7 +116,8 @@ async function verify(engine, viewport, colorScheme) {
     const rules = await board.evaluate(() => vaneBirdMotion.liveState().rules);
     assert.equal(rules.frequency, 'high');
     assert.equal(rules.busyActions, false);
-    assert.equal(rules.fullResult, false);
+    assert.equal(rules.switchMode, 'natural');
+    assert.equal(rules.fullResult, undefined);
     assert.equal(rules.idleActions.length, 4);
     await open();
     await category('background');

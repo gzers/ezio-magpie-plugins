@@ -346,6 +346,7 @@ function visibilityChanged() {
     if (!stream || stream.signal.aborted) void connect()
     return
   }
+  vaneBirdMotion.suspend()
   stream?.abort()
   windowRead?.abort()
   clearTimeout(refreshTimer)

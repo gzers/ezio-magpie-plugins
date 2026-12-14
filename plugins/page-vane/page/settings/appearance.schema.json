@@ -563,9 +563,23 @@
                   "blossom"
                 ]
               }
+            },
+            "switchMode": {
+              "type": "string",
+              "enum": [
+                "instant",
+                "natural",
+                "complete"
+              ]
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "not": {
+            "required": [
+              "switchMode",
+              "fullResult"
+            ]
+          }
         },
         "spirit": {
           "type": "object",
@@ -700,9 +714,23 @@
                   "lotus"
                 ]
               }
+            },
+            "switchMode": {
+              "type": "string",
+              "enum": [
+                "instant",
+                "natural",
+                "complete"
+              ]
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "not": {
+            "required": [
+              "switchMode",
+              "fullResult"
+            ]
+          }
         },
         "paper": {
           "type": "object",
@@ -837,9 +865,23 @@
                   "boat"
                 ]
               }
+            },
+            "switchMode": {
+              "type": "string",
+              "enum": [
+                "instant",
+                "natural",
+                "complete"
+              ]
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "not": {
+            "required": [
+              "switchMode",
+              "fullResult"
+            ]
+          }
         },
         "frog": {
           "type": "object",
@@ -966,9 +1008,23 @@
                   "frog-guard"
                 ]
               }
+            },
+            "switchMode": {
+              "type": "string",
+              "enum": [
+                "instant",
+                "natural",
+                "complete"
+              ]
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "not": {
+            "required": [
+              "switchMode",
+              "fullResult"
+            ]
+          }
         }
       },
       "additionalProperties": false

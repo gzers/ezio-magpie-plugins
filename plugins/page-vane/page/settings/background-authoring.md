@@ -74,6 +74,6 @@ magpie tool magpie-vane_appearance_export --id mist-study --format profile
 
 用 `magpie tools` 查询本机工具名，再用 `appearance_schema` 核对背景、形象与节点标识。`appearance_part_apply` 可指定 `scope`、`category`、`id` 和可选 `revision`。加 `dry_run` 预检后再应用。核对 `appearance_list` 的两端启用项和 `appearance_get` 读回。变更多项或细调参数使用 `appearance_save`。
 
-### 0.5.1 形象动作
+### 0.5.2 形象动作
 
-`poseBindings` 按形象保存。`fullResult` 控制结果播完一轮，关闭后目标就位再显示约 900 毫秒。`autonomy` 控制自主动作，`busyActions` 允许请求中穿插，三个开关均默认开启。`frequency` 的 `low`、`normal`、`high` 分别等待 40–75、15–40、6–15 秒。`idleActions` 为所属形象的动作 ID 数组，省略时排除其他结果动作，空数组表示只按绑定播放。原有细分绑定继续生效。导出包含以上新字段的方案时，请在 Vane 0.5.1 或更新版本导入。
+`poseBindings` 按形象保存。`switchMode` 接受 `instant`（即时响应）、`natural`（自然切换）、`complete`（完整播放，默认）。旧 `fullResult: false` 只让结果在就位后约 900 毫秒返回。修改方式时移除旧字段，两者不能并存。`autonomy` 控制自主动作，`busyActions` 允许请求中穿插，两个开关均默认开启。`frequency` 的 `low`、`normal`、`high` 分别等待 40–75、15–40、6–15 秒。`idleActions` 为所属形象的动作 ID 数组，省略时排除其他结果动作，空数组表示只按绑定播放。原有细分绑定继续生效。导出包含以上新字段的方案时，请在 Vane 0.5.2 或更新版本导入。

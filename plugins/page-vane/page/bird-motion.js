@@ -45,7 +45,7 @@ const vaneBirdMotion = (() => {
       previous.rate = rate
       return previous
     }
-    const slot = {joint:rigs.get(svg), kind, fixed, rules, rate, track:vanePlayback.create()}
+    const slot = {joint:rigs.get(svg), kind, fixed, rules, rate, gate:vanePlayback.gate(), track:vanePlayback.create()}
     slot.track.route(slot, signal, false)
     return slot
   }
@@ -98,14 +98,18 @@ const vaneBirdMotion = (() => {
   function pose(slot,dt,rest,energy,classic){
     if(!slot)return
     const {joint:j,kind,rules}=slot
-    const key=slot.key===undefined?slot.track.key:slot.key
-    const id=slot.audition||slot.track.current?.id||action(kind,rules,key,slot.fixed)
+    const signal=slot.audition?'idle':slot.key===undefined?slot.track.key:slot.key
+    const target=slot.audition||slot.track.current?.id||action(kind,rules,signal,slot.fixed)
+    const manual=slot.key!==undefined||slot.track.current?.manual||slot.force
+    slot.force=false
+    slot.gate.select(slot,target,signal,manual,rest||!state.motion)
+    const {id,key,limit}=slot.gate
     // A paused board receives zero-length paints for data changes. Show its
     // current target without leaving an unfinished fold on screen.
     if(j.form&&!dt&&!state.motion)rest=true
     const transitionDt=dt*(rules.transition||1)
     dt*=rules.speed||1
-    if(j.player){j.player.paint(id,key,dt,rest,transitionDt);return}
+    if(j.player){j.player.paint(id,key,Math.min(dt,limit),rest,transitionDt);return}
     const clipId=j.form?'glide':id, clip=vaneBirdClips[kind][clipId]
     if(j.id!==id){
       j.id=id;j.svg.dataset.action=id
@@ -119,14 +123,15 @@ const vaneBirdMotion = (() => {
     const drive=key==='output'?Math.max(-.16,Math.min(.19,(energy-.68)*.65)):0
     j.drive=rest?0:(j.drive||0)+(drive-(j.drive||0))*(-Math.expm1(-dt/210))
     j.blendMs+=transitionDt
-    const open=j.form?j.form(id,dt*(1+j.drive),transitionDt,rest):1
+    const stride=Math.min(limit,dt*(1+j.drive))
+    const open=j.form?j.form(id,stride,transitionDt,rest):1
     if(!j.form){
       const form=!rest&&j.blendMs<375?'changing':id
       if(j.svg.dataset.form!==form)j.svg.dataset.form=form
     }
     if(!open)return
     // Substeps keep fast playback and long frames on the same joint trajectories.
-    let remaining=Math.min(dt*(1+j.drive),clip[0]*2)
+    let remaining=Math.min(stride,clip[0]*2)
     do {
       const step=Math.min(remaining,16)
       advance(j,clip,step,rest,clipId,!j.form&&j.blendMs<300?transitionDt/(dt||1):1)
@@ -192,13 +197,16 @@ const vaneBirdMotion = (() => {
   }
   function play(slot, dt, realMs, rest, energy, draw) {
     if (!slot) return
-    const before = slot.track.current
+    const before = slot.track.current, oldId=slot.gate.id, pending=slot.gate.pending
     slot.track.tick(slot, dt, realMs, rest)
     pose(slot, dt, rest, energy, draw)
-    if (before !== slot.track.current) changed()
+    slot.gate.observe(slot,rest||!state.motion)
+    if (before !== slot.track.current || oldId!==slot.gate.id || pending!==slot.gate.pending) changed()
   }
   return {library, groups, action, liveKey,
     liveState(){return board && {kind:board.kind, key:board.track.key, rules:board.rules, fixed:board.fixed, playing:board.track.current}},
+    get previewGate(){return sample?.gate},
+    get boardGate(){return board?.gate},
     get previewAction(){ return sample?.track.current },
     get previewMain(){ return sample?.track.main },
     live(svg,kind,bindings){release(board,svg);board=bind(svg,kind,bindings,1,board);route()},
@@ -211,25 +219,22 @@ const vaneBirdMotion = (() => {
       if(fixed) sample.fixed=fixed
       sample.step=step;sample.key=key;sample.rules=rules
     },
-    tryResult(key){
-      if(!sample) return
-      sample.track.reset()
-      sample.track.result(sample,key,true)
-      changed()
-    },
     tryIdle(){
       if (!sample) return
       sample.track.improvise(sample,true)
       changed()
     },
-    follow(){ sample?.track.reset() },
+    follow(){ if(sample){sample.track.reset();sample.force=true} },
+    suspend(){
+      for (const slot of [board,sample]) if(slot){slot.track.reset();slot.gate.clear()}
+    },
     paint(dt,rest,energy,draw,preview){
       const realMs = dt / (state.motionScale || 1)
       play(board,dt,realMs,rest,energy,draw)
       if(sample){
         const elapsed=realMs*sample.rate
         play(sample,elapsed,realMs,rest,energy,preview)
-        if(!rest && !vanePlayback.crossing(sample.joint))sample.step?.(elapsed)
+        if(sample && !rest && sample.gate.settled)sample.step?.(elapsed,sample.gate)
       }
     },
   }

@@ -22,6 +22,12 @@ Vane shows live request flow from agents to providers in Magpie. Expand a reques
 
 In Magpie’s Plugins page, add `npm:magpie-vane`, then open Vane in the sidebar.
 
+### 0.5.2 更新说明
+
+在「外观方案 → 中心形象 → 状态绑定」中选择动作切换方式。默认「完整播放」会在动作就位后至少播完一轮，再从合适的姿态切出。「自然切换」等到下一个合适姿态，「即时响应」收到信号即开始衔接。用「连播四态」对比三档。慢速下等待会更久，请求统计和连线仍实时更新。
+
+原有绑定和短结果偏好继续生效。含 `switchMode` 的方案、备份或 WebDAV 快照请在各设备升级至 0.5.2 后使用。
+
 ### 0.5.1 更新说明
 
 四款中心形象各有四种推荐动作。在「外观方案 → 中心形象 → 状态绑定」中可调整自主动作、请求中穿插、频率和完整结果。穿插不改变请求结果或计数。原有显式绑定保留。使用新动作字段的外观、备份和 WebDAV 快照请在各设备升级至 0.5.1 后互用。

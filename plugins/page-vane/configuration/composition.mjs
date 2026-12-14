@@ -28,9 +28,11 @@ export function validateComposition(row) {
   if (poseBindings !== undefined) {
     exactFields(poseBindings, Object.keys(figures), '未知的中心形象。');
     for (const [kind, rules] of Object.entries(poseBindings)) {
-      exactFields(rules, [...states, 'base', 'speed', 'transition', 'autonomy', 'busyActions', 'fullResult', 'frequency', 'idleActions'], '状态绑定字段无效。');
+      exactFields(rules, [...states, 'base', 'speed', 'transition', 'autonomy', 'busyActions', 'fullResult', 'switchMode', 'frequency', 'idleActions'], '状态绑定字段无效。');
+      if (Object.hasOwn(rules, 'switchMode') && Object.hasOwn(rules, 'fullResult')) throw Error('动作切换方式与旧版结果选项不能同时设置。');
       for (const [key, value] of Object.entries(rules)) {
         const valid = ['autonomy', 'busyActions', 'fullResult'].includes(key) ? typeof value === 'boolean'
+          : key === 'switchMode' ? ['instant', 'natural', 'complete'].includes(value)
           : key === 'frequency' ? ['low', 'normal', 'high'].includes(value)
           : key === 'idleActions' ? Array.isArray(value) && new Set(value).size === value.length && value.every(id => figures[kind].includes(id))
           : key === 'speed' || key === 'transition' ? within(value, .25, 3)

@@ -40,6 +40,7 @@ async function verify(engine) {
                   settings: {},
                   tokens: {},
                   bird,
+                  poseBindings: { [bird]: { speed: 2, autonomy: false } },
                 },
               ],
             },

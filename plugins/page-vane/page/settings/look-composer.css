@@ -252,3 +252,12 @@
 #vane-looks .pose-behavior [hidden] {display:none}
 .pose-range [data-all-actions] {margin-left:auto}
 .pose-pool img {object-fit:contain;filter:drop-shadow(0 1px 1px #13244138)}
+
+/* Keep the switch policy next to the playing example, above the binding list. */
+.pose-switch {padding:4px 0 8px}
+.pose-switch strong {display:block;margin-bottom:7px;font-size:13px}
+#vane-looks .pose-switch button {font-size:12px;min-height:30px}
+.pose-switch #pose-switch-hint {color:var(--soft);margin:6px 2px 0;line-height:1.55}
+.pose-progress {position:absolute;inset:auto 0 0;height:3px;background:var(--settings-line);pointer-events:none}
+.pose-progress span {display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;opacity:.85}
+#vane-looks .combo-stage .pose-progress[hidden] {display:none}

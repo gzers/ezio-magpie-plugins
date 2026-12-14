@@ -285,7 +285,7 @@ const vaneForms = (() => {
     const periods=catalog[kind].periods, keys=Object.keys(periods)
     const weights={}, phase={}, origin={}, tangent={}, velocity={}
     let target, duration, progress=1, clock=0
-    return (id,dt,transitionDt,still)=>{
+    function animate(id,dt,transitionDt,still){
       if(still||!target){
         progress=1;clock=0;target=id
         for(const k of keys){weights[k]=Number(k===id);phase[k]=velocity[k]=0}
@@ -311,8 +311,10 @@ const vaneForms = (() => {
       for(const k of keys)phase[k]=tau*((clock*1000)%periods[k])/periods[k]
       const state=progress<1?'changing':target
       if(svg.dataset.form!==state)svg.dataset.form=state
+      animate.phase=phase[id]/tau
       return draw(weights,phase,clock)
     }
+    return animate
   }
   return {catalog,create}
 })()

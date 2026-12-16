@@ -1,0 +1,226 @@
+const { readFileSync } = require('node:fs');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const ctx = JSON.parse(process.env.KCS_FIXTURE);
+const engine = require(process.env.PLAYWRIGHT_MODULE)[ctx.engine];
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const path = process.env.KCS_SCREENSHOTS;
+async function send(model, thread, input) {
+  const res = await fetch(ctx.gateway + '/backend-api/codex/responses', {
+    method: 'POST',
+    headers: {
+      'session-id': thread,
+      'thread-id': thread,
+      'content-type': 'application/json',
+      originator: 'codex_cli_rs',
+      'user-agent': 'codex_cli_rs/0.177.4',
+    },
+    body: JSON.stringify({ model: model + '/gpt-6.3-astra', stream: true, input }),
+  });
+  const raw = await res.text();
+  if (!res.ok) return { status: res.status };
+  const list = raw
+    .split('\n')
+    .filter((s) => s.startsWith('data: {'))
+    .map((s) => JSON.parse(s.slice(5)));
+  return { status: res.status, item: list.find((e) => e.type === 'response.output_item.done')?.item };
+}
+async function socketTurn(thread, provider, input) {
+  const socket = new WebSocket(ctx.gateway.replace('http:', 'ws:') + '/backend-api/codex/responses', {
+    headers: {
+      'session-id': thread,
+      'thread-id': thread,
+      originator: 'codex_cli_rs',
+      'user-agent': 'codex_cli_rs/0.177.4',
+      'OpenAI-Beta': 'responses_websockets=2026-02-06',
+    },
+  });
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.close();
+      reject(Error('WS timeout'));
+    }, 6000);
+    let item;
+    socket.onopen = () =>
+      socket.send(JSON.stringify({ type: 'response.create', model: provider + '/gpt-6.3-astra', input }));
+    socket.onmessage = (e) => {
+      const event = JSON.parse(e.data);
+      if (event.type === 'response.output_item.done') item = event.item;
+      if (['response.completed', 'error', 'response.failed'].includes(event.type)) {
+        clearTimeout(timer);
+        socket.close();
+        resolve({ item, status: event.type === 'response.completed' ? 200 : event.status });
+      }
+    };
+    socket.onerror = () => reject(Error('WS error'));
+  });
+}
+async function main() {
+  const browser = await engine.launch();
+  const page = await browser.newPage({ viewport: { width: 1360, height: 940 } });
+  const errors = [];
+  const shot = async (name) => {
+    if (path) await page.screenshot({ path: `${path}/${ctx.kind}-${ctx.engine}-${name}.png` });
+  };
+  try {
+    page.setDefaultTimeout(9000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') console.log('page:', m.text().split('?')[0].slice(0, 110));
+    });
+    await page.goto(ctx.url);
+    const nav = page.locator('button[data-plugin-page]').filter({ hasText: 'KCS' });
+    await nav.click();
+    const f = page.frameLocator('iframe.plugin-frame:not(.plugin-panel-frame)');
+    const q = (id) => f.locator('#' + id);
+    const verify = async (text, id = 'check-feedback') => {
+      for (let i = 0; i < 50; i++) {
+        if ((await q(id).innerText()).includes(text)) return;
+        await wait(120);
+      }
+      throw Error('Expected ' + text + ' in ' + id + '; got ' + (await q(id).innerText()));
+    };
+    await q('provider-title').waitFor();
+    await wait(350);
+    await shot('home');
+    const menu = readFileSync(ctx.package + '/page/icons/kcs-menu.svg', 'utf8');
+    assert(menu.includes('currentColor') && !menu.includes('#'));
+    assert(await nav.locator('.nav-pic :is(img,.mask)').isVisible());
+    assert.equal(await q('provider-list').locator('button').count(), 3);
+    await q('refresh-providers').click();
+    await wait(300);
+    await q('run-check').click();
+    await verify('准确读回');
+    await q('channel-restricted').click();
+    assert(await q('restricted-empty').isVisible());
+    await q('channel-overview').click();
+    const thread = randomUUID();
+    const input = (text) => ({ type: 'message', role: 'user', content: [{ type: 'input_text', text }] });
+    const started = await send('test-a', thread, [input('KCS-0123456789abcdef'), { type: 'compaction_trigger' }]);
+    assert.equal(started.item.type, 'compaction');
+    const follow = [started.item, input('Recall')];
+    const checkEvent = async (msg) => {
+      await wait(650);
+      await q('refresh-providers').click();
+      await wait(300);
+      await verify(msg, 'event-bar');
+    };
+    await checkEvent('原生压缩项');
+    assert.equal((await send('test-b', thread, follow)).status, 400);
+    await checkEvent('拒绝');
+    await q('event-link').click();
+    await shot('conflict');
+    assert.equal((await send('test-a', thread, follow)).status, 200);
+    await checkEvent('已恢复');
+    await q('event-link').click();
+    await q('restricted-list').locator('button').click();
+    await verify('接续冲突', 'request-rows');
+    await q('back-to-providers').click();
+    const sibling = randomUUID();
+    const ws = await socketTurn(sibling, 'test-a', [input('KCS-1111111111111111'), { type: 'compaction_trigger' }]);
+    assert.equal(ws.item?.type, 'compaction');
+    await checkEvent('原生压缩项');
+    const messages = [ws.item, input('Recall')];
+    assert.equal((await socketTurn(sibling, 'test-b', messages)).status, 400);
+    await checkEvent('拒绝');
+    assert.equal((await socketTurn(sibling, 'test-a', messages)).status, 200);
+    await checkEvent('已恢复');
+    assert.equal(await q('restricted-list').locator('details').count(), 2);
+    await q('provider-list').locator('button').nth(1).click();
+    await q('run-check').click();
+    await verify('准确读回');
+    assert.equal(await q('observed-mode').innerText(), 'Magpie 摘要');
+    await f.locator('#check-mode + .vane-select button.vane-select-trigger').click();
+    await f.locator('[role=option][data-value=single]').click();
+    await q('run-check').click();
+    await verify('单次原生接口', 'check-results');
+    await verify('原生压缩项', 'observed-mode');
+    await verify('准确读回');
+    await q('provider-list').locator('button').nth(2).click();
+    await q('channel-native').click();
+    await q('enabled').click();
+    await q('apply').click();
+    await verify('已与配置同步', 'native-status');
+    await q('channel-alerts').click();
+    await q('alert-enabled').click();
+    await wait(400);
+    await q('copy-alerts').click();
+    await f.locator('.vane-node-picker-trigger').click();
+    await f.locator('[data-node-choice=test-b]').click();
+    await f.locator('[data-picker-close]').click();
+    await q('copy-confirm').click();
+    await q('copy-dialog').waitFor({ state: 'hidden' });
+    await q('provider-list').locator('button').nth(1).click();
+    await q('channel-alerts').click();
+    assert(!(await q('alert-enabled').isChecked()));
+    await q('open-settings').click();
+    await shot('settings');
+    await q('tab-gateway').click();
+    assert(!(await q('gateway-enabled').isChecked()));
+    await q('tab-about').click();
+    await verify('0.2.0', 'about-version');
+    await q('back-to-providers').click();
+    await page.reload();
+    await nav.click();
+    await q('provider-title').waitFor();
+    await q('provider-list').locator('button').nth(2).click();
+    await q('channel-native').click();
+    assert(await q('enabled').isChecked());
+    await q('channel-alerts').click();
+    assert(!(await q('alert-enabled').isChecked()));
+    await q('channel-overview').click();
+    await q('theme').click();
+    await f.locator('[data-theme-choice=dark]').click();
+    await wait(350);
+    assert.equal(await f.locator('html').getAttribute('data-theme'), 'dark');
+    await shot('dark');
+    await q('theme').click();
+    await f.locator('[data-theme-choice=system]').click();
+    await wait(300);
+    const standalone = await browser.newPage({ viewport: { width: 320, height: 770 } });
+    await standalone.goto(`http://127.0.0.1:${ctx.port}/`);
+    await standalone.locator('#provider-title').waitFor();
+    assert(await standalone.evaluate(() => document.documentElement.scrollWidth <= 320));
+    if (path) await standalone.screenshot({ path: `${path}/${ctx.kind}-${ctx.engine}-narrow.png` });
+    await standalone.close();
+    const expected = readFileSync(ctx.package + '/page/icons/kcs.svg', 'utf8').trim();
+    const image = async (img) =>
+      img.evaluate(async (el) => {
+        await el.decode();
+        return fetch(el.currentSrc).then((r) => r.text());
+      });
+    await page.locator('[data-view=plugins]').first().click();
+    await page
+      .locator('#nav')
+      .getByText(/^(Installed|已安装)$/)
+      .first()
+      .click();
+    const color = page.locator('#view-plugins .pm-list .pm-logo img').first();
+    for (const mode of ['dark', 'light']) {
+      await page.emulateMedia({ colorScheme: mode });
+      await wait(300);
+      assert.equal((await image(color)).trim(), expected);
+      assert(await nav.locator('.nav-pic :is(img,.mask)').isVisible());
+      await shot('list-' + mode);
+    }
+    await color.click();
+    assert.equal((await image(page.locator('.pm-detail .pm-logo img').first())).trim(), expected);
+    assert.deepEqual(errors, []);
+  } catch (err) {
+    await shot('failure');
+    console.log('Errors', errors);
+    throw err;
+  } finally {
+    await browser.close();
+  }
+}
+main().catch((e) => {
+  console.error(
+    String(e).split('?k=')[0].slice(0, 340),
+    e.stack
+      ?.split('\n')
+      .filter((l) => l.includes('hosted.cjs'))
+      .slice(0, 2),
+  );
+  process.exitCode = 1;
+});

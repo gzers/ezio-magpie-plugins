@@ -1,0 +1,275 @@
+<!doctype html>
+<html data-starting lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--KCS_CONTROL-->
+  <title>KCS for Magpie · 供应商接入</title>
+  <link rel="icon" href="icons/kcs.svg">
+  <link rel="stylesheet" href="shared/theme.css">
+  <link rel="stylesheet" href="shared/tokens.css">
+  <link rel="stylesheet" href="shared/surfaces.css">
+  <link rel="stylesheet" href="shared/select.css">
+  <link rel="stylesheet" href="shared/settings.css">
+  <link rel="stylesheet" href="shared/node-picker.css">
+  <link rel="stylesheet" href="shared/theme-picker.css">
+  <link rel="stylesheet" href="shared/startup.css">
+  <link rel="stylesheet" href="shared/form-controls.css">
+  <link rel="stylesheet" href="shared/buttons.css">
+  <link rel="stylesheet" href="shared/activity.css">
+  <link rel="stylesheet" href="shared/notifications.css">
+  <link rel="stylesheet" href="shared/glass.css">
+  <link rel="stylesheet" href="profiles.css">
+  <link rel="stylesheet" href="gateway-status.css">
+  <link rel="stylesheet" href="request-log.css">
+  <link rel="stylesheet" href="settings-shell.css">
+  <link rel="stylesheet" href="channel-check.css">
+  <link rel="stylesheet" href="channel-options.css">
+  <link rel="stylesheet" href="workspace.css">
+  <script src="shared/startup.js" defer></script>
+  <script src="shared/theme.js" defer></script>
+  <script src="shared/select.js" defer></script>
+  <script src="shared/node-picker.js" defer></script>
+  <script src="shared/notifications.js" defer></script>
+  <script src="shared/activity.js" defer></script>
+  <script src="settings.js" defer></script>
+</head>
+<body data-vane-components>
+  <section class="plugin-startup" data-plugin-startup aria-label="KCS 启动状态">
+    <span class="loader-mark startup-mark" hidden aria-hidden="true"><img src="icons/kcs.svg" alt=""></span>
+    <p role="status">正在读取供应商…</p><a href="" data-startup-retry hidden>重试</a>
+  </section>
+  <svg width="0" height="0" aria-hidden="true" class="theme-symbols">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 3-.6 2.4-2 .9-2.2-1.1-2 2 1.1 2.2-.9 2L1 12v2l2.4.6.9 2-1.1 2.2 2 2 2.2-1.1 2 .9L10 23h3l.6-2.4 2-.9 2.2 1.1 2-2-1.1-2.2.9-2L22 14v-2l-2.4-.6-.9-2 1.1-2.2-2-2-2.2 1.1-2-.9L13 3Z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="2.9"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-13.7-4L4 8m0-5v5h5m-5 6a8 8 0 0 0 13.7 4l2.3-2m0 5v-5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+    <symbol id="i-system" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></g></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3.8" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M4.8 4.8l1.4 1.4m11.6 11.6 1.4 1.4M4.8 19.2l1.4-1.4M17.8 6.2l1.4-1.4"
+          />
+        </g>
+      </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          d="M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z"
+        />
+      </symbol>
+  </svg>
+  <header class="appbar">
+    <div class="appbrand"><img src="icons/kcs.svg" alt="">KCS <span>for Magpie</span></div>
+    <small class="offline-label"><span id="version"></span></small>
+    <div class="appbar-actions" role="group" aria-label="插件操作">
+      <button id="theme" class="vane-button vane-button-icon" type="button" aria-label="本页主题" popovertarget="theme-picker"><svg aria-hidden="true"><use href="#i-system" /></svg></button>
+      <button id="open-settings" class="vane-button vane-button-icon" type="button" title="设置" aria-label="设置" aria-haspopup="dialog" aria-controls="settings-view" aria-expanded="false"><svg aria-hidden="true"><use href="#i-settings" /></svg></button>
+      <div id="theme-picker" popover="auto" role="group" aria-label="本页主题">
+        <button type="button" data-theme-choice="system"><svg aria-hidden="true"><use href="#i-system" /></svg>跟随系统</button>
+        <button type="button" data-theme-choice="light"><svg aria-hidden="true"><use href="#i-sun" /></svg>浅色</button>
+        <button type="button" data-theme-choice="dark"><svg aria-hidden="true"><use href="#i-moon" /></svg>深色</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div id="event-bar" class="preview-action" hidden><span role="status"></span><button class="vane-button" id="event-link">查看记录</button><button class="vane-button" id="event-dismiss">关闭</button></div>
+    <header class="workspace-header">
+      <h1>供应商接入</h1>
+      <div class="sync-tools"><small id="sync-state" role="status"></small><button id="refresh-providers" data-compact-activity class="vane-button vane-button-icon" type="button" title="刷新供应商状态，不发起验证" aria-label="刷新供应商状态"><svg aria-hidden="true"><use href="#i-refresh" /></svg></button></div>
+    </header>
+    <section id="no-providers" class="vane-settings-section" hidden>
+      <h2>暂无供应商</h2><p class="helper">在 Magpie 的「供应商」中添加账号和模型，再刷新此页。</p>
+    </section>
+    <div id="provider-workspace">
+      <nav class="provider-sidebar" aria-label="已配置的供应商">
+        <div id="provider-list"></div>
+        <div id="compact-navigation"><select id="mobile-provider" aria-label="选择供应商"></select></div>
+      </nav>
+      <article id="channel-check" aria-labelledby="provider-title">
+        <header class="provider-head">
+          <div class="provider-id"><img alt="" id="provider-icon" width="32" height="32"><div><h2 id="provider-title"></h2><span id="check-route"></span></div></div>
+          <div class="vane-options-tabs" id="channel-tabs" role="tablist" aria-label="渠道详情">
+            <button type="button" role="tab" id="channel-overview" aria-selected="true" aria-controls="view-overview">概览</button>
+            <button type="button" role="tab" id="channel-native" aria-selected="false" aria-controls="view-native" tabindex="-1">原生上下文</button>
+            <button type="button" role="tab" id="channel-restricted" aria-selected="false" aria-controls="view-restricted" tabindex="-1">受限对话 <span id="restricted-count" hidden></span></button>
+            <button type="button" role="tab" id="channel-alerts" aria-selected="false" aria-controls="view-alerts" tabindex="-1">通知</button>
+          </div>
+        </header>
+        <div id="view-overview" class="channel-stack" role="tabpanel" aria-labelledby="channel-overview">
+          <section class="vane-settings-section provider-summary">
+            <div class="access-heading">
+              <div class="provider-route"><span id="overview-entry">Codex</span><span aria-hidden="true" id="overview-arrow">→</span><span>Magpie · <span id="main-port"></span></span><span aria-hidden="true">→</span><span id="provider-host"></span></div>
+              <div class="check-actions">
+                <button id="check-log" type="button" class="vane-button">查看日志</button>
+                <button id="cancel-check" type="button" class="vane-button" hidden>取消</button>
+                <button id="run-check" class="vane-button" type="button" data-tone="primary">验证渠道</button>
+              </div>
+            </div>
+            <div class="vane-setting-row"><label for="check-model"><strong>验证模型</strong><small>只用于测试，不改变 Codex 当前模型。</small></label><select id="check-model" aria-label="验证模型"></select></div>
+            <div class="vane-setting-row"><label for="check-mode"><strong>压缩入口</strong><small>每次验证最多发起三次请求，可能产生费用。</small></label><select id="check-mode" aria-label="压缩入口"><option value="trigger">沿用 Magpie 设置</option><option value="single">单次原生接口</option></select></div>
+            <div id="access-results" class="provider-metrics"></div>
+            <p id="check-feedback" class="helper" role="status"></p>
+          </section>
+          <section class="vane-settings-section compression-report" aria-labelledby="compression-title">
+            <header class="report-heading"><h2 id="compression-title">压缩与续聊</h2><small id="last-checked"></small></header>
+            <div class="compression-overview">
+              <div><span>Magpie 设置</span><strong id="configured-mode"></strong></div>
+              <div><span>最近一次验证产物</span><strong id="observed-mode"></strong></div>
+            </div>
+            <p id="native-warning" hidden>原生压缩已开启。产生原生压缩项后，该对话需由原账号或 Key 继续。关闭开关也不会解除已有的限制。</p>
+            <table class="compression-table">
+              <thead><tr><th scope="col">验证方式</th><th scope="col">压缩结果</th><th scope="col">续聊读回</th></tr></thead>
+              <tbody id="check-results"></tbody>
+            </table>
+            <p id="check-reason" class="helper"></p>
+            <div id="continuity"><strong id="continuity-title"></strong><p id="continuity-help"></p></div>
+          </section>
+          <details class="host-guide"><summary>在 Magpie 中设置</summary>
+            <dl>
+              <dt>账号、模型与推理地址</dt><dd>供应商 → 编辑对应供应商。自定义供应商的主协议使用 API 地址。其他协议在「更多端点」中设置。</dd>
+              <dt>压缩方式与阈值</dt><dd>供应商 → 编辑 → 高级 → 压缩。支持的渠道可勾选「Codex 在此服务商上原生压缩」。关闭后默认由 Magpie 生成摘要。「压缩阈值」和「上下文窗口」在同一区域。</dd>
+              <dt>账号调度与模型测试</dt><dd>供应商 → 编辑 → 高级 → 路由／会话保持，用于设置普通请求的账号调度。在供应商的模型列表使用「测试模型」检查推理连通性。</dd>
+              <dt>查看完整记录</dt><dd>在 Magpie 的会话、用量和路由记录中核对实际账号与传输协议。在 Codex 中选择模型或新开对话。</dd>
+            </dl>
+          </details>
+        </div>
+        <div id="view-native" class="channel-stack" role="tabpanel" aria-labelledby="channel-native" hidden>
+          <section class="vane-settings-section" id="native-form">
+            <header class="report-heading"><h2>历史与笔记 <small class="experiment">实验性</small></h2><button id="copy-native" class="vane-button" type="button">应用到其他渠道</button></header>
+            <label class="vane-setting-row"><span><strong>启用原生历史与笔记</strong><small>仅限已接入实验网关的新对话。Krill 原生读写尚未验证通过。</small></span><input id="enabled" type="checkbox" role="switch"></label>
+            <div class="vane-setting-row"><label for="endpoint"><strong>原生工具后端</strong><small>普通推理及压缩继续使用 Magpie 的供应商配置。</small></label><select id="endpoint" aria-label="原生工具后端"><option value="inherit">源供应商地址</option><option value="custom">自定义地址</option></select></div>
+            <label id="custom-field" hidden><span>后端地址</span><input id="address" class="vane-input" type="url" aria-describedby="address-info native-status" placeholder="https://…/backend-api/codex" autocomplete="off" spellcheck="false"></label>
+            <p class="helper" id="address-info"></p>
+            <footer class="runbar"><span id="native-status" role="status"></span><div><button type="button" id="discard" class="vane-button">撤销更改</button><button id="apply" class="vane-button" data-tone="primary" type="button">保存</button></div></footer>
+          </section>
+          <section class="vane-settings-section" id="native-tools"><h2>实验接入条件</h2><p class="helper" id="native-reasons"></p><p class="helper">需要 Codex 开启原生历史扩展并使用已配置的 Krill 账号。上次国内极速实测中，历史查询和笔记读写均返回 404。网关收到推理请求不代表工具可用。</p><div class="check-actions"><button class="vane-button" id="go-gateway">查看网关</button><button class="vane-button" id="native-log">查看日志</button></div></section>
+        </div>
+        <section id="view-restricted" class="vane-settings-section" role="tabpanel" aria-labelledby="channel-restricted" hidden>
+          <header class="report-heading"><h2>受限对话</h2><button class="vane-button" type="button" id="restrictions-log">查看日志</button></header>
+          <p class="helper">只列出能确认压缩来源的对话。换模型时需继续使用能读取原压缩项的账号或 Key。</p>
+          <div id="restricted-list"></div>
+          <p id="restricted-empty" hidden>暂无已确认的受限对话</p>
+          <p id="restricted-privacy" class="helper"></p>
+        </section>
+        <div id="view-alerts" class="channel-stack" role="tabpanel" aria-labelledby="channel-alerts" hidden>
+          <section class="vane-settings-section" id="alert-preferences">
+            <header class="report-heading"><h2>渠道通知</h2><button id="copy-alerts" class="vane-button" type="button">应用到其他渠道</button></header>
+            <label class="vane-setting-row"><span><strong>启用渠道通知</strong><small>仅在 KCS 页面显示，关闭后仍保留接续记录。</small></span><input type="checkbox" role="switch" id="alert-enabled" data-alert="enabled"></label>
+            <label class="vane-setting-row"><span><strong>首次原生压缩</strong><small>每个对话只提醒一次，提示换账号后的接续限制。</small></span><input type="checkbox" role="switch" data-alert="first"></label>
+            <label class="vane-setting-row"><span><strong>对话接续失败</strong><small>确认由压缩项归属冲突引起时，提示如何恢复。</small></span><input type="checkbox" role="switch" data-alert="conflict"></label>
+            <label class="vane-setting-row"><span><strong>对话恢复接续</strong><small>原账号成功接续后提醒，已有压缩项仍需原账号。</small></span><input type="checkbox" role="switch" data-alert="recovered"></label>
+          </section>
+          <p class="helper">提醒仅在页面可见时显示。记录保留匿名编号，不读取对话标题。</p>
+        </div>
+      </article>
+    </div>
+  </main>
+  <dialog id="confirm-change" aria-labelledby="confirm-label"><h2 id="confirm-label">确认变更</h2><p class="helper">如果 Codex 仍使用当前实验地址，变更后它会失去连接。先将客户端恢复到 Magpie 主入口。</p><div class="check-actions"><button value="cancel" class="vane-button">取消</button><button value="ok" class="vane-button" data-tone="primary">已确认，继续</button></div></dialog>
+  <dialog id="copy-dialog" aria-labelledby="copy-title">
+    <h2 id="copy-title">应用到其他渠道</h2>
+    <p class="helper" id="copy-summary"></p>
+    <div id="copy-picker"></div>
+    <p class="helper" id="copy-exclusions"></p>
+    <div id="copy-diff" aria-label="待应用的变更" hidden></div>
+    <p id="copy-warning" role="status"></p>
+    <footer class="check-actions"><button type="button" id="copy-cancel" class="vane-button">取消</button><button type="button" id="copy-confirm" class="vane-button" data-tone="primary" disabled>确认应用</button></footer>
+  </dialog>
+  <dialog id="settings-view" data-plugin-settings aria-labelledby="settings-title">
+    <header class="vane-options-head vane-settings-width">
+      <div class="vane-options-heading">
+        <button id="back-to-providers" class="vane-settings-back" type="button" aria-label="返回供应商" title="返回供应商"><svg aria-hidden="true"><use href="#i-back" /></svg></button>
+        <h2 id="settings-title">设置</h2>
+      </div>
+      <div class="vane-options-tabs settings-tabs" role="tablist" aria-label="插件设置分类">
+        <button type="button" role="tab" id="tab-general" aria-selected="true" aria-controls="panel-general">常规</button>
+        <button type="button" role="tab" id="tab-gateway" aria-selected="false" aria-controls="panel-gateway" tabindex="-1">网关</button>
+        <button type="button" role="tab" id="tab-log" aria-selected="false" aria-controls="panel-log" tabindex="-1">日志</button>
+        <button type="button" role="tab" id="tab-about" aria-selected="false" aria-controls="panel-about" tabindex="-1">关于</button>
+      </div>
+    </header>
+    <div class="vane-options-content">
+      <div class="vane-settings-stack vane-settings-width">
+        <div id="panel-general" role="tabpanel" aria-labelledby="tab-general" class="general-settings">
+          <section class="vane-settings-section">
+            <header class="section-bar"><h2>供应商状态</h2></header>
+            <div class="vane-setting-row">
+              <label for="provider-refresh"><strong>自动刷新间隔</strong><small>首页可见时更新 Magpie 配置与已有记录。不会自动发起验证。</small></label>
+              <select id="provider-refresh" aria-label="自动刷新间隔">
+                <option value="15">15 秒</option>
+                <option value="30" selected>30 秒</option>
+                <option value="60">60 秒</option>
+                <option value="0">关闭定时刷新</option>
+              </select>
+            </div>
+            <label class="vane-setting-row"><span><strong>显示请求路径</strong><small>在压缩结果中显示接口路径或触发方式。</small></span><input type="checkbox" role="switch" id="show-paths" checked></label>
+          </section>
+          <section class="vane-settings-section">
+            <header class="section-bar"><h2>外观</h2></header>
+            <div class="vane-setting-row" role="radiogroup" aria-labelledby="general-theme-label">
+              <strong id="general-theme-label">默认主题</strong>
+              <div class="vane-setting-choices">
+                <label><input type="radio" name="general-theme" value="system" data-default-theme checked><span>跟随系统</span></label>
+                <label><input type="radio" name="general-theme" value="light" data-default-theme><span>浅色</span></label>
+                <label><input type="radio" name="general-theme" value="dark" data-default-theme><span>深色</span></label>
+              </div>
+            </div>
+          </section>
+        </div>
+        <section class="gateway-card vane-settings-section" id="panel-gateway" role="tabpanel" aria-labelledby="tab-gateway" hidden>
+          <header class="section-bar"><h2 id="gateway-title">独立网关 <small class="experiment">实验性</small></h2><button id="check-gateway" class="vane-button" type="button">检查状态</button></header>
+          <p class="helper">日常使用 Magpie 主入口。实验网关仅用于原生工具，不会修改 Codex 地址。</p>
+          <div class="gateway-details">
+            <label class="vane-setting-row"><span><strong>启动 KCS 网关</strong><small>所有渠道共用一个端口。启动后仍需让 Codex 使用此入口。</small></span><input type="checkbox" role="switch" id="gateway-enabled"></label>
+            <div class="vane-setting-row"><span><strong>监听状态</strong><small>旧版入口只接收 HTTP，Magpie 到上游仍可使用 WS。</small></span><span class="connection-state" id="gateway-state" role="status"></span></div>
+            <div class="vane-setting-row"><span><strong>最近请求</strong><small id="connection-detail"></small></span><span class="connection-state" id="connection-state"></span></div>
+          </div>
+          <p id="restore-feedback" class="helper" role="status"></p>
+          <div class="gateway-entry">
+            <strong id="endpoint-label">KCS 实验地址</strong>
+            <div class="gateway-url-row">
+              <code id="gateway-url" aria-labelledby="endpoint-label" tabindex="0"></code>
+              <button class="vane-button" id="copy-gateway-url" type="button">复制地址</button>
+            </div>
+            <p id="gateway-url-feedback" class="helper" role="status" hidden></p>
+            <p class="helper">兼容 /superba/backend-api/codex 和 /backend-api/codex。停用或改端口前，请确认日常客户端已使用 Magpie 主入口。</p>
+          </div>
+          <details class="gateway-advanced">
+            <summary>高级</summary>
+            <label class="vane-setting-row"><span><strong>随 Magpie 自动启动</strong><small>下次打开 Magpie 时启动网关。手动关闭网关后，此选项仍保留。</small></span><input id="gateway-autostart" type="checkbox" role="switch"></label>
+            <div id="gateway-port-form">
+              <div class="vane-setting-row"><label for="gateway-port"><strong>监听端口</strong><small>默认 43692。所有渠道共用此端口。</small></label><input id="gateway-port" class="gateway-input vane-input" type="text" inputmode="numeric" value="43692" aria-describedby="gateway-port-feedback" autocomplete="off"></div>
+              <div class="gateway-port-actions">
+                <p id="gateway-port-feedback" class="helper" role="status"></p>
+                <button class="vane-button" id="apply-gateway-port" data-tone="primary" type="button" disabled>应用端口</button>
+              </div>
+            </div>
+          </details>
+        </section>
+        <section class="request-log vane-settings-section" id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+          <header class="section-bar">
+            <div class="request-log-title"><h2 id="request-log-title">验证与异常</h2><small>仅本机</small></div>
+            <div class="request-log-toolbar">
+              <select id="request-provider" aria-label="按供应商筛选"><option value="all">全部供应商</option></select>
+              <select id="request-filter" aria-label="筛选最近请求"><option value="all">全部</option><option value="compact">压缩</option><option value="native">原生工具</option><option value="check">渠道验证</option><option value="failed">失败</option></select>
+              <button id="request-follow" class="vane-button" type="button" aria-pressed="true">跟随最新</button>
+            </div>
+          </header>
+          <div id="thread-filter" class="preview-action" hidden><span id="thread-filter-label"></span><button id="clear-thread" class="vane-button" type="button">清除对话筛选</button></div>
+          <div id="request-scroll" class="request-scroll" role="region" aria-label="请求记录列表" tabindex="0">
+            <p id="request-empty" class="helper"></p>
+            <ol id="request-rows"></ol>
+          </div>
+          <footer class="request-log-footer"><span>最近 100 条 · 未知协议表示没有相应记录</span><button id="request-latest" class="vane-button" type="button" hidden>回到最新</button></footer>
+        </section>
+        <section id="panel-about" class="vane-settings-section about-plugin" role="tabpanel" aria-labelledby="tab-about" hidden>
+          <img src="icons/kcs.svg" alt="" width="34" height="34">
+          <div><h3>KCS for Magpie</h3><p><code>magpie-kcs</code> · <span id="about-version"></span></p><p>旧版 <code>magpie-superba@0.1.2</code> · 已发行</p></div>
+          <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/kcs-v0.2.0" target="_blank" rel="noopener noreferrer">发行说明 <span aria-hidden="true">↗</span></a>
+        </section>
+      </div>
+    </div>
+  </dialog>
+</body></html>

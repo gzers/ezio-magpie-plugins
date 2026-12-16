@@ -4,6 +4,8 @@ Magpie 插件项目。首个插件是 [Vane](plugins/page-vane/README.md)，用�
 
 在 Magpie 中添加 `npm:magpie-vane`，或从 GitHub 下载 ZIP 并按本地目录安装。[GitHub Releases](https://github.com/gzers/ezio-magpie-plugins/releases)
 
+[KCS for Magpie](plugins/kcs/README.md) 用于验证 Codex 渠道压缩、续聊和原账号限制，安装标识为 `npm:magpie-kcs`。
+
 源码工作树维护插件包。同仓 `docs/governance-main` 分支维护需求、设计讨论和后续验收资料。
 
 ## 共享组件与独立安装包
@@ -14,9 +16,11 @@ Magpie 插件项目。首个插件是 [Vane](plugins/page-vane/README.md)，用�
 bun tools/build-plugin.mjs page-vane
 bun tools/build-plugin.mjs page-vane --check
 bun tools/build-plugin.mjs page-vane --package
+bun tools/build-plugin.mjs kcs --check
+bun tools/build-plugin.mjs kcs --package
 ```
 
-共同原型使用 `node tools/sync-prototype-ui.mjs /原型目录/Vane` 同步公共 UI，追加 `--check` 核对原型与源码的资源内容。Superba 配置布局也由该命令同步。
+共同原型使用 `node tools/sync-prototype-ui.mjs /原型目录/Vane` 同步公共 UI，追加 `--check` 核对原型与源码的资源内容。KCS 产品布局与原型分别维护，共用主题、基础控件与设置组件。
 
 打包输出位于 `dist/`，其中包含 Vane ZIP 与 SHA-256 校验文件。组件对照页可用 `bun tools/preview-components.mjs /原型目录/Vane` 生成，打开 `dist/vane-components/components.html`。
 

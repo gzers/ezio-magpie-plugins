@@ -17,17 +17,18 @@ const resources = {
   'packages/ui/controls/button/activity.js': 'shared/activity.js',
   'packages/ui/patterns/notifications/notifications.js': 'shared/notifications.js',
   'packages/ui/patterns/notifications/notifications.css': 'shared/notifications.css',
+  'packages/ui/controls/button/button.css': 'vane-buttons.css',
   'packages/ui/styles/theme.css': 'shared-theme.css',
   'packages/ui/styles/tokens.css': 'vane-tokens.css',
   'packages/ui/styles/surfaces.css': 'vane-surfaces.css',
   'packages/ui/styles/materials.js': 'vane-materials.js',
   'packages/ui/controls/select/select.css': 'vane-select.css',
   'packages/ui/controls/select/select.js': 'vane-select.js',
+  'packages/ui/patterns/settings/form-controls.css': 'shared/form-controls.css',
   'packages/ui/patterns/settings/settings.css': 'shared-settings.css',
   'packages/ui/patterns/node-picker/node-picker.css': 'shared-node-picker.css',
   'packages/ui/patterns/node-picker/node-picker.js': 'vane-node-picker.js',
   'packages/ui/patterns/settings/catalog.css': 'icon-catalog.css',
-  'plugins/superba/page/profiles.css': 'superba/profiles.css',
 };
 for (const [source, destination] of Object.entries(resources)) {
   const content = await readFile(join(root, source));

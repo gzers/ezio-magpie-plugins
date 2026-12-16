@@ -1,0 +1,37 @@
+/* Vane's shared settings shell provides the panel, header, tabs and glass sections. */
+body:has(#settings-view[open]) { overflow: hidden; }
+body:has(#settings-view[open]) > :is(.appbar, main) { visibility: hidden; }
+#settings-view[open] { grid-template-rows: auto minmax(0, 1fr); }
+#settings-view::backdrop {
+  background: color-mix(in srgb, var(--page) 87%, transparent);
+}
+#settings-view .settings-tabs { margin-bottom: 0; }
+#settings-view .settings-tabs button { color: var(--text); white-space: nowrap; }
+#settings-view .vane-settings-section { padding: 12px 14px; border-color: var(--settings-line); background: var(--settings-surface); }
+#settings-view .vane-settings-section > .section-bar { padding: 0 0 4px; border-bottom: 0; }
+#settings-view .vane-settings-section > .section-bar h2 { font-size: 13px; font-weight: 600; }
+#settings-view :is(.gateway-details, .gateway-entry, .gateway-advanced, .request-log-footer, .request-scroll) { padding-inline: 0; }
+.general-settings:not([hidden]) { display: grid; gap: 12px; }
+.general-settings .vane-select { flex: none; }
+.about-plugin:not([hidden]) {
+  display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 11px; align-items: center;
+}
+.about-plugin h3 { margin: 0; font-size: 15px; }
+.about-plugin p { margin: 4px 0 0; color: var(--soft); overflow-wrap: anywhere; }
+.about-plugin a { color: var(--accent); white-space: nowrap; text-decoration: none; }
+.about-plugin a:hover { text-decoration: underline; }
+.about-plugin a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 540px) {
+  #settings-view .settings-tabs { justify-content: space-between; width: 100%; }
+  #settings-view .settings-tabs button { flex: 1; }
+}
+@media (max-width: 400px) {
+  #settings-view .settings-tabs button { flex: 1 0 auto; padding-inline: 3px; }
+  .about-plugin:not([hidden]) { grid-template-columns: 38px minmax(0, 1fr); }
+  .about-plugin a { grid-column: 2; justify-self: start; }
+  #settings-view .vane-settings-section { padding-inline: 11px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #settings-view[open] { animation: superba-settings-open 220ms cubic-bezier(.22,.61,.36,1) both; }
+  @keyframes superba-settings-open { from { opacity: 0; } }
+}

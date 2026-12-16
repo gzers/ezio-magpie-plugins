@@ -8,10 +8,11 @@ const [name = 'page-vane', mode] = Bun.argv.slice(2);
 const targets = {
   'page-vane': { directory: 'vane', files: ['projection.mjs', 'options', 'configuration'], browserOptions: true },
   'plugin-sync': { directory: 'plugin-sync', files: ['paths.mjs','state.mjs','service.mjs','discovery.mjs','http.mjs','adapters','sync','presets'] },
+  kcs: { directory: 'kcs', files: ['gateway.mjs','rules.mjs','runtime.mjs','state.mjs','page-service.mjs','request-log.mjs','history.mjs','hooks.mjs','diagnostics.mjs','services.mjs','migration.mjs'] },
   superba: { directory: 'superba', files: ['gateway.mjs', 'rules.mjs', 'runtime.mjs', 'state.mjs', 'page-service.mjs', 'request-log.mjs'] },
 };
 if (!Object.hasOwn(targets, name) || (mode && !['--check', '--package'].includes(mode))) {
-  throw Error('Usage: bun tools/build-plugin.mjs <page-vane|superba|plugin-sync> [--check|--package]');
+  throw Error('Usage: bun tools/build-plugin.mjs <page-vane|kcs|superba|plugin-sync> [--check|--package]');
 }
 const target = targets[name];
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -37,8 +38,16 @@ const resources = name === 'plugin-sync' ? {
   'ui/patterns/node-picker/node-picker.js': 'node-picker.js',
   'ui/patterns/node-picker/node-picker.css': 'node-picker.css',
   'ui/patterns/settings/settings.css': 'settings.css',
-  'icons/catalog/catalog.js': 'catalog.js',
-  'icons/assets': 'icons',
+  ...(name === 'kcs' ? {
+    'ui/patterns/settings/form-controls.css': 'form-controls.css',
+    'ui/patterns/startup/startup.css': 'startup.css', 'ui/patterns/startup/startup.js': 'startup.js',
+    'ui/patterns/startup/logo-motion.css': 'logo-motion.css',
+    'ui/styles/surfaces.css': 'surfaces.css', 'ui/styles/glass.css': 'glass.css',
+    'ui/patterns/theme-picker/theme.css': 'theme-picker.css', 'ui/patterns/theme-picker/theme.js': 'theme.js',
+    'ui/controls/button/button.css': 'buttons.css', 'ui/controls/button/activity.css': 'activity.css',
+    'ui/controls/button/activity.js': 'activity.js', 'ui/patterns/notifications/notifications.js': 'notifications.js',
+    'ui/patterns/notifications/notifications.css': 'notifications.css',
+  } : {'icons/catalog/catalog.js': 'catalog.js', 'icons/assets': 'icons'}),
   ...(target.browserOptions && {
     'ui/controls/button/button.css': 'buttons.css',
     'ui/patterns/notifications/notifications.js': 'notifications.js',

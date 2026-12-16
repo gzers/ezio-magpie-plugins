@@ -1,0 +1,115 @@
+/* Vane overview icon group uses the shared control glass, rim and selection surfaces. */
+.theme-symbols {
+  position: absolute;
+}
+.appbar {
+  flex-wrap: wrap;
+  column-gap: var(--vane-gap-md);
+}
+.appbar-actions {
+  margin-inline-start: auto;
+}
+.appbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  border-radius: 24px;
+  background: var(--tool-glass);
+  box-shadow: inset 0 0 0 1px var(--tool-rim);
+}
+.appbar-actions .vane-button-icon {
+  --button-ink: var(--soft);
+}
+@media (max-width: 440px) {
+  .appbar-actions {
+    padding: 2px;
+  }
+}
+#theme-picker svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#theme-picker button {
+  white-space: nowrap;
+}
+#theme-picker {
+  background: var(--vane-popup-surface);
+  backdrop-filter: var(--vane-popup-blur);
+  -webkit-backdrop-filter: var(--vane-popup-blur);
+}
+#confirm-change {
+  width: min(400px, 92%);
+  padding: 18px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--soft-stroke);
+  border-radius: var(--vane-radius-panel);
+}
+#confirm-change .check-actions {
+  border: none;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+#confirm-change::backdrop,
+#copy-dialog::backdrop {
+  background: #11182160;
+  backdrop-filter: blur(4px);
+}
+.provider-summary .vane-select {
+  max-width: min(54%, 340px);
+}
+.provider-summary .vane-select-trigger {
+  max-width: 100%;
+}
+.provider-metrics {
+  margin-top: 12px;
+}
+#provider-list {
+  max-height: calc(100dvh - 66px);
+  overflow: auto;
+}
+#event-bar {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: var(--vane-radius-panel);
+  background: var(--tool-selected);
+}
+#event-bar span {
+  flex: 1 1 170px;
+}
+#restricted-list button {
+  margin: 0 0 12px 20px;
+}
+#request-rows .request-row {
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+}
+#request-rows .request-result {
+  max-width: 130px;
+  overflow-wrap: anywhere;
+}
+#request-rows .request-operation {
+  grid-column: 2;
+}
+#gateway-url {
+  overflow-wrap: anywhere;
+}
+#check-model + .vane-select span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#provider-workspace [hidden],
+body [hidden] {
+  display: none !important;
+}
+@media (max-width: 600px) {
+  #request-rows .request-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #request-rows .request-operation {
+    grid-column: 1/-1;
+  }
+}

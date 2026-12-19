@@ -2,13 +2,15 @@
 
 Magpie 插件项目。首个插件是 [Vane](plugins/page-vane/README.md)，用于查看客户端请求经 Magpie 流向哪些渠道。
 
-在 Magpie 中添加 `npm:magpie-vane`，或从 GitHub 下载 ZIP 并按本地目录安装。[GitHub Releases](https://github.com/gzers/ezio-magpie-plugins/releases)
+在 Magpie 的「插件 → 发现」搜索 Vane，或直接添加 `npm:magpie-vane`。也可以从 [GitHub Releases](https://github.com/gzers/ezio-magpie-plugins/releases) 下载 ZIP 并按本地目录安装。
 
 [KCS for Magpie](plugins/kcs/README.md) 用于验证 Codex 渠道压缩、续聊和原账号限制，安装标识为 `npm:magpie-kcs`。
 
 源码工作树维护插件包。同仓 `docs/governance-main` 分支维护需求、设计讨论和后续验收资料。
 
 ## 共享组件与独立安装包
+
+Magpie 的 GitHub 市场按仓库识别插件，只读取默认分支根目录的 `package.json`。本仓库的市场入口指向 Vane，并以 `private: true` 防止从根目录误发包。Vane 的 npm 包和 ZIP 都从 `plugins/page-vane/` 构建。更新 Vane 包描述后运行 `node tools/sync-vane-market.mjs`，同步后可加 `--check` 复核。
 
 `packages/ui/` 维护主题、材质、设置与节点选择器。`packages/icons/` 维护图库、图形与匹配规则。插件目录中的 `page/shared/` 由下列命令生成，Magpie 安装时可直接读取同一目录内的资源。
 

@@ -13,17 +13,19 @@ function remember(map, key, value, limit = 60) {
 }
 let traceRead = null, traceSeq = 0, traceAccess = 'loading'
 let traceRefreshQueued = false
-let reopening = false, noticedRestart = false
+let reopenAfter = 0, noticedRestart = false
 
 async function api(path, signal) {
   const response = await fetch(`api/${path}`, { signal, headers: { 'X-Vane-Key': apiKey }, cache: 'no-store' })
-  if (response.status === 401 && pageVisible() && !signal.aborted && !reopening) {
+  if (response.status === 401 && pageVisible() && !signal.aborted && performance.now() >= reopenAfter) {
     if (document.querySelector('#vane-options[open]')) {
       if (!noticedRestart) window.dispatchEvent(new Event('vane-service-renewed'));
       noticedRestart = true;
     } else {
       // WebKit can retain the document when reloading a sandboxed frame.
-      reopening = true
+      // An interrupted WebKit navigation can leave this document alive.
+      // Coalesce concurrent failures, but allow a fresh 401 to retry later.
+      reopenAfter = performance.now() + 2500
       const next = new URL(location.href)
       next.searchParams.set('_vane', Date.now())
       next.searchParams.delete('_vane_retry')

@@ -89,6 +89,10 @@ function start(base, { storage, legacy, tools }, input) {
   const pendingArchives = new Map();
   const readCalendar = hostCalendar(profileDirectory(input));
   const instance = instanceKey(base, input, manifest.version);
+  // A hot upgrade can start a short-lived plugin host before replacing it.
+  // A 401 tells an older, already open board to navigate away. Don't send
+  // that one-way signal from a listener that is still being replaced.
+  const handoff = performance.now() + 2000;
   let board, nonce, previousSettingsKeys, compositionSettingsKeys, webdav;
   const html = async scope => (await board).replace('<!--VANE_API-->',
     `<meta name="vane-api" content="${nonce}"><meta name="vane-options" content="${encodeURIComponent(JSON.stringify(flatOptions(storage.read(), scope)))}"><meta name="vane-service" content="${origin}"><meta name="vane-version" content="${manifest.version}"><meta name="vane-options-writable" content="true"><script>${recoveryScript}</script>`);
@@ -185,7 +189,14 @@ function start(base, { storage, legacy, tools }, input) {
     if (key === 'api/icon-image') return settingsEndpoint({ key, req, url, headers: cors, storage, tools, nonce });
     const pageKey = req.headers.get('X-Vane-Key');
     if (!pageKey) return new Response(null, { status: 403, headers: cors });
-    if (pageKey !== nonce && !(key === 'api/config' && (compositionSettingsKeys.includes(pageKey) || previousSettingsKeys.includes(pageKey)))) return new Response(null, { status: 401, headers: cors });
+    if (pageKey !== nonce) {
+      const previous = compositionSettingsKeys.includes(pageKey) || previousSettingsKeys.includes(pageKey);
+      if (!previous || key !== 'api/config') {
+        const remaining = handoff - performance.now();
+        if (previous && req.method === 'GET' && remaining > 0) await Bun.sleep(remaining);
+        return new Response(null, { status: 401, headers: cors });
+      }
+    }
     if (key === 'api/config' && pageKey !== nonce && !compositionSettingsKeys.includes(pageKey) && storage.read().schemaVersion === 3) {
       return Response.json({error:'外观格式已升级，请刷新 Vane 页面后继续。'}, {status:409,headers:cors});
     }

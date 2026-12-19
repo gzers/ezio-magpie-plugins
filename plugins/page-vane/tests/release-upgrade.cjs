@@ -18,7 +18,13 @@ async function main() {
   try {
     const page = await browser.newPage();
     page.setDefaultTimeout(14000);
-    await page.goto(origin);
+    const openHost = async () => {
+      await page.goto(origin);
+      // A new temporary Magpie profile shows the host privacy note above the
+      // plugin iframe. Suppress just that first-run overlay, as in hosted.cjs.
+      await page.addStyleTag({ content: '.pnote{display:none!important}' });
+    };
+    await openHost();
     const tab = page.locator('button[data-plugin-page]').filter({ hasText: /Vane|概览/ });
     await tab.click();
     const board = page.frameLocator('iframe.plugin-frame:not(.plugin-panel-frame)');
@@ -34,7 +40,17 @@ async function main() {
     assert.equal(await sideVersion.getAttribute('content'), start);
     const initial = await metrics.allTextContents();
     const evidence = { engine, browser: browser.version(), channel: npm ? 'npm' : 'zip', start, target, initial,
-      visibility: await side.evaluate(() => document.visibilityState), navigations: [] };
+      visibility: await side.evaluate(() => document.visibilityState), navigations: [], transport: [] };
+    const capture = (event, kind, value) => {
+      if (!evidence.begin || evidence.transport.length >= 60) return;
+      if (!['document', 'fetch', 'script'].includes(event.resourceType())) return;
+      evidence.transport.push({ ms: Date.now() - evidence.begin, type: event.resourceType(), [kind]: value });
+    };
+    side.on('requestfailed', request => capture(request, 'error', request.failure()?.errorText?.match(/ERR_[A-Z_]+/)?.[0] || 'interrupted'));
+    side.on('response', response => {
+      if (response.request().isNavigationRequest() || response.status() >= 400)
+        capture(response.request(), 'status', response.status());
+    });
     if (process.env.VANE_UPGRADE_FULLSCREEN === '1') {
       await side.locator('#fullscreen').click();
       await side.waitForFunction(() => Boolean(document.fullscreenElement));
@@ -44,7 +60,8 @@ async function main() {
       if (process.env.VANE_UPGRADE_EVIDENCE) writeFileSync(process.env.VANE_UPGRADE_EVIDENCE, JSON.stringify(evidence, null, 2) + '\n');
     };
     side.on('framenavigated', frame => {
-      if (frame === side.mainFrame()) evidence.navigations.push({ ms: Date.now() - evidence.begin, automatic: true });
+      if (frame === side.mainFrame()) evidence.navigations.push({ ms: Date.now() - evidence.begin, automatic: true,
+        serviceDocument: frame.url().startsWith(service) });
     });
     const config = (scope, patch) => board.locator('body').evaluate(async (_, { scope, patch }) => {
       const headers = { 'X-Vane-Key': document.querySelector('meta[name=vane-api]').content, 'Content-Type': 'application/json' };
@@ -79,7 +96,7 @@ async function main() {
     if (npm) {
       await page.evaluate(async () => { await api('plugins/upgrade', { spec: 'magpie-vane' }); await window.loadPluginPages(); });
     } else {
-      await page.goto(origin);
+      await openHost();
       await tab.click();
     }
     assert.equal(JSON.parse(readFileSync(manifest, 'utf8')).version, target);
@@ -100,7 +117,7 @@ async function main() {
       record();
       if (!dwellSeconds) throw error;
       // The sustained run needs both new surfaces. Reopen only the host page and retain the finding.
-      await page.goto(origin);
+      await openHost();
       await tab.click();
       await embeddedReady();
       evidence.embeddedManuallyReopened = true;
@@ -122,6 +139,22 @@ async function main() {
       if (evidence.fullscreenBefore) evidence.fullscreenAfter = await side.evaluate(() => Boolean(document.fullscreenElement));
       assert.ok(evidence.navigations.length >= 1, 'Original tab must navigate automatically');
       assert.equal(new URL(side.url()).searchParams.get('window'), '24');
+      // The new document (and its version meta tag) precedes initial data.
+      // Check both clients' actual connection and archive, not just navigation.
+      for (const surface of [board, side]) {
+        await surface.locator('#live-metric-value').filter({ hasText: /^0$/ }).waitFor();
+        await surface.locator('body').evaluate(() => new Promise((resolve, reject) => {
+          const started = performance.now();
+          function poll() {
+            if (typeof connection !== 'undefined' && connection === 'online' && archiveState === 'ready' &&
+                lastCursor && !stream.signal.aborted && pageVisible()) return resolve();
+            if (performance.now() - started > 12000) return reject(Error('Upgraded board did not receive its initial snapshot'));
+            setTimeout(poll, 50);
+          }
+          poll();
+        }));
+      }
+      evidence.dataReadyMs = Date.now() - evidence.begin;
       const reading = async (stage, active, archived) => {
         if (!evidence.dwell) evidence.dwell = [];
         const surfaces = [];
@@ -162,6 +195,11 @@ async function main() {
       await dwell('recovery', dwellSeconds, stage => reading(stage, 0, 1));
     } catch (error) {
       evidence.failure = error.message;
+      evidence.clients = await Promise.all([board, side].map(surface => surface.locator('body').evaluate(() => ({
+        visible: pageVisible(), connection, archiveState, active: activityRows.size,
+        cursor: lastCursor?.seq, traceAccess, phases: [...activityRows.values()].map(row => row.phase),
+        states: [...document.querySelectorAll('#requests .status')].map(item => item.dataset.phase),
+      })).catch(() => null)));
       evidence.lastVersion = await sideVersion.getAttribute('content', { timeout: 1000 }).catch(() => null);
       throw error;
     } finally { record(); }

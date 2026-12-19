@@ -256,11 +256,19 @@ async function run(engine) {
       );
     await visibility(false);
     await surfaces[0].frame.waitForFunction(() => !pageVisible() && !requestScope.pending && !flowFrame);
+    for (let i = 0; i < 80 && host.streamCount() !== 1; i++) await wait(100);
+    assert.equal(host.streamCount(), 1, 'Hidden client must unsubscribe');
+    const priorSubscriptions = host.metrics.streams;
     host.publish([route('keep', 'done', 'old', { status: 200 }), route('next', 'responding')]);
     await visibility(true);
     await until(
       () => activityRows.size === 1 && activityRows.has('next') && !requestScope.result && !requestScope.pending
     );
+    // The snapshot can arrive before the replacement event subscription.
+    // Publish the disposable diagnostic events only once both clients listen.
+    for (let i = 0; i < 80 && host.streamCount() !== 2; i++) await wait(100);
+    assert.equal(host.streamCount(), 2);
+    assert.ok(host.metrics.streams > priorSubscriptions);
     // A diagnostic log has a fixed lifetime and does not expose host values.
     host.publish(
       Array.from({ length: 560 }, (_, i) => route('discard' + i, 'done', 'private-target', { kind: 'mcp' }))

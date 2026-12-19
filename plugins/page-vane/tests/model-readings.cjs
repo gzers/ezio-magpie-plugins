@@ -25,7 +25,8 @@ async function check(engine) {
     await card('river').click();
     assert.deepEqual(await order(), before);
     assert.equal(await page.locator('#provider-models .model-reading').count(), 3);
-    assert.equal(await page.locator('#provider-models .model-detail-head strong').textContent(), '186 tok/s');
+    assert.equal(await page.locator('#provider-models .model-detail-head strong').textContent(), '已测 186 tok/s');
+    assert.match(await page.locator('#provider-models .model-detail-head').textContent(), /1 等待/);
     await page.keyboard.press('Escape');
     for (const [width, height] of [[1100,760],[540,960],[390,844],[900,420],[280,700],[1080,1920]]) {
       await page.setViewportSize({ width, height });

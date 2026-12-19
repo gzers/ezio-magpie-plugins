@@ -299,3 +299,29 @@ test('round-trips distinguishable and equivalent old ledger rows across cursors 
     expect(await host.detail(legacy + '2')).toMatchObject({ status: 'ambiguous', missing: ['identity'] });
   } finally { host.stop(); }
 });
+
+test('CLI counts each model once, resolves trace-only tools and preserves ambiguous completions', async () => {
+  const rows = [
+    { id: 'a', phase: 'attempt_done', attempt: 2 }, { id: 'a', attempt: 1 },
+    { id: 'b', phase: 'responding', kind: 'collab_spawn' },
+    { id: 'c', phase: 'attempt_done' }, { id: 'd', phase: 'attempt_done' },
+    { id: 'e', kind: 'mcp' }, { id: 'f', source: 'probe' }, { id: 'g', phase: 'done' },
+    { id: 'h', kind: 'web_search' }, { id: 'i', phase: 'responding', time: 'invalid' },
+  ].map(r => ({ time: t, phase: 'attempt', attempt: 1, ...r }));
+  let allowed = true;
+  const host = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch(req) {
+    if (new URL(req.url).pathname.endsWith('/snapshot')) return Response.json({ cursor: 'test:14', routes: rows });
+    return allowed ? Response.json({ routes: [{ id: 10, kind: 'collab_spawn' }, { id: 12, kind: 'web_search' }] }) : new Response('', { status: 403 });
+  } });
+  try {
+    const action = createToolController({ gateway: host.url }).activity_get;
+    const first = await action.execute({}, {});
+    expect(first.concurrent).toBe(2);
+    expect(first.routes.map(r => [r.id, r.attempt, r.direction])).toEqual([['a', 2, null], ['b', 1, 'returning']]);
+    expect(first.other.map(r => r.purpose)).toEqual(['search', 'pending', 'mcp', 'probe', 'search']);
+    allowed = false;
+    const next = await action.execute({}, {});
+    expect(next.concurrent).toBe(1);
+    expect(next.other.filter(r => r.purpose === 'pending')).toHaveLength(3);
+  } finally { host.stop(true); }
+});

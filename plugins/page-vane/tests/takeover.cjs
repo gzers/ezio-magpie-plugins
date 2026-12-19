@@ -11,7 +11,7 @@ async function main() {
     browser = await chromium.launch();
     const page = await browser.newPage();
     await page.goto(fixture.url + '?window=all');
-    const live = page.getByRole('button', { name: /实时并发.*3 条并发/ });
+    const live = page.getByRole('button', { name: /实时并发.*3 条在途/ });
     await live.waitFor();
     const firstKey = await page.locator('meta[name="vane-api"]').getAttribute('content');
     const init = `const module = await import(${JSON.stringify(fixture.modulePath)}); await module.default.server(); console.log('ready'); setInterval(() => {}, 1000);`;

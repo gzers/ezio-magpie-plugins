@@ -55,7 +55,7 @@ window.vanePoseReview = (() => {
   }
   function resolve({mood,signal,result,attempt},active=[]) {
     if(['history','offline','replay'].includes(mood))return null
-    const step = flow => flow.phase==='responding'?'output':flow.phase==='attempt_done'||flow.attempt>1?'retry':
+    const step = flow => flow.phase==='responding'?'output':flow.phase==='attempt_done'?'dispatch':flow.attempt>1?'retry':
       flow.phase==='attempt'?'dispatch':flow.phase==='started'?'arrival':null
     const busy = new Set(active.map(step))
     for(const key of ['output','retry','dispatch','arrival'])if(busy.has(key))return key
@@ -97,7 +97,7 @@ window.vanePoseReview = (() => {
           <p data-pool-hint></p>
         </div>
       </div>
-      <details><summary>并发与回退规则</summary><p>回传、重试、发送、接收依次优先。已有分阶段绑定在重新选择时按组更新。</p><p>请求和连线实时更新。等待切换时只保留最新目标，相同动作继续播放。手动试播会直接切换。</p><p>连播四态时，前三个动作播到约三分之一就会收到切换信号。预览下方的细线表示首轮进度。</p><p>轮换已选动作，跳过当前主动作。每轮不重复，播完回到当前状态。历史、回放和离线时使用基础形态。</p></details>`
+      <details><summary>并发与回退规则</summary><p>概览跟随整板，点节点只看经过它的请求，展开单条后跟随该请求改道。回传、重试、发送、接收依次优先。尝试结束不等于最终失败。</p><p>范围内仍有请求时，单条结果只在对应位置反馈。全部结束后，概览和节点会短暂等候，新的请求可撤销未播放的结果。混合结果只显示计数。即时响应和单条请求直接处理。</p><p>请求和连线实时更新，等待切换时只保留最新目标。手动试播直接切换。连播四态时，前三个动作播到约三分之一就会收到切换信号。预览下方的细线表示首轮进度。</p><p>轮换已选动作，跳过当前主动作。每轮不重复，播完回到当前状态。历史、回放和离线时使用基础形态。</p></details>`
     tabs.hidden=sheet.hidden=true
     const follow=document.createElement('button')
     follow.type='button';follow.dataset.livePose='';follow.textContent='跟随请求';follow.hidden=true
@@ -237,7 +237,7 @@ window.vanePoseReview = (() => {
       const frequency = draft.frequency || 'normal'
       for (const button of sheet.querySelectorAll('[data-frequency]')) button.setAttribute('aria-pressed', String(button.dataset.frequency === frequency))
       const [low,high] = vanePlayback.intervals[frequency]
-      sheet.querySelector('[data-interval]').textContent = `${busyActions.checked?'空闲或持续请求':'持续空闲'} ${low}–${high} 秒后穿插一次。`
+      sheet.querySelector('[data-interval]').textContent = `${busyActions.checked?'空闲或持续请求':'持续空闲'} ${low}–${high} 秒后穿插一次。查看单条请求时暂停穿插。`
       const primary = vaneBirdMotion.action(figure,draft,vaneBirdMotion.previewMain,fixed)
       const choices = vanePlayback.choices(figure,draft,fixed)
       for (const button of pool.children) {
@@ -294,7 +294,7 @@ window.vanePoseReview = (() => {
       if (draft.switchMode && draft.switchMode!=='complete') edits.switchMode=draft.switchMode
       if (!draft.switchMode && draft.fullResult===false) edits.fullResult=false
       if (draft.autonomy === false) edits.autonomy = false
-      if (draft.busyActions === false) edits.busyActions = false
+      if (typeof draft.busyActions==='boolean') edits.busyActions=draft.busyActions
       if (draft.frequency && draft.frequency !== 'normal') edits.frequency = draft.frequency
       if (draft.idleActions) edits.idleActions = [...draft.idleActions]
       for(const {key} of rates)if(draft[key]&&draft[key]!==1)edits[key]=draft[key]
@@ -319,7 +319,7 @@ window.vanePoseReview = (() => {
       syncVaneSelects(sheet)
       if(isBird)for(const button of controls.children)button.setAttribute('aria-pressed',String(button.dataset.shortcut===fixed))
       sheet.querySelector('[data-pose-all]').disabled=draft.autonomy===false&&rows.every(({select})=>select.value==='fixed')
-      sheet.querySelector('[data-pose-reset]').disabled=![...keys,'autonomy','busyActions','fullResult','switchMode','idleActions','frequency'].some(k=>Object.hasOwn(edits,k))
+      sheet.querySelector('[data-pose-reset]').disabled=![...keys,'autonomy','fullResult','switchMode','idleActions','frequency'].some(k=>Object.hasOwn(edits,k)) && edits.busyActions===false
       exported={...saved}
       if(Object.keys(edits).length)exported[figure]=edits
       else delete exported[figure]
@@ -340,7 +340,7 @@ window.vanePoseReview = (() => {
     }
     follow.onclick=()=>{ vaneBirdMotion.follow(); setPreview(undefined) }
     tabs.onclick=e=>{if(e.target.dataset.poseView)show(e.target.dataset.poseView==='rules')}
-    sheet.querySelector('[data-pose-reset]').onclick=()=>{for(const k of [...keys,'autonomy','busyActions','fullResult','switchMode','idleActions','frequency'])delete draft[k];setPreview(undefined)}
+    sheet.querySelector('[data-pose-reset]').onclick=()=>{for(const k of [...keys,'autonomy','busyActions','fullResult','switchMode','idleActions','frequency'])delete draft[k];draft.busyActions=false;setPreview(undefined)}
     sheet.querySelector('[data-pose-all]').onclick=()=>{for(const k of keys)draft[k]='fixed';draft.autonomy=false;setPreview(undefined)}
     for(const event of ['vane-viewchange','vane-form-idle'])window.addEventListener(event,()=>{if(stage.closest('[data-drawer=preview]')&&!sheet.hidden)refresh()})
     return {

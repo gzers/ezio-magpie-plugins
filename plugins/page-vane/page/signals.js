@@ -17,9 +17,10 @@ function routeSignal() {
   }
   if (!state.period.live) return { phase: 'idle' }
   const active = liveFlows().filter(flowInFocus)
-  if (active.length) return active.find(flow => flow.phase === 'responding') || active[0]
+  if (active.length) return active.find(flow => flow.phase === 'responding') ||
+    active.find(flow => flow.phase === 'attempt' && flow.attempt > 1) || active.find(flow => flow.phase === 'attempt') || active[0]
   if (connection === 'offline') return { phase: 'offline' }
-  return terminalSignal || { phase: 'idle' }
+  return requestScope.result || { phase: 'idle' }
 }
 
 // An interrupted transition restarts from the currently painted values. The wing clock keeps its phase.

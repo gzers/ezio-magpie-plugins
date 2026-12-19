@@ -4,17 +4,20 @@ const modelOrders = new Map()
 function providerModelGroups() {
   const groups = new Map()
   for (const flow of state.playback ? [] : liveFlows()) {
-    if (!flow.provider || !['attempt', 'responding'].includes(flow.phase)) continue
+    if (!flow.provider || !['attempt', 'attempt_done', 'responding'].includes(flow.phase)) continue
     if (!groups.has(flow.provider)) groups.set(flow.provider, new Map())
     const models = groups.get(flow.provider), name = flow.model || '模型未知'
-    if (!models.has(name)) models.set(name, { name, count: 0, waiting: 0, unmeasured: 0, measured: 0, rate: 0 })
+    if (!models.has(name)) models.set(name, { name, count: 0, waiting: 0, dispatching: 0, deciding: 0, unmeasured: 0, measured: 0, rate: 0 })
     const model = models.get(name)
     model.count++
-    if (flow.phase === 'attempt') model.waiting++
+    const stage = stageOf(flow)
+    if (stage === 'send') model.dispatching++
+    else if (stage === 'wait') model.waiting++
+    else if (stage === 'result') model.deciding++
     else {
       const rate = flow.liveRate
       if (Number.isFinite(rate)) { model.rate += rate; model.measured++ }
-      else model.unmeasured++
+      else {model.unmeasured++;model.note=rateNote(flow)}
     }
   }
   for (const [id, models] of groups) {
@@ -28,7 +31,11 @@ function providerModelGroups() {
   return groups
 }
 function modelRateLabel(model, unit = true) {
-  if (!model.measured) return model.unmeasured ? '待测' : '待首内容'
+  if (!model.measured) {
+    if (model.unmeasured) return model.note || '待测'
+    if (model.dispatching) return '发出中'
+    return model.waiting ? '待首内容' : '待结果'
+  }
   return `${model.unmeasured ? '≥' : ''}${Math.round(model.rate)}${unit ? ' tok/s' : ''}`
 }
 function totalModelRate(models) {
@@ -39,8 +46,17 @@ function modelName(name) { return name.replace(/^gpt-/i, 'GPT-').replace(/-(astr
 function modelSpeedMarkup(model) {
   return `<span class="model-speed"${model.measured ? ' data-measured' : ''}>${modelRateLabel(model, false)}${model.measured ? '<small class="model-unit"> tok/s</small>' : ''}</span>`
 }
+function modelStages(models, showUnmeasured = false) {
+  const sum = key => models.reduce((total, model) => total + model[key], 0)
+  const stages = [['dispatching', '发出'], ['waiting', '等待'], ['deciding', '待结果']]
+  if (showUnmeasured) stages.push(['unmeasured', '待测'])
+  return stages.map(([key, label]) => {
+    const count = sum(key)
+    return count ? ' · ' + count + ' ' + label : ''
+  }).join('')
+}
 function modelRow(model) {
-  return `<span class="model-reading"><span class="model-name" title="${model.name}">${modelName(model.name)}</span><small class="model-count">${model.count} 路${model.waiting ? ` · ${model.waiting} 等待` : ''}</small>${modelSpeedMarkup(model)}</span>`
+  return `<span class="model-reading"><span class="model-name" title="${model.name}">${modelName(model.name)}</span><small class="model-count">${model.count} 路${modelStages([model])}</small>${modelSpeedMarkup(model)}</span>`
 }
 function nodeModelReading(models) {
   if (!models?.length) return ''
@@ -62,11 +78,17 @@ function renderModelReadings() {
     const markup = nodeModelReading(models)
     card.toggleAttribute('data-live-models', Boolean(markup))
     card.querySelector('.node-value').hidden = Boolean(markup)
-    updateModelMarkup(card.querySelector('.node-models'), markup)
+    const container = card.querySelector('.node-models')
+    const changed = container.dataset.reading !== markup
+    updateModelMarkup(container, markup)
+    if (changed) {
+      const edge = lastPortGeometry.get(card)
+      if (edge) edge.driftingParts = card.querySelectorAll('.node-symbol, .node-title, .node-value, .node-sub, .model-speed, .model-caption')
+    }
   }
   const models = state.focus && groups.get(state.focus)
   const detail = $('provider-models')
-  const markup = models?.length ? `<div class="model-detail-head"><span>活动模型 · ${models.length}</span><strong>${totalModelRate(models)}</strong></div><div class="model-detail-list">${models.map(modelRow).join('')}</div>` : ''
+  const markup = models?.length ? `<div class="model-detail-head"><span>活动模型 · ${models.length}${modelStages(models,true)}</span><strong>已测 ${models.some(m=>m.measured)?totalModelRate(models).replace('≥',''):'—'}</strong></div><div class="model-detail-list">${models.map(modelRow).join('')}</div>` : ''
   updateModelMarkup(detail, markup)
   updateRequestSpeed()
 }

@@ -95,6 +95,8 @@ const vanePlayback = (() => {
         result(slot, key)
         return
       }
+      if (current?.autonomous && main !== key) reset()
+      if (main !== key) waitMs = 0
       const crossed = !main || (main === 'idle') !== (key === 'idle')
       main = key
       if (!key || crossed || (arriving && current && (!current.autonomous || slot.gate.id!==current.id))) reset()
@@ -147,7 +149,7 @@ const vanePlayback = (() => {
           if(!whole)slot.force=true // preserve a legacy short result only on return
           reset()
         }
-      } else if (slot.gate.id===vaneBirdMotion.action(slot.kind,slot.rules,main,slot.fixed) && !slot.gate.pending && !crossing(slot.joint) && main && (main === 'idle' || slot.rules.busyActions !== false) && slot.rules.autonomy !== false) {
+      } else if (slot.gate.id===vaneBirdMotion.action(slot.kind,slot.rules,main,slot.fixed) && !slot.gate.pending && !crossing(slot.joint) && main && (main === 'idle' || slot.rules.busyActions !== false) && (slot.key !== undefined || state.inspect!=='record') && slot.rules.autonomy !== false) {
         if (!waitMs) waitMs = wait(slot.rules)
         waitMs -= realMs
         if (waitMs <= 0) {

@@ -123,6 +123,8 @@ async function observe(surface, expected, collect = false) {
       active: Number(document.querySelector('#live-metric-value').textContent),
       archived: Number(document.querySelector('#metrics .metric-value').textContent.replaceAll(',', '')),
       nodes: document.querySelectorAll('#plot .node-card').length,
+      responses: typeof logicalFlows === 'undefined' ? null : logicalFlows.filter(r => r.returning).length,
+      clocks: flowClocks.size, clusters: document.querySelectorAll('.current-cluster').length,
       markers: document.querySelectorAll('.current-marker[data-direction="return"]').length,
       action: document.querySelector('.hub .frog-player')?.dataset.action,
       poseFrame: document.querySelector('.hub .frog-player')?.dataset.frame,
@@ -155,7 +157,12 @@ async function observe(surface, expected, collect = false) {
   assert.equal(reading.dpr, dpi);
   assert.deepEqual(reading.viewport, [viewports[scope].width, viewports[scope].height]);
   assert.equal(reading.active, expected);
-  assert.equal(reading.markers, expected);
+  assert.equal(reading.responses ?? reading.markers, expected);
+  if (reading.responses !== null) {
+    assert.equal(reading.clocks, expected);
+    assert.equal(reading.markers, 2 * Math.min(3, expected));
+    assert.equal(reading.clusters, reading.markers);
+  }
   assert.equal(reading.nodes, 6, 'Three agents and three providers stay on the board');
   assert.equal(reading.selectedAppearance, appearance.startsWith('fixture-') ? `${appearance}:1` : appearance);
   const builtins = { default: 'default', 'builtin-reflection': 'reflection', 'builtin-wave': 'silk', 'builtin-halo': 'halo', 'builtin-stars': 'stars', 'builtin-ocean': 'ocean' };

@@ -48,7 +48,7 @@ async function main() {
   const fixture = await serve(['brook', 'lake']);
   let browserServer, browser;
   try {
-    browserServer = await chromium.launchServer({ headless: false, args: [`--window-position=${target}`, '--window-size=730,1280'] });
+    browserServer = await chromium.launchServer({ headless: process.env.VANE_HEADLESS === '1', args: [`--window-position=${target}`, '--window-size=730,1280'] });
     browser = await chromium.connect(browserServer.wsEndpoint());
     const context = await browser.newContext({ viewport: null });
     const page = await context.newPage();
@@ -90,7 +90,7 @@ async function main() {
     assert.equal(fixture.fake.streamCount(), 0);
     fixture.fake.load(['river', 'river']);
     await visibility(true);
-    await inner.getByRole('button', { name: /实时并发.*2 条并发/ }).waitFor();
+    await inner.getByRole('button', { name: /实时并发.*2 条在途/ }).waitFor();
     const resumed = Date.now();
     while (fixture.fake.streamCount() !== 1 && Date.now() - resumed < 5000) await new Promise(resolve => setTimeout(resolve, 25));
     assert.equal(fixture.fake.streamCount(), 1);

@@ -65,6 +65,26 @@ async function verify() {
     assert.equal(windows.filter(ledger => ledger.period === '7d').length, 1);
     assert.equal(windows.filter(ledger => ledger.period === '30d').length, 4);
 
+    // The page's opt-in cache is short-lived. A second surface 700 ms later
+    // verifies the head, and identical totals cannot mask corrections indefinitely.
+    const shared = () => read('last:6h&share=1');
+    const firstCheck = fixture.fake.metrics.ledgers.length;
+    const initial = await shared();
+    await delay(700);
+    assert.deepEqual(await shared(), initial);
+    assert.equal(fixture.fake.metrics.ledgers.length - firstCheck, 5);
+    rows[500] = { ...rows[500], provider: 'late' };
+    await delay(600);
+    assert.equal((await shared()).pairs.find(p => p.provider === 'late').count, 1);
+    assert.equal(fixture.fake.metrics.ledgers.length - firstCheck, 9);
+    rows[0] = { ...rows[0], route_id: 6006, provider: 'new-head' };
+    assert.equal((await shared()).pairs.find(p => p.provider === 'new-head').count, 1);
+    const updatedTotals = { calls: rows.length, errors: 0, canceled: 0, input: rows.length * 2, output: rows.length + 5 };
+    rows[500] = { ...rows[500], out: 6 };
+    fixture.fake.setLedger(rows, updatedTotals);
+    assert.equal((await shared()).pairs.find(p => p.provider === 'late').tokens, 8);
+    console.log('Page overlap, 700 ms offset, expiry, changed head with same timestamp and late metering passed');
+
     fixture.fake.setOnline(false);
     await assert.rejects(read('today'));
     fixture.fake.setOnline(true);

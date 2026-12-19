@@ -4,7 +4,7 @@ const requestFilters = { model: '', status: '' }
 function scopedRequests() {
   return Object.values(traces).filter(item => {
     if (!(item.status === 'active' && state.period.live) && !inPeriod(item.at)) return false
-    return !state.focus || state.focus === 'gateway' ||
+    return (state.inspect === 'record' && item.id === state.selected) || !state.focus || state.focus === 'gateway' ||
       [item.client, item.target, ...item.tries.map(t => t.target)].includes(state.focus)
   }).sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active') || b.at - a.at)
 }
@@ -46,18 +46,21 @@ function renderTraces() {
   const shown = state.inspect === 'record' && !retained.includes(state.selected) ? [...retained, state.selected] : retained
   const markup = shown.map(id => {
     const item = traces[id], status = traceStatus(item), activeFlow = active.get(id)
-    const duration = item.duration !== null ? `${item.duration.toFixed(2)} s`
-      : activeFlow?.phase === 'responding' ? '正在应答' : status === 'active' ? '待首内容'
+    const duration = activeFlow?.phase === 'attempt_done' && item.tries.at(-1)?.httpStatus === 429 ? '429 限流' : item.duration !== null ? `${item.duration.toFixed(2)} s`
+      : activeFlow?.phase === 'responding' ? '正在应答' : status === 'active' ? (activeFlow && stageOf(activeFlow)==='wait' ? '待首内容' : '—')
       : status === 'stale' ? '终态未知' : '总耗时未记录'
-    const arrow = activeFlow?.phase === 'responding' ? '<b aria-label="回传至客户端">←</b>' : '<b aria-label="发往渠道">→</b>'
-    const routeLabel = `${nodeImage(item.client)}${nameOf(item.client)} ${arrow} ${nodeImage(item.target)}${nameOf(item.target)}`
-    const date = item.date ? item.date.slice(5).replace('-', '.') + ' ' + item.time.slice(0, 5) : item.time
+    const quiet = activeFlow && ['assign','wait','result'].includes(stageOf(activeFlow))
+    const arrow = quiet ? `<b aria-label="${directionLabel(activeFlow)}">·</b>` : activeFlow?.phase === 'responding' ? '<b aria-label="回传至客户端">←</b>' : '<b aria-label="请求路径">→</b>'
+    const target = item.target === 'gateway' ? 'Magpie' : nodeImage(item.target) + nameOf(item.target)
+    const routeLabel = `${nodeImage(item.client)}${nameOf(item.client)} ${arrow} ${target}`
+    const date = `<span class="request-day">${item.date.slice(5).replace('-', '.')} </span>${item.time}`
     const source = item.heldSnapshot ? '所读快照' : item.source === 'trace' ? '含轨迹' : item.source === 'ledger' ? '仅账本' : ''
     return `<button type="button" class="request" data-record="${id}"><time class="time" title="${item.date} ${item.time}">${date}</time><span class="request-route">${routeLabel}</span><span class="request-model">${item.model || '模型未记录'}</span><span class="request-duration">${duration}</span><span class="status ${status}"${source ? ` title="${source}"` : ''}${activeFlow ? ` data-phase="${activeFlow.phase}"` : ''}>${activeFlow ? directionLabel(activeFlow) : statusLabels[status]}${source ? `<small class="request-retention">${source}</small>` : ''}</span>${icon('arrow')}</button>`
   })
   const empty = emptyCard(archiveState === 'loading' ? '正在读取请求' : '没有符合条件的请求',
     requestFilters.model || requestFilters.status ? '可调整模型或状态筛选。' : '当前时段没有可查看的近期记录。')
   renderRequestRows(shown, markup, empty)
+  for (const row of $('requests').querySelectorAll('[data-record]')) row.toggleAttribute('data-finished', requestScope.finished(row.dataset.record))
   $('trace-note').textContent =
     connection === 'offline' && state.period.live
       ? (snapshotAt ? `保留 ${clockStamp(snapshotAt)} 的最近快照。` : '等待 Magpie 网关。')

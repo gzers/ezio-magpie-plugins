@@ -148,7 +148,9 @@ const vaneNodeStyles = (() => {
       if (!surface || surface.dataset.finish==='bare') continue
       const rates=flows.map(measure).filter(Number.isFinite)
       const mean=rates.length ? rates.reduce((a,b)=>a+b,0)/rates.length : null
-      applyResponse(surface,response(tuning(overrides,surface.dataset.finish),flows.length,mean),force)
+      const waiting=port.dataset.traffic==='waiting'
+      const values=response(tuning(overrides,surface.dataset.finish),waiting?0:flows.length,waiting?null:mean)
+      applyResponse(surface,values,force)
     }
   }
   function refresh() { sampleTraffic(outputRate,true) }
@@ -175,7 +177,7 @@ const vaneNodeStyles = (() => {
     const routes = flows.filter(flow => flow.phase !== 'attempt_done')
     function balance(list, role) {
       const focus = list.find(f => f.id === selected)
-      return (focus ? [focus] : list).reduce((sum,f) => {
+      return (focus ? [focus] : list).filter(isMoving).reduce((sum,f) => {
         const returning = f.phase === 'responding'
         const output = role === 'provider' ? returning : role === 'client' ? !returning : !!f.provider && !returning
         return sum + (output ? 1 : -1)
@@ -184,12 +186,18 @@ const vaneNodeStyles = (() => {
     traffic=[]
     for (const card of document.querySelectorAll('#plot .node-card')) {
       const {role,node} = card.dataset
-      const connected = routes.filter(f => f[role] === node && !(role === 'client' && f.fromHub))
+      const connected = flows.filter(f => f[role] === node && !(role === 'client' && f.fromHub))
       traffic.push({port:card,flows:connected.filter(f=>!f.replay)})
+      const visible=connected.find(f=>f.id===selected)
+      const moving=(visible?[visible]:connected).filter(isMoving)
+      card.dataset.traffic=moving.length?new Set(moving.map(f=>f.phase==='responding')).size>1?'both':'moving':connected.length?'waiting':'idle'
       setRoll(card,balance(connected,role),role === 'provider' ? 'in' : 'out')
     }
-    traffic.push({port:document.getElementById('gateway'),flows:routes.filter(f=>!f.replay)})
-    setRoll(document.getElementById('gateway'),balance(routes,'gateway'),'out')
+    traffic.push({port:document.getElementById('gateway'),flows:routes.filter(f=>!f.replay&&flowInFocus(f))})
+    const hub=document.getElementById('gateway')
+    const local=flows.filter(flowInFocus)
+    hub.dataset.traffic=local.some(isMoving)?'moving':local.length?'waiting':'idle'
+    setRoll(hub,balance(local,'gateway'),'out')
   }
   return {presets,normal,known,art,mount,routeRoll,sampleTraffic,limits,tuning,validate,adjusted,response,applyResponse,get current(){return selected}, select(id,options={}){selected=normal(id);overrides=options;paint();refresh()}}
 })()

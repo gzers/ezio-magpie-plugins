@@ -2,6 +2,8 @@ const assert = require('node:assert/strict');
 
 async function openNative(page, { origin, key }) {
   await page.goto(`${origin}/?k=${encodeURIComponent(key)}`);
+  // A fresh Magpie 0.1.6631 profile shows onboarding above the navigation.
+  await page.addStyleTag({content: '.pnote{display:none!important}'});
   await page.locator('button[data-view="routing"]').click();
   await page.locator('#view-routing .rt-stats').waitFor();
   await page.waitForFunction(() => typeof window.openRoute === 'function');

@@ -257,6 +257,11 @@ function mountVaneSettings() {
           <div><h3>Vane</h3><p>当前版本 <span>${version}</span></p></div>
           <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/vane-v${version}" target="_blank" rel="noopener noreferrer">发行说明 ↗</a>
         </div>
+        <div class="vane-settings-section" data-diagnostics>
+          <label class="vane-setting-row"><span><strong>请求与动效诊断</strong><small>只在此页临时记录最近 512 条变化。使用临时序号，不记录请求内容或模型名。关闭即清空。</small></span><input type="checkbox" role="switch" aria-label="请求与动效诊断"></label>
+          <div class="vane-setting-row" data-log-actions hidden><span>仅保存在当前页面内存中</span><button type="button" data-log-export>导出诊断</button></div>
+          <textarea data-log-text hidden readonly aria-label="诊断数据，复制后可保存为 JSON"></textarea>
+        </div>
         <div class="vane-cli-intro"><h3>Magpie CLI 命令清单</h3><p>运行 <code>magpie tools</code> 查询本机工具名称。直接安装 npm 包时使用下列名称。</p></div>
         <div data-cli-reference></div>
       </section>
@@ -264,6 +269,7 @@ function mountVaneSettings() {
   document.body.append(dialog)
   const message = text => { dialog.querySelector('.vane-settings-status').textContent = text }
   const cliReference = dialog.querySelector('[data-cli-reference]')
+  requestDiagnostics.mount(dialog.querySelector('[data-diagnostics]'), embedded)
   for (const id of ['vane-general', 'vane-nodes', 'vane-backup']) mountVaneSelects(dialog.querySelector(`#${id}`))
   const field = name => dialog.querySelector(`[name="${name}"]`)
   const selectedValue = name => dialog.querySelector(`input[name="${name}"]:checked`).value

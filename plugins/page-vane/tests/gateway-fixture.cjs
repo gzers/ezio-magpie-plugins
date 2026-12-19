@@ -13,6 +13,7 @@ async function gateway() {
     { route_id: 103, agent: 'codex', provider: 'brook', status: 499, canceled: true },
     { route_id: 104, agent: 'unknown-agent', provider: 'river', status: 200, in: 22, out: 6, ttft_ms: 1700 },
   ].map((r, i) => ({ t: new Date(Date.now() - (i + 1) * 60000).toISOString(), ms: 3100, model: 'fixture/model', ...r }));
+  let epoch = 'fixture', pid = 1, snapshotOverride, rejects = 0;
   let routes = [], seq = 0, online = true, active = [], rateSamples = null, traceStatus = 200, keepTrace = true;
   const trace = {
     id: 100, time: book[1].t, agent: 'codex', model: 'fixture/model', served: 'actual', swapped: true, provider: 'brook', done: true, status: 200, ms: 3100, ttft: 900, firstText: 1100, out: 220, effort: 'high',
@@ -27,9 +28,14 @@ async function gateway() {
     const u = new URL(req.url, 'http://localhost');
     function send(data, status = 200) { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); }
     if (!online) return send({}, 503);
-    if (u.pathname.endsWith('/route-events/snapshot')) return send({ cursor: `fixture:${seq}`, routes: active });
+    if (u.pathname.endsWith('/route-events/snapshot')) {
+      const snapshot = snapshotOverride || { cursor: `${epoch}:${seq}`, routes: active };
+      snapshotOverride = null;
+      return send(snapshot);
+    }
     if (u.pathname.endsWith('/route-events')) {
-      if (u.searchParams.get('after') !== `fixture:${seq}`) return send({}, 409);
+      if (rejects) { rejects--; return send({},409); }
+      if (u.searchParams.get('after') !== `${epoch}:${seq}`) return send({}, 409);
       res.writeHead(200, { 'Content-Type': 'text/event-stream' }); res.flushHeaders();
       const heartbeat = setInterval(() => res.write('event: heartbeat\ndata: {}\n\n'), 1500);
       streams.add(res); metrics.streams++;
@@ -44,7 +50,7 @@ async function gateway() {
         route.contentAt = (route.contentAt || 1000) + 1000;
         route.estTok = (route.estTok || 20) + rate;
       });
-      return send({ pid: 1, routes: keepTrace ? [trace, ...routes] : routes });
+      return send({ pid, routes: keepTrace ? [trace, ...routes] : routes });
     }
     if (u.pathname.endsWith('/requests')) {
       const offset = +u.searchParams.get('offset'), limit = +u.searchParams.get('limit'), period = u.searchParams.get('period');
@@ -61,6 +67,13 @@ async function gateway() {
   return {
     address: `127.0.0.1:${server.address().port}`, metrics, streamCount: () => streams.size,
     setLedger(rows, totals, delay = 0) { ledgerRows = rows; ledgerTotals = totals; ledgerDelay = delay; },
+    gap() { seq++; },
+    expire() { rejects = 1; for (const stream of streams) stream.write('event: reset\ndata: {}\n\n'); },
+    stale(rows) { snapshotOverride = {cursor: `${epoch}:${Math.max(0,seq-1)}`, routes:rows}; },
+    restart(rows = []) {
+      pid++; epoch = 'fixture' + pid; seq = 0; active = rows; routes = []; rateSamples = null;
+      for (const stream of streams) stream.end();
+    },
     setOnline(value) { online = value; if (!online) streams.forEach(s => s.end()); },
     load(channelNames) {
       rateSamples = null;
@@ -101,7 +114,7 @@ async function gateway() {
       const events = rows.map(route => {
         active = active.filter(previous => previous.id !== route.id);
         if (!['done', 'dropped'].includes(route.phase)) active.push(route);
-        const cursor = `fixture:${++seq}`;
+        const cursor = `${epoch}:${++seq}`;
         return `id: ${cursor}\nevent: route\ndata: ${JSON.stringify({ route, cursor, active: active.length })}\n\n`;
       });
       for (const stream of streams) stream.write(events.join(''));

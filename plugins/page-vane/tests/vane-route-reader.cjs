@@ -6,6 +6,8 @@ async function openVane(page, fixture, presentation) {
   let board;
   if (presentation === 'embedded') {
     await page.goto(`${fixture.origin}/?k=${encodeURIComponent(fixture.key)}`);
+    // A fresh Magpie 0.1.6631 profile shows onboarding above the navigation.
+    await page.addStyleTag({content: '.pnote{display:none!important}'});
     await page.locator('button[data-plugin-page]').filter({ hasText: /Vane/ }).click();
     board = page.frameLocator('iframe.plugin-frame:not(.plugin-panel-frame)');
   } else {

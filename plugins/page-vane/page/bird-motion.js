@@ -166,27 +166,29 @@ const vaneBirdMotion = (() => {
       for(const light of j.glow)light.style.opacity=Math.min(1,accent)
     }
   }
-  // Read terminal events separately from the dominant flow. Concurrent
-  // requests keep their main pose while one result is shown on top.
-  let lastTerminal
+  // Activity and terminal gestures share a focus. A decision is submitted
+  // only once, even when another reader updates the same terminal record.
+  let priorScope, lastTerminal
   function route(){
     if(!window.vanePoseReview)return
-    const flows=liveFlows(), chart=$('chart').dataset
+    const flows=liveFlows().filter(flowInFocus), chart=$('chart').dataset
     const arriving=flows.some(flow=>!activeIds.has(flow.id))
     activeIds=new Set(flows.map(flow=>flow.id))
-    const resolved=window.vanePoseReview.resolve(chart,flows)
+    const scope=requestScope.key(), switched=scope!==priorScope
+    priorScope=scope
+    const phase=window.vanePoseReview.resolve(chart,flows)
+    const resolved=requestScope.pending && !switched && ['output','retry','arrival','dispatch'].includes(signal) ? signal : phase
     const main=vanePlayback.results.has(resolved)?'idle':resolved
-    const terminal=terminalSignal
-    const ended=terminal && terminal!==lastTerminal && main && !activeIds.has(terminal.id)
+    const terminal=requestScope.result
+    const ended=terminal && terminal!==lastTerminal && main && !flows.length
     lastTerminal=terminal
-    if(main===signal && !arriving && !ended)return
+    if(main===signal && !arriving && !ended && !switched)return
     signal=main
     for(const slot of [board,sample]){
       if(!slot)continue
+      if(switched)slot.track.reset()
       slot.track.route(slot,main,arriving)
-      if(ended && !arriving && state.motion && !reducedMotion && pageVisible()){
-        slot.track.result(slot,terminal.result||'dropped')
-      }
+      if(ended && state.motion && !reducedMotion && pageVisible())slot.track.result(slot,terminal.result)
     }
     changed()
   }
@@ -226,6 +228,7 @@ const vaneBirdMotion = (() => {
     },
     follow(){ if(sample){sample.track.reset();sample.force=true} },
     suspend(){
+      priorScope=lastTerminal=null;activeIds.clear()
       for (const slot of [board,sample]) if(slot){slot.track.reset();slot.gate.clear()}
     },
     paint(dt,rest,energy,draw,preview){

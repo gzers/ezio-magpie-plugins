@@ -46,11 +46,21 @@ export function providerCatalog(configuration, accounts) {
   return { complete: configured && seats !== null, providers: [...rows.values()] };
 }
 
+// Only expose purpose categories. A tool may itself make a billable model
+// call (e.g. collab_spawn); a non-empty kind is not an exclusion rule.
+export function routePurpose(r) {
+  if (r.source === 'search' || r.kind === 'web_search') return 'search';
+  if (r.source === 'mcp' || r.kind === 'mcp') return 'mcp';
+  if (r.source === 'probe') return 'probe';
+  if (r.kind === 'collab_spawn' || r.via === 'through') return 'model';
+  return '';
+}
+
 export function activity(r) {
   return {
-    id: /^[a-z0-9]+$/.test(r.id) ? r.id : '', at: time(r.time), agent: text(r.agent), provider: text(r.provider),
+    id: typeof r.id === 'string' && /^[a-z0-9]{1,16}$/.test(r.id) ? r.id : '', purpose: routePurpose(r), at: time(r.time), agent: text(r.agent), provider: text(r.provider),
     model: text(r.model), phase: ['started', 'attempt', 'responding', 'attempt_done', 'done', 'dropped'].includes(r.phase) ? r.phase : '',
-    attempt: count(r.attempt), failed: r.failed === true, status: count(r.status), ms: count(r.ms), ttft: count(r.ttft_ms),
+    attempt: count(r.attempt), failed: !canceled(r) && (r.failed === true || Boolean(r.err || r.error)), canceled: canceled(r), status: count(r.status), ms: count(r.ms), ttft: count(r.ttft_ms),
   };
 }
 
@@ -295,7 +305,7 @@ export function trace(r) {
       swapped: t.swapped === true, routed: t.routed === true, upstream: text(t.upstream),
       effort: text(t.effort), tier: text(t.tier), tierServed: text(t.tierServed),
       offset, ms: count(t.ms), first: count(t.ttft), firstText: count(t.firstText),
-      httpStatus: count(t.status), state: !t.done ? 'active' : canceled(t) ? 'cancel' : failed(t) ? 'failure' : 'ok',
+      httpStatus: count(t.status), state: !t.done ? 'active' : canceled(t) ? 'cancel' : failed(t) ? 'failure' : !count(t.status) ? 'stale' : 'ok',
       net: network(t.net), queued: count(t.queued), again: count(t.again) };
   });
   const changed = tries.some((t, i) => i && t.provider && tries[i - 1].provider && t.provider !== tries[i - 1].provider);
@@ -303,8 +313,8 @@ export function trace(r) {
   const rule = ruleHit => ruleHit ? { index: count(ruleHit.n), use: text(ruleHit.instead || ruleHit.use), unready: ruleHit.unready === true } : null;
   const projectSeat = s => ({ provider: text(s.provider), providerName: text(s.name), seat: label(s), model: text(s.model), routing: text(s.routing) });
   return { id, at, agent: text(r.agent), provider: tries.at(-1)?.provider || text(r.provider), providerName: tries.at(-1)?.providerName || '',
-    model: text(r.model), served: text(r.served || tries.at(-1)?.served), swapped: r.swapped === true, routed: r.routed === true, source: 'trace',
-    status: !r.done ? 'active' : canceled(r) ? 'cancel' : failed(r) ? 'failure' : changed ? 'fallback' : reseated ? 'retry' : 'ok',
+    model: text(r.model), served: text(r.served || tries.at(-1)?.served), swapped: r.swapped === true, routed: r.routed === true, source: 'trace', purpose: routePurpose(r) || 'model',
+    status: !r.done ? 'active' : canceled(r) ? 'cancel' : failed(r) ? 'failure' : !count(r.status) ? 'stale' : changed ? 'fallback' : reseated ? 'retry' : 'ok',
     httpStatus: count(r.status), ms: count(r.ms), ttft: count(r.ttft), firstText: count(r.firstText), masking: count(r.masking), tries,
     group: r.group ? { name: text(r.group.name || r.group.ref), routing: text(r.group.routing) } : null,
     rule: rule(r.rule), nested: (r.nested || []).map(entry => ({ name: text(entry.name), rule: rule(entry.rule) })),

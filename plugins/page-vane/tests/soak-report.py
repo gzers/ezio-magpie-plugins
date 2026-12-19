@@ -77,7 +77,10 @@ def summarize(path, require_natural=False):
                                           'serviceRssRangeMiB': [min(r['service']['rssMiB'] for r in samples), max(r['service']['rssMiB'] for r in samples)]}
         for scope in ['embedded', 'standalone']:
             pages = [next(p for p in row['surfaces'] if p['scope'] == scope) for row in samples]
-            if any(p['active'] != expected or p['markers'] != expected or p['nodes'] != 6 for p in pages):
+            if any(p['active'] != expected or p['nodes'] != 6 or
+                   (p['markers'] != expected if p.get('responses') is None else
+                    p['responses'] != expected or p['clocks'] != expected or
+                    p['markers'] != 2 * min(3, expected) or p['clusters'] != p['markers']) for p in pages):
                 raise ValueError(f'{path} inconsistent route in {phase}/{scope}')
             # Ambient motion starts after the opening bird and bubble, even if the ledger is ready.
             stationary = [row['sample'] for row, page in zip(samples, pages) if not page['fieldAdvancing']]

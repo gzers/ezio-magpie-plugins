@@ -19,7 +19,7 @@ const statusLabels = {
   cancel: '已取消',
 }
 const traces = Object.create(null)
-const activityRows = new Map()
+const activityRows = new Map(), auxiliary = new Map()
 let archiveRows = [], archiveSummary = null, archiveP50 = null, archiveP50Series = [], timedCount = 0
 let archiveState = 'loading', connection = 'connecting', snapshotAt = null, terminalSignal = null
 let hostVisible = true, savingHostSettings = false
@@ -231,7 +231,7 @@ function liveFlows() {
     const provider = row.provider ? endpoint('provider', row.provider) : null
     const tracedModel = latest?.target === provider ? latest.upstream : ''
     return { id: row.id, client: endpoint('client', row.agent), provider, attempt: row.attempt, phase: row.phase,
-      fromHub: row.phase === 'attempt' && row.attempt > 1, limited: row.status === 429, liveRate: outputRate(row),
+      fromHub: row.phase !== 'responding' && row.attempt > 1, limited: row.status === 429, liveRate: outputRate(row),
       model: tracedModel || safeText(row.model) || null,
       turn: Boolean(previous && previous.target !== provider),
       seatChange: Boolean(previous?.seat && latest?.seat && previous.target === provider && previous.seat !== latest.seat) }
@@ -247,10 +247,11 @@ function visibleFlows(live = liveFlows()) {
   const item = traces[state.selected]
   const last = step.attempt === item.tries.length - 1
   return [{ id: state.selected, client: item.client, provider: step.provider, replay: true,
-    phase: !step.terminal ? 'attempt' : last ? 'responding' : 'attempt_done', fromHub: !step.terminal && step.attempt > 0, attempt: step.attempt, stepIndex: state.playback.index }]
+    phase: !step.terminal ? 'attempt' : (item.tries[step.attempt]?.first || (last && item.ttft)) ? 'responding' : 'attempt_done', fromHub: !step.terminal && step.attempt > 0, attempt: step.attempt, stepIndex: state.playback.index }]
 }
 function directionLabel(flow) {
-  return flow.phase === 'responding' ? '← 回传' : flow.phase === 'attempt_done' ? '尝试结束' : '发出 →'
+  if(flow.replay && flow.phase==='attempt_done')return '尝试结束'
+  return {return:'← 回传',send:flow.fromHub?'改道 →':'发出 →',assign:'待分配',wait:'待首内容',result:'待结果'}[stageOf(flow)]
 }
 function playbackStep() {
   return state.playback ? state.playback.steps[state.playback.index] : null
@@ -263,9 +264,10 @@ function inspectedRoute() {
   if (!item) return null
   const index = playbackStep()?.attempt ?? state.attempt ?? item.tries.length - 1
   return {
+    id: state.selected,
     client: item.client,
     target: item.target,
-    nodes: new Set([item.client, item.target, ...item.tries.map((attempt) => attempt.target)]),
+    nodes: new Set([item.client, item.target, ...item.tries.map((attempt) => attempt.target)].filter(id => id && id !== 'gateway')),
     attempt: item.tries[index]?.target,
     index,
   }
@@ -291,13 +293,15 @@ function card(button, id, role, rows, peers, current, record, live) {
   const recordedEnd = record && (role === 'client' ? record.client === id : record.target === id)
   const activeAttempt = record?.attempt === id
   const replaying = current && (role === 'client' ? record?.client === id : current.provider === id)
-  const pending = !current && role === 'provider' && live.some(flow => flow.provider === id && ['attempt', 'attempt_done'].includes(flow.phase))
+  const pending = !current && role === 'provider' && live.some(flow => flow.provider === id && ['wait','result'].includes(stageOf(flow)))
   button.toggleAttribute('data-wired', stats.count > 0 || stats.hasMetering || traffic.length > 0 || Boolean(record?.nodes.has(id)))
   button.toggleAttribute('data-busy', traffic.length > 0)
+  button.toggleAttribute('data-finished', requestScope.finished(id))
   button.className = ['node-card', focus && 'is-focus', peers && !peers.has(id) && 'is-dim', recordedEnd && 'record-end', activeAttempt && 'active-attempt', replaying && 'replaying', pending && 'phase-port'].filter(Boolean).join(' ')
   button.setAttribute('aria-pressed', String(focus))
   button.title = `聚焦${n.name}，${req}，${stats.hasMetering ? number(stats.tokens) + ' 已计量 Token' : 'Token 未知'}${coverage}${activeAttempt ? `，正查看尝试 ${record.index + 1}` : ''}`
-  if (traffic.length) button.title += `。${traffic.map(f => `${nameOf(f.client)} ${directionLabel(f)} ${f.provider ? nameOf(f.provider) : 'Magpie'}`).join('；')}`
+  if (traffic.length > 2) button.title += '。' + flowCounts(traffic)
+  else if (traffic.length) button.title += `。${traffic.map(f => `${nameOf(f.client)} ${directionLabel(f)} ${f.provider ? nameOf(f.provider) : 'Magpie'}`).join('；')}`
   button.setAttribute('aria-label', button.title)
   button.querySelector('.node-symbol').toggleAttribute('data-snapshot', connection === 'offline')
   const unit = button.querySelector('.node-value small')
@@ -306,11 +310,11 @@ function card(button, id, role, rows, peers, current, record, live) {
   if (role === 'client') {
     value.textContent = number(stats.count)
     unit.textContent = '请求'
-    sub.textContent = traffic.length ? `${traffic.length} 路进行中` : id === 'shared' ? '共用入口' : ''
+    sub.textContent = traffic.length ? flowCounts(traffic, true) : id === 'shared' ? '共用入口' : ''
     sub.toggleAttribute('data-active', traffic.length > 0)
     sub.hidden = !sub.textContent
   } else {
-    value.textContent = current ? '回放' : !state.period.live ? '历史' : connection === 'offline' ? '断开' : connection === 'connecting' ? '状态未知' : traffic.length ? '等待首内容' : '空闲'
+    value.textContent = current ? '回放' : !state.period.live ? '历史' : connection === 'offline' ? '断开' : connection === 'connecting' ? '状态未知' : traffic.length ? flowCounts(traffic, true) : '空闲'
     unit.textContent = ''
     sub.hidden = true
     if (!button.querySelector('.node-models')) {
@@ -323,16 +327,17 @@ function card(button, id, role, rows, peers, current, record, live) {
   return button
 }
 function renderMap(rows) {
-  const pairs = paired(rows),
+  const live = liveFlows(), displayed = visibleFlows(live)
+  retireTraffic(displayed)
+  const pairs = activePairs(rows,live),
     current = playbackStep(),
     relevant = relatedPairs(pairs),
     record = inspectedRoute()
   const peers = record?.nodes ?? (state.focus ? new Set(relevant.flatMap((p) => [p.client, p.provider])) : null)
-  const live = liveFlows(), displayed = visibleFlows(live)
   const banks = nodeBanks(rows, live, state.nodeDisplay, record, state.focus)
   const clients = banks.client.visible, providers = banks.provider.visible
   const have = clients.length + providers.length > 0
-  renderNodeOverflow(banks)
+  renderNodeOverflow(banks,live)
   const chart = $('chart')
   if (have && chart.dataset.empty !== 'false' && !$('plot').querySelector('.node-card')) playHubEntrance()
   chart.dataset.empty = String(!have)
@@ -362,19 +367,19 @@ function renderMap(rows) {
       .map((p) => {
         const traffic = displayed.filter(flow => flow.client === p.client && flow.provider === p.provider)
         const active = !current && traffic.length > 0
-        const directions = new Set(traffic.map(flow => flow.phase === 'responding' ? 'return' : 'send'))
+        const directions = new Set(traffic.map(stageOf).filter(stage => stage === 'return' || stage === 'send'))
         const direction = directions.size > 1 ? 'both' : [...directions][0] || ''
-        const heads = (direction === 'return' ? '' : 'M13 2l4 4-4 4') + (['return', 'both'].includes(direction) ? 'M5 2 1 6l4 4' : '')
+        const heads = (direction === 'return' || (active && !direction) || (p.awaitingArchive && !current) ? '' : 'M13 2l4 4-4 4') + (['return', 'both'].includes(direction) ? 'M5 2 1 6l4 4' : '')
         const replaying =
           current && traces[state.selected].client === p.client && current.provider === p.provider
         const recorded = record && p.client === record.client && record.nodes.has(p.provider)
         const end = recorded && p.provider === record.target
         const attempt = recorded && p.provider === record.attempt
         const dim = record ? !recorded : state.focus && state.focus !== 'gateway' && p.client !== state.focus && p.provider !== state.focus
-        const routeState = [replaying && '正在回放', traffic.map(directionLabel).join('、'), recorded && '所选请求的路径', end && '记录归属渠道', attempt && `正查看尝试 ${record.index + 1}`].filter(Boolean).join(' · ') || '经 Magpie 转发'
-        const value = p.hasMetering ? quantToken(p) : '<span class="missing-meter">缺计量</span>'
+        const routeState = [replaying && '正在回放', p.awaitingArchive && '已结束，等待归档', flowCounts(traffic), recorded && '所选请求的路径', end && '记录归属渠道', attempt && `正查看尝试 ${record.index + 1}`].filter(Boolean).join(' · ') || '经 Magpie 转发'
+        const value = p.awaitingArchive ? '待归档' : !p.count && !p.hasMetering ? '未归档' : p.hasMetering ? quantToken(p) : '<span class="missing-meter">缺计量</span>'
         const visual = [dim && 'is-dim', active && 'active-row', replaying && 'replaying', recorded && 'record-row', end && 'record-end', attempt && 'active-attempt'].filter(Boolean).join(' ')
-        return `<div class="mob-row ${visual}" data-pair="${p.client}-${p.provider}">${mobileNode(p.client)}<span class="mob-arrow" data-direction="${direction}" role="img" title="${routeState}" aria-label="${routeState}"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h16${heads}"/></svg></span>${mobileNode(p.provider)}<span class="mono" title="${number(p.count)} 个请求${p.missing ? `，${number(p.missing)} 条缺计量` : ''}">${value}${p.hasMetering && p.missing ? '<small class="partial-flag">已知部分</small>' : ''}</span></div>`
+        return `<div class="mob-row ${visual}" data-pair="${p.client}-${p.provider}">${mobileNode(p.client)}<span class="mob-arrow" data-direction="${direction}" role="img" title="${routeState}" aria-label="${routeState}"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h16${heads}"/></svg></span>${mobileNode(p.provider)}<span class="mono" title="${number(p.count)} 个请求${p.missing ? `，${number(p.missing)} 条缺计量` : ''}">${value}${active?`<small class="pair-live">${flowCounts(traffic,true)}</small>`:''}${p.hasMetering && p.missing ? '<small class="partial-flag">已知部分</small>' : ''}</span></div>`
       })
       .join('')
   const status = $('live-state')
@@ -389,12 +394,12 @@ function renderMap(rows) {
     status.textContent = connection === 'connecting' ? '正在连接网关' : snapshotAt ? '实时断开 · 保留快照' : '网关不可达'
     status.classList.add('is-offline')
   } else if (live.length) {
-    const replies = live.filter(flow => flow.phase === 'responding').length
-    status.textContent = live.length === 1 ? (replies ? '1 条回传中' : '1 条转发中') : `${live.length} 条并发 · ${live.length - replies} 发出 / ${replies} 回传`
+    status.textContent = `${live.length} 条在途 · ${flowCounts(live)}`
   } else {
     status.textContent = '0 条转发中'
     status.classList.add('is-idle')
   }
+  liveOverview(live)
   const liveMetric = $('live-metric')
   const liveValue = current ? '回放' : !state.period.live ? '历史' : connection === 'offline' ? '断开'
     : connection === 'connecting' ? '—' : number(live.length)
@@ -417,20 +422,21 @@ function renderMap(rows) {
     const known = relevant.some((pair) => pair.hasMetering)
     const breakdown = relevant.slice().sort((a, b) => b.tokens - a.tokens).map((p) => {
       const id = p.client === state.focus ? p.provider : p.client
-      const share = p.hasMetering ? percent(p.tokens, total) : '缺计量'
+      const now = live.filter(flow => flow.client === p.client && flow.provider === p.provider)
+      const share = !p.count && !p.hasMetering ? '未归档' : p.hasMetering ? percent(p.tokens, total) : '缺计量'
       return `<div class="breakdown-row" style="--node-color:${nodeColor(id)}">
-        ${nodeSymbol(id)}<div class="breakdown-name"><strong>${nameOf(id)}</strong><small>${number(p.count)} 个请求</small></div><span class="breakdown-quantity">${quantToken(p)}</span><span class="breakdown-share">${share}</span>
+        ${nodeSymbol(id)}<div class="breakdown-name"><strong>${nameOf(id)}</strong><small>${now.length ? flowCounts(now) : number(p.count)+' 个请求'}</small></div><span class="breakdown-quantity">${p.count||p.hasMetering?quantToken(p):'—'}</span><span class="breakdown-share">${share}</span>
         ${p.hasMetering && total ? `<span class="breakdown-track" aria-hidden="true"><i style="width:${share}"></i></span>` : ''}</div>`
     }).join('')
     $('focus-breakdown').innerHTML = `<div class="coverage-total"><span>${missing && known ? '已计量 Token · 已知部分' : '已计量 Token'}</span><strong>${known ? compact(total) : '—'}</strong></div>${breakdown}${missing ? `<small class="coverage-note">${number(missing)} 个请求缺少 Token 计量${known ? '，占比按已知部分计算' : ''}。</small>` : ''}`
   }
-  requestAnimationFrame(drawWires)
+  scheduleWires()
 }
 // The old Desktop map used CSS pixels per second, independently of route length or request count.
 const baseCurrentSpeed = 80
 const replayStepMs = 1450
 const flowClocks = new Map()
-let paintedFlows = [], flowFrame = 0
+let paintedFlows = [], flowFrame = 0, wireFrame = 0
 
 function showFlowRate(route) {
   const label = $('flow-rate')
@@ -440,10 +446,10 @@ function showFlowRate(route) {
   }
   if (label.hidden) label.hidden = false
   const rate = route.rate
-  const value = rate == null ? '输出速率待测' : `输出约 ${Math.round(rate)} tok/s`
+  const value = rate == null ? rateNote(route) : `输出约 ${Math.round(rate)} tok/s`
   if (label.textContent !== value) {
     label.textContent = value
-    label.title = rate == null ? '等待可比较的输出估算，流光和背景光团以中性节奏运行。' : '当前回传链路每秒输出的 Token 数。'
+    label.title = rate == null ? rateNote(route) + '，保留回传状态。' : '当前回传链路每秒输出的 Token 数。'
   }
 }
 function routeClockRuns() {
@@ -589,151 +595,88 @@ function routePosition(route, first, at, point, tangent = false) {
   return point
 }
 
-// The fronts are phase-spaced within one responding request. Each front's own wake is clipped at the entry.
+// One head per returning segment. Rate controls its wake, never the number of heads.
 const liveTrains = [
-  { fronts: 2, gaps: [12], ribbon: 16 },
-  { fronts: 3, gaps: [9, 25], ribbon: 27 },
-  { fronts: 4, gaps: [7, 17, 31], ribbon: 42 },
+  { gaps: [12], ribbon: 16 },
+  { gaps: [9, 25], ribbon: 27 },
+  { gaps: [7, 17, 31], ribbon: 42 },
 ]
-const trainPhases = [0, .5, .25, .75]
 const trainFadeMs = 480
-function trainAppearance(route, rate, length) {
+function trainAppearance(route, rate) {
   const clock = route.clock
   const tier = rate == null ? 1 : rate < 40 ? 0 : rate < 78 ? 1 : 2
   const spec = liveTrains[tier]
-  // Three banks of lights occupy quarter, half, quarter intervals. Preserve their physical clearance.
-  const minGap = Math.min(52, Math.max(36, route.entry.amplitude * 8))
-  const capacity = length >= minGap * 4 ? 4 : length >= minGap * 2 ? 2 : 1
-  const count = Math.min(spec.fronts, capacity)
-  const signature = `${tier}-${count}`
-  let blend = clock.train
-  if (!blend || blend.signature !== signature) {
-    const levels = trainPhases.map((_, i) => Number(i < count))
+  // The same request can represent two segments with different aggregate rates.
+  const slot = route.entry.entry ? 'clientTrain' : 'providerTrain'
+  let blend = clock[slot]
+  if (!blend || blend.tier !== tier) {
     const gaps = [0, 1, 2].map((i) => spec.gaps[i] ?? 0)
     const tails = gaps.map((gap) => Number(gap > 0))
-    const target = [...levels, ...tails, ...gaps, spec.ribbon]
+    const target = [...tails, ...gaps, spec.ribbon]
     const from = blend ? blend.values.slice() : target
-    blend = clock.train = { signature, target, from, values: from.slice(), started: blend ? clock.elapsed : clock.elapsed - trainFadeMs }
+    blend = clock[slot] = { tier, target, from, values: from.slice(), started: blend ? clock.elapsed : clock.elapsed - trainFadeMs }
   }
   const t = Math.min(1, Math.max(0, (clock.elapsed - blend.started) / trainFadeMs))
   const eased = t * t * (3 - 2 * t)
   for (let i = 0; i < blend.values.length; i++) blend.values[i] = blend.from[i] + (blend.target[i] - blend.from[i]) * eased
-  return { tier, count, values: blend.values }
+  return blend
 }
 function updateOpacity(element, strength) {
   const opacity = strength.toFixed(3)
   if (element.getAttribute('opacity') !== opacity) element.setAttribute('opacity', opacity)
 }
-const tracerSizes = [2.45, 1.86, 1.38], fronts = [3.1, 2.9, 2.75, 2.65]
+const tracerSizes = [2.45, 1.86, 1.38], headRadius = 3.1
 const tracers = tracerSizes.map((r, i) => `<g class="current-tracer" opacity="${.90 - i * .20}"><circle class="tracer-bloom" r="${r * 2.3}"/><circle r="${r}"/></g>`).join('')
-const clusterMark = fronts.map(r => `<g class="current-cluster"><path class="current-ribbon"/>${tracers}<circle class="current-halo" r="${r * 3}"/><circle class="current-glass" r="${r * 1.45}"/><circle class="current-core" r="${r}"/></g>`)
+const clusterMark = `<g class="current-cluster"><path class="current-ribbon"/>${tracers}<circle class="current-halo" r="${headRadius * 3}"/><circle class="current-glass" r="${headRadius * 1.45}"/><circle class="current-core" r="${headRadius}"/></g>`
 function poolMark(radius, compact, dispatch) {
   return `<g class="light-pool${dispatch ? ' dispatch-pool' : ''}"><circle class="pool-far" r="${radius * (compact ? 14 : 21)}"/><circle class="pool-near" r="${radius * (compact ? 7.5 : 10.2)}"/></g>`
 }
-// A speed change may crossfade two densities. Grow only to the highest visible front.
-function trainCluster(route, index) {
-  if (route.clusters[index]) return route.clusters[index]
-  let group = route.marker.children[index], pool = route.lightLayer.children[index]
-  if (!group) {
-    route.marker.insertAdjacentHTML('beforeend', clusterMark[index])
-    group = route.marker.lastElementChild
-    if (index === 0) group.setAttribute('transform', 'translate(0 0)')
-  }
-  if (!pool) {
-    route.lightLayer.insertAdjacentHTML('beforeend', poolMark(fronts[index], route.compact, false))
-    pool = route.lightLayer.lastElementChild
-  }
-  return route.clusters[index] = { group, pool, light: lensStudy ? { x: 0, y: 0, strength: 0 } : null,
+// Reuse the segment's SVG across membership and rate changes.
+function trainCluster(route) {
+  if (route.cluster) return route.cluster
+  if (!route.marker.firstElementChild) route.marker.insertAdjacentHTML('beforeend', clusterMark)
+  if (!route.lightLayer.firstElementChild) route.lightLayer.insertAdjacentHTML('beforeend', poolMark(headRadius, route.compact, false))
+  const group = route.marker.firstElementChild
+  return route.cluster = { group, pool: route.lightLayer.firstElementChild, light: lensStudy ? { x: 0, y: 0, strength: 0 } : null,
     particles: group.querySelectorAll('.current-tracer'), ribbon: group.querySelector('.current-ribbon') }
 }
-function paintTrain(route, first, distance, length, rate) {
-  const { tier, count, values } = trainAppearance(route, rate, length)
-  const lead = routePosition(route, first, distance, route.headPoint)
-  const originX = lead.x, originY = lead.y
-  route.marker.setAttribute('transform', `translate(${originX} ${originY})`)
+function paintTrain(route, length, at, rate) {
+  const { tier, values } = trainAppearance(route, rate)
+  const { x, y } = routePosition(route, length, at, route.headPoint)
+  route.marker.setAttribute('transform', `translate(${x} ${y})`)
   if (route.marker.dataset.density !== String(tier)) route.marker.dataset.density = tier
-  if (route.marker.dataset.fronts !== String(count)) route.marker.dataset.fronts = count
-  for (let i = 0; i < fronts.length; i++) {
-    const weight = values[i], visible = weight > .001
-    if (!visible && i >= route.marker.childElementCount && i >= route.lightLayer.childElementCount) break
-    const cluster = trainCluster(route, i)
-    if (cluster.visible !== visible) {
-      cluster.group.style.display = visible ? '' : 'none'
-      cluster.pool.style.display = cluster.group.style.display
-      cluster.visible = visible
-    }
-    if (!visible) continue
-    // Existing fronts keep their phases through a speed change. Only the new front's opacity changes.
-    const at = i === 0 ? distance : (distance + length * trainPhases[i]) % length
-    // The marker already places the leading cluster at the head of the train.
-    const head = i === 0 ? lead : routePosition(route, first, at, route.headPoint)
-    const x = head.x, y = head.y
-    if (i > 0) cluster.group.setAttribute('transform', `translate(${x - originX} ${y - originY})`)
-    const portFade = Math.min(1, Math.max(0, Math.min(at, length - at) / 6))
-    let poolShare = 1
-    if (lensStudy) {
-      // Transfer the broad reflection onto the receiving glass. The head remains visible.
-      const clearance = Math.min(at, Math.max(0, Math.abs(at - (route.returning ? length - first : first)) - route.hubRadius), length - at)
-      poolShare = .16 + .84 * Math.min(1, clearance / route.portReach)
-      cluster.light.x = x
-      cluster.light.y = y
-      cluster.light.strength = weight * portFade * route.emphasis
-    }
-    updateOpacity(cluster.group, weight * portFade)
-    cluster.pool.setAttribute('transform', `translate(${x} ${y})`)
-    updateOpacity(cluster.pool, weight * portFade * poolShare)
-    for (let j = 0; j < cluster.particles.length; j++) {
-      const particle = cluster.particles[j], intensity = values[4 + j], behind = values[7 + j]
-      const present = intensity > .001 && at >= behind
-      const display = present ? '' : 'none'
-      if (particle.style.display !== display) particle.style.display = display
-      if (present) {
-        const point = routePosition(route, first, at - behind, route.trailPoint)
-        particle.setAttribute('transform', `translate(${point.x - x} ${point.y - y})`)
-        updateOpacity(particle, (.9 - j * .2) * intensity * Math.min(1, (at - behind) / 4))
-      }
-    }
-    const reach = Math.min(at, values[10])
-    let wake = 'M0 0'
-    for (let j = 1; j <= 8; j++) {
-      const point = routePosition(route, first, at - reach * j / 8, route.trailPoint)
-      wake += `L${point.x - x},${point.y - y}`
-    }
-    cluster.ribbon.setAttribute('d', wake)
+  const cluster = trainCluster(route)
+  const portFade = Math.min(1, Math.max(0, Math.min(at, length - at) / 6))
+  let poolShare = 1
+  if (lensStudy) {
+    // Transfer the broad reflection onto the receiving glass. The head remains visible.
+    const clearance = Math.min(at, Math.max(0, Math.abs(at - (route.entry.entry ? 0 : length)) - route.hubRadius), length - at)
+    poolShare = .16 + .84 * Math.min(1, clearance / route.portReach)
+    cluster.light.x = x
+    cluster.light.y = y
+    cluster.light.strength = portFade * route.emphasis
   }
-}
-function advanceFlow(route, dt, visualDt) {
-  const { clock, entry, exit, returning, replay } = route
-  clock.elapsed += dt
-  clock.visualElapsed += visualDt
-  const rate = returning && !replay ? outputRate(route) : null
-  const first = entry.length, length = first + (exit?.length || 0)
-  route.length = length
-  if (!length) return rate
-  if (route.phase === 'attempt_done') clock.fraction = 1
-  else if (replay) clock.fraction = Math.min(1, clock.elapsed / replayStepMs)
-  else if (returning) {
-    const speed = baseCurrentSpeed * (rate == null ? 1 : Math.min(1.9, Math.max(.55, rate / 52)))
-    const previous = clock.speed ?? speed, blend = -Math.expm1(-visualDt / 250)
-    const travel = visualDt / 1000 * speed + (previous - speed) * .25 * blend
-    clock.speed = previous + (speed - previous) * blend
-    clock.fraction = (clock.fraction + travel / length) % 1
-  } else {
-    // An attempt is a single dispatch. Hold at the receiving port until the next event.
-    clock.fraction = Math.min(1, clock.visualElapsed / Math.min(4200, Math.max(1050, length / .14)))
+  updateOpacity(cluster.group, portFade)
+  cluster.pool.setAttribute('transform', `translate(${x} ${y})`)
+  updateOpacity(cluster.pool, portFade * poolShare)
+  for (let j = 0; j < cluster.particles.length; j++) {
+    const particle = cluster.particles[j], intensity = values[j], behind = values[3 + j]
+    const present = intensity > .001 && at >= behind
+    const display = present ? '' : 'none'
+    if (particle.style.display !== display) particle.style.display = display
+    if (present) {
+      const point = routePosition(route, length, at - behind, route.trailPoint)
+      particle.setAttribute('transform', `translate(${point.x - x} ${point.y - y})`)
+      updateOpacity(particle, (.9 - j * .2) * intensity * Math.min(1, (at - behind) / 4))
+    }
   }
-  const at = clock.fraction * length
-  if (route.clusters) paintTrain(route, first, at, length, rate)
-  else {
-    const point = routePosition(route, first, at, route.headPoint, true)
-    route.marker.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${point.angle})`)
-    route.pool.setAttribute('transform', `translate(${point.x} ${point.y})`)
-    route.marker.classList.toggle('at-port', clock.fraction === 1)
-    route.lamp.x = point.x
-    route.lamp.y = point.y
-    route.lamp.strength = route.emphasis * (clock.fraction === 1 ? .28 : .82)
+  const reach = Math.min(at, values[6])
+  let wake = 'M0 0'
+  for (let j = 1; j <= 8; j++) {
+    const point = routePosition(route, length, at - reach * j / 8, route.trailPoint)
+    wake += `L${point.x - x},${point.y - y}`
   }
-  return rate
+  cluster.ribbon.setAttribute('d', wake)
 }
 function paintCurrent(now) {
   flowFrame = 0
@@ -756,21 +699,11 @@ function paintCurrent(now) {
     if (edge.distances) edge.length = measureCurrent(edge)
   }
   const replying = []
-  for (const route of paintedFlows) {
-    // The request clock starts once the two endpoints and their branches are ready.
-    const connection = Math.min(route.clientEdge.traffic, route.providerEdge?.traffic ?? 1)
-    if (route.connection !== connection) {
-      route.connection = connection
-      for (const layer of [route.marker, route.lightLayer]) layer.style.opacity = connection * Number(layer.getAttribute('opacity'))
-    }
-    if (connection === 0) continue
-    route.rate = advanceFlow(route, dt, visualDt)
-    if (!route.replay && route.returning && flowInFocus(route)) {
-      replying.push(route)
-      route.clientEdge.liveTraffic = Math.max(route.clientEdge.liveTraffic, connection)
-      if (route.providerEdge) route.providerEdge.liveTraffic = Math.max(route.providerEdge.liveTraffic, connection)
-    }
+  for(const row of logicalFlows){
+    tickRequest(row,dt,visualDt)
+    if(!row.replay && row.returning && row.hot && (row.clientEdge||row.providerEdge))replying.push(row)
   }
+  for(const bundle of paintedFlows)paintBundle(bundle)
   for (const edge of wireEdges) {
     if (edge.livePort && edge.livePortOpacity !== edge.liveTraffic) {
       edge.livePort.style.opacity = edge.liveTraffic
@@ -802,21 +735,40 @@ function frontCurrents(plot, size) {
 const wireMarkup = new WeakMap()
 function updateWireLayer(layer, markup) {
   if (layer.firstChild && wireMarkup.get(layer) === markup) return
-  layer.innerHTML = markup
+  // Keep the same running beam attached to its route segment when a peer
+  // enters or leaves. Geometry and appearance attributes are still fresh.
+  const old = new Map([...layer.querySelectorAll(':scope > [data-flow]')].map(el => [el.dataset.flow, el]))
+  if (!old.size) layer.innerHTML = markup
+  else {
+    const next = document.createElementNS(layer.namespaceURI, 'svg')
+    next.innerHTML = markup
+    for (const node of next.querySelectorAll(':scope > [data-flow]')) {
+      const retained = old.get(node.dataset.flow)
+      if (!retained || retained.dataset.compact !== node.dataset.compact ||
+          retained.classList.contains('live-pulse') !== node.classList.contains('live-pulse')) continue
+      for (const {name,value} of node.attributes) retained.setAttribute(name,value)
+      node.replaceWith(retained)
+    }
+    layer.replaceChildren(...next.childNodes)
+  }
   wireMarkup.set(layer, markup)
 }
+function scheduleWires() {
+  if (!wireFrame && pageVisible()) wireFrame = requestAnimationFrame(() => { wireFrame = 0; drawWires() })
+}
 function drawWires() {
+  if (wireFrame) { cancelAnimationFrame(wireFrame); wireFrame = 0 }
   if (!paintedBoard) return
   const svg = $('wires'), plot = $('plot'), bounds = plot.getBoundingClientRect()
   const current = playbackStep(), live = liveFlows(), record = inspectedRoute()
   const replay = Boolean(current), flows = visibleFlows(live)
-  const clockKey = flow => `${state.scene}-${flow.replay ? 'replay-' + flow.stepIndex : 'live'}-${flow.id}-${flow.attempt || 0}-${flow.phase}`
-  const keys = flows.map(clockKey)
-  const retained = new Set(replay ? [...keys, ...live.map(clockKey)] : keys)
+  const keys = flows.map(flowClockKey)
+  const retained = new Set(replay ? [...keys, ...live.map(flowClockKey)] : keys)
   for (const key of flowClocks.keys()) if (!retained.has(key)) flowClocks.delete(key)
   cancelAnimationFrame(flowFrame)
   wireEdges = []
   paintedFlows = []
+  logicalFlows = []
   hubMotion.point = null
   if (!bounds.width || !bounds.height || !svg.getBoundingClientRect().width) {
     svg.replaceChildren()
@@ -840,7 +792,7 @@ function drawWires() {
   hubMotion.range = Math.min(1.18, Math.max(.71, bird.width / 98))
   hubMotion.light = lightForNode('gateway', bird.width, false, !replay && live.some(f => f.phase === 'responding'))
   lensStudy?.layout(plot, bounds, bird, cards, rects, cards.map(card => card.getBoundingClientRect()))
-  const rows = ledger(), pairs = paired(rows), links = relatedPairs(pairs)
+  const rows = ledger(), pairs = activePairs(rows,live), links = relatedPairs(pairs)
   const values = cards.map((card) => totalRows(rows.filter((row) => row[card.dataset.role] === card.dataset.node)))
   const max = Math.max(1, ...values.map((value) => value.tokens))
   const gradients = [], branchLights = [], edges = [], overlays = [], seams = []
@@ -943,33 +895,18 @@ function drawWires() {
 
   const front = frontCurrents(plot, size)
   const travellingLights = []
-  const usedEdges = new Map()
+  prepareTraffic(flows, geometry, bird.width)
   const arrowMark = '<circle class="current-halo" r="9"/><path class="current-tail" d="M-22 0 Q-8 -2 0 0 Q-8 2 -22 0Z" fill="currentColor"/><path class="packet-head" d="M-5 -3.5 4 0 -5 3.5 -2 0Z" fill="currentColor"/><circle class="port-bead" r="3" fill="currentColor"/>'
   seams.push('<defs><radialGradient id="current-bloom"><stop stop-color="var(--current-color)" stop-opacity=".8"/><stop offset=".37" stop-color="var(--current-color)" stop-opacity=".45"/><stop offset="1" stop-color="var(--current-color)" stop-opacity="0"/></radialGradient></defs>')
-  flows.forEach((flow, i) => {
-    const client = geometry.get(flow.client), provider = geometry.get(flow.provider)
-    if (!client?.connected || client.card.inert || (flow.provider && (!provider?.connected || provider.card.inert))) return
-    const entry = flow.fromHub ? provider : client, exit = flow.fromHub ? null : provider
-    if (!entry) return
-    const returning = flow.phase === 'responding', train = returning && !replay
-    const key = keys[i]
-    if (!flowClocks.has(key)) flowClocks.set(key, { elapsed: 0, visualElapsed: 0, fraction: train ? (.16 + i * .29) % 1 : 0, speed: null })
-    const emphasis = flowInFocus(flow) ? 1 : .13
-    const route = { ...flow, entry, exit, clientEdge: client, providerEdge: provider, returning, key, compact, clock: flowClocks.get(key), lanes: new Map(), emphasis,
-      hubRadius: bird.width / 2, portReach: Math.max(18, Math.abs(entry.centerOffset)), headPoint: { x: 0, y: 0 }, trailPoint: { x: 0, y: 0 } }
-    paintedFlows.push(route)
-    for (const edge of [entry, exit].filter(Boolean)) {
-      if (!usedEdges.has(edge)) usedEdges.set(edge, [])
-      usedEdges.get(edge).push(route)
-    }
-    const direction = returning ? 'return' : 'send'
+  for (const route of paintedFlows) {
+    const { key, emphasis, tag } = route
+    const train = route.returning && !replay
+    const direction = tag === 'hold' ? 'wait' : tag
     const cls = replay ? 'current-replay' : train ? 'live-pulse' : 'dispatch-pulse'
-    seams.push(`<g class="current-marker ${cls}" data-flow="${key}" data-request="${flow.id}" data-direction="${direction}" opacity="${emphasis}">${train ? '' : arrowMark}</g>`)
-    travellingLights.push(`<g class="travelling-light" data-compact="${compact}" data-flow="${key}" opacity="${emphasis / Math.sqrt(flows.length)}">${train ? '' : poolMark(3.3, compact, true)}</g>`)
-  })
-  for (const [edge, routes] of usedEdges) {
-    edge.distances = new Float64Array(57)
-    routes.forEach((route, i) => route.lanes.set(edge, (i - (routes.length - 1) / 2) * (compact ? 5 : 8)))
+    const lane = route.lanes.get(route.entry)
+    route.compact = compact
+    seams.push(`<g class="current-marker ${cls}" data-flow="${key}" ${train ? 'data-fronts="1"' : ''} data-request="${route.id}" data-segment="${route.entry.id}" data-count="${route.rows.length}" data-direction="${direction}" data-offset="${lane}" opacity="${emphasis}">${train ? '' : arrowMark}</g>`)
+    travellingLights.push(`<g class="travelling-light" data-compact="${compact}" data-flow="${key}" opacity="${emphasis * (tag === 'hold' ? .45 : 1) * .75}">${train ? '' : poolMark(3.3, compact, true)}</g>`)
   }
   const reflectionRadius = lensStudy ? 4 : compact ? 5.3 : 8.4
   const bleed = lensStudy ? 48 : 0
@@ -998,7 +935,7 @@ function drawWires() {
     if (!route.returning || replay) {
       route.pool = route.lightLayer.firstElementChild
       route.lamp = { warm: true, strength: 0, x: 0, y: 0 }
-    } else route.clusters = []
+    }
   }
   paintCurrent(performance.now())
 }
@@ -1072,15 +1009,15 @@ function renderInspector(departing) {
   if (record && item && !accordion) {
     $('detail-kind').textContent = '单次请求 · 路由解释'
     const flow = visibleFlows().find(f => f.id === state.selected)
-    const arrow = flow?.phase === 'responding' ? '←' : '→'
+    const arrow = flow?.phase === 'responding' ? '←' : flow && ['assign','wait','result'].includes(stageOf(flow)) ? '·' : '→'
     const endpoint = flow?.provider ?? item.target
     if (lensStudy) {
-      $('detail-title').innerHTML = `${nodeImage(item.client)}${nameOf(item.client)} <span class="detail-arrow">${arrow}</span> ${nodeImage(endpoint)}${nameOf(endpoint)}`
+      $('detail-title').innerHTML = `${nodeImage(item.client)}${nameOf(item.client)} <span class="detail-arrow">${arrow}</span> ${endpoint==='gateway'?'':nodeImage(endpoint)}${nameOf(endpoint)}`
     } else $('detail-title').textContent = `${nameOf(item.client)} ${arrow} ${nameOf(endpoint)}`
     const attempt = playbackStep()?.attempt ?? state.attempt ?? item.tries.length - 1
     $('focus-caption').textContent = item.tries[attempt]
       ? `尝试 ${attempt + 1} / ${item.tries.length} · ${nameOf(item.tries[attempt].target)}`
-      : '已标出归属渠道 · 尝试过程未留存'
+      : flow?.phase==='started' ? '已接收 · 等待分配渠道' : '已标出归属渠道 · 尝试过程未留存'
     renderDetail()
   } else if (state.focus) {
     const coverage = state.focus === 'gateway' ? '计量覆盖' : '流量分布'
@@ -1099,8 +1036,8 @@ function renderInspector(departing) {
 }
 function renderMotion() {
   const signal = routeSignal()
-  const flight = state.playback ? 'replay' : connection === 'offline' ? 'offline' : liveFlows().length ? 'live' : 'idle'
-  const live = liveFlows()
+  const live = liveFlows().filter(flowInFocus)
+  const flight = state.playback ? 'replay' : connection === 'offline' ? 'offline' : live.length ? 'live' : 'idle'
   const chart = $('chart')
   const mood = state.playback ? 'replay' : connection !== 'online' ? 'offline' : !state.period.live ? 'history'
     : live.some(flow => flow.phase === 'responding') ? 'responding' : live.length ? 'sending'
@@ -1112,6 +1049,7 @@ function renderMotion() {
   $('chart').dataset.motion = moving ? 'on' : 'off'
   lensStudy?.signal(signal, state.playback ? `replay-${state.selected}-${state.playback.index}` : `${state.scene}-${signal.id || signal.phase}`)
   $('chart').dataset.signal = signal.phase
+  $('chart').dataset.attempt = signal.attempt || ''
   $('chart').dataset.result = signal.result || ''
   $('chart').dataset.channel = signal.provider || ''
   $('chart').dataset.entry = signal.client || ''
@@ -1156,6 +1094,7 @@ function render() {
     rows = ledger()
   if ($('metric-detail').matches(':popover-open')) $('metric-detail').hidePopover()
   if (state.inspect === 'record' && !scopedRequests().some(item => item.id === state.selected)) state.inspect = state.focus ? 'node' : 'overview'
+  requestScope.sync()
   renderMetrics(rows)
   renderTraces()
   renderMap(rows)
@@ -1254,6 +1193,7 @@ function startPlayback() {
     liveMetric.setAttribute('aria-expanded', String(opened))
     if (opened) alignLiveDetail()
   })
+  new ResizeObserver(() => { if (detail.matches(':popover-open')) alignLiveDetail() }).observe(detail)
   const compactToolbar = matchMedia('(max-width: 900px), (orientation: portrait)')
   const metrics = $('metrics'), range = document.querySelector('.overview .window-group')
   const toolbar = document.querySelector('.overview .controls')
@@ -1314,6 +1254,7 @@ addEventListener('message', event => {
 })
 window.addEventListener('resize', () => { if (themePicker.matches(':popover-open')) alignThemePicker() })
 $('motion').addEventListener('click', () => {
+  requestScope.reset()
   state.motion = !state.motion
   render()
   schedulePlayback()
@@ -1347,6 +1288,22 @@ document.addEventListener('click', (event) => {
   if (button.hasAttribute('data-timing-attempt')) {
     state.attempt = Number(button.dataset.timingAttempt)
     render()
+    return
+  }
+  if (button.dataset.liveRecord) {
+    const id = button.dataset.liveRecord
+    const owner = button.closest('[popover]')
+    if (owner?.matches(':popover-open')) owner.hidePopover()
+    if (!Object.hasOwn(traces,id)) return
+    state.focus = state.focusPair = null
+    state.ledgerView = 'recent'
+    stopPlayback(false)
+    state.attempt = null
+    state.selected = id
+    state.inspect = 'record'
+    render()
+    $('detail-title').focus({ preventScroll: true })
+    say('已定位这次请求。')
     return
   }
   if (button.dataset.record) {
@@ -1398,11 +1355,12 @@ document.addEventListener('keydown', (event) => {
   if (state.inspect !== 'overview') returnLevel()
 })
 motionPreference.addEventListener('change', (event) => {
+  requestScope.reset()
   reducedMotion = event.matches
   render()
   schedulePlayback()
 })
-const layoutObserver = new ResizeObserver(() => requestAnimationFrame(drawWires))
+const layoutObserver = new ResizeObserver(() => scheduleWires())
 if (lensStudy) portraitViewport.addEventListener('change', render)
 narrowInlineViewport.addEventListener('change', render)
 layoutObserver.observe($('plot'))

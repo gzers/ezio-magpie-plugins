@@ -117,7 +117,7 @@ async function run(browser, scope) {
     await step(firstRow('attempt', 'lake', 'model-a', 1), { count: 1, direction: 'send' });
     await step(other('attempt'), { count: 2, direction: 'send' });
     await step(other('responding', { ttft_ms: 160 }), { count: 2, direction: 'return' });
-    await step(firstRow('attempt_done', 'lake', 'model-a', 1, { status: 429, failed: true }), { count: 2, direction: 'send' });
+    await step(firstRow('attempt_done', 'lake', 'model-a', 1, { status: 429, failed: true }), { count: 2, direction: referenceRun ? 'send' : 'wait' });
     await step(other('done', { status: 200, ms: 500 }), { count: 1, direction: null });
     await step(firstRow('attempt', 'brook', 'model-b', 2), { count: 1, direction: 'send' });
     await step(firstRow('responding', 'brook', 'model-b', 2, { ttft_ms: 220 }), { count: 1, direction: 'return' });
@@ -151,9 +151,10 @@ async function run(browser, scope) {
       await step(route('attempt'), { count: 1, direction: 'send', records: [trace] });
       await board.waitForFunction(id => traceRecords.get(id)?.tries.length === 1, rid);
       fixture.fake.traceStatus(403);
-      await step(route('attempt_done', { status: 499, failed, ms: 210 }), { count: 1, direction: 'send' });
+      await step(route('attempt_done', { status: 499, failed, ms: 210 }), { count: 1, direction: referenceRun ? 'send' : 'wait' });
       const attempt = await board.evaluate(id => traces[id].tries[0].state, rid);
       await step(route('done', { status: 499, failed, ms: 225 }), { count: 0, direction: null });
+      if (!referenceRun) await board.waitForFunction(id => requestScope.result?.id === id, rid, {timeout: 2500});
       const observed = await board.evaluate(id => ({ row: document.querySelector(`#requests [data-record="${id}"] .status`).classList[1],
         signal: document.querySelector('#chart').dataset.result, lastAttempt: traces[id].tries[0].state }), rid);
       outcomes.push({ failed, attempt, ...observed });

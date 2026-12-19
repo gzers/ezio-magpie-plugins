@@ -68,6 +68,9 @@
     <link rel="stylesheet" href="requests/detail.css?v=0.3.0">
     <link rel="stylesheet" href="model-readings.css?v=0.2.1">
     <script src="topology/model-readings.js?v=0.2.1" defer></script>
+    <script src="request-state.js" defer></script>
+    <script src="request-flows.js" defer></script>
+    <script src="request-diagnostics.js" defer></script>
     <script src="board.js?v=0.3.1" defer></script>
     <script src="live.js?v=0.3.0" defer></script>
     <link rel="stylesheet" href="settings/appearance.css">
@@ -89,6 +92,7 @@
     <link rel="stylesheet" href="bird-surfaces.css">
     <link rel="stylesheet" href="shared/glass.css">
     <link rel="stylesheet" href="shared/round-glass.css">
+    <link rel="stylesheet" href="request-flows.css">
     <script src="settings/save-merge.js" defer></script>
     <script src="settings/editor.js?v=0.4.0" defer></script>
   </head>
@@ -221,6 +225,7 @@
         </div>
         <div id="live-metric-detail" popover="auto" role="group" aria-label="实时并发明细">
           <div class="flow-readings"><span id="live-state" class="live-state"></span><span id="flow-rate" class="flow-rate" hidden></span></div>
+          <div id="live-entries"></div>
         </div>
         <div id="metric-detail" popover="auto" role="region" aria-label="指标详情"></div>
         <div class="window-group">
@@ -405,6 +410,7 @@
                 <div class="hub-caption">
                   <div class="hub-label">Magpie</div>
                   <div class="hub-sub" id="hub-sub"></div>
+                  <div id="scope-feedback" aria-live="polite" hidden></div>
                 </div>
               </button>
               <div id="providers" class="nodes providers" role="group" aria-label="供应渠道"></div>

@@ -42,7 +42,8 @@ function attemptTable(item, selected, step) {
   const total = knownOffsets ? Math.max(recordedMs(item.duration) || 0, ...item.tries.map(t => Number.isFinite(t.offset) ? t.offset + (t.ms || 0) : 0)) : 0
   const rows = item.tries.map((t, i) => {
     const pending = step && (i > selected || (i === selected && !step.terminal))
-    const status = pending ? i === selected ? '已发出' : '等待回放' : t.httpStatus === 429 ? '429 限流' :
+    const current = !step && item.status === 'active' && i === item.tries.length - 1 && liveFlows().find(f=>f.id===item.id)
+    const status = current && t.httpStatus !== 429 ? directionLabel(current) : pending ? i === selected ? '已发出' : '等待回放' : t.httpStatus === 429 ? '429 限流' :
       ({ ok: '已答复', failure: t.httpStatus ? `HTTP ${t.httpStatus}` : '失败', cancel: '已取消', active: '进行中' })[t.state] || '未留存'
     const tone = pending ? '' : t.httpStatus === 429 ? 'warn' : t.state === 'failure' ? 'bad' : t.state
     const lane = total ? `<span class="ir-lane" aria-hidden="true">${pending || t.ms == null || !Number.isFinite(t.offset) ? '' : `<i style="--start:${100 * t.offset / total}%;--length:${100 * t.ms / total}%"></i>`}</span>` : ''
@@ -117,7 +118,7 @@ function updateRequestSpeed(flow) {
   const reading = $('trace-detail').querySelector('[data-ir-speed]')
   if (!reading || state.inspect !== 'record') return
   flow ??= liveFlows().find(entry => entry.id === state.selected)
-  const value = Number.isFinite(flow?.liveRate) ? `约 ${Math.round(flow.liveRate)} tok/s` : '待测'
+  const value = Number.isFinite(flow?.liveRate) ? `约 ${Math.round(flow.liveRate)} tok/s` : flow ? rateNote(flow) : '待测'
   if (reading.textContent !== value) reading.textContent = value
 }
 function renderDetail() {
@@ -137,7 +138,8 @@ function renderDetail() {
   detail.dataset.replaying = String(Boolean(step))
   const parts = {
     summary: metrics.length || responding ? `<dl class="ir-metrics">${metrics.map(([name, value]) => `<div><dt>${name}</dt><dd>${detailTime(value)}</dd></div>`).join('')}${responding ? '<div><dt>实时回传</dt><dd data-ir-speed>待测</dd></div>' : ''}</dl>` : '',
-    reason: routeBasis(item),
+    reason: routeBasis(item) + (active && item.incomplete && item.tries.length ?
+      `<p class="ir-reason" role="status">${traceAccess==='denied'?'详细轨迹不可用':'详细轨迹同步中'} · 当前为第 ${active.attempt} 次尝试，渠道 ${nameOf(item.target)}。</p>` : ''),
     attempts: attemptTable(item, selected, step),
     timing: attemptTimes(attempt, step, item.tries[selected + 1]),
     model: modelEvidence(item, attempt, step, selected),

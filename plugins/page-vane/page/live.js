@@ -3,8 +3,15 @@
 const apiKey = document.querySelector('meta[name="vane-api"]').content
 const archiveRecords = new Map(), traceRecords = new Map(), eventRecords = new Map(), samples = new Map()
 let stream, windowRead, refreshTimer, completionTimer, sampleTimer, retryTimer, nextRender = 0, failures = 0, gatewayPID = null
-let recordsChanged = false
-let traceRead = null, terminalTimer, traceSeq = 0, traceAccess = 'loading'
+let recordsChanged = false, sampleExpiry, traceTimer, lastCursor, lateTraceTimer, lastCheck = 0
+const closedRequests = new Map(), traceVersions = new Map(), attemptHistory = new Map()
+const phases = ['started','attempt','responding','attempt_done','done','dropped']
+function remember(map, key, value, limit = 60) {
+  map.delete(key)
+  map.set(key, value)
+  if (map.size > limit) map.delete(map.keys().next().value)
+}
+let traceRead = null, traceSeq = 0, traceAccess = 'loading'
 let traceRefreshQueued = false
 let reopening = false, noticedRestart = false
 
@@ -29,11 +36,25 @@ async function api(path, signal) {
 const json = async (path, signal) => (await api(path, signal)).json()
 
 function outputRate(route) {
+  if (traceAccess !== 'ready' || route.phase !== 'responding') return null
   const pair = samples.get(`${route.id}:${route.attempt}`)
-  if (!pair?.previous || performance.now() - pair.observed > 3500) return null
+  if (!pair?.previous || performance.now() - pair.observed >= 3500) return null
   const { current, previous } = pair
   const elapsed = current.contentAt - previous.contentAt, tokens = current.estTok - previous.estTok
   return elapsed > 0 && tokens > 0 && previous.estTok > 0 ? tokens * 1000 / elapsed : null
+}
+// The stream may become completely silent after the last token. Its speed
+// expires independently of the next packet and without rebuilding the map.
+function expireReadings() {
+  clearTimeout(sampleExpiry)
+  const now = performance.now()
+  let next = Infinity
+  for (const {observed} of samples.values()) if (observed + 3500 > now) next = Math.min(next, observed + 3500)
+  if (Number.isFinite(next)) sampleExpiry = setTimeout(() => {
+    if (!pageVisible()) return
+    renderModelReadings()
+    expireReadings()
+  }, Math.ceil(next - now))
 }
 function scheduleRender() {
   if (nextRender || !pageVisible()) return
@@ -44,9 +65,9 @@ function scheduleRender() {
   })
 }
 function evidence(r, current) {
-  const target = endpoint('provider', r.provider || current?.provider || '', r.providerName)
+  const target = r.provider || current?.provider ? endpoint('provider', r.provider || current.provider, r.providerName) : 'gateway'
   const when = r.at ?? current?.at
-  const tries = (r.tries || []).map(t => ({ ...t, target: endpoint('provider', t.provider, t.providerName), seat: safeText(t.seat),
+  const tries = (r.tries || []).map(t => ({ ...t, target: t.provider ? endpoint('provider', t.provider, t.providerName) : 'gateway', seat: safeText(t.seat),
     selected: safeText(t.selected), actualProvider: safeText(t.upstream), upstream: safeText(t.wire || t.model || t.selected), served: safeText(t.served),
     ms: t.ms || null, first: t.first || null,
     result: `${{ active: '等待上游', ok: '已答复', failure: '尝试失败', cancel: '已取消' }[t.state] || '结果未留存'}${t.httpStatus ? ` · HTTP ${t.httpStatus}` : ''}`,
@@ -56,9 +77,10 @@ function evidence(r, current) {
     phase: current?.phase || r.phase, duration: r.ms ? r.ms / 1000 : null, ttft: r.ttft ? r.ttft / 1000 : null }
 }
 function activityOutcome(row) {
+  if (row.canceled) return 'cancel'
   if (row.failed) return 'failure'
   if (row.status === 499) return 'cancel'
-  return row.status >= 400 ? 'failure' : row.status ? 'ok' : ''
+  return row.status >= 400 ? 'failure' : row.status >= 200 && row.status < 300 ? 'ok' : 'stale'
 }
 function applyAttemptEnd(tries, row) {
   const index = row.attempt - 1, attempt = tries[index]
@@ -66,13 +88,40 @@ function applyAttemptEnd(tries, row) {
   tries[index] = { ...attempt, state: activityOutcome(row), httpStatus: row.status, ms: row.ms || attempt.ms,
     result: row.status ? `尝试结束 · HTTP ${row.status}` : '尝试结束' }
 }
+function motionOutcome(status) {
+  return ['ok','fallback','retry'].includes(status) ? 'success' : ['failure','cancel'].includes(status) ? status : 'dropped'
+}
+function observedAttempts(row, previous) {
+  const tries = previous?.tries.slice() ?? []
+  // A retry can arrive before the detailed trace or without permission to
+  // read it. Retain the original observed attempt index and its channel.
+  for (const part of attemptHistory.get(row.id)?.values() || []) {
+    const index = part.attempt - 1
+    if (index < 0 || index >= 128 || !part.provider) continue
+    while (tries.length <= index) tries.push({ target:'gateway', upstream:'', state:'stale', result:'尝试轨迹待同步', ms:null, first:null })
+    const target = endpoint('provider', part.provider)
+    const existing = tries[index]
+    const item = existing.target === target ? existing : { target, upstream:safeText(part.model), state:'active', ms:null, first:null, result:'等待上游' }
+    tries[index] = part.ttft && !item.first ? { ...item, first:part.ttft } : item
+    if (part.phase === 'attempt_done') applyAttemptEnd(tries, part)
+    else if (part.phase === 'responding' && item.state === 'active') tries[index] = { ...item, first:item.first || part.ttft || null, result:'正在接收上游输出' }
+  }
+  return tries
+}
 function syncRecords() {
   recordsChanged = false
   const merged = new Map(archiveRecords)
-  for (const [id, event] of eventRecords) if (!merged.has(id)) merged.set(id, event)
+  for (const [id, event] of eventRecords) {
+    const saved = merged.get(id)
+    if (!saved || saved.at < event.at) merged.set(id, event)
+  }
   for (const [id, trace] of traceRecords) {
     const previous = merged.get(id)
-    const terminal = trace.status === 'active' && previous && previous.status !== 'active' ? previous : null
+    // An in-progress trace is observational, not an independent source of
+    // live routes. Never revive a completed event or obsolete snapshot.
+    if (trace.status === 'active' && !previous && !activityRows.has(id)) continue
+    const terminal = previous && previous.status !== 'active' &&
+      (['active','stale'].includes(trace.status) || previous.source === 'ledger' || (['failure','cancel'].includes(previous.status) && motionOutcome(trace.status)==='success')) ? previous : null
     let record = { ...trace, usage: trace.usage?.length ? trace.usage : previous?.usage, cost: previous?.cost }
     if (terminal) {
       record = { ...record, status: terminal.status, phase: terminal.phase, duration: terminal.duration ?? record.duration,
@@ -83,29 +132,28 @@ function syncRecords() {
         applyAttemptEnd(record.tries, attemptEnd)
       }
     }
+    if (terminal && terminal.status === 'ok' && ['fallback','retry'].includes(trace.status)) record.status = trace.status
+    if (eventRecords.has(id) && !archiveRecords.has(id)) record.awaitingArchive = true
     merged.set(id, record)
   }
+  for (const [id, row] of merged) {
+    if (eventRecords.has(id) && row.status !== 'active') requestScope.correct(id, motionOutcome(row.status))
+  }
   for (const row of activityRows.values()) {
-    const previous = merged.get(row.id)
-    if (previous && previous.status !== 'active') continue
+    const saved = merged.get(row.id)
+    const previous = saved?.source === 'ledger' && saved.at < row.at ? null : saved
     const active = evidence({ ...row, status: 'active', source: 'activity' }, row)
-    const tries = previous?.tries.slice() ?? []
-    if (row.attempt === tries.length + 1 && row.provider && row.phase !== 'attempt_done') {
-      tries.push({ target: active.target, upstream: '', state: 'active', ms: null, first: null, result: '等待上游' })
-    }
+    const tries = observedAttempts(row, previous)
     const attempt = tries[row.attempt - 1]
-    if (row.phase === 'attempt_done') applyAttemptEnd(tries, row)
-    else if (row.phase === 'responding' && attempt?.state === 'active' && (!row.provider || attempt.target === active.target)) {
-      tries[row.attempt - 1] = { ...attempt, first: attempt.first || row.ttft || null, result: '正在接收上游输出' }
-    }
     const first = attempt?.offset != null && row.ttft ? (attempt.offset + row.ttft) / 1000 : null
-    merged.set(row.id, { ...(previous ?? active), target: row.provider ? active.target : previous?.target ?? active.target,
-      phase: row.phase, ttft: previous?.ttft ?? first, tries })
+    const detail = previous?.source === 'trace' ? previous : active
+    merged.set(row.id, { ...detail, status:'active', target:row.provider ? active.target : 'gateway', client:active.client,
+      phase:row.phase, attempt:row.attempt, ttft:detail.ttft ?? first, tries, incomplete: !previous || (previous.tries.length < row.attempt) })
   }
   const opened = state.inspect === 'record' && traces[state.selected]
   if (opened && inPeriod(opened.at)) {
     const current = merged.get(opened.id)
-    if (!current || (opened.source === 'trace' && !traceRecords.has(opened.id))) {
+    if (!current || (opened.source === 'trace' && !traceRecords.has(opened.id) && !activityRows.has(opened.id))) {
       const status = opened.status !== 'active' && opened.status !== 'stale' ? opened.status : current?.status ?? 'stale'
       merged.set(opened.id, { ...opened, cost: current?.cost ?? opened.cost, status,
         duration: opened.duration ?? current?.duration ?? null, ttft: opened.ttft ?? current?.ttft ?? null, heldSnapshot: true })
@@ -160,7 +208,7 @@ async function refreshArchive() {
       archiveSummary = result
       scheduleRender()
     }
-    const full = await json(`archive?window=${encodeURIComponent(selected.request)}`, signal)
+    const full = await json(`archive?window=${encodeURIComponent(selected.request)}&share=1`, signal)
     if (!readIsCurrent()) return
     archiveSummary = { ...full.summary, earliest: full.earliest }
     archiveP50 = full.p50
@@ -168,7 +216,10 @@ async function refreshArchive() {
     timedCount = full.timed
     archiveRows = full.pairs.map(row => ({ ...row, client: endpoint('client', row.agent), provider: endpoint('provider', row.provider, row.providerName) }))
     archiveRecords.clear()
-    for (const r of full.records) archiveRecords.set(r.id, evidence(r))
+    for (const r of full.records) {
+      archiveRecords.set(r.id, evidence(r))
+      if (auxiliary.get(r.id)?.purpose === 'pending') auxiliary.delete(r.id)
+    }
     archiveState = 'ready'
     syncRecords()
     scheduleRender()
@@ -202,35 +253,68 @@ async function readTrace(signal) {
       let delta = await json(`trace?after=${traceSeq}`, signal)
       if (!sessionMatches(signal)) return
       if (gatewayPID !== null && gatewayPID !== delta.pid) {
-        samples.clear()
-        eventRecords.clear()
-        traceRecords.clear()
-        delta = await json('trace', signal)
-        if (!sessionMatches(signal)) return
+        gatewayPID = delta.pid
+        clearEpoch()
+        stream.abort()
+        connection = 'offline'
+        scheduleRender()
+        retryTimer = setTimeout(connect, 0)
+        return
       }
+      let changed = traceAccess !== 'ready', readings = false
       traceAccess = 'ready'
       const { routes, ids, seq, pid } = delta
       gatewayPID = pid
       traceSeq = seq
       const currentIDs = new Set(ids)
-      for (const id of traceRecords.keys()) if (!currentIDs.has(id)) traceRecords.delete(id)
+      for (const id of traceRecords.keys()) if (!currentIDs.has(id)) {
+        traceRecords.delete(id); traceVersions.delete(id); changed = true
+      }
       for (const record of routes) {
         if (!record.id || record.at === null) continue
-        const active = activityRows.get(record.id)
-        if (active?.phase === 'responding' && active.attempt === record.tries.length) {
-          const key = `${record.id}:${active.attempt}`
-          const old = samples.get(key)
-          if (record.contentAt > (old?.current.contentAt || 0)) samples.set(key, { previous: old?.current, current: record, observed: performance.now() })
+        const { id, purpose, contentAt, estTok } = record
+        const active = activityRows.get(id)
+        const extra = auxiliary.get(id)
+        if (purpose !== 'model') {
+          const last = extra || active
+          if (!last || last.purpose !== purpose || last.status !== record.status) changed = true
+          remember(auxiliary, id, { purpose, at:record.at, phase:record.status === 'active' ? last?.phase : 'done', status:record.status })
+          if (active) { activityRows.delete(id); attemptHistory.delete(id); requestScope.reset() }
+          if (eventRecords.delete(id)) { requestScope.reset(); changed = true }
+          traceRecords.delete(id); traceVersions.delete(id)
+          continue
         }
-        traceRecords.set(record.id, evidence(record, active))
+        if (extra?.purpose === 'pending') {
+          auxiliary.delete(id)
+          if (extra.phase === 'attempt_done' && record.status === 'active' && !closedRequests.has(id)) rememberActivity(extra.row)
+          changed = true
+        }
+        if (active?.phase === 'responding' && active.attempt === record.tries.length && contentAt && estTok) {
+          const key = `${id}:${active.attempt}`
+          const old = samples.get(key)
+          // Repeating the same estimate is not new throughput evidence.
+          if (!old || (contentAt > old.current.contentAt && estTok > old.current.estTok)) {
+            samples.set(key, { previous: old?.current, current:{ contentAt, estTok }, observed: performance.now() })
+            readings = true
+          }
+        }
+        const version = JSON.stringify({...record, contentAt:undefined, estTok:undefined})
+        if (traceVersions.get(id) === version) continue
+        traceVersions.set(id, version)
+        traceRecords.set(id, evidence(record, active))
+        changed = true
       }
       const liveSampleKeys = new Set([...activityRows.values()].map(row => `${row.id}:${row.attempt}`))
-      for (const key of samples.keys()) if (!liveSampleKeys.has(key)) samples.delete(key)
-      syncRecords()
-      scheduleRender()
+      for (const key of samples.keys()) if (!liveSampleKeys.has(key)) { samples.delete(key); readings = true }
+      if (readings) expireReadings()
+      if (changed) { recordsChanged = true; scheduleRender() }
+      else if (readings && paintedBoard) renderModelReadings()
     } catch (error) {
       if (!sessionMatches(signal)) return
-      traceAccess = error.status === 403 ? 'denied' : 'unavailable'
+      const next = error.status === 403 ? 'denied' : 'unavailable'
+      if (next === traceAccess) return
+      traceAccess = next
+      samples.clear()
       scheduleRender()
     }
   })()
@@ -253,38 +337,111 @@ function sampleActive(signal) {
     sampleActive(signal)
   }, 750)
 }
-function setTerminal(row, status) {
-  terminalSignal = { phase: row.phase, id: row.id, result: status === 'ok' ? 'success' : status === 'stale' ? null : status }
-  clearTimeout(terminalTimer)
-  terminalTimer = setTimeout(() => { terminalSignal = null; scheduleRender() }, 900)
-}
-function receive(row, signal) {
-  if (!row.id || !row.phase || row.at === null) return
-  snapshotAt = Date.now()
-  const terminal = row.phase === 'done' || row.phase === 'dropped'
-  if (terminal) {
-    const last = activityRows.get(row.id)
-    const attemptEnd = last?.phase === 'attempt_done' && last.attempt === row.attempt ? last : null
-    activityRows.delete(row.id)
-    const status = row.phase === 'dropped' ? 'stale' : activityOutcome(row) || 'ok'
-    setTerminal(row, status)
-    eventRecords.set(row.id, evidence({ ...row, status, source: 'activity', ttft: 0, httpStatus: row.status, attemptEnd }))
-    if (eventRecords.size > 60) eventRecords.delete(eventRecords.keys().next().value)
-    if (row.phase === 'done') queueArchive()
-  } else rememberActivity(row)
-  if (terminal || row.phase === 'attempt_done' || row.phase === 'attempt') {
-    if (traceRead?.signal === signal) traceRefreshQueued = true
-    else void readTrace(signal)
+function checkLateEvidence(signal) {
+  if (lateTraceTimer) return
+  const retry = () => {
+    lateTraceTimer = 0
+    if (!sessionMatches(signal)) return
+    const pending = [...auxiliary.values()].some(row => row.purpose === 'pending')
+    if (pending || [...activityRows.values()].some(row => !traceRecords.has(row.id))) {
+      refreshTrace(signal)
+      if (performance.now()-lastCheck < 3500) lateTraceTimer = setTimeout(retry, 1250)
+    }
   }
+  lateTraceTimer = setTimeout(retry, 800)
+}
+function refreshTrace(signal) {
+  if (traceRead?.signal === signal) { traceRefreshQueued = true; return }
+  if (traceTimer) return
+  traceTimer = setTimeout(() => {
+    traceTimer = 0
+    if (sessionMatches(signal)) void readTrace(signal)
+  }, 0)
+}
+function clearEpoch() {
+  lastCursor = null
+  activityRows.clear(); closedRequests.clear(); eventRecords.clear(); auxiliary.clear()
+  attemptHistory.clear(); traceRecords.clear(); traceVersions.clear(); samples.clear()
+  requestScope.reset()
+  clearTimeout(lateTraceTimer); lateTraceTimer = 0
+  clearTimeout(traceTimer); traceTimer = 0
+  clearTimeout(sampleTimer); sampleTimer = 0
+  clearTimeout(sampleExpiry)
+}
+function requestRef(row) {
+  return { id:row.id, client:endpoint('client', row.agent), provider:row.provider ? endpoint('provider', row.provider) : null }
+}
+function purposeOf(row, prior) {
+  if (auxiliary.get(row.id)?.purpose === 'pending' && ['started','attempt','responding'].includes(row.phase)) auxiliary.delete(row.id)
+  return row.purpose || traceRecords.get(row.id)?.purpose ||
+    (archiveRecords.has(row.id) || prior ? 'model' : auxiliary.get(row.id)?.purpose) ||
+    (['started','attempt','responding'].includes(row.phase) ? 'model' : 'pending')
+}
+function receive(row, signal, snapshot = false) {
+  if (!row.id || !row.phase || row.at === null || closedRequests.has(row.id)) return
+  // A newly started host can reuse an old numeric ID. Only an observation
+  // from this same or a later request can supersede its in-flight state.
+  const archived = archiveRecords.get(row.id), traced = traceRecords.get(row.id)
+  if (row.phase !== 'done' && row.phase !== 'dropped' && !activityRows.has(row.id) &&
+      (archived?.at >= row.at || (traced?.at >= row.at && traced.status !== 'active'))) return
+  const last = activityRows.get(row.id)
+  const terminal = row.phase === 'done' || row.phase === 'dropped'
+  if (last && (((!terminal || row.attempt) && row.attempt < last.attempt) || (!terminal && row.attempt === last.attempt && phases.indexOf(row.phase) < phases.indexOf(last.phase)))) return
+  if (last) row = { ...row, agent:row.agent || last.agent, provider:row.provider || (row.attempt === last.attempt ? last.provider : '') }
+  snapshotAt = Date.now()
+  const purpose = purposeOf(row, last)
+  requestDiagnostics.capture(row, purpose)
+  if (terminal) remember(closedRequests, row.id, true, 1024)
+  if (purpose !== 'model') {
+    if (last) { activityRows.delete(row.id); attemptHistory.delete(row.id); requestScope.reset() }
+    remember(auxiliary, row.id, { purpose, at:row.at, phase:row.phase, status:terminal ? activityOutcome(row) : 'active',
+      row:purpose === 'pending' && !terminal ? row : undefined })
+    if (!snapshot && terminal && purpose === 'pending') queueArchive()
+  } else if (terminal) {
+    const attemptEnd = last?.phase === 'attempt_done' && last.attempt === row.attempt ? last : null
+    const record = evidence({ ...row, status:row.phase === 'dropped' ? 'stale' : activityOutcome(row),
+      source:'activity', ttft:0, httpStatus:row.status, attemptEnd, awaitingArchive:row.phase === 'done' })
+    const prior = traces[row.id]
+    // An entire retry can happen before the next animation frame. The last
+    // painted row may not yet contain even the first try.
+    record.tries = observedAttempts(row, prior)
+    applyAttemptEnd(record.tries, attemptEnd || row)
+    activityRows.delete(row.id)
+    attemptHistory.delete(row.id)
+    samples.delete(`${row.id}:${last?.attempt}`)
+    remember(eventRecords, row.id, record)
+    // Never offer success when a known terminal observation already contradicts it.
+    const knownFailure = traced?.at >= row.at && ['failure', 'cancel'].includes(traced.status)
+    const final = archived?.at >= row.at ? archived : knownFailure ? traced : record
+    if (!snapshot && last) requestScope.finish(requestRef(row), motionOutcome(final.status))
+    if (!snapshot && row.phase === 'done') queueArchive()
+  } else {
+    if (!snapshot) requestScope.arrival(requestRef(row))
+    rememberActivity(row)
+  }
+  if (snapshot) return
+  if (terminal || row.phase === 'attempt_done' || row.phase === 'attempt') refreshTrace(signal)
+  if (purpose === 'pending' || row.phase === 'attempt') { lastCheck = performance.now(); checkLateEvidence(signal) }
   sampleActive(signal)
-  // Keep every event in arrival order, but merge its records once for the next visible frame.
   recordsChanged = true
   scheduleRender()
 }
 function rememberActivity(row) {
+  const previous = activityRows.get(row.id)
+  if (previous && (row.attempt !== previous.attempt || row.phase !== 'responding')) samples.delete(`${row.id}:${previous.attempt}`)
   activityRows.set(row.id, row)
+  if (!attemptHistory.has(row.id)) attemptHistory.set(row.id, new Map())
+  if (row.attempt) {
+    const attempts = attemptHistory.get(row.id)
+    const first = row.ttft || attempts.get(row.attempt)?.ttft
+    remember(attempts, row.attempt, first ? { ...row, ttft:first } : row, 128)
+  }
   if (row.agent) endpoint('client', row.agent)
   if (row.provider) endpoint('provider', row.provider)
+}
+function cursorOf(value) {
+  const [epoch, number] = String(value).split(':')
+  return { epoch, seq:Number(number) }
 }
 async function follow(signal, cursor) {
   const response = await api(`events?after=${encodeURIComponent(cursor)}`, signal)
@@ -300,7 +457,16 @@ async function follow(signal, cursor) {
         const block = buffer.slice(0, end)
         buffer = buffer.slice(end + 2)
         if (block.startsWith('event: reset')) return
-        if (block.startsWith('event: route')) receive(JSON.parse(block.slice(block.indexOf('data: ') + 6)), signal)
+        if (block.startsWith('event: route')) {
+          const row = JSON.parse(block.slice(block.indexOf('data: ') + 6))
+          if (row.cursor) {
+            const next = cursorOf(row.cursor)
+            if (next.epoch !== lastCursor.epoch || next.seq > lastCursor.seq + 1) return
+            if (next.seq <= lastCursor.seq) continue
+            lastCursor = next
+          }
+          receive(row, signal)
+        }
       }
     }
   } finally { await reader.cancel().catch(() => {}) }
@@ -314,13 +480,25 @@ async function connect() {
   try {
     const snapshot = await json('snapshot', AbortSignal.any([signal, AbortSignal.timeout(12000)]))
     if (!sessionMatches(signal)) return
+    const cursor = cursorOf(snapshot.cursor)
+    if (lastCursor && cursor.epoch !== lastCursor.epoch) clearEpoch()
+    if (lastCursor && cursor.seq < lastCursor.seq) throw Error('stale snapshot')
+    lastCursor = cursor
+    const previousIDs = new Set(activityRows.keys())
+    for (const [id, row] of auxiliary) if (row.status === 'active') auxiliary.delete(id)
+    requestScope.reset()
     activityRows.clear()
+    attemptHistory.clear()
     samples.clear()
     traceRecords.clear()
+    traceVersions.clear()
     traceSeq = 0
     traceRefreshQueued = false
     traceAccess = 'loading'
-    for (const row of snapshot.routes) if (row.id && row.at !== null) rememberActivity(row)
+    for (const row of snapshot.routes) {
+      if (row.phase === 'attempt_done' && previousIDs.has(row.id) && !row.purpose) row.purpose = 'model'
+      receive(row, signal, true)
+    }
     snapshotAt = Date.now()
     connection = 'online'
     failures = 0
@@ -335,12 +513,19 @@ async function connect() {
   }
   if (!sessionMatches(signal)) return
   connection = 'offline'
+  requestScope.reset()
+  vaneBirdMotion.suspend()
+  controller.abort()
+  clearTimeout(lateTraceTimer); lateTraceTimer = 0
+  clearTimeout(traceTimer); traceTimer = 0
+  clearTimeout(sampleExpiry)
   clearTimeout(sampleTimer)
   sampleTimer = 0
   scheduleRender()
   retryTimer = setTimeout(connect, Math.min(10000, 500 * 2 ** failures++))
 }
 function visibilityChanged() {
+  requestDiagnostics.capture()
   if (pageVisible()) {
     scheduleRender() // Resume the visual clock even while a fresh snapshot is pending.
     if (!stream || stream.signal.aborted) void connect()
@@ -355,8 +540,10 @@ function visibilityChanged() {
   clearTimeout(sampleTimer)
   sampleTimer = 0
   clearTimeout(retryTimer)
-  clearTimeout(terminalTimer)
-  terminalSignal = null
+  clearTimeout(lateTraceTimer); lateTraceTimer = 0
+  clearTimeout(traceTimer); traceTimer = 0
+  clearTimeout(sampleExpiry)
+  requestScope.reset()
   cancelAnimationFrame(nextRender)
   nextRender = 0
   if (connection === 'online') connection = 'offline'

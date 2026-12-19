@@ -265,7 +265,7 @@ function createLensStudy() {
     let weight = 0, x = 0, y = 0
     for (const route of routes) {
       if (route.connection < 1) continue
-      for (const cluster of route.clusters || []) if (cluster.visible && cluster.light) lights.push(cluster.light)
+      if (route.cluster?.light) lights.push(route.cluster.light)
       if (route.lamp) lights.push(route.lamp)
       if (!route.replay && route.providerEdge && route.phase !== 'attempt_done') {
         const w = route.emphasis * (route.returning ? 1 : .32)

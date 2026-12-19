@@ -74,7 +74,8 @@ async function verify(engine) {
         send({ phase: 'attempt' });
         await look('dispatch', actions.live);
         send({ phase: 'attempt_done', status: 429 });
-        await look('retry', actions.live);
+        await page.waitForFunction(() => document.querySelector('#live-state').textContent.includes('待结果'));
+        await look('dispatch', actions.live);
         send({ phase: 'attempt', attempt: 2, provider: 'lake' });
         await look('retry', actions.live);
         send({ phase: 'responding', attempt: 2, provider: 'lake', ttft_ms: 400 });
@@ -82,7 +83,9 @@ async function verify(engine) {
         send({ phase: 'attempt' }, b);
         await look('output', actions.live);
         send({ phase: 'done', status: 200 }, b);
-        await look('success', actions.success);
+        await page.waitForFunction(() => activityRows.size === 1 && requestScope.summary === '完成 1');
+        await page.waitForTimeout(360);
+        assert.equal(await page.evaluate(() => Boolean(requestScope.pending || requestScope.result)), false);
         await look('output', actions.live);
         send({ phase: 'done', status: 200, attempt: 2, provider: 'lake' });
         await look('success', actions.success);
@@ -100,7 +103,11 @@ async function verify(engine) {
           send({ phase: 'attempt' }, route);
           await look('dispatch', actions.live);
           send({ phase, status }, route);
-          await look(signal, actions.other);
+          if (signal === 'dropped') {
+            await page.waitForFunction(() => requestScope.summary === '待核对 1');
+            assert.equal(await page.evaluate(() => Boolean(requestScope.pending || requestScope.result)), false);
+            await look('idle', actions.idle);
+          } else await look(signal, actions.other);
         }
         await page.waitForFunction(() => Number(document.querySelector('#live-metric-value').textContent) === 0);
       }

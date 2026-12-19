@@ -58,8 +58,8 @@ async function main() {
       return result.json();
     }, { scope, patch });
     const binding = { role: 'provider', id: 'fixture', source: 'library', value: 'generic:cube', color: '#123456' };
-    const appearance = ['0.5.0', '0.5.1'].includes(start) ? { active: 'old:1', versions: [{ id: 'old:1', profileId: 'old',
-      name: 'Old', revision: 1, settings: {}, tokens: {}, bird: 'paper', poseBindings: {paper:{arrival:'boat',output:'glide',...(start === '0.5.1' ? {fullResult:false} : {})}} }] } : undefined;
+    const appearance = ['0.5.0', '0.5.1', '0.5.2'].includes(start) ? { active: 'old:1', versions: [{ id: 'old:1', profileId: 'old',
+      name: 'Old', revision: 1, settings: {}, tokens: {}, bird: 'paper', poseBindings: {paper:{arrival:'boat',output:'glide',...(start === '0.5.1' ? {fullResult:false} : start === '0.5.2' ? {switchMode:'natural',busyActions:true} : {})}} }] } : undefined;
     const seeded = await config('embedded', { appearance, general: { embedded: { window: '7d' }, standalone: { window: 'all' } }, options: { overrides: [binding] } });
     assert.deepEqual(seeded.options.overrides, [binding]);
     await settings.click();

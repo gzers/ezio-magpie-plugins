@@ -206,7 +206,7 @@ function checkNative(observation) {
   if (phase === 'live') {
     assert.ok(row.live.some(cell => /\d/.test(cell.value)), 'The native stream shows received bytes or progress');
     assert.match(row.destination, /正在回答/);
-    if (!route.estTok) assert.equal(embedded.metrics['实时回传'], '待测');
+    if (!route.estTok) assert.equal(embedded.metrics['实时回传'], '速率待测');
     return;
   }
   const metrics = row.metrics;

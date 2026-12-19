@@ -25,12 +25,15 @@ async function counters(pageSession, browserSession) {
   return { metrics, cpu };
 }
 
-function rendererMemory(sample) {
-  const ids = Object.keys(sample.cpu).filter(id => sample.cpu[id].type === 'renderer');
-  const result = spawnSync('ps', ['-o', 'rss=', '-p', ids.join(',')], { encoding: 'utf8' });
+// Report independent RSS for each renderer and the GPU. The largest renderer
+// in this otherwise empty browser is the board (or its isolated frame).
+function processMemory(sample) {
+  const ids = Object.keys(sample.cpu).filter(id => ['renderer', 'GPU'].includes(sample.cpu[id].type));
+  const result = spawnSync('ps', ['-o', 'pid=,rss=', '-p', ids.join(',')], { encoding: 'utf8' });
   if (result.status !== 0 || !result.stdout.trim()) return null;
-  const kib = result.stdout.trim().split(/\s+/).map(Number);
-  return round(kib.reduce((total, value) => total + value, 0) / 1024);
+  const rows = result.stdout.trim().split('\n').map(line => line.trim().split(/\s+/).map(Number));
+  const values = type => rows.filter(([pid]) => sample.cpu[pid].type === type).map(([, kib]) => round(kib / 1024));
+  return { renderers: values('renderer').sort((a, b) => b - a), gpu: values('GPU') };
 }
 
 async function openBoard(page, url, scope) {
@@ -61,14 +64,14 @@ async function run(scope, name, channels) {
     });
     const frame = await openBoard(page, fixture.url, scope);
     await frame.waitForFunction(expected => document.getElementById('live-metric-value')?.textContent === String(expected) &&
-      document.getElementById('chart').dataset.motion === 'on' && document.querySelectorAll('.current-marker').length === expected &&
+      document.getElementById('chart').dataset.motion === 'on' && (typeof logicalFlows === 'undefined' ? document.querySelectorAll('.current-marker').length : logicalFlows.length) === expected &&
       document.querySelectorAll('#plot .node-card').length > 1, channels.length);
     // The synthetic snapshot starts with a dispatch. Move it to a returning stream once the SSE listener is up.
     if (channels.length) {
       for (let i = 0; i < 100 && !fixture.fake.streamCount(); i++) await new Promise(resolve => setTimeout(resolve, 25));
       assert(fixture.fake.streamCount() > 0);
       fixture.fake.event(0, 'responding');
-      await frame.waitForFunction(n => document.querySelectorAll('.current-marker[data-direction="return"]').length === n, channels.length);
+      await frame.waitForFunction(n => (typeof logicalFlows === 'undefined' ? document.querySelectorAll('.current-marker[data-direction="return"]').length : logicalFlows.filter(r => r.returning).length) === n, channels.length);
     }
     await frame.waitForFunction(() => document.getElementById('chart').dataset.mood !== 'opening' &&
       [...document.querySelectorAll('#plot .node-card')].every(node => node.style.getPropertyValue('--port-presence') === '1'));
@@ -78,9 +81,9 @@ async function run(scope, name, channels) {
     const renderer = await context.newCDPSession(frame).catch(() => context.newCDPSession(page));
     const processSession = await browser.newBrowserCDPSession();
     await renderer.send('Performance.enable');
-    await renderer.send('HeapProfiler.collectGarbage');
+    if (process.env.VANE_PERF_GC === '1') await renderer.send('HeapProfiler.collectGarbage');
     const start = await counters(renderer, processSession);
-    const rssStartMiB = rendererMemory(start);
+    const memoryStartMiB = processMemory(start);
     const measured = await frame.evaluate(async duration => {
       const intervals = [];
       let rewires = 0;
@@ -101,18 +104,26 @@ async function run(scope, name, channels) {
       intervals.sort((a, b) => a - b);
       return { elapsedMs: elapsed, frames: intervals.length, frameP95Ms: intervals[Math.ceil(intervals.length * .95) - 1],
         framesOver33Ms: intervals.filter(d => d > 34).length, rewires, presentNodes: document.querySelectorAll('#plot .node-card').length,
+        responses: typeof logicalFlows === 'undefined' ? null : logicalFlows.filter(r => r.returning).length,
+        clusters: document.querySelectorAll('.current-cluster').length,
         markers: document.querySelectorAll('.current-marker').length, fieldWidth: document.querySelector('.glass-field').width,
         fieldHeight: document.querySelector('.glass-field').height, motion: document.getElementById('chart').dataset.motion,
         scope: document.documentElement.dataset.presentation, mood: document.getElementById('chart').dataset.mood,
         angleAdvanced: orbitClock.angle > firstAngle };
     }, seconds * 1000);
     assert.equal(measured.scope, scope);
-    assert.equal(measured.markers, channels.length);
+    assert.equal(measured.responses ?? measured.markers, channels.length);
+    if (measured.responses !== null) {
+      assert.equal(measured.markers, 2 * Math.min(3, channels.length));
+      assert.equal(measured.clusters, measured.markers);
+    }
     assert(measured.angleAdvanced, 'the idle and active light field must both keep moving');
     assert.deepEqual(errors, []);
     const end = await counters(renderer, processSession);
-    await renderer.send('HeapProfiler.collectGarbage');
-    const afterGc = await counters(renderer, processSession);
+    const memoryEndMiB = processMemory(end);
+    const forceGc = process.env.VANE_PERF_GC === '1';
+    if (forceGc) await renderer.send('HeapProfiler.collectGarbage');
+    const afterGc = forceGc ? await counters(renderer, processSession) : end;
     const elapsed = end.metrics.Timestamp - start.metrics.Timestamp;
     function cpuPercent(type) {
       let used = 0;
@@ -126,8 +137,9 @@ async function run(scope, name, channels) {
       rendererCpuPct: cpuPercent('renderer'), gpuProcessCpuPct: cpuPercent('GPU'),
       taskMsPerSecond: round(1000 * (end.metrics.TaskDuration - start.metrics.TaskDuration) / elapsed),
       layoutCount: end.metrics.LayoutCount - start.metrics.LayoutCount,
-      heapStartMiB: round(start.metrics.JSHeapUsedSize / 2 ** 20), heapEndMiB: round(afterGc.metrics.JSHeapUsedSize / 2 ** 20),
-      rssStartMiB, rssEndMiB: rendererMemory(afterGc),
+      heapStartMiB: round(start.metrics.JSHeapUsedSize / 2 ** 20), heapEndMiB: round(end.metrics.JSHeapUsedSize / 2 ** 20),
+      memoryStartMiB, memoryEndMiB, forceGc,
+      heapAfterGcMiB: forceGc ? round(afterGc.metrics.JSHeapUsedSize / 2 ** 20) : undefined,
       nodesStart: start.metrics.Nodes, nodesEnd: afterGc.metrics.Nodes }));
   } finally {
     try { await browser?.close(); } finally { fixture.stop(); }

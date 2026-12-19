@@ -107,6 +107,8 @@ async function verify(engine) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${origin}/?k=${encodeURIComponent(key)}`);
+    // A fresh Magpie 0.1.6631 profile shows onboarding above the navigation.
+    await page.addStyleTag({content: '.pnote{display:none!important}'});
     const data = await page.evaluate(async () => {
       const [entry] = await fetch('/api/plugin-pages').then(response => response.json());
       const image = await fetch(entry.icon);

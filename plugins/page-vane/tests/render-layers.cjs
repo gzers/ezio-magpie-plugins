@@ -18,7 +18,7 @@ async function measureRedraw(browser, source) {
     page = await browser.newPage({ viewport: { width: 1100, height: 760 }, colorScheme: 'dark', reducedMotion: 'reduce' });
     await page.addInitScript(seedScene);
     await page.goto(fixture.url);
-    await page.waitForFunction(() => archiveState === 'ready' && document.querySelectorAll('.current-marker').length === 12);
+    await page.waitForFunction(() => archiveState === 'ready' && (typeof logicalFlows === 'undefined' ? document.querySelectorAll('.current-marker').length : logicalFlows.length) === 12);
     return await page.evaluate(async () => {
       async function sample() {
         const times = [];
@@ -53,7 +53,7 @@ async function check(engine, source) {
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(seedScene);
     await page.goto(fixture.url);
-    await page.waitForFunction(() => archiveState === 'ready' && document.querySelectorAll('.current-marker').length === 3);
+    await page.waitForFunction(() => archiveState === 'ready' && (typeof logicalFlows === 'undefined' ? document.querySelectorAll('.current-marker').length : logicalFlows.length) === 3);
     const result = await page.evaluate(() => {
       // Advance the same scene twice at the same time. Attribute writes can never change pixels here.
       const fixed = performance.now();
@@ -77,9 +77,9 @@ async function check(engine, source) {
     });
     await page.setViewportSize({ width: 540, height: 960 });
     await page.locator('#providers .node-card').first().click();
-    await page.waitForFunction(() => document.querySelectorAll('.current-marker').length === 3 && !!document.querySelector('.current-marker[opacity="0.13"]'));
+    await page.waitForFunction(() => (typeof logicalFlows === 'undefined' ? document.querySelectorAll('.current-marker').length : logicalFlows.length) === 3 && !!document.querySelector('.current-marker:is([opacity="0.13"],[opacity="0.16"])'));
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.current-marker[opacity="0.13"]'));
+    await page.waitForFunction(() => !document.querySelector('.current-marker:is([opacity="0.13"],[opacity="0.16"])'));
     assert.deepEqual(errors, []);
     assert(result.validGradients);
     return result;

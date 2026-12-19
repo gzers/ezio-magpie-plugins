@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { colorAssets, ensureIconColors } from './icon-colors.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { archive, activity, advisorRelations, ledgerFingerprint, providerCatalog, supportedWindow, trace } from '../projection.mjs';
+import { archive, activity, advisorRelations, ledgerFingerprint, providerCatalog, routePurpose, supportedWindow, trace } from '../projection.mjs';
 import { appearanceFile, appearanceHelp, getAppearance, listAppearance, saveAppearance } from './appearance.mjs';
 import { backupLimit, createBackup, loadBackup, restoreBackup } from './backup.mjs';
 import { builtin, displayDefaults, exactFields, findVersion, hash, mergeFields, roles, scopes, validateDisplay } from './data.mjs';
 import { applyIcons, commonIcons, prepareIcons, readLimited, removeIcon, renameIcon, setBinding } from './icons.mjs';
-import { hostCalendar } from './host-calendar.mjs';
+import { checkedLedger, hostCalendar, resolvePeriod } from './host-calendar.mjs';
 
 const string = { type: 'string' }, number = { type: 'integer', minimum: 1 };
 const object = { type: 'object' }, boolean = { type: 'boolean' };
@@ -45,7 +45,7 @@ export function createToolController({ storage, directory, gateway }) {
     if (!response.ok) throw Error(`Magpie 数据暂不可读（HTTP ${response.status}）。`);
     return response.json();
   };
-  const ledger = (window, limit, offset, signal, route) => json(`/v1/magpie/usage/requests?${new URLSearchParams({ period: window, via: 'through', computer: 'this', limit, offset, ...(route && { route }) })}`, signal);
+  const ledger = (window, limit, offset, signal, route) => json(`/v1/magpie/usage/requests?${new URLSearchParams({ period: window, via: 'through', computer: 'this', limit, offset, ...(route && { route }) })}`, signal).then(page => checkedLedger(window, page));
   async function routeRows(period, route, signal) {
     const rows = [];
     for (let offset = 0; ; offset += 500) {
@@ -132,13 +132,34 @@ export function createToolController({ storage, directory, gateway }) {
   define('binding_set', '保存图标、HTTPS 地址或独立颜色，也可还原节点默认图。', { role: roleArg, node_id: string, patch: object, ...dry }, ['role','node_id','patch'], args => edit(args, state => setBinding(state, args.role, args.node_id, args.patch)));
   define('activity_get', '读取当前并发请求和光点方向。', {}, [], async (_args, ctx) => {
     const result = await routeSnapshot(ctx.abort);
-    const routes = (result.routes || []).map(activity).map(row => ({ ...row,
-      direction: row.phase === 'responding' ? 'returning' : ['started','attempt'].includes(row.phase) ? 'outbound' : null }));
-    return { cursor: result.cursor, concurrent: routes.filter(row => !['done','dropped'].includes(row.phase)).length, routes };
+    const items = new Map();
+    for (const raw of result.routes || []) {
+      const row = activity(raw);
+      if (!row.id || !row.phase || row.at === null) continue;
+      const previous = items.get(row.id);
+      if (!previous || previous.attempt <= row.attempt) items.set(row.id, row);
+    }
+    const evidence = new Map();
+    if ([...items.values()].some(row => !row.purpose)) {
+      const recent = await json('/v1/magpie/trace?after=0', ctx.abort).catch(() => null);
+      for (const r of recent?.routes || []) {
+        if (Number.isSafeInteger(r.id) && r.id > 0) evidence.set(r.id.toString(36), routePurpose(r) || 'model');
+      }
+    }
+    const routes = [], other = [];
+    for (const row of items.values()) {
+      if (['done','dropped'].includes(row.phase)) continue;
+      const purpose = row.purpose || evidence.get(row.id) || (row.phase === 'attempt_done' ? 'pending' : 'model');
+      if (purpose !== 'model') other.push({ purpose, phase: row.phase, at: row.at });
+      else routes.push({ ...row, purpose, direction: row.phase === 'responding' ? 'returning' :
+        ['started','attempt'].includes(row.phase) ? 'outbound' : null });
+    }
+    return { cursor: result.cursor, concurrent: routes.length, routes, other };
   });
   define('summary_get', '读取时段指标及首内容 P50。', windowArg, [], async ({ window }, ctx) => {
-    const period = windowOf(window);
-    const [initial, calendar] = await Promise.all([ledger(period, 500, 0, ctx.abort), readCalendar()]);
+    const calendar = await readCalendar();
+    const period = resolvePeriod(windowOf(window), calendar);
+    const initial = await ledger(period, 500, 0, ctx.abort);
     const total = initial.total || initial.rows?.length || 0, result = archive(Math.ceil(total / 500));
     initial.rows?.forEach(result.add);
     for (let offset = 500; offset < total; offset += 500) {
@@ -152,12 +173,12 @@ export function createToolController({ storage, directory, gateway }) {
     }
     const { summary: metrics, p50, timed } = result.finish(initial);
     const answeredOrFailed = metrics.calls - metrics.canceled;
-    return { ...metrics, ...calendar, noncachedTokens: metrics.input + metrics.output, successRate: answeredOrFailed > 0 ? (answeredOrFailed - metrics.errors) / answeredOrFailed : null, firstContentP50: p50, timed };
+    return { period, ...metrics, ...calendar, noncachedTokens: metrics.input + metrics.output, successRate: answeredOrFailed > 0 ? (answeredOrFailed - metrics.errors) / answeredOrFailed : null, firstContentP50: p50, timed };
   });
   define('requests_list', '按时段及稳定节点 ID 列出归档请求。', { ...windowArg, role: roleArg, node_id: string, cursor: string }, [], async ({ window, role, node_id: id, cursor }, ctx) => {
     const offset = cursor === undefined ? 0 : /^\d{1,9}$/.test(cursor) ? Number(cursor) : NaN;
     if (!Number.isSafeInteger(offset) || Boolean(role) !== Boolean(id)) throw Error('游标或角色和节点参数无效。');
-    const period = windowOf(window), overlap = Number(offset > 0);
+    const period = resolvePeriod(windowOf(window), await readCalendar()), overlap = Number(offset > 0);
     const p = await ledger(period, 60 + overlap, offset - overlap, ctx.abort), raw = p.rows || [];
     const page = raw.slice(overlap);
     const relations = advisorRelations(page);
@@ -180,7 +201,7 @@ export function createToolController({ storage, directory, gateway }) {
     for (const row of page) {
       if (!role || (role === 'agent' ? groupOf(row.agent) : lower(row.provider)) === id) rows.add(row);
     }
-    return { requests: rows.finish().records.map(projectRequest), cursor: page.length && offset + page.length < p.total ? String(offset + page.length) : null };
+    return { period, requests: rows.finish().records.map(projectRequest), cursor: page.length && offset + page.length < p.total ? String(offset + page.length) : null };
   });
   define('request_get', '读取请求可用的路由明细和用量。', { request_id: string }, ['request_id'], async ({ request_id: id }, ctx) => {
     if (typeof id !== 'string') throw Error('请求 ID 无效。');

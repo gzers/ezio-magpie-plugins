@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createOptionsStore, magpieDirectory, profileDirectory } from './options/store.mjs';
 import { activity, archive, summary, supportedWindow, trace, providerCatalog } from './projection.mjs';
 import { createConfiguration, flatOptions } from './configuration/data.mjs';
-import { hostCalendar } from './configuration/host-calendar.mjs';
+import { checkedLedger, hostCalendar, ledgerDate, resolvePeriod } from './configuration/host-calendar.mjs';
 import { createToolController } from './configuration/tools.mjs';
 import { settingsEndpoint } from './configuration/browser.mjs';
 import { createWebDAV } from './configuration/webdav.mjs';
@@ -62,7 +62,7 @@ function projectEvents(response) {
       buffer = buffer.slice(end + 2);
       if (kind === 'route') {
         const event = JSON.parse(data);
-        output.enqueue(encoder.encode(`event: route\ndata: ${JSON.stringify(activity(event.route))}\n\n`));
+        output.enqueue(encoder.encode(`event: route\ndata: ${JSON.stringify({ ...activity(event.route), cursor: /^[a-z0-9]+:[0-9]+$/i.test(event.cursor) ? event.cursor : undefined })}\n\n`));
       } else if (kind === 'reset' || kind === 'heartbeat') {
         output.enqueue(encoder.encode(`event: ${kind}\ndata: {}\n\n`));
       }
@@ -100,9 +100,20 @@ function start(base, { storage, legacy, tools }, input) {
     if (!result.ok) throw Error('gateway read failed');
     return result.json();
   }
-  const ledger = (window, limit, offset, signal) => json(`/v1/magpie/usage/requests?${new URLSearchParams({ period: window, via: 'through', computer: 'this', limit, offset })}`, signal);
+  const ledger = (window, limit, offset, signal) => json(`/v1/magpie/usage/requests?${new URLSearchParams({ period: window, via: 'through', computer: 'this', limit, offset })}`, signal).then(page => checkedLedger(window, page));
 
-  async function readArchive(window, signal) {
+  // Only the automatic page refresh may share a freshly completed snapshot.
+  // Keep at most the last window in this service/profile and re-read the head
+  // on every hit. Never extend its lifetime on hits. Manual reads stay fresh.
+  let recentArchive, expiry;
+  const stamp = p => JSON.stringify([p.total, p.calls, p.errors, p.canceled, p.input, p.output,
+    p.cache_read, p.cache_write, p.timed, p.rows?.[0]?.route_id, p.rows?.[0]?.t, p.rows?.[0]?.status]);
+  async function readArchive(window, signal, key, share) {
+    if (share && recentArchive?.key === key && performance.now() < recentArchive.until) {
+      const copy = recentArchive;
+      const head = await ledger(window, 1, 0, signal);
+      if (performance.now() < copy.until && copy.stamp === stamp(head)) return copy.result;
+    }
     const pageSize = 500;
     // Offset pagination is newest-first. Recheck the window before returning
     // an aggregate so newly arrived rows cannot silently shift its pages.
@@ -119,20 +130,26 @@ function start(base, { storage, legacy, tools }, input) {
       }
       if (!complete) continue;
       const last = first.total > pageSize ? await ledger(window, 1, 0, signal) : first;
-      if (first.total !== last.total || first.rows?.[0]?.t !== last.rows?.[0]?.t) continue;
-      return result.finish(last);
+      if (stamp(first) !== stamp(last)) continue;
+      const full = result.finish(last);
+      if (share && !signal.aborted) {
+        clearTimeout(expiry);
+        recentArchive = { key, result: full, stamp: stamp(last), until: performance.now() + 1200 };
+        expiry = setTimeout(() => { recentArchive = null; }, 1200);
+        expiry.unref?.();
+      }
+      return full;
     }
     throw Error('ledger changed during pagination');
   }
 
-  async function archiveWindow(window, signal) {
+  async function archiveWindow(window, signal, calendar, share) {
     signal.throwIfAborted();
-    // A restored ledger can change a past day. Share only a read still in progress.
-    const key = `${window}:${new Date().toDateString()}`;
+    const key = JSON.stringify([window, calendar.timeZone, calendar.dayStart, ledgerDate(calendar), share]);
     let read = pendingArchives.get(key);
     if (!read) {
       const controller = new AbortController();
-      read = { controller, readers: 0, result: readArchive(window, controller.signal) };
+      read = { controller, readers: 0, result: readArchive(window, controller.signal, key, share) };
       pendingArchives.set(key, read);
     }
     read.readers++;
@@ -231,10 +248,12 @@ function start(base, { storage, legacy, tools }, input) {
         const data = await response.json();
         return reply({ routes: data.routes.map(trace), ids: (data.ids || data.routes.map(r => r.id)).map(n => n.toString(36)), seq: data.seq || 0, pid: data.pid });
       }
-      const window = url.searchParams.get('window');
-      if (!supportedWindow.test(window || '')) return new Response(null, { status: 400, headers: cors });
+      const requested = url.searchParams.get('window');
+      if (!supportedWindow.test(requested || '')) return new Response(null, { status: 400, headers: cors });
+      const calendar = await readCalendar();
+      const window = resolvePeriod(requested, calendar);
       if (key === 'api/summary') {
-        const [first, calendar] = await Promise.all([ledger(window, 1, 0, signal), readCalendar()]);
+        const first = await ledger(window, 1, 0, signal);
         // Magpie counts an executor's vendor advisor as another billed call.
         // Its whole-period purpose list tells us when the full scan must group them.
         const requestCountPending = first.total > 1 && (!Array.isArray(first.purposes) || first.purposes.includes('kind:advisor'));
@@ -242,7 +261,7 @@ function start(base, { storage, legacy, tools }, input) {
         return reply({ ...summary(first), ...calendar, hasMetering, requestCountPending });
       }
       if (key === 'api/archive') {
-        const [full, calendar] = await Promise.all([archiveWindow(window, signal), readCalendar()]);
+        const full = await archiveWindow(window, signal, calendar, url.searchParams.get('share') === '1');
         return reply({ ...full, summary: { ...full.summary, ...calendar } });
       }
       return new Response(null, { status: 404, headers: cors });
@@ -255,7 +274,7 @@ function start(base, { storage, legacy, tools }, input) {
     nonce = legacy.serviceKey(serviceKeyId(base, manifest.version));
     // A 0.5.x editor can finish its pending composition draft. Its generation
     // must still match. Non-settings requests trigger the normal page upgrade.
-    compositionSettingsKeys = ['0.5.0', '0.5.1']
+    compositionSettingsKeys = ['0.5.0', '0.5.1', '0.5.2']
       .map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
     // Existing settings pages can finish saves through the compatible API.
     previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3', '0.4.4', '0.4.5', '0.4.6', '0.4.7', '0.4.8', '0.4.9', '0.4.10']

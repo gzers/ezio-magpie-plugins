@@ -78,12 +78,17 @@ const vaneFrog = (() => {
         }
         // Ease into the next junction; never rewind the eye glint or laugh.
         const travel = s.anchor-frame
-        if (travel>0) {
+        // A sub-ULP catch-up step cannot move the frame counter. Land exactly at
+        // the junction only on a positive tick, never while paused.
+        if (travel>0 && transitionDt>0 && travel<=1e-7)frame=s.anchor
+        else if (travel>0) {
           const rate = s.source.count/s.source.ms
           const u = 1-travel/s.distance
           const catchUp = Math.max(0, s.distance/190-rate)
           const breath=s.source.index===1||s.source.index===3
+          const before=frame
           frame+=Math.min(travel,breath?transitionDt*s.distance/220:dt*rate+transitionDt*catchUp*6*u*(1-u))
+          if(transitionDt>0 && (s.anchor-frame<1e-7 || (frame===before && dt>0)))frame=s.anchor
         }
         if (frame<s.anchor || transitionDt<=0 || !s.img.naturalWidth || !s.target.img.naturalWidth) {
           const pos=frame%current.count, n=Math.floor(pos), f=Math.floor((pos-n)*5)/5

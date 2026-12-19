@@ -26,7 +26,7 @@ function setNodePresence(card, visible, now, delay = 0) {
     const bank = card.parentElement
     card.remove()
     sizeNodeBank(bank)
-    requestAnimationFrame(drawWires)
+    scheduleWires()
   }, phase.duration)
 }
 const hubFlightDuration = 1020
@@ -107,6 +107,7 @@ function staggerNodeArrivals(cards) {
   })
 }
 function sizeNodeBank(bank) {
+  bank.dataset.population=String(bank.childElementCount)
   bank.style.setProperty('--rendered-nodes', Math.max(1, bank.childElementCount))
 }
 function renderNodeBank(bank, ids, role, rows, peers, current, record, live, arrivals) {
@@ -230,7 +231,7 @@ function paintPort(edge, t, now, hubReady) {
 function paintBranch(edge, t) {
   if (!edge.connected) return
   // A shared branch can open as soon as one of its matching routes is ready.
-  let peerReadiness = edge.gatewayOnly ? 1 : 0
+  let peerReadiness = edge.gatewayOnly || edge.card.hasAttribute('data-busy') ? 1 : 0
   for (const peer of edge.partners) peerReadiness = Math.max(peerReadiness, peer.linkReadiness)
   edge.link = Math.min(edge.linkReadiness, peerReadiness)
   const d = turningCurve(edge, t)

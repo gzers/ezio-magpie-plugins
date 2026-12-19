@@ -48,7 +48,9 @@ const vaneLooks = (() => {
     return tokens
   }
   function mount(host, defaults, controls) {
-    const base = {profileId:'default',name:'回澜', bird:'classic', nodes:'glass', settings:values(defaults), tokens:{}, effect:null}
+    // Only fresh recommendations opt out. Old files with no field keep the previous default.
+    const recommended = Object.fromEntries(['classic','spirit','paper','frog'].map(id=>[id,{busyActions:false}]))
+    const base = {poseBindings:recommended,profileId:'default',name:'回澜', bird:'classic', nodes:'glass', settings:values(defaults), tokens:{}, effect:null}
     const presets = vaneAppearancePresets(base)
     presets.push({...base,profileId:vaneOcean.id,id:vaneOcean.id,name:'深蓝',revision:1,effect:vaneOcean.effect(0)})
     const lightTheme = () => document.documentElement.dataset.theme === 'light'

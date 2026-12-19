@@ -103,8 +103,8 @@ async function gateway() {
     },
     event(index, phase) {
       const route = { ...active[index], phase, status: phase === 'attempt_done' ? 429 : phase === 'done' ? 200 : undefined };
-      seq++;
-      for (const stream of streams) stream.write(`event: route\ndata: ${JSON.stringify({ route })}\n\n`);
+      // Keep one cursor sequence for both single updates and SSE batches.
+      this.publish([route]);
     },
     publish(rows, records = []) {
       for (const record of records) {
@@ -112,8 +112,11 @@ async function gateway() {
         routes.push(record);
       }
       const events = rows.map(route => {
-        active = active.filter(previous => previous.id !== route.id);
-        if (!['done', 'dropped'].includes(route.phase)) active.push(route);
+        const index = active.findIndex(previous => previous.id === route.id);
+        if (['done', 'dropped'].includes(route.phase)) {
+          if (index !== -1) active.splice(index, 1);
+        } else if (index !== -1) active[index] = route;
+        else active.push(route);
         const cursor = `${epoch}:${++seq}`;
         return `id: ${cursor}\nevent: route\ndata: ${JSON.stringify({ route, cursor, active: active.length })}\n\n`;
       });

@@ -52,7 +52,9 @@ async function run(engine, width, height) {
     await host.keyboard.press('Escape');
     await host.keyboard.press('Escape');
     await selected.waitFor({state:'detached'});
-    await page.locator(`[data-edge="${node}"], [data-record-edge="${node}"]`).waitFor({state:'detached'});
+    // The base edge and selected overlay can both be present for the last
+    // layout frame. Wait until neither remains rather than selecting one.
+    await page.waitForFunction(id => !document.querySelector('[data-edge="' + id + '"], [data-record-edge="' + id + '"]'), node);
     const closed=await snapshot();
     assert.equal(closed.gemini,0);
     assert.equal(closed.cards,3);

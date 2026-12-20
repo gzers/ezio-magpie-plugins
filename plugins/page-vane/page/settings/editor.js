@@ -127,6 +127,7 @@ function mountVaneSettings() {
         <button type="button" id="vane-tab-about" role="tab" data-tab="about" aria-controls="vane-about">关于</button>
       </div>
       <p class="vane-settings-status" role="status"></p>
+      <p data-web-reconnect role="status" hidden>正在重连。若 Magpie Web 已重启，请先记下未保存的修改，再刷新宿主页并重新打开 Vane。</p>
       <button type="button" class="vane-button" data-action="refresh" hidden>读取已保存设置</button>
       <p class="vane-scope-note" id="vane-scope-note"></p>
     </header>

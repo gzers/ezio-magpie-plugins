@@ -11,7 +11,7 @@ const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwrigh
 const serve = require('./serve-fixture.cjs');
 
 const candidate = path.resolve(__dirname, '..');
-const release = '886d580855559770bc5567b486125470784a296a';
+const release = '565b31a46fc4688e3ef5ab4b59f5192600806ecd';
 const providers = ['brook', 'lake', 'river'];
 const agents = ['codex', 'claude', 'opencode', 'unknown-agent'];
 const sourceTime = Date.now() - 60_000;
@@ -42,10 +42,15 @@ async function capture(browser, source, theme, active) {
       };
     });
     await page.goto(fixture.url);
-    await page.waitForFunction(({ markers, theme }) => archiveState === 'ready' && reducedMotion && state.theme === theme &&
-      document.querySelectorAll('.meter-wire').length === 7 && document.querySelectorAll('.current-marker').length === markers &&
+    await page.waitForFunction(({ count, theme }) => archiveState === 'ready' && reducedMotion && state.theme === theme &&
+      document.querySelectorAll('.meter-wire').length === 7 && activityRows.size === count &&
+      // 0.5.3 draws both halves of each return path and one waiting port.
+      // Earlier releases drew one marker per request.
+      (typeof logicalFlows === 'undefined'
+        ? document.querySelectorAll('.current-marker').length === count
+        : logicalFlows.length === count && document.querySelectorAll('.current-marker').length === (count ? 5 : 0)) &&
       [...document.querySelectorAll('#plot .node-card')].every(card => card.style.getPropertyValue('--port-presence') === '1'),
-    { markers: active ? providers.length : 0, theme });
+    { count: active ? providers.length : 0, theme });
     const snapshot = await page.evaluate(async () => {
       await document.fonts.ready;
       drawWires();

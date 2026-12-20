@@ -182,7 +182,7 @@ const vaneLooks = (() => {
     let browsing = false
     function draw() {
       const paused = !controls.motion() || reducedMotion
-      const still = browsing || paused
+      const still = browsing || paused || !pageVisible()
       const ambient = controls.ambient()
       const limits=backgroundLimits(effect)
       backgroundMotion.speed=backgroundTuning.speed??1
@@ -396,7 +396,9 @@ const vaneLooks = (() => {
       draw()
     })
     themeObserver.observe(document.documentElement,{ attributes:true, attributeFilter:['data-theme'] })
-    window.addEventListener('vane-viewchange',draw);motionPreference.addEventListener('change',draw)
+    window.addEventListener('vane-viewchange',draw)
+    window.addEventListener('vane-visibilitychange',draw)
+    motionPreference.addEventListener('change',draw)
     function pendingChanges(savedVersions) {
       const saved = new Set(savedVersions.map(version => version.id))
       return {active:data.active,versions:snapshots().filter(version=>!presetIds.has(version.id)&&!saved.has(version.id))}

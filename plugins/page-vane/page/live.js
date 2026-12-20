@@ -14,6 +14,19 @@ function remember(map, key, value, limit = 60) {
 let traceRead = null, traceSeq = 0, traceAccess = 'loading'
 let traceRefreshQueued = false
 let reopenAfter = 0, noticedRestart = false
+// Magpie Web issues a new proxied page address on a host restart. Only the
+// parent can reopen it. Never navigate away from a draft or try a local port.
+const webServiceFrame = window.parent !== window && location.pathname.includes('/_magpie/service/')
+let snapshotMisses = 0
+function noteSnapshot(ok) {
+  if (!webServiceFrame) return
+  snapshotMisses = ok ? 0 : snapshotMisses + 1
+  const hint = snapshotMisses >= 3 ? '正在重连。若 Magpie Web 已重启，请刷新宿主页并重新打开 Vane。' : ''
+  if (hint === webReconnectHint) return
+  webReconnectHint = hint
+  const note = document.querySelector('[data-web-reconnect]')
+  if (note) note.hidden = !hint
+}
 
 async function api(path, signal) {
   const response = await fetch(`api/${path}`, { signal, headers: { 'X-Vane-Key': apiKey }, cache: 'no-store' })
@@ -165,7 +178,7 @@ function syncRecords() {
   for (const [id, item] of merged) traces[id] = item
 }
 
-function selectArchive() {
+function resetArchive() {
   clearTimeout(completionTimer)
   completionTimer = 0
   archiveRows = []
@@ -176,19 +189,36 @@ function selectArchive() {
   archiveState = 'loading'
   archiveRecords.clear()
   syncRecords()
+}
+function selectArchive() {
+  resetArchive()
   refreshArchive()
+}
+function rollover() {
+  const before = state.period
+  const next = readPeriod(before.key, before.from, before.to)
+  state.period = next
+  if (expireSelection()) scheduleRender()
+  const byDay = ['today', 'yesterday', '7d', '30d', 'custom'].includes(next.key)
+  if (before.request === next.request && (!byDay ||
+      (before.start === next.start && before.end === next.end && before.live === next.live))) return false
+  // Never show yesterday's totals under a new heading.
+  requestScope.reset()
+  resetArchive()
+  scheduleRender()
+  return true
 }
 async function refreshArchive() {
   clearTimeout(refreshTimer)
   windowRead?.abort()
   if (!pageVisible()) return
+  if (calendarReady) rollover()
   const controller = new AbortController()
   windowRead = controller
   const { signal } = controller
   const readIsCurrent = () => windowRead === controller && !signal.aborted
-  let selected = state.period
   try {
-    const result = await json(`summary?window=${encodeURIComponent(selected.request)}`, signal)
+    const result = await json(`summary?window=${encodeURIComponent(state.period.request)}`, signal)
     if (!readIsCurrent()) return
     calendarReady = true
     if (setDisplayZone(result.timeZone, result.dayStart)) {
@@ -199,19 +229,14 @@ async function refreshArchive() {
         }
       }
     }
-    selected = readPeriod(selected.key, selected.from, selected.to)
-    if (selected.request !== state.period.request) {
-      state.period = selected
-      selectArchive()
-      return
-    }
-    state.period = selected
+    if (rollover()) return refreshArchive()
     if (archiveState !== 'ready') {
       archiveSummary = result
       scheduleRender()
     }
-    const full = await json(`archive?window=${encodeURIComponent(selected.request)}&share=1`, signal)
+    const full = await json(`archive?window=${encodeURIComponent(state.period.request)}&share=1`, signal)
     if (!readIsCurrent()) return
+    if (rollover()) return refreshArchive()
     archiveSummary = { ...full.summary, earliest: full.earliest }
     archiveP50 = full.p50
     archiveP50Series = full.p50Series
@@ -227,7 +252,8 @@ async function refreshArchive() {
     scheduleRender()
     window.dispatchEvent(new Event('vane-endpoints'))
     // Roll time windows forward during quiet periods, too.
-    if (state.period.live) refreshTimer = setTimeout(refreshArchive, 60000)
+    const delay = nextArchiveDelay(state.period)
+    if (Number.isFinite(delay)) refreshTimer = setTimeout(refreshArchive, delay)
   } catch {
     if (!readIsCurrent()) return
     archiveState = 'error'
@@ -446,21 +472,44 @@ function cursorOf(value) {
   return { epoch, seq:Number(number) }
 }
 async function follow(signal, cursor) {
-  const response = await api(`events?after=${encodeURIComponent(cursor)}`, signal)
-  const reader = response.body.getReader(), decoder = new TextDecoder()
+  // A stalled socket can keep showing an old request. Wait three 15 s heartbeats
+  // and abort only this read, leaving the session in charge of reconnecting.
+  const silenceLimit = 45000
+  const transport = new AbortController()
+  let heardAt = Date.now(), timer, reader
+  const expired = elapsed => elapsed >= silenceLimit || elapsed < 0
+  function cancel() {
+    clearTimeout(timer)
+    // WebKit can leave an already-open read pending after fetch aborts.
+    reader?.cancel().catch(() => {})
+    transport.abort()
+  }
+  function check() {
+    const elapsed = Date.now() - heardAt
+    if (expired(elapsed)) cancel()
+    else timer = setTimeout(check, silenceLimit - elapsed)
+  }
+  signal.addEventListener('abort', cancel, { once: true })
+  timer = setTimeout(check, silenceLimit)
+  const decoder = new TextDecoder()
   let buffer = ''
   try {
-    while (sessionMatches(signal)) {
+    const response = await api(`events?after=${encodeURIComponent(cursor)}`, transport.signal)
+    reader = response.body.getReader()
+    while (sessionMatches(signal) && !transport.signal.aborted) {
       const { done, value } = await reader.read()
-      if (done) break
+      // On resume a queued pre-sleep chunk can beat the overdue timer.
+      if (done || expired(Date.now() - heardAt) || transport.signal.aborted || !sessionMatches(signal)) break
       buffer += decoder.decode(value, { stream: true })
       let end
       while ((end = buffer.indexOf('\n\n')) !== -1) {
         const block = buffer.slice(0, end)
         buffer = buffer.slice(end + 2)
         if (block.startsWith('event: reset')) return
+        if (block.startsWith('event: heartbeat\n')) heardAt = Date.now()
         if (block.startsWith('event: route')) {
           const row = JSON.parse(block.slice(block.indexOf('data: ') + 6))
+          heardAt = Date.now()
           if (row.cursor) {
             const next = cursorOf(row.cursor)
             if (next.epoch !== lastCursor.epoch || next.seq > lastCursor.seq + 1) return
@@ -471,14 +520,19 @@ async function follow(signal, cursor) {
         }
       }
     }
-  } finally { await reader.cancel().catch(() => {}) }
+  } finally {
+    signal.removeEventListener('abort', cancel)
+    if (!transport.signal.aborted) cancel()
+  }
 }
 async function connect() {
+  clearTimeout(retryTimer)
   stream?.abort()
   if (!pageVisible()) return
   const controller = new AbortController()
   stream = controller
   const { signal } = controller
+  let accepted = false
   try {
     const snapshot = await json('snapshot', AbortSignal.any([signal, AbortSignal.timeout(12000)]))
     if (!sessionMatches(signal)) return
@@ -503,6 +557,8 @@ async function connect() {
     }
     snapshotAt = Date.now()
     connection = 'online'
+    accepted = true
+    noteSnapshot(true)
     failures = 0
     refreshArchive()
     void readTrace(signal)
@@ -515,6 +571,7 @@ async function connect() {
   }
   if (!sessionMatches(signal)) return
   connection = 'offline'
+  if (!accepted) noteSnapshot(false)
   requestScope.reset()
   vaneBirdMotion.suspend()
   controller.abort()
@@ -526,9 +583,15 @@ async function connect() {
   scheduleRender()
   retryTimer = setTimeout(connect, Math.min(10000, 500 * 2 ** failures++))
 }
+let lastVisible = pageVisible()
 function visibilityChanged() {
   requestDiagnostics.capture()
-  if (pageVisible()) {
+  const visible = pageVisible()
+  if (lastVisible !== visible) {
+    lastVisible = visible
+    window.dispatchEvent(new Event('vane-visibilitychange'))
+  }
+  if (visible) {
     scheduleRender() // Resume the visual clock even while a fresh snapshot is pending.
     if (!stream || stream.signal.aborted) void connect()
     return
@@ -554,8 +617,8 @@ function visibilityChanged() {
   schedulePlayback()
 }
 document.addEventListener('visibilitychange', visibilityChanged)
-window.addEventListener('pagehide', () => { hostVisible = false; visibilityChanged() })
-window.addEventListener('pageshow', () => { hostVisible = true; visibilityChanged() })
+window.addEventListener('pagehide', () => { pageActive = false; visibilityChanged() })
+window.addEventListener('pageshow', () => { pageActive = true; visibilityChanged() })
 window.addEventListener('message', event => {
   const message = event.data
   if (window.parent === window || event.source !== window.parent || message?.magpie !== 1) return

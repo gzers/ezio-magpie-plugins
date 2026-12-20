@@ -22,8 +22,10 @@ const traces = Object.create(null)
 const activityRows = new Map(), auxiliary = new Map()
 let archiveRows = [], archiveSummary = null, archiveP50 = null, archiveP50Series = [], timedCount = 0
 let archiveState = 'loading', connection = 'connecting', snapshotAt = null, terminalSignal = null
-let hostVisible = true, savingHostSettings = false
-const pageVisible = () => hostVisible && !savingHostSettings && !document.hidden
+let webReconnectHint = ''
+// A cached document can be restored while its Magpie sidebar is still hidden.
+let hostVisible = true, pageActive = true
+const pageVisible = () => hostVisible && pageActive && !document.hidden
 const query = new URLSearchParams(location.search)
 let preferences = vaneOptions.normalizeOptions(JSON.parse(decodeURIComponent(document.querySelector('meta[name="vane-options"]')?.content || '%7B%7D')))
 setIconOverrides(preferences.overrides)
@@ -92,7 +94,22 @@ function nameOf(id) {
 function say(text) {
   $('announce').textContent = text
 }
+let lastMetrics
 function renderMetrics(rows) {
+  const period = state.period
+  const start = period.key === 'all' ? archiveSummary?.earliest : period.start
+  const stop = Math.min(period.end - 1, Date.now())
+  const range = start != null ? `${shortStamp(start)} — ${shortStamp(stop)}` : archiveSummary ? '暂无留存记录' : '等待汇总'
+  if ($('window-range').textContent !== range) $('window-range').textContent = range
+  if (lastMetrics?.period !== period.key) {
+    $('period-toggle').querySelector('span').textContent = period.key === 'all' ? '时间范围' : period.label
+    $('period-toggle').setAttribute('aria-label', `选择时间范围，当前${period.label}`)
+    document.querySelectorAll('[data-window]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.window === period.key)))
+  }
+  // Only an archive read replaces the summary/rows. Live packet updates must
+  // not rebuild a keyboard user's trigger or dismiss an open explanation.
+  if (lastMetrics?.rows === rows && lastMetrics.summary === archiveSummary && lastMetrics.state === archiveState && lastMetrics.period === period.key) return
+  lastMetrics = { rows, summary: archiveSummary, state: archiveState, period: period.key }
   const total = totalRows(rows)
   const received = archiveSummary !== null
   const n = archiveState === 'ready' ? total.count : archiveSummary?.calls ?? 0
@@ -103,13 +120,6 @@ function renderMetrics(rows) {
   const pendingCount = archiveState !== 'ready' && archiveSummary?.requestCountPending
   const pendingValue = archiveState === 'loading' ? '计算中' : '—'
   const hits = archiveP50 === null ? archiveState === 'loading' && received ? '计算中' : '—' : (archiveP50 / 1000).toFixed(2)
-  const period = state.period
-  const start = period.key === 'all' ? archiveSummary?.earliest : period.start
-  const stop = Math.min(period.end - 1, Date.now())
-  $('window-range').textContent = start != null ? `${shortStamp(start)} — ${shortStamp(stop)}` : received ? '暂无留存记录' : '等待汇总'
-  $('period-toggle').querySelector('span').textContent = period.key === 'all' ? '时间范围' : period.label
-  $('period-toggle').setAttribute('aria-label', `选择时间范围，当前${period.label}`)
-  document.querySelectorAll('[data-window]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.window === period.key)))
   const series = archiveSummary?.series || []
   const quickTokens = received && (archiveSummary.hasMetering || archiveSummary.input || archiveSummary.output) ? compact(archiveSummary.input + archiveSummary.output) : '—'
   const cards = [
@@ -152,27 +162,34 @@ function renderMetrics(rows) {
   ]
   const captions = ['归档请求', '非缓存 Token', '成功率', '首内容 P50']
   const marks = ['list', 'layers', 'success', 'clock']
-  $('archive-metrics').innerHTML = cards
-    .map(([label, value, unit, note, color, get, title], index) => {
-      const values = (index === 3 ? archiveP50Series : series.map(get)).filter(x => x !== null)
-      let spark = ''
-      if (n && values.length > 1 && !(pendingCount && (index === 0 || index === 2))) {
-        const low = Math.min(...values),
-          high = Math.max(...values),
-          range = high - low
-        const points = values
-          .map(
-            (v, i) =>
-              `${((i * 86) / (values.length - 1) + 1).toFixed(1)},${(23 - (range ? (v - low) / range : 0.5) * 17).toFixed(1)}`,
-          )
-          .join(' ')
-        spark = `<svg class="spark" viewBox="0 0 88 29" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="area-${index}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--${color})" stop-opacity=".33"/><stop offset="1" stop-color="var(--${color})" stop-opacity="0"/></linearGradient></defs><polygon fill="url(#area-${index})" points="1,29 ${points} 87,29"/><polyline fill="none" stroke="var(--${color})" stroke-width="1.5" stroke-linejoin="round" points="${points}"/></svg>`
-      }
-      return `<div class="metric"><button type="button" class="metric-trigger" data-reading="${index}" popovertarget="metric-detail" aria-label="${label} ${value}${unit}，查看口径">
-        <span class="metric-label"><span class="metric-name">${captions[index]}</span>${icon(marks[index])}</span><span class="metric-value">${value}${unit ? `<small class="unit">${unit}</small>` : ''}</span></button>
-        <template><header><b>${label}</b><span>${value}${unit}</span></header>${spark}<p class="metric-note">${note}</p><p>${title}</p></template></div>`
-    })
-    .join('')
+  const metrics = $('archive-metrics')
+  if (!metrics.childElementCount) {
+    metrics.innerHTML = captions.map((caption, index) =>
+      `<div class="metric"><button type="button" class="metric-trigger" data-reading="${index}" popovertarget="metric-detail" aria-expanded="false">
+        <span class="metric-label"><span class="metric-name">${caption}</span>${icon(marks[index])}</span><span class="metric-value"></span></button>
+        <template></template></div>`).join('')
+  }
+  cards.forEach(([label, value, unit, note, color, get, title], index) => {
+    const values = (index === 3 ? archiveP50Series : series.map(get)).filter(x => x !== null)
+    let spark = ''
+    if (n && values.length > 1 && !(pendingCount && (index === 0 || index === 2))) {
+      const low = Math.min(...values),
+        high = Math.max(...values),
+        range = high - low
+      const points = values
+        .map(
+          (v, i) =>
+            `${((i * 86) / (values.length - 1) + 1).toFixed(1)},${(23 - (range ? (v - low) / range : 0.5) * 17).toFixed(1)}`,
+        )
+        .join(' ')
+      spark = `<svg class="spark" viewBox="0 0 88 29" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="area-${index}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--${color})" stop-opacity=".33"/><stop offset="1" stop-color="var(--${color})" stop-opacity="0"/></linearGradient></defs><polygon fill="url(#area-${index})" points="1,29 ${points} 87,29"/><polyline fill="none" stroke="var(--${color})" stroke-width="1.5" stroke-linejoin="round" points="${points}"/></svg>`
+    }
+    const button = metrics.children[index].firstElementChild
+    button.setAttribute('aria-label', `${label} ${value}${unit}，查看口径`)
+    button.querySelector('.metric-value').innerHTML = value + (unit ? `<small class="unit">${unit}</small>` : '')
+    button.nextElementSibling.innerHTML = `<header><b>${label}</b><span>${value}${unit}</span></header>${spark}<p class="metric-note">${note}</p><p>${title}</p>`
+  })
+  refreshReadout()
 }
 function prepareReadouts() {
   const detail = $('metric-detail')
@@ -204,6 +221,11 @@ function prepareReadouts() {
     }
   })
   window.addEventListener('resize', align)
+  return () => {
+    if (!previous || !detail.matches(':popover-open')) return
+    detail.replaceChildren(previous.nextElementSibling.content.cloneNode(true))
+    align()
+  }
 }
 
 function paired(rows) {
@@ -326,6 +348,7 @@ function card(button, id, role, rows, peers, current, record, live) {
   }
   return button
 }
+let lastPaths
 function renderMap(rows) {
   const live = liveFlows(), displayed = visibleFlows(live)
   retireTraffic(displayed)
@@ -363,7 +386,7 @@ function renderMap(rows) {
     const focus = state.inspect === 'node' && state.focus === id
     return `<button type="button" class="mob-node${focus ? ' is-focus' : ''}" style="--node-color:${nodeColor(id)}" data-node="${id}" aria-pressed="${focus}">${nodeSymbol(id)}<span>${nameOf(id)}</span></button>`
   }
-  $('mobile-map').innerHTML = pairs
+  const paths = pairs
       .map((p) => {
         const traffic = displayed.filter(flow => flow.client === p.client && flow.provider === p.provider)
         const active = !current && traffic.length > 0
@@ -382,6 +405,10 @@ function renderMap(rows) {
         return `<div class="mob-row ${visual}" data-pair="${p.client}-${p.provider}">${mobileNode(p.client)}<span class="mob-arrow" data-direction="${direction}" role="img" title="${routeState}" aria-label="${routeState}"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h16${heads}"/></svg></span>${mobileNode(p.provider)}<span class="mono" title="${number(p.count)} 个请求${p.missing ? `，${number(p.missing)} 条缺计量` : ''}">${value}${active?`<small class="pair-live">${flowCounts(traffic,true)}</small>`:''}${p.hasMetering && p.missing ? '<small class="partial-flag">已知部分</small>' : ''}</span></div>`
       })
       .join('')
+  if (paths !== lastPaths) {
+    $('mobile-map').innerHTML = paths
+    lastPaths = paths
+  }
   const status = $('live-state')
   status.className = 'live-state'
   if (current) {
@@ -391,7 +418,7 @@ function renderMap(rows) {
     status.textContent = '历史时段'
     status.classList.add('is-idle')
   } else if (connection !== 'online') {
-    status.textContent = connection === 'connecting' ? '正在连接网关' : snapshotAt ? '实时断开 · 保留快照' : '网关不可达'
+    status.textContent = webReconnectHint || (connection === 'connecting' ? '正在连接网关' : snapshotAt ? '实时断开 · 保留快照' : '网关不可达')
     status.classList.add('is-offline')
   } else if (live.length) {
     status.textContent = `${live.length} 条在途 · ${flowCounts(live)}`
@@ -1057,9 +1084,11 @@ function renderMotion() {
   const button = $('motion')
   button.disabled = reducedMotion
   const label = reducedMotion ? '减少动态' : state.motion ? '暂停动效' : '开启动效'
-  button.innerHTML = icon(moving && !button.disabled ? 'pause' : 'play')
+  if (button.getAttribute('aria-pressed') !== String(moving) || !button.firstElementChild) {
+    button.innerHTML = icon(moving ? 'pause' : 'play')
+    button.setAttribute('aria-pressed', String(moving))
+  }
   button.setAttribute('aria-label', label)
-  button.setAttribute('aria-pressed', String(moving && !button.disabled))
   button.title = label
 }
 function captureFocus() {
@@ -1084,6 +1113,15 @@ function restoreFocus(prior) {
   ;(el || fallback)?.focus({ preventScroll: true })
 }
 let paintedBoard = false
+// An expired replay must not follow the first remaining request when the
+// list chooses a new selection. This also covers a rolling hour after sleep.
+function expireSelection() {
+  if (state.inspect !== 'record' || requestInPeriod(traces[state.selected])) return false
+  stopPlayback(false)
+  state.inspect = state.focus ? 'node' : 'overview'
+  state.attempt = null
+  return true
+}
 function render() {
   if (document.documentElement.hasAttribute('data-starting') || (!paintedBoard && !pageVisible())) return
   paintedBoard = true
@@ -1092,8 +1130,7 @@ function render() {
     ? $('inspector').firstElementChild.getBoundingClientRect() : null
   const before = captureFocus(),
     rows = ledger()
-  if ($('metric-detail').matches(':popover-open')) $('metric-detail').hidePopover()
-  if (state.inspect === 'record' && !scopedRequests().some(item => item.id === state.selected)) state.inspect = state.focus ? 'node' : 'overview'
+  expireSelection()
   requestScope.sync()
   renderMetrics(rows)
   renderTraces()
@@ -1365,7 +1402,7 @@ if (lensStudy) portraitViewport.addEventListener('change', render)
 narrowInlineViewport.addEventListener('change', render)
 layoutObserver.observe($('plot'))
 if (lensStudy) layoutObserver.observe(document.body)
-prepareReadouts()
+const refreshReadout = prepareReadouts()
 preparePeriodPicker()
 applyTheme()
 render()

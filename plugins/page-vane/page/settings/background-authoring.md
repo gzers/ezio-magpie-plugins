@@ -76,4 +76,4 @@ magpie tool magpie-vane_appearance_export --id mist-study --format profile
 
 ### 0.5.2 形象动作
 
-`poseBindings` 按形象保存。`switchMode` 接受 `instant`（即时响应）、`natural`（自然切换）、`complete`（完整播放，默认）。旧 `fullResult: false` 只让结果在就位后约 900 毫秒返回。修改方式时移除旧字段，两者不能并存。`autonomy` 控制自主动作，`busyActions` 允许请求中穿插，两个开关均默认开启。`frequency` 的 `low`、`normal`、`high` 分别等待 40–75、15–40、6–15 秒。`idleActions` 为所属形象的动作 ID 数组，省略时排除其他结果动作，空数组表示只按绑定播放。原有细分绑定继续生效。导出包含以上新字段的方案时，请在 Vane 0.5.2 或更新版本导入。
+`poseBindings` 按形象保存。`switchMode` 接受 `instant`（即时响应）、`natural`（自然切换）、`complete`（完整播放，默认）。旧 `fullResult: false` 只让结果在就位后约 900 毫秒返回。修改方式时移除旧字段，两者不能并存。`autonomy` 控制自主动作，`busyActions` 允许请求中穿插，新推荐方案开启自主动作，仅在空闲时穿插。旧方案未指定 `busyActions` 时保留请求中穿插，已指定的开关继续生效。`frequency` 的 `low`、`normal`、`high` 分别等待 40–75、15–40、6–15 秒。`idleActions` 为所属形象的动作 ID 数组，省略时排除其他结果动作，空数组表示只按绑定播放。原有细分绑定继续生效。导出包含以上新字段的方案时，请在 Vane 0.5.2 或更新版本导入。

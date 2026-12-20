@@ -3,6 +3,7 @@ const http = require('node:http');
 
 async function gateway() {
   const streams = new Set();
+  const muted = new WeakSet();
   const metrics = { ledgers: [], streams: 0, closed: 0 };
   let ledgerRows = null, ledgerTotals, ledgerDelay = 0;
   const book = [
@@ -37,7 +38,9 @@ async function gateway() {
       if (rejects) { rejects--; return send({},409); }
       if (u.searchParams.get('after') !== `${epoch}:${seq}`) return send({}, 409);
       res.writeHead(200, { 'Content-Type': 'text/event-stream' }); res.flushHeaders();
-      const heartbeat = setInterval(() => res.write('event: heartbeat\ndata: {}\n\n'), 1500);
+      const heartbeat = setInterval(() => {
+        if (!muted.has(res)) res.write('event: heartbeat\ndata: {}\n\n');
+      }, 1500);
       streams.add(res); metrics.streams++;
       res.on('close', () => { clearInterval(heartbeat); streams.delete(res); metrics.closed++; });
       return;
@@ -67,6 +70,8 @@ async function gateway() {
   return {
     address: `127.0.0.1:${server.address().port}`, metrics, streamCount: () => streams.size,
     setLedger(rows, totals, delay = 0) { ledgerRows = rows; ledgerTotals = totals; ledgerDelay = delay; },
+    // Simulate a stalled existing socket. New connections and snapshots still work.
+    stallStreams() { for (const stream of streams) muted.add(stream); },
     gap() { seq++; },
     expire() { rejects = 1; for (const stream of streams) stream.write('event: reset\ndata: {}\n\n'); },
     stale(rows) { snapshotOverride = {cursor: `${epoch}:${Math.max(0,seq-1)}`, routes:rows}; },
@@ -120,7 +125,7 @@ async function gateway() {
         const cursor = `${epoch}:${++seq}`;
         return `id: ${cursor}\nevent: route\ndata: ${JSON.stringify({ route, cursor, active: active.length })}\n\n`;
       });
-      for (const stream of streams) stream.write(events.join(''));
+      for (const stream of streams) if (!muted.has(stream)) stream.write(events.join(''));
     },
     stop() { streams.forEach(s => s.end()); server.closeAllConnections(); server.close(); },
   };

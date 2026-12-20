@@ -169,7 +169,7 @@ const vaneComposition = (() => {
     }
     function play(el,v) {
       stop()
-      if(!visible||document.hidden)return
+      if(!visible||!pageVisible())return
       el.querySelector('.action-poster')?.remove();delete el.dataset.still
       if(!opts.canAnimate()||!v.settings.motion){
         if(section==='bird'&&panel.contains(el)){el.dataset.still='';poseEditor.refresh()}
@@ -552,7 +552,9 @@ const vaneComposition = (() => {
       if(root.dataset.drawer==='editor') play(editorSample.querySelector('.look-art'),opts.current())
       else if(target && root.dataset.drawer==='preview') play(panel.querySelector('.combo-stage .look-art'),combine(section,target))
     }
-    compact.addEventListener('change',syncLayout);document.addEventListener('visibilitychange',resumePreview);motionPreference.addEventListener('change',resumePreview)
+    compact.addEventListener('change',syncLayout)
+    window.addEventListener('vane-visibilitychange',resumePreview)
+    motionPreference.addEventListener('change',resumePreview)
     function refreshPalette(){
       const row=target;render()
       if(root.dataset.drawer!=='preview'||!row)return

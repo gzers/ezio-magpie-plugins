@@ -1,9 +1,12 @@
 'use strict'
 
 const requestFilters = { model: '', status: '' }
+function requestInPeriod(item) {
+  return item && ((item.status === 'active' && state.period.live) || inPeriod(item.at))
+}
 function scopedRequests() {
   return Object.values(traces).filter(item => {
-    if (!(item.status === 'active' && state.period.live) && !inPeriod(item.at)) return false
+    if (!requestInPeriod(item)) return false
     return (state.inspect === 'record' && item.id === state.selected) || !state.focus || state.focus === 'gateway' ||
       [item.client, item.target, ...item.tries.map(t => t.target)].includes(state.focus)
   }).sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active') || b.at - a.at)
@@ -78,7 +81,9 @@ function renderLedgerView() {
   dock.setAttribute('aria-label', related ? `${nameOf(state.focus)} · ${title}` : title)
   dock.dataset.view = paths ? 'paths' : 'recent'
   dock.querySelector('.panel-head').hidden = $('plot').hidden
-  if (paths) {
+  if (webReconnectHint) {
+    $('trace-note').textContent = webReconnectHint
+  } else if (paths) {
     $('trace-note').textContent = `${state.period.label} · 各路径已计量的非缓存输入与输出`
   }
   $('trace-note').hidden = !$('trace-note').textContent

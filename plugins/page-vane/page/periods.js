@@ -73,6 +73,20 @@ function readPeriod(key, from, to) {
 function inPeriod(time) {
   return time >= state.period.start && time < state.period.end
 }
+// Relative calendar presets change on the host's ledger day, which can start
+// after midnight and need not be 24 hours long. Fixed history has no timer.
+function nextArchiveDelay(period) {
+  const now = Date.now()
+  let delay = period.live ? 60000 : Infinity
+  if (['today', 'yesterday', '7d', '30d'].includes(period.key)) {
+    const until = dayBoundary(shiftDay(ledgerDay(now), 1)) - now
+    // A skipped local hour can normalize a boundary backwards.
+    delay = Math.min(delay, until > 0 ? until : 60000)
+  } else if (period.key === 'custom' && period.live) {
+    delay = Math.min(delay, period.end - now)
+  }
+  return delay
+}
 function applyPeriod(period, { updateURL = true } = {}) {
   stopPlayback(false)
   state.period = period

@@ -1,4 +1,8 @@
-"""Upgrade two release archives of the same format in a fresh Magpie profile."""
+"""Upgrade two release archives of the same format in a fresh Magpie profile.
+
+For an npm host handoff, set VANE_NEXT_MAGPIE_BIN to a second Magpie binary
+and VANE_HOST_STEP to before, after or only (pass the same .tgz twice).
+"""
 from contextlib import ExitStack
 from pathlib import Path
 from urllib.request import urlopen
@@ -41,6 +45,11 @@ def prepare(archive, directory, service):
 def check(before, after, engine):
     assert before.suffix == after.suffix and before.suffix in ('.tgz', '.zip')
     npm = before.suffix == '.tgz'
+    next_host = os.environ.get('VANE_NEXT_MAGPIE_BIN')
+    host_step = os.environ.get('VANE_HOST_STEP')
+    if next_host or host_step:
+        assert npm and next_host and host_step in ('before', 'after', 'only')
+        assert (before == after) == (host_step == 'only')
     with ExitStack() as stack:
         directory = Path(stack.enter_context(tempfile.TemporaryDirectory(dir='/private/tmp', prefix='vane-release-upgrade-')))
         with ExitStack() as ports:
@@ -49,8 +58,9 @@ def check(before, after, engine):
                 sock.bind(('127.0.0.1', 0))
             web, gateway, service = [sock.getsockname()[1] for sock in bound]
         prior, previous = prepare(before, directory / 'before', service)
-        next_, newest = prepare(after, directory / 'after', service)
+        next_, newest = (prior, previous) if before == after else prepare(after, directory / 'after', service)
         start, target = prior['version'], next_['version']
+        assert (start == target) == (host_step == 'only')
         active = start
         payloads = {start: (prior, previous), target: (next_, newest)}
 
@@ -74,6 +84,13 @@ def check(before, after, engine):
 
             def do_POST(self):
                 nonlocal active
+                if self.path == '/fixture/switch-host' and next_host and cmd[-1] != next_host:
+                    old_version = version()
+                    stop()
+                    cmd[-1] = next_host
+                    launch()
+                    self.reply(json.dumps({'before': old_version, 'after': version()}).encode(), 'application/json')
+                    return
                 if self.path != '/fixture/upgrade':
                     return super().do_POST()
                 if active != start:
@@ -109,6 +126,9 @@ def check(before, after, engine):
                   '(allow network* (local tcp "localhost:*") (remote tcp "localhost:*"))')
         host = os.environ.get('MAGPIE_BIN', '/Applications/magpie.app/Contents/MacOS/magpie')
         cmd = ['/usr/bin/sandbox-exec', '-p', policy, host]
+
+        def version():
+            return subprocess.check_output(cmd + ['--version'], env=env, cwd=directory, text=True, timeout=10).strip()
 
         def cli(*args):
             subprocess.run(cmd + list(args), env=env, cwd=directory, check=True, stdout=subprocess.DEVNULL, timeout=35)
@@ -151,7 +171,7 @@ def check(before, after, engine):
         launch()
         fixture = dict(origin=f'http://127.0.0.1:{web}/?k={key}', registry=origin, start=start, target=target,
                        service=f'http://127.0.0.1:{service}/', gateway=f'http://127.0.0.1:{gateway}',
-                       manifest=str(manifest), engine=engine, npm=npm)
+                       manifest=str(manifest), engine=engine, npm=npm, hostStep=host_step)
         try:
             dwell_seconds = float(os.environ.get('VANE_UPGRADE_DWELL_SECONDS', '0'))
             subprocess.run(['node', str(Path(__file__).with_suffix('.cjs'))],

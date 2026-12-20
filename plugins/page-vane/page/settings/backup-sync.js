@@ -21,7 +21,8 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
   const results = { push:'已上传本机配置', pull:'已恢复远端配置', equal:'已一致', undo:'已还原本机配置' }
   const periods = { '1':'近 1 小时', '6':'近 6 小时', '24':'近 24 小时', '7d':'近 7 天', '30d':'近 30 天', today:'今天', yesterday:'昨天', all:'全部' }
   const presets = {default:'回澜','builtin-reflection':'流岚','builtin-wave':'霞纹','builtin-halo':'月晕','builtin-stars':'星空'}
-  let last, polling, reviewAction = 'now', pending = null, busy = false, dirty = false, session = 0
+  let last, polling, watching = false, watchRevision = 0
+  let reviewAction = 'now', pending = null, busy = false, dirty = false, session = 0
 
   function feedback(text, error = false, retry = false) {
     const message = find('[data-sync-message]')
@@ -132,19 +133,33 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
     connection.open = !status.enabled
   }
   async function poll(opening = false) {
-    if (busy || panel.getClientRects().length === 0) return
-    const token = session
+    if (busy || !pageVisible() || panel.getClientRects().length === 0) return
+    const revision = watchRevision
+    const current = () => revision === watchRevision && !busy && pageVisible()
     try {
       const status = await request()
-      if (token !== session || busy) return
+      if (!current()) return
       if (opening && !dirty) loadFields(status)
       draw(status)
       if (status.running || !action('readback').hidden) return
       const update = await refresh(status.generation)
-      if (token !== session || busy) return
+      if (!current()) return
       if (update) feedback(`磁盘上的配置已更新。${update}`, false, true)
-    } catch (error) { if (opening && token === session) feedback(error.message, true) }
+    } catch (error) { if (opening && current()) feedback(error.message, true) }
   }
+  // Suspend only the panel's reads. A hidden sidebar still owns its draft and
+  // does not stop any automatic WebDAV work performed by the service.
+  function watchStatus() {
+    clearTimeout(polling)
+    const revision = ++watchRevision
+    if (!watching || !pageVisible()) return
+    async function tick(opening = false) {
+      await poll(opening)
+      if (revision === watchRevision) polling = setTimeout(tick, 3000)
+    }
+    void tick(true)
+  }
+  window.addEventListener('vane-visibilitychange', watchStatus)
   function readbackComplete() { feedback(''); vaneFeedback.show('已读取保存的设置。') }
   async function send(command, payload) {
     if (busy || !writable) return
@@ -219,14 +234,13 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
   return {
     readbackComplete,
     async open() {
-      clearInterval(polling)
       const token = ++session
       // Activate after the tab becomes visible.
       await Promise.resolve()
       if (token !== session) return
-      await poll(true)
-      if (token === session) polling = setInterval(poll, 3000)
+      watching = true
+      watchStatus()
     },
-    stop() { session++; clearInterval(polling); dirty = false; password.value = phrase.value = '' },
+    stop() { session++; watching = false; watchStatus(); dirty = false; password.value = phrase.value = '' },
   }
 }

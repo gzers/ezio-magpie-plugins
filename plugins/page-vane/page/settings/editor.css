@@ -167,4 +167,5 @@
 .vane-appearance-scope > .vane-reset-option { border-bottom: 0; }
 @media (max-width: 799px) { #vane-options { --settings-inset: 12px; } }
 .vane-settings-status { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
+.vane-options-head [data-web-reconnect] { flex-basis:100%; margin:0; color:var(--status-warn); }
 .vane-options-head [data-action=refresh] { color: var(--accent); }

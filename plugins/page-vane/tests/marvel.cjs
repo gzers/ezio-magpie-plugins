@@ -82,6 +82,29 @@ async function run(engine, embedded, narrow = false) {
     await f.waitForFunction(() => vaneBattleworld.enabled);
     assert.deepEqual(await pose(), world);
     const d = '#vane-doujie-orbit';
+    const hit = f.locator(d + ' .hit');
+    const checkMap = async () => {
+      const visible = await f.locator(d).evaluate((dialog) => {
+        const canvas = dialog.querySelector('.planet');
+        const sky = dialog.querySelector('.sky');
+        return dialog.open && !!dialog.dataset.device && canvas.width > 0 && canvas.height > 0 && sky.naturalWidth > 0;
+      });
+      assert.ok(visible, 'Map canvas or sky was released during exploration');
+    };
+    const exerciseMap = async () => {
+      await hit.click();
+      await checkMap();
+      const box = await hit.boundingBox();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      for (const offset of [64, -32]) {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + offset, y + 12, { steps: 4 });
+        await page.mouse.up();
+        await checkMap();
+      }
+    };
     await f.waitForFunction(() => document.querySelector('#vane-doujie-orbit').dataset.device);
     const device = await f.locator(d).getAttribute('data-device');
     if (narrow) assert.notEqual(device, 'gl');
@@ -125,18 +148,32 @@ async function run(engine, embedded, narrow = false) {
     }
     await click('#explore-battleworld');
     await f.locator(d).waitFor();
+    await exerciseMap();
     await click(d + ' [data-zoom="1"]');
     await shot('orbit');
     await click(d + ' .cancel');
     assert.equal(await f.evaluate(() => vaneBattleworld.snapshot().zoom), 1);
     await click('#explore-battleworld');
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+      await hit.evaluate((target, eventType) => {
+        target.addEventListener('pointerdown', (event) => {
+          target.dispatchEvent(new PointerEvent(eventType, { pointerId: event.pointerId }));
+        }, { once: true });
+      }, type);
+      await hit.click();
+      await checkMap();
+    }
+    const originalOrbit = await f.evaluate(() => vaneBattleworld.snapshot().orb);
+    await exerciseMap();
     await click(d + ' [data-zoom="1"]');
     await click(d + ' .switch');
     assert.ok(await f.evaluate(() => vaneBattleworld.snapshot().zoom > 1));
+    assert.notDeepEqual(await f.evaluate(() => vaneBattleworld.snapshot().orb), originalOrbit);
     await enter();
     await click('button[data-category=background]');
     await click(card);
     await click('[data-explore-world]');
+    await exerciseMap();
     await click(d + ' .switch');
     await click('.combo-close');
     await click('button[data-category=profile]');
@@ -153,6 +190,7 @@ async function run(engine, embedded, narrow = false) {
     await back();
     await f.waitForFunction(() => document.querySelector('#vane-doujie-orbit').dataset.device);
     await click('#explore-battleworld');
+    await exerciseMap();
     await click(d + ' .city-toggle');
     assert.ok((await f.locator('#vane-world-atlas [data-city]').count()) >= 40);
     await page.keyboard.press('Escape');

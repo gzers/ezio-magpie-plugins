@@ -473,14 +473,14 @@ function createVaneWorld(root, redraw) {
     else if(p.moved){const r=Math.max(size*.91,62);rotationDelta(dx/r,-dy/r)}
     keepInFrame();request()
   })
-  function release(e){
+  function endPointer(e){
     const p=pointerMap.get(e.pointerId);if(!p)return
     pointerMap.delete(e.pointerId)
     if(e.type==='pointerup'&&!p.moved&&!p.pan)pick=[p.x,p.y]
     if(!pointerMap.size){spinWait=performance.now()+1100;changeTerrain()}
     request()
   }
-  for(const key of ['pointerup','pointercancel','lostpointercapture'])hit.addEventListener(key,release)
+  for(const key of ['pointerup','pointercancel','lostpointercapture'])hit.addEventListener(key,endPointer)
   hit.addEventListener('click',e=>{if(e.detail===0){pick=[cx,cy-.18*size];request()}})
   function stop(){clearTimeout(throttle);throttle=0;if(frame)cancelAnimationFrame(frame);frame=0;previous=0}
   function boot(){

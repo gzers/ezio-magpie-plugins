@@ -75,8 +75,14 @@ async function main() {
       return result.json();
     }, { scope, patch });
     const binding = { role: 'provider', id: 'fixture', source: 'library', value: 'generic:cube', color: '#123456' };
-    const appearance = ['0.5.0', '0.5.1', '0.5.2', '0.5.3'].includes(start) ? { active: 'old:1', versions: [{ id: 'old:1', profileId: 'old',
-      name: 'Old', revision: 1, settings: {}, tokens: {}, bird: 'paper', poseBindings: {paper:{arrival:'boat',output:'glide',...(start === '0.5.1' ? {fullResult:false} : ['0.5.2','0.5.3'].includes(start) ? {switchMode:'natural',busyActions:true} : {})}} }] } : undefined;
+    const paper = { arrival: 'boat', output: 'glide' };
+    if (start === '0.5.1') paper.fullResult = false;
+    else if (start !== '0.5.0') Object.assign(paper, { switchMode: 'natural', busyActions: true });
+    const appearance = start.startsWith('0.5.') ? {
+      active: 'old:1',
+      versions: [{ id: 'old:1', profileId: 'old', name: 'Old', revision: 1, settings: {}, tokens: {},
+        bird: 'paper', poseBindings: { paper } }],
+    } : undefined;
     const seeded = await config('embedded', { appearance, general: { embedded: { window: '7d' }, standalone: { window: 'all' } }, options: { overrides: [binding] } });
     assert.deepEqual(seeded.options.overrides, [binding]);
     await settings.click();

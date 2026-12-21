@@ -285,7 +285,7 @@ function start(base, { storage, legacy, tools }, input) {
     nonce = legacy.serviceKey(serviceKeyId(base, manifest.version));
     // A 0.5.x editor can finish its pending composition draft. Its generation
     // must still match. Non-settings requests trigger the normal page upgrade.
-    compositionSettingsKeys = ['0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4']
+    compositionSettingsKeys = ['0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5-rc.1', '0.5.5']
       .map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
     // Existing settings pages can finish saves through the compatible API.
     previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3', '0.4.4', '0.4.5', '0.4.6', '0.4.7', '0.4.8', '0.4.9', '0.4.10']
@@ -329,7 +329,7 @@ async function describeListener(base, input) {
       chunks.push(value);
     }
     const { version } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    if ((version !== manifest.version && !/^0\.\d+\.\d+$/.test(version)) || identity !== instanceKey(base, input, version)) return portBusy;
+    if ((version !== manifest.version && version !== '0.5.5-rc.1' && !/^0\.\d+\.\d+$/.test(version)) || identity !== instanceKey(base, input, version)) return portBusy;
     return version === manifest.version ? serviceReady : oldVane;
   } finally { await reader.cancel().catch(() => {}); }
 }

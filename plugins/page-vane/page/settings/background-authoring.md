@@ -78,6 +78,6 @@ magpie tool magpie-vane_appearance_export --id mist-study --format profile
 
 `poseBindings` 按形象保存。`switchMode` 接受 `instant`（即时响应）、`natural`（自然切换）、`complete`（完整播放，默认）。旧 `fullResult: false` 只让结果在就位后约 900 毫秒返回。修改方式时移除旧字段，两者不能并存。`autonomy` 控制自主动作，`busyActions` 允许请求中穿插，两个开关均默认开启。`frequency` 的 `low`、`normal`、`high` 分别等待 40–75、15–40、6–15 秒。`idleActions` 为所属形象的动作 ID 数组，省略时排除其他结果动作，空数组表示只按绑定播放。原有细分绑定继续生效。导出包含以上新字段的方案时，请在 Vane 0.5.2 或更新版本导入。
 
-### 0.5.5-rc.1 电影版四态与斗界
+### 0.5.5 电影版四态与斗界
 
 `builtin-battleworld` 作为整套方案启用时使用漫威形象，作为背景分项替换时保留原形象。`bird` 取 `avengers`。`poseBindings.avengers` 可绑定 `assemble`、`fantastic`、`mutant`、`doom`，依次为空闲、请求中、成功和其他结果的推荐形态。该形象未设置 `busyActions` 时只在空闲穿插。相机、自转和地标光效是当前页面分端保留的临时视图，不写入方案文件。导出的 SVG 仅提供静态图，完整效果需要相应的本地模块。

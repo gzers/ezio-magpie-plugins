@@ -5,7 +5,7 @@
 :root[data-theme][data-base] body[data-ocean-scene='night']:has(#plot:not([hidden])) {
   background: linear-gradient(#10233d, #050e20 74%, #040a15);
 }
-:root[data-theme='light'] body[data-ocean-scene='day']:has(#plot:not([hidden])) .shell {
+:root[data-theme='light'] body:is([data-ocean-scene='day'], [data-battleworld]):has(#plot:not([hidden])) .shell {
   color-scheme: dark;
   --page: #071a2c;
   --panel: #112b40;
@@ -34,13 +34,13 @@
   --vane-popup-surface: #172f45;
   color: var(--text);
 }
-:root[data-theme='light'] body[data-ocean-scene='day']:has(#plot:not([hidden])) #chart {
+:root[data-theme='light'] body:is([data-ocean-scene='day'], [data-battleworld]):has(#plot:not([hidden])) #chart {
   --confluence-in: #aaabff;
   --confluence-out: #8cddce;
   --record-ink: #b1bafd;
   --live-pulse: #9af5d9;
   --pulse-core: #edfff6;
 }
-:root[data-theme='light'] body[data-ocean-scene='day']:has(#plot:not([hidden])) .shell img[src$='/opencode.svg'] {
+:root[data-theme='light'] body:is([data-ocean-scene='day'], [data-battleworld]):has(#plot:not([hidden])) .shell img[src$='/opencode.svg'] {
   filter: invert(1);
 }

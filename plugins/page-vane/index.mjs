@@ -177,7 +177,7 @@ function start(base, { storage, legacy, tools }, input) {
     if (!key) return new Response(await html(url.searchParams.get('presentation') === 'embedded' ? 'embedded' : 'standalone'), { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': contentPolicy, 'X-Vane-Instance': instance } });
     if (req.method === 'GET' && assets.has(key)) {
-      const assetHeaders = key.startsWith('ocean/') && key.endsWith('.webp')
+      const assetHeaders = (key.startsWith('ocean/') || key.startsWith('battleworld/')) && key.endsWith('.webp')
         ? { ...headers, 'Access-Control-Allow-Origin': reqOrigin || origin, Vary: 'Origin' } : headers;
       return new Response(Bun.file(`${page}${key}`), { headers: assetHeaders });
     }
@@ -285,7 +285,7 @@ function start(base, { storage, legacy, tools }, input) {
     nonce = legacy.serviceKey(serviceKeyId(base, manifest.version));
     // A 0.5.x editor can finish its pending composition draft. Its generation
     // must still match. Non-settings requests trigger the normal page upgrade.
-    compositionSettingsKeys = ['0.5.0', '0.5.1', '0.5.2']
+    compositionSettingsKeys = ['0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4']
       .map(version => legacy.serviceKey(serviceKeyId(base, version), { existing: true })).filter(Boolean);
     // Existing settings pages can finish saves through the compatible API.
     previousSettingsKeys = ['0.4.1', '0.4.2', '0.4.3', '0.4.4', '0.4.5', '0.4.6', '0.4.7', '0.4.8', '0.4.9', '0.4.10']
@@ -329,7 +329,7 @@ async function describeListener(base, input) {
       chunks.push(value);
     }
     const { version } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    if (!/^0\.\d+\.\d+$/.test(version) || identity !== instanceKey(base, input, version)) return portBusy;
+    if ((version !== manifest.version && !/^0\.\d+\.\d+$/.test(version)) || identity !== instanceKey(base, input, version)) return portBusy;
     return version === manifest.version ? serviceReady : oldVane;
   } finally { await reader.cancel().catch(() => {}); }
 }

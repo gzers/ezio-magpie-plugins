@@ -1,0 +1,247 @@
+/* Battleworld supplies its own sky. Keep dialogs on the user's UI theme. */
+:root[data-theme][data-base] body[data-battleworld]:has(#plot:not([hidden])) { background:#040d15 }
+#explore-battleworld[hidden], #vane-doujie-orbit:not([open]), #vane-doujie-orbit [hidden] { display:none !important }
+#explore-battleworld[aria-busy] { cursor:progress }
+body[data-battleworld] #plot :is(.node-copy,.hub-caption) { text-shadow:0 1px 4px #020812, 0 0 10px #02081299 }
+#vane-looks .look-art[data-tint=builtin-battleworld] { --glow:#3d9490; --mist:#061721 }
+#vane-looks .world-options { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; margin:4px 0 7px }
+#vane-looks .world-options [data-world-view] { color:var(--soft); font-size:var(--vane-type-caption); font-variant-numeric:tabular-nums }
+#vane-looks .world-options .vane-setting-row { margin-left:auto; border:0; padding:0 }
+
+#vane-doujie-orbit {
+  --panel:#0c171f; --panel2:#132730; --text:#e4f0f2; --soft:#b5ccd1; --accent:#a1f3d6;
+  --soft-stroke:#b6dfe532; --tool-glass:#10232b; --tool-rim:#abd3e03b; --tool-selected:#2a5658;
+  --tool-gleam:inset 0 1px 0 #d8faff18; --vane-popup-surface:#10232b; --vane-control-fill:#19313b;
+  --settings-line:var(--soft-stroke); --edge:clamp(14px,2vw,26px); --overlay:#06161de8;
+  position:fixed; inset:0; box-sizing:border-box; max-width:none; max-height:none; margin:0; padding:0;
+  width:100%; height:100%; overflow:hidden; border:0; background:#040d13; color:var(--text); color-scheme:dark;
+  font-size:var(--vane-type-control); line-height:1.45; font-variant-numeric:tabular-nums; user-select:none;
+}
+#vane-doujie-orbit[open] { display:flex; flex-direction:column }
+#vane-doujie-orbit::backdrop { background:#040d13 }
+#vane-doujie-orbit .scene { position:relative; flex:1 1 auto; min-height:0; overflow:hidden; isolation:isolate }
+#vane-doujie-orbit :is(.sky,.planet,.aureole,.hit,.world-inspector,.axis) { position:absolute; inset:0; width:100%; height:100%; margin:0; pointer-events:none }
+#vane-doujie-orbit .sky { object-fit:cover; filter:hue-rotate(-28deg) brightness(.58) saturate(.75); opacity:.9 }
+#vane-doujie-orbit .aureole { background:radial-gradient(ellipse at 41% 43%,#71bb8d2b,#0628191c 43%,transparent 74%) }
+#vane-doujie-orbit .flare { position:absolute; width:var(--r); height:var(--r); pointer-events:none; transform:translate(-50%,-50%); background:radial-gradient(closest-side,#fffae8b8,#fbe1ae50 5%,#8ddedc25 18%,transparent 86%); mix-blend-mode:screen; opacity:.85 }
+#vane-doujie-orbit .hit { pointer-events:auto; appearance:none; background:transparent; border:0; touch-action:none; overscroll-behavior:contain; cursor:grab; outline-offset:-4px }
+#vane-doujie-orbit .hit:focus-visible { outline:1px solid #b0f1dd40; outline-offset:-2px }
+#vane-doujie-orbit .hit:active { cursor:grabbing }
+#vane-doujie-orbit[data-pan=yes] .hit { cursor:move }
+#vane-doujie-orbit :is(.vane-button,.vane-select-trigger) { white-space:nowrap }
+#vane-doujie-orbit .vane-button svg { flex:none; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round }
+#vane-doujie-orbit .vane-button[aria-pressed=true] { --button-ink:var(--accent); --button-fill:#a1f3d619; --button-border:#a1f3d65e }
+#vane-doujie-orbit .world-inspector { display:flex; flex-direction:column; align-items:flex-start; gap:5px; box-sizing:border-box; padding:var(--edge); color:#eefbf8; text-shadow:0 1px 5px #000,0 0 12px #000; background:linear-gradient(#0109129c,transparent 112px,transparent calc(100% - 82px),#010911ab) }
+#vane-doujie-orbit .scene-title { display:flex; align-items:center; gap:12px; font-size:18px; font-weight:590 }
+#vane-doujie-orbit .lod-label { font-size:12px; font-weight:400; padding-left:12px; border-left:1px solid #c4dedc58 }
+#vane-doujie-orbit .read-angle { display:flex; gap:12px; align-items:center; color:#d0e4e7 }
+#vane-doujie-orbit .spin-status { color:var(--accent) }
+#vane-doujie-orbit .hint { position:absolute; right:var(--edge); bottom:calc(var(--edge) + 9px); color:#d0e4e7 }
+#vane-doujie-orbit .axis { overflow:visible; filter:drop-shadow(0 0 3px #02080f) }
+#vane-doujie-orbit .axis line { stroke:#edf8e1de; stroke-width:1.4; stroke-dasharray:4 5 }
+#vane-doujie-orbit .axis circle { fill:#e2fbf4; stroke:#103c32; stroke-width:1.2 }
+#vane-doujie-orbit .axis circle:last-child { fill:#122126; stroke:#ddf8ee }
+#vane-doujie-orbit :is(.detail-test,.flight,.places,.read-mesh) { position:absolute; display:flex; align-items:center; gap:6px }
+#vane-doujie-orbit :is(.places,.jump,.compare,.flight,.read-mesh,.selected) { background:var(--overlay); border:1px solid var(--soft-stroke); border-radius:24px; box-shadow:0 1px 5px #04101250 }
+#vane-doujie-orbit .detail-test { top:var(--edge); right:var(--edge) }
+#vane-doujie-orbit .jump { display:flex; padding:2px }
+#vane-doujie-orbit :is(.jump,.places,.flight) .vane-button { --button-border:transparent; border-radius:20px; padding-inline:10px }
+#vane-doujie-orbit :is(.jump,.places,.flight) .vane-button:not(:hover):not([aria-pressed=true]) { background:transparent; box-shadow:none }
+#vane-doujie-orbit .jump .vane-button { min-width:40px }
+#vane-doujie-orbit .jump .vane-button[aria-pressed=true] { --button-ink:#092a21; background:var(--accent); font-weight:600 }
+#vane-doujie-orbit .compare { min-height:calc(var(--vane-control-min) + 6px); min-width:85px }
+#vane-doujie-orbit :is(.compare,.inspect)[aria-pressed=true] { color:var(--accent); border-color:#a1f3d65e }
+#vane-doujie-orbit .flight { right:var(--edge); top:calc(var(--edge) + 45px); padding:2px; gap:1px }
+#vane-doujie-orbit .flight .vane-button { --button-ink:var(--accent); padding-inline:8px }
+#vane-doujie-orbit .flight .leave-demo { padding:0 5px }
+#vane-doujie-orbit .mini-stage { padding:0 5px 0 10px }
+#vane-doujie-orbit[data-phase='429'] .mini-stage { color:#ffbd86 }
+#vane-doujie-orbit .places { left:var(--edge); bottom:var(--edge); width:max-content; max-width:98%; padding:3px; gap:2px }
+#vane-doujie-orbit .places .inspect { border-left:1px solid var(--soft-stroke); border-radius:0 21px 21px 0 }
+#vane-doujie-orbit .places .inspect[aria-pressed=true] { border-radius:20px }
+#vane-doujie-orbit :is(.read-mesh,.selected) { color:var(--accent); padding:4px 9px; border-radius:7px; pointer-events:none }
+#vane-doujie-orbit .read-mesh { left:var(--edge); top:calc(var(--edge) + 58px); gap:12px }
+#vane-doujie-orbit .world-inspector:has(.selected:not([hidden]))~.read-mesh { margin-top:32px }
+#vane-doujie-orbit :where(.orbit-bar,.turn,.zoom-control,.actions,.orientation,.orientation label,.nav-view) { display:flex; align-items:center; gap:7px }
+#vane-doujie-orbit :is(.orbit-bar,.orientation) { flex:none; background:var(--panel); border-top:1px solid var(--soft-stroke); padding:10px var(--edge); flex-wrap:wrap; justify-content:space-between }
+#vane-doujie-orbit .zoom-control { gap:3px; margin-right:6px }
+#vane-doujie-orbit .zoom-value { width:51px; text-align:center; font-weight:550; font-size:13px }
+#vane-doujie-orbit .actions { margin-left:auto }
+#vane-doujie-orbit .actions .switch { min-width:100px; --button-fill:#a1f3d621 }
+#vane-doujie-orbit .orientation { padding-block:8px max(9px,env(safe-area-inset-bottom)); gap:7px clamp(10px,2.3vw,28px); justify-content:flex-start; color:var(--soft) }
+#vane-doujie-orbit .orientation label { white-space:nowrap; min-height:32px; border:0; padding:0 }
+#vane-doujie-orbit .orientation input[type=range] { accent-color:var(--accent); margin:0; width:clamp(78px,11vw,150px) }
+#vane-doujie-orbit .orientation output { width:28px; text-align:right; color:var(--text) }
+#vane-doujie-orbit .nav-view { margin-left:auto; gap:4px }
+@media (max-width:885px) {
+  #vane-doujie-orbit .orientation .nav-view { display:none }
+  #vane-doujie-orbit .orientation { justify-content:space-between; gap:6px 10px }
+  #vane-doujie-orbit :is(.turn,.actions) .vane-button:not(.vane-button-icon) { padding-inline:8px }
+}
+@media (max-width:720px) {
+  #vane-doujie-orbit .hint { right:auto; left:50%; bottom:64px; transform:translateX(-50%); white-space:nowrap; font-size:11px }
+  #vane-doujie-orbit .places { left:50%; bottom:10px; transform:translateX(-50%) }
+  #vane-doujie-orbit :is(.turn,.actions) { gap:5px }
+  #vane-doujie-orbit .actions .switch { min-width:auto }
+  #vane-doujie-orbit .orientation:has(.pitch:not([hidden])) { display:grid; grid-template-columns:auto 1fr; justify-items:start }
+  #vane-doujie-orbit .orientation :is(.pitch,.obliquity) { justify-self:end }
+}
+@media (max-width:580px) {
+  #vane-doujie-orbit { --edge:12px }
+  #vane-doujie-orbit .detail-test { flex-direction:column-reverse; align-items:flex-end }
+  #vane-doujie-orbit .detail-test .jump { position:absolute; top:52px; right:0 }
+  #vane-doujie-orbit .flight { top:calc(var(--edge) + 96px) }
+  #vane-doujie-orbit .read-mesh { top:calc(var(--edge) + 142px); gap:8px }
+  #vane-doujie-orbit .selected { position:absolute; top:calc(var(--edge) + 142px) }
+  #vane-doujie-orbit .turn { display:contents }
+  #vane-doujie-orbit .orbit-bar { display:grid; grid-template-columns:auto auto 1fr; column-gap:6px }
+  #vane-doujie-orbit .orbit-bar .actions { grid-row:2; grid-column:2/-1 }
+  #vane-doujie-orbit .turn .split { grid-row:2; justify-self:start }
+  #vane-doujie-orbit .turn .pan { justify-self:start }
+  #vane-doujie-orbit .turn .home { justify-self:end }
+  #vane-doujie-orbit .actions { justify-content:flex-end }
+  #vane-doujie-orbit .orbit-bar { row-gap:6px; padding-block:7px }
+  #vane-doujie-orbit .orientation { display:grid; grid-template-columns:auto 1fr; gap:4px 6px }
+  #vane-doujie-orbit .orientation label { gap:5px }
+  #vane-doujie-orbit .orientation input[type=range] { width:clamp(68px,24vw,124px) }
+  #vane-doujie-orbit .places .vane-button { padding-inline:7px }
+  #vane-doujie-orbit .zoom-control { margin:0; gap:0 }
+  #vane-doujie-orbit .zoom-value { width:46px }
+}
+@media (max-width:380px) {
+  #vane-doujie-orbit { --edge:8px }
+  #vane-doujie-orbit .home svg { display:none }
+  #vane-doujie-orbit .places .vane-button { padding-inline:5px; gap:3px }
+  #vane-doujie-orbit .turn .vane-button:not(.vane-button-icon) { padding-inline:6px }
+  #vane-doujie-orbit :is(.turn,.actions) { gap:3px }
+  #vane-doujie-orbit .orientation input[type=range] { width:clamp(55px,18vw,68px) }
+}
+@media (pointer:coarse) and (min-height:600px) {
+  #vane-doujie-orbit { --vane-control-min:38px }
+  #vane-doujie-orbit .hint { bottom:70px }
+  #vane-doujie-orbit .jump .vane-button { min-width:42px }
+  #vane-doujie-orbit .flight { margin-top:5px }
+}
+@media (max-height:540px) {
+  #vane-doujie-orbit { --edge:9px }
+  #vane-doujie-orbit :is(.orbit-bar,.orientation) { padding-block:5px }
+  #vane-doujie-orbit .hint { display:none }
+  #vane-doujie-orbit .places { bottom:6px }
+}
+
+/* Geographic index and landmark readout */
+#vane-doujie-orbit .effects { position:absolute; right:var(--edge); top:calc(var(--edge) + 45px); margin-right:112px; display:flex; align-items:center; padding:2px; border-radius:24px; gap:1px; background:var(--overlay); border:1px solid var(--soft-stroke) }
+#vane-doujie-orbit .effects > span { color:var(--soft); padding:0 7px }
+#vane-doujie-orbit .flight:has(.leave-demo:not([hidden])) + .site-info + .effects { margin-right:0; top:calc(var(--edge) + 96px) }
+#vane-doujie-orbit :is(.effects,.site-levels) .vane-button,#vane-world-atlas .atlas-filters .vane-button { color:var(--text); background:transparent; box-shadow:none; border-color:transparent; padding-inline:8px; border-radius:18px }
+#vane-doujie-orbit :is(.effects,.site-levels) .vane-button:is([aria-pressed=true],:hover),#vane-world-atlas .atlas-filters .vane-button:is(:hover,[aria-pressed=true]) { color:var(--accent); background:#92e9ca23 }
+#vane-doujie-orbit .site-info { position:absolute; left:var(--edge); bottom:calc(var(--edge) + 51px); max-width:222px; background:linear-gradient(108deg,#03141de8,#061923af); text-shadow:0 1px 4px #041119; border:1px solid #a1ccdc36; border-radius:12px; padding:12px 14px; pointer-events:none; box-shadow:0 3px 20px #00111b29 }
+#vane-doujie-orbit .site-label, #vane-doujie-orbit .site-effect { display:flex; align-items:center; gap:8px }
+#vane-doujie-orbit .site-label { font-size:15px }
+#vane-doujie-orbit .site-number, #vane-world-atlas .district-list button > span,#vane-world-atlas .map-caption span { flex:none; color:var(--ink); display:grid; place-items:center; width:25px; height:25px; font:600 12px ui-monospace,monospace; border-radius:50%; border:1px solid color-mix(in srgb,var(--ink) 56%,transparent); background:color-mix(in srgb,var(--ink) 8%,#04111b) }
+#vane-doujie-orbit .site-faction { color:#d1e1e6; margin:2px 0 10px 33px; font-size:12px }
+#vane-doujie-orbit .site-effect { color:var(--ink); font-size:12px; gap:5px }
+#vane-doujie-orbit .site-effect svg { width:15px; height:15px; fill:currentColor }
+#vane-doujie-orbit .site-story { color:#c4d8df; font-size:12px; line-height:1.6; margin-top:4px }
+#vane-doujie-orbit .site-levels { display:flex; pointer-events:auto; margin:7px -7px -4px }
+#vane-doujie-orbit .site-levels .vane-button { padding-inline:5px; font-size:12px; flex:1 }
+#vane-doujie-orbit .places .city-toggle { color:var(--accent); background:#84e1b915; font-weight:600 }
+#vane-doujie-orbit .places :is(.site-prev,.site-next) { padding-inline:5px; min-width:28px }
+#vane-world-atlas { box-sizing:border-box; inset:0; position:fixed; margin:auto; width:min(1032px,96vw); height:min(645px,94dvh); max-width:none; max-height:none; padding:0; color:var(--text); background:#0a1924; border:1px solid #8cbcbf5e; box-shadow:0 18px 72px #000a; border-radius:20px; overflow:hidden; overscroll-behavior:contain; color-scheme:dark }
+#vane-world-atlas::backdrop { background:#010a12ae }
+#vane-world-atlas header { height:58px; display:flex; align-items:center; padding:0 16px 0 22px; border-bottom:1px solid var(--soft-stroke); gap:16px }
+#vane-world-atlas header strong { font-size:19px; letter-spacing:.04em }
+#vane-world-atlas header strong span { font-size:15px; font-weight:500; letter-spacing:.08em; border-left:1px solid #93b1c04f; padding-left:15px; margin-left:14px }
+#vane-world-atlas header small { font-size:12px; color:#d9c79b }
+#vane-world-atlas header button { margin-left:auto }
+#vane-world-atlas .atlas-content { display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,37%); height:calc(100% - 59px) }
+#vane-world-atlas .atlas-overview { display:flex; flex-direction:column; min-height:0; padding:0 14px 19px; background:radial-gradient(ellipse at 50% 30%,#163b48cf,#071821e8 80%),url('sky.webp') center / cover }
+#vane-world-atlas .atlas-map { flex:1; min-height:0; display:grid; place-items:center; overflow:hidden }
+#vane-world-atlas .atlas-map svg { display:block; width:100%; height:100%; min-height:0; overflow:visible }
+#vane-world-atlas .atlas-map [data-no] { cursor:pointer }
+#vane-world-atlas .atlas-map path { stroke:#081e2c; stroke-width:2; stroke-linejoin:round; fill-opacity:.6 }
+#vane-world-atlas .atlas-map path.lit { fill-opacity:1; stroke:#fff3bb; stroke-width:3 }
+#vane-world-atlas .atlas-map circle { fill:#071b2b; stroke:#cbe0e5c7; stroke-width:1.25 }
+#vane-world-atlas .atlas-map text { fill:#fff; text-anchor:middle; font:600 12px system-ui; pointer-events:none }
+#vane-world-atlas .atlas-map g.lit circle { stroke:#fff9c0; stroke-width:4; r:13px; fill:#31434c; filter:drop-shadow(0 0 5px #ffe79a) }
+#vane-world-atlas .atlas-map .dim { opacity:.22; pointer-events:none }
+#vane-world-atlas .map-caption { margin:0 12px; border-top:1px solid #9acbdd38; padding:16px 0 0; min-height:108px }
+#vane-world-atlas .map-caption div { display:flex; align-items:center; gap:10px; font-size:17px; margin-bottom:8px }
+#vane-world-atlas .map-caption small { color:var(--soft); font-size:12px }
+#vane-world-atlas .map-caption b { color:var(--ink); font-size:13px; font-weight:550 }
+#vane-world-atlas .map-caption p { color:#c1d7e1; font-size:13px; line-height:1.7; margin:5px 0 0 }
+#vane-world-atlas .atlas-directory { display:flex; min-height:0; flex-direction:column; padding:16px 12px 10px; border-left:1px solid #9acbdd32; gap:10px }
+#vane-world-atlas .atlas-search { display:flex; align-items:center; gap:8px; padding:0 11px; border-radius:10px; border:1px solid #9dc8d74a; color:var(--soft); background:#04111b; height:36px; flex:none }
+#vane-world-atlas .atlas-search:focus-within { border-color:var(--accent) }
+#vane-world-atlas .atlas-search svg { flex:none; width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7 }
+#vane-world-atlas .atlas-search input { background:transparent; color:#eaf6f9; width:100%; min-width:0; padding:0; border:0; box-shadow:none; outline:0; font-size:13px }
+#vane-world-atlas .atlas-search input::placeholder { color:#94acb6 }
+#vane-world-atlas .atlas-search output { white-space:nowrap; font-size:12px; font-variant-numeric:tabular-nums }
+#vane-world-atlas .atlas-filters { display:flex; justify-content:space-between }
+#vane-world-atlas .atlas-filters .vane-button { font-size:12px; min-height:28px; padding-inline:10px }
+#vane-world-atlas .district-list { position:relative; overflow:auto; min-height:0; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#6d939c60 transparent }
+#vane-world-atlas .district-list .vane-button { width:100%; min-height:56px; justify-content:flex-start; padding:7px 8px; text-align:left; gap:10px; background:transparent; color:var(--text); border-radius:9px; border:1px solid transparent; box-shadow:none }
+#vane-world-atlas .district-list .vane-button:is(:focus-visible,.lit,[aria-pressed=true]) { background:color-mix(in srgb,var(--ink) 9%,#0a1924); border-color:color-mix(in srgb,var(--ink) 25%,transparent) }
+#vane-world-atlas .district-list strong { font-size:13px; color:#eaf6fb; font-weight:550 }
+#vane-world-atlas .district-list small { display:block; font-size:11px; color:#b3cbd5; margin-top:2px }
+#vane-world-atlas .district-list em { font-style:normal; margin-left:auto; font-size:12px; color:var(--ink) }
+#vane-world-atlas .no-sites { display:flex; flex-direction:column; align-items:center; gap:12px; padding:36px 0 }
+@media (max-width:970px) {
+  #vane-doujie-orbit .hint { bottom:calc(var(--edge) + 55px); font-size:11px }
+  #vane-doujie-orbit .site-info { max-width:178px; padding:9px 11px }
+  #vane-doujie-orbit .site-story { display:none }
+  #vane-doujie-orbit .site-levels .vane-button { font-size:11px; padding-inline:4px }
+}
+@media (max-width:800px) {
+  #vane-doujie-orbit .hint { display:none }
+  #vane-doujie-orbit .effects { margin-right:0; top:calc(var(--edge) + 96px) }
+  #vane-doujie-orbit .site-info { padding:7px 10px; max-width:206px }
+  #vane-doujie-orbit .site-faction { margin:1px 0 3px 33px }
+  #vane-doujie-orbit .site-label { font-size:13px }
+}
+@media (max-width:760px) {
+  #vane-world-atlas .atlas-content { display:flex; flex-direction:column }
+  #vane-world-atlas { width:min(96vw,532px); height:94dvh; border-radius:15px }
+  #vane-world-atlas header { height:49px; padding:0 10px 0 14px; gap:10px }
+  #vane-world-atlas .atlas-content { height:calc(100% - 50px) }
+  #vane-world-atlas .atlas-directory { padding:10px; flex:1; gap:6px; border:0 }
+  #vane-world-atlas .atlas-overview { height:min(35dvh,66vw); padding:0; flex:none }
+  #vane-world-atlas .map-caption { display:none }
+  #vane-world-atlas .district-list .vane-button { gap:6px; padding:6px; min-height:51px }
+  #vane-world-atlas .district-list em { font-size:11px }
+}
+@media (max-height:525px) { #vane-world-atlas .map-caption { display:none } }
+@media (max-width:760px) and (max-height:525px) { #vane-world-atlas .atlas-overview { display:none } }
+@media (max-width:580px) {
+  #vane-doujie-orbit .effects { left:var(--edge); right:auto; margin:0 }
+  #vane-doujie-orbit .effects > span { font-size:0; padding:0 2px }
+  #vane-doujie-orbit .effects > span::after { content:'光效'; font-size:11px; padding:0 3px }
+  #vane-doujie-orbit .effects .vane-button { padding-inline:6px }
+  #vane-doujie-orbit .flight:has(.leave-demo:not([hidden])) + .site-info + .effects { top:calc(var(--edge) + 145px) }
+  #vane-doujie-orbit .places .vane-button { gap:2px; padding-inline:6px }
+  #vane-doujie-orbit .places [data-site] svg { display:none }
+  #vane-doujie-orbit .site-info { bottom:60px }
+  #vane-doujie-orbit .world-name { font-size:15px }
+  #vane-doujie-orbit .site-label { font-size:12px }
+  #vane-doujie-orbit .site-number { width:20px; height:20px }
+  #vane-doujie-orbit .site-faction { margin-left:28px; font-size:11px }
+  #vane-doujie-orbit .site-effect { position:absolute; left:100%; bottom:0; margin:0 0 0 5px; padding:6px 9px; border-radius:12px; white-space:nowrap; background:var(--overlay) }
+  #vane-doujie-orbit .scene-title { gap:7px }
+  #vane-doujie-orbit .lod-label { padding-left:7px; font-size:11px }
+}
+@media (max-width:405px) {
+  #vane-doujie-orbit .places .vane-button { padding-inline:4px; font-size:12px }
+  #vane-doujie-orbit .places .city-toggle svg { display:none }
+  #vane-doujie-orbit .effects .vane-button { padding-inline:5px }
+  #vane-world-atlas .district-list .vane-button { padding-inline:3px }
+  #vane-world-atlas .district-list strong { font-size:12px }
+  #vane-world-atlas .district-list small,#vane-world-atlas .district-list em { font-size:10px }
+}
+/* The mesh overlay already suppresses the light pass. Keep the readings clear. */
+#vane-doujie-orbit:has(.read-mesh:not([hidden])) .effects { display:none }
+@media (max-width:405px) {
+  #vane-doujie-orbit .flight:has(.leave-demo:not([hidden])) ~ .read-mesh { top:calc(var(--edge) + 158px) }
+  #vane-doujie-orbit .places:has(.inspect[aria-pressed=true]) :is(.site-prev,.site-next) { display:none }
+  #vane-doujie-orbit .world-name { max-width:calc(100vw - 192px); overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+}
+@media (pointer:coarse) and (min-height:600px) { #vane-doujie-orbit .effects { margin-top:5px } }

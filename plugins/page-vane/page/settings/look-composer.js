@@ -3,7 +3,7 @@
 // The composition browser previews the same effects and poses as the board.
 const vaneComposition = (() => {
   const samples = {
-    bird: [{id:'classic',name:'喜鹊'}, {id:'spirit',name:'灵鸟'}, {id:'paper',name:'纸鹤'}, {id:'frog',name:'奶蛙'}],
+    bird: Object.entries(vaneBirdMotion.library).map(([id,{name}])=>({id,name})),
     nodes: vaneNodeStyles.presets,
   }
   // The four base actions share a single library card. The existing figure key records the choice.
@@ -13,6 +13,7 @@ const vaneComposition = (() => {
   const stillUrl = id => `figures/${id}.webp?v=12`
   function showStill(id,bindings) {
     if(!stills.has(id))return
+    clearHubEntrance()
     const hub=document.querySelector('.gateway .hub')
     let img=hub.querySelector('.figure-still')
     if(!img){img=new Image();img.className='figure-still';img.alt='';hub.append(img)}
@@ -80,7 +81,7 @@ const vaneComposition = (() => {
       const list=opts.versions()
       if(k==='background') {
         const rows=new Map()
-        for(const v of list){const id=opts.backgroundId(v.effect);if(!rows.has(id)) rows.set(id,{id,effect:v.effect,name:opts.group(v)==='default'?v.name:v.effect?.name?.replace(/\.svg$/i,'')||v.name,custom:opts.group(v)!=='default'})}
+        for(const v of list){const id=opts.backgroundId(v.effect);if(!rows.has(id)) rows.set(id,{id,effect:v.effect,name:opts.group(v)==='default'?(v.backgroundName||v.name):v.effect?.name?.replace(/\.svg$/i,'')||v.name,custom:opts.group(v)!=='default'})}
         return [...rows.values()]
       }
       const latest=new Map(list.filter(v=>!v.assetOnly).map(v=>[v.profileId,v]))
@@ -90,8 +91,21 @@ const vaneComposition = (() => {
     const partName=(k,v)=>k==='bird'&&stills.has(v.bird)?`奶蛙 · ${stills.get(v.bird)}`:k==='background'?library(k).find(row=>row.id===currentId(k,v))?.name||v.effect?.name||'回澜':source(k,v[k]).name
     function live(v) {
       const html=document.documentElement
+      root.dataset.currentBackground=opts.backgroundId(v.effect)
+      root.dataset.currentFigure=v.bird||'classic'
       if(v.bird==='paper')crane.style.setProperty('--paper-rate',v.settings.motionScale)
       if(v.bird==='spirit')spirit.style.setProperty('--spirit-rate',v.settings.motionScale)
+      if(v.bird==='avengers'){
+        clearHubEntrance()
+        if(!bodies.avengers){
+          const poster=new Image()
+          poster.className='marvel-mark';poster.alt=''
+          bodies.classic.parentNode.append(poster)
+          bodies.avengers=poster
+        }
+        const url=vaneMarvel.still(v.poseBindings?.avengers?.base||'assemble')
+        if(bodies.avengers.getAttribute('src')!==url)bodies.avengers.src=url
+      }
       if(stills.has(v.bird))showStill(v.bird,v.poseBindings)
       else html.dataset.lookBird=v.bird||'classic'
       if(!stills.has(v.bird)){
@@ -113,10 +127,14 @@ const vaneComposition = (() => {
     function combine(k,row){
       const v=opts.current()
       if(k==='profile')return row
-      if(k==='background')return row.backgroundDraft ? {...v,effect:row.effect,settings:row.settings,backgroundTuning:row.backgroundTuning} : {...v,effect:row.effect}
+      if(k==='background')return row.backgroundDraft ? {...v,effect:row.effect,settings:row.settings,backgroundTuning:row.backgroundTuning,worldCamera:row.backgroundDraft.worldCamera} : {...v,effect:row.effect}
       return {...v,[k]:row.id,nodeMotion:row.nodeMotion||v.nodeMotion}
     }
-    const miniBird=v=>stills.has(v.bird)?`<img class="figure-still" src="${stillUrl(v.bird)}" alt="">`:v.bird==='spirit'?spiritBird():v.bird==='paper'?paperCrane():`<img class="classic-mark" src="${classic}" alt="">`
+    function miniBird(v){
+      if(stills.has(v.bird))return `<img class="figure-still" src="${stillUrl(v.bird)}" alt="">`
+      if(v.bird==='avengers')return `<img class="marvel-mark" src="${vaneMarvel.still(v.poseBindings?.avengers?.base||'assemble')}" alt="">`
+      return v.bird==='spirit'?spiritBird():v.bird==='paper'?paperCrane():`<img class="classic-mark" src="${classic}" alt="">`
+    }
     let linkId = 0
     function ports(shape, pair) {
       const node = (file,i,bank) => `<i class="mini-node n${i}" data-bank="${bank}">${vaneNodeStyles.art(shape)}<img src="shared/icons/${file}.svg" alt=""></i>`
@@ -142,7 +160,8 @@ const vaneComposition = (() => {
         const img=new Image();img.className='combo-effect';img.alt='';if(!detail)img.loading='lazy'
         if((k==='background'&&!detail)||v.settings.ambient!=='off'){
           const ocean=vaneOcean.mode(v.effect)
-          if(ocean!==undefined) vaneOcean.poster(img,opts.lightTheme(),ocean)
+          if(el.dataset.tint===vaneBattleworld.id) img.src=vaneBattleworld.posterUrl
+          else if(ocean!==undefined) vaneOcean.poster(img,opts.lightTheme(),ocean)
           else if(vaneSky.known(el.dataset.tint)) img.src=vaneSky.poster(el.dataset.tint,opts.lightTheme())
           else img.src=v.effect ? opts.imageUrl(opts.artwork(v.effect),true) : vaneTide.poster(opts.lightTheme())
           if(k==='profile'||detail)img.style.opacity=opacity(v)
@@ -173,6 +192,11 @@ const vaneComposition = (() => {
       el.querySelector('.action-poster')?.remove();delete el.dataset.still
       if(!opts.canAnimate()||!v.settings.motion){
         if(section==='bird'&&panel.contains(el)){el.dataset.still='';poseEditor.refresh()}
+        const still=el.querySelector('.combo-effect')
+        if(still&&el.dataset.tint===vaneBattleworld.id&&panel.contains(el)){
+          playing=el
+          stopBackground=vaneBattleworld.play(still,()=>backgroundSpeed(v),v.worldCamera,false)
+        }
         return
       }
       playing=el;el.classList.add('is-playing')
@@ -182,7 +206,7 @@ const vaneComposition = (() => {
         poster.after(svg)
         lensStudy?.previewBird(svg,v.settings.motionScale)
       }
-      const bird=el.querySelector('.mini-hub > :is(.flight-bird,.paper-bird,.spirit-bird,.figure-still)')
+      const bird=el.querySelector('.mini-hub > :is(.flight-bird,.paper-bird,.spirit-bird,.figure-still,.marvel-mark)')
       if(bird){
         vaneBirdMotion.sample(bird,v.bird,v.poseBindings,v.settings.motionScale)
         if(section==='bird'&&panel.contains(el))poseEditor.refresh()
@@ -191,6 +215,11 @@ const vaneComposition = (() => {
       if(!still)return
       let speed=backgroundSpeed(v)
       const ocean=vaneOcean.mode(v.effect)
+      if(el.dataset.tint===vaneBattleworld.id){
+        adjustSpeed=next=>{speed=next}
+        stopBackground=vaneBattleworld.play(still,()=>speed,v.worldCamera)
+        return
+      }
       if(vaneSky.known(el.dataset.tint)){
         adjustSpeed=next=>{speed=next}
         stopBackground=vaneSky.play(still,el.dataset.tint,opts.lightTheme(),()=>speed)
@@ -233,14 +262,21 @@ const vaneComposition = (() => {
         if(filter!=='all'&&(filter==='custom')!==custom)continue
         const selected=section==='profile'?row.profileId===current.profileId:row.id===(section==='bird'?cardId(id):id)
         if(section==='background' && row.id===vaneOcean.id && selected) row.effect=current.effect
-        const v=selected&&['profile','bird'].includes(section)?current:combine(section,row)
+        // Keep the built-in pair visible while the user tries separate pieces.
+        const v=selected&&(section==='bird'||(section==='profile'&&custom))?current:combine(section,row)
         const card=document.createElement('button');card.type='button';card.className='look-card';card.dataset.lookId=section==='profile'?v.id:row.id
         card.setAttribute('aria-pressed',String(selected));card.setAttribute('aria-controls',drawer.id)
         const picture=art(section,v)
         card.innerHTML='<span class="look-caption"><strong></strong><small></small></span>'
         card.prepend(picture)
         card.querySelector('strong').textContent=section==='profile'?v.name:row.name
-        card.querySelector('small').textContent=section==='background' && !custom ? (['builtin-stars',vaneOcean.id].includes(row.id)?'自然秘境':'抽象意境') : row.demo?'演示':section==='profile'?`v${v.revision}${selected&&opts.dirty()?' · 已调整':''}`:custom?'自定义':'默认'
+        const caption=card.querySelector('small')
+        if(section==='profile'){
+          caption.textContent=custom?'v'+v.revision+(selected&&opts.dirty()?' · 已调整':'')
+            :source('bird',cardId(v.bird)).name+' · '+(row.backgroundName||row.name)
+        }else if(section==='background'&&!custom){
+          caption.textContent=['builtin-stars',vaneOcean.id,vaneBattleworld.id].includes(row.id)?'自然秘境':'抽象意境'
+        }else caption.textContent=custom?'自定义':'默认'
         if(selected)picture.insertAdjacentHTML('beforeend',`<span class="combo-tick">${icon('check')}</span>`)
         card.onclick=()=>inspect(section==='profile'?v:row)
         card.onpointerenter=e=>{if(e.pointerType==='mouse'&&!root.dataset.drawer)play(picture,v)}
@@ -323,12 +359,15 @@ const vaneComposition = (() => {
     function configureBackground(row,v,current,same,choose,stage) {
       const limits=opts.backgroundLimits(v.effect)
       const ocean=vaneOcean.mode(v.effect)!==undefined
+      const world=row.id===vaneBattleworld.id
       const canScale=!limits.independent || /<animate(?:Motion|Transform)?\b/i.test(v.effect.svg)
       const initial={ambient:current.settings.ambient,brightness:current.settings.effectBrightness,
         speed:current.backgroundTuning?.speed??1,response:current.backgroundTuning?.response??1,
         bits:vaneOcean.mode(current.effect)??0}
+      if(world)initial.worldCamera=vaneBattleworld.snapshot()
       const draft={...initial,...row.backgroundDraft,bits:vaneOcean.mode(v.effect)??0}
       const defaults={ambient:'standard',brightness:100,speed:1,response:1,bits:0}
+      if(world)defaults.worldCamera=vaneBattleworld.defaults()
       const fields=[['speed','动画速度',.05,2,.05,'×'],['brightness','背景亮度',0,100,1,'%'],['response','速率响应',0,100,1,'%']]
       const modes=[['standard','标准'],['soft','柔和'],['off','关闭']]
       function factor([key,label,min,max,step,unit]) {
@@ -337,11 +376,27 @@ const vaneComposition = (() => {
       }
       backgroundPanel.hidden=false
       backgroundPanel.innerHTML=`<div class="node-tuning-head"><strong>背景设置</strong><button type="button" data-reset-background>恢复默认</button></div>
+        ${world?`<div class="world-options">
+          <button type="button" class="vane-button" data-explore-world aria-haspopup="dialog" aria-controls="vane-doujie-orbit">探索斗界</button>
+          <span data-world-view></span>
+          <label class="vane-setting-row">自转<input type="checkbox" role="switch" data-world-spin></label>
+        </div><div class="node-factor"><span>地标光效</span><div class="vane-setting-choices" role="group" aria-label="地标光效">
+          ${[['auto','联动'],['ambient','常态'],['off','关闭']].map(([key,label])=>`<label><input type="radio" name="draft-aura" value="${key}"><span>${label}</span></label>`).join('')}
+        </div></div>`:''}
         <div class="node-factor"><span>背景光</span><div class="vane-setting-choices" role="group" aria-label="背景光">${modes.map(([key,label])=>`<label><input type="radio" name="draft-ambient" value="${key}"><span>${label}</span></label>`).join('')}</div></div>
         ${fields.map(factor).join('')}
         <p data-bg-hint></p>
         ${ocean?`<div class="sea-options">${[[1,'远景鱼群'],[2,'海草']].map(([bit,label])=>`<label class="vane-setting-row"><span>${label}</span><input role="switch" type="checkbox" data-sea-bit="${bit}"></label>`).join('')}</div>`:''}`
       const reset=backgroundPanel.querySelector('[data-reset-background]')
+      const auraChoices=backgroundPanel.querySelectorAll('[name=draft-aura]')
+      const spin=backgroundPanel.querySelector('[data-world-spin]')
+      const explore=backgroundPanel.querySelector('[data-explore-world]')
+      if(world){
+        const changeView=value=>{draft.worldCamera=value;sync();refresh('camera')}
+        spin.onchange=()=>changeView({...draft.worldCamera,spin:spin.checked})
+        for(const radio of auraChoices)radio.onchange=()=>changeView({...draft.worldCamera,aura:radio.value})
+        explore.onclick=()=>vaneBattleworld.explore(explore,draft.worldCamera,changeView)
+      }
       const radios=backgroundPanel.querySelectorAll('[name=draft-ambient]')
       const switches=backgroundPanel.querySelectorAll('[data-sea-bit]')
       const controls=fields.map(([key])=>{
@@ -361,6 +416,12 @@ const vaneComposition = (() => {
       })
       function display(key){return key==='response'?Math.round(100*draft[key]):draft[key]}
       function sync(){
+        if(world){
+          const {zoom,tilt}=draft.worldCamera
+          spin.checked=draft.worldCamera.spin
+          for(const radio of auraChoices)radio.checked=radio.value===draft.worldCamera.aura
+          backgroundPanel.querySelector('[data-world-view]').textContent=`${Math.round(zoom*100)}% · 轴倾角 ${tilt}°`
+        }
         for(const {key,slider,num} of controls)slider.value=num.value=display(key)
         for(const radio of radios)radio.checked=radio.value===draft.ambient
         for(const toggle of switches)toggle.checked=!!(draft.bits&Number(toggle.dataset.seaBit))
@@ -384,12 +445,14 @@ const vaneComposition = (() => {
         v.backgroundTuning={}
         if(draft.speed!==1)v.backgroundTuning.speed=draft.speed
         if(draft.response!==1)v.backgroundTuning.response=draft.response
+        if(world)v.worldCamera=draft.worldCamera
         if(ocean)v.effect=vaneOcean.effect(draft.bits)
         target={...row,effect:v.effect,settings:v.settings,backgroundTuning:v.backgroundTuning,backgroundDraft:{...draft}}
-        const changed=Object.keys(initial).some(k=>draft[k]!==initial[k])
+        const equals=values=>Object.keys(values).every(k=>k==='worldCamera' ? JSON.stringify(draft[k])===JSON.stringify(values[k]) : draft[k]===values[k])
+        const changed=!equals(initial)
         choose.disabled=same&&!changed
         choose.textContent=same?(changed?'保存背景设置':'当前使用中'):'使用此背景'
-        reset.disabled=Object.keys(defaults).every(k=>draft[k]===defaults[k])
+        reset.disabled=equals(defaults)
         if(!key)return
         const old=stage.querySelector('.look-art')
         if(key==='speed')adjustSpeed?.(backgroundSpeed(v))
@@ -405,12 +468,15 @@ const vaneComposition = (() => {
     function inspect(row,bindingsDraft) {
       target=row
       load=1
-      const v=combine(section,row), current=opts.current(), same=currentId(section,current)===row.id
+      const v=combine(section,row), current=opts.current()
+      const same=currentId(section,current)===row.id
+      const restore=section==='profile'&&same&&opts.group(row)==='default'&&opts.dirty()
       const name=section==='profile'?v.name:row.name
-      panel.querySelector('h3').textContent=name+(row.demo?' · 演示':'')
+      panel.querySelector('h3').textContent=name
       const stage=panel.querySelector('.combo-stage')
       const choose=q('[data-choose]')
-      choose.disabled=same;choose.textContent=same?'当前使用中':({profile:'启用方案',bird:'使用此形象',nodes:'使用此样式',background:'使用此背景'})[section]
+      choose.disabled=same&&!restore
+      choose.textContent=restore?'恢复原方案':same?'当前使用中':({profile:'启用方案',bird:'使用此形象',nodes:'使用此样式',background:'使用此背景'})[section]
       backgroundPanel.hidden=true; backgroundPanel.replaceChildren()
       if(section==='background')configureBackground(row,v,current,same,choose,stage)
       const picture=art(['bird','background'].includes(section)?section:'profile',v,true)
@@ -433,7 +499,7 @@ const vaneComposition = (() => {
       for(const k of section==='background'?[]:groups){
         const line=document.createElement('div');line.innerHTML=`<span>${names[k]}</span><strong></strong>`
         line.querySelector('strong').textContent=partName(k,v)
-        if(!same&&currentId(k,current)!==currentId(k,v))line.dataset.changed=''
+        if((!same||restore)&&currentId(k,current)!==currentId(k,v))line.dataset.changed=''
         facts.append(line)
       }
       let controls, selectStill
@@ -496,7 +562,15 @@ const vaneComposition = (() => {
     function use(saveFirst=true){
       const name=target.name
       if(section==='profile') {undo=null;opts.activate(target.id,saveFirst)}
-      else {undo={section,v:opts.current()};opts.replace(section,target);vaneFeedback.show(section==='background' && opts.backgroundId(undo.v.effect)===target.id ? '背景设置已保存。' : section==='bird' && undo.v.bird===target.id ? '形象设置已保存。' : section==='nodes' && undo.v.nodes===target.id ? '节点动效已调整。' : `已换为${name}。`)}
+      else {
+        undo={section,v:opts.current()}
+        if(section==='background' && target.backgroundDraft?.worldCamera){
+          undo.worldCamera=vaneBattleworld.snapshot()
+          vaneBattleworld.save(target.backgroundDraft.worldCamera)
+        }
+        opts.replace(section,target)
+        vaneFeedback.show(section==='background' && opts.backgroundId(undo.v.effect)===target.id ? '背景设置已保存。' : section==='bird' && undo.v.bird===target.id ? '形象设置已保存。' : section==='nodes' && undo.v.nodes===target.id ? '节点动效已调整。' : `已换为${name}。`)
+      }
       close(false);render();focusOrigin()
     }
     q('[data-choose]').onclick=()=>{
@@ -505,7 +579,13 @@ const vaneComposition = (() => {
       const block=document.createElement('section');block.className='combo-conflict';block.innerHTML='<p>切换前保留当前搭配的修改吗？</p><button type="button" class="vane-button" data-tone="primary">保存并切换</button> <button type="button" class="vane-button">放弃修改</button> <button type="button" class="vane-button">取消</button>'
       const [keep,drop,cancel]=block.querySelectorAll('button');keep.onclick=()=>use();drop.onclick=()=>use(false);cancel.onclick=()=>inspect(target);q('.combo-commit').after(block);keep.focus()
     }
-    q('[data-undo]').onclick=()=>{const {section:k,v}=undo;undo=null;opts.replace(k,k==='background'?v:{id:v[k],nodeMotion:v.nodeMotion,poseBindings:v.poseBindings||{}});close(false);render();vaneFeedback.show('已撤销上一次替换。')}
+    q('[data-undo]').onclick=()=>{
+      const {section:k,v,worldCamera}=undo
+      undo=null
+      if(worldCamera)vaneBattleworld.save(worldCamera)
+      opts.replace(k,k==='background'?v:{id:v[k],nodeMotion:v.nodeMotion,poseBindings:v.poseBindings||{}})
+      close(false);render();vaneFeedback.show('已撤销上一次替换。')
+    }
     function syncLayout(){
       const open=!!root.dataset.drawer;drawer.inert=!open;scrim.hidden=!(open&&compact.matches);nav.inert=scroll.inert=!scrim.hidden
       for(const card of grid.children)card.setAttribute('aria-expanded',String(open&&card.dataset.lookId===restoreId))

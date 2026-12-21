@@ -70,10 +70,14 @@ magpie tool magpie-vane_appearance_export --id mist-study --format profile
 | `nodeMotion` | 按样式保存的速度、亮度、速率与并发响应倍率 |
 | `backgroundTuning` | 相对整体动效速度的背景倍率 `speed` 及相对预设权重的 `response` |
 
-内置预设包含回澜、流岚、霞纹、月晕、星空与深蓝。深蓝权重 0.42、上限 1.45，星空权重 0.5、上限 1.5。深蓝的鱼群和海草选项随已知的本地效果原件保存。月相、无限星区与动态海缸由随包渲染器绘制，单独导出的 SVG 提供可移植的基本画面。只有与随包原件精确匹配的内容使用相关渲染器。
+内置预设包含回澜、流岚、霞纹、月晕、星空、深蓝与斗界。深蓝权重 0.42、上限 1.45，星空和斗界权重 0.5、上限 1.5。深蓝的鱼群和海草选项随已知的本地效果原件保存。月相、无限星区、动态海缸与斗界由随包渲染器绘制，单独导出的 SVG 提供可移植的基本画面。只有与随包原件精确匹配的内容使用相关渲染器。
 
 用 `magpie tools` 查询本机工具名，再用 `appearance_schema` 核对背景、形象与节点标识。`appearance_part_apply` 可指定 `scope`、`category`、`id` 和可选 `revision`。加 `dry_run` 预检后再应用。核对 `appearance_list` 的两端启用项和 `appearance_get` 读回。变更多项或细调参数使用 `appearance_save`。
 
 ### 0.5.2 形象动作
 
 `poseBindings` 按形象保存。`switchMode` 接受 `instant`（即时响应）、`natural`（自然切换）、`complete`（完整播放，默认）。旧 `fullResult: false` 只让结果在就位后约 900 毫秒返回。修改方式时移除旧字段，两者不能并存。`autonomy` 控制自主动作，`busyActions` 允许请求中穿插，两个开关均默认开启。`frequency` 的 `low`、`normal`、`high` 分别等待 40–75、15–40、6–15 秒。`idleActions` 为所属形象的动作 ID 数组，省略时排除其他结果动作，空数组表示只按绑定播放。原有细分绑定继续生效。导出包含以上新字段的方案时，请在 Vane 0.5.2 或更新版本导入。
+
+### 0.5.5-rc.1 电影版四态与斗界
+
+`builtin-battleworld` 作为整套方案启用时使用漫威形象，作为背景分项替换时保留原形象。`bird` 取 `avengers`。`poseBindings.avengers` 可绑定 `assemble`、`fantastic`、`mutant`、`doom`，依次为空闲、请求中、成功和其他结果的推荐形态。该形象未设置 `busyActions` 时只在空闲穿插。相机、自转和地标光效是当前页面分端保留的临时视图，不写入方案文件。导出的 SVG 仅提供静态图，完整效果需要相应的本地模块。

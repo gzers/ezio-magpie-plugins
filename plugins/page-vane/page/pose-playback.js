@@ -10,13 +10,14 @@ const vanePlayback = (() => {
     return joint?.svg.dataset.form==='changing'?joint.id:null
   }
   function duration(kind, id, rules) {
-    const period = vaneForms.catalog[kind]?.periods[id] ??
+    const period = vaneBirdMotion.library[kind].periods?.[id] ??
       (kind === 'frog' ? vaneFrog.duration(id) : vaneBirdClips[kind][id][0])
     return period / (rules?.speed || 1)
   }
   // Fractions of the visible loop. The frog's points map to real strip exits.
   // Folded forms use their own clock; flight uses the wing joints instead.
   const exits = {
+    avengers: vaneMarvel.exits,
     frog: {frog:[0,8/48,34/48,40/48], 'frog-rest':[0,.5], 'frog-laugh':[0,.5], 'frog-guard':[0,.5,.75]},
     classic: {glide:[0,1110/3220,2170/3220], fold:[0,.5], descend:[.83,.94], blossom:[0,.83]},
     spirit: {flame:[0,.5], plume:[0,.5], glide:[0,2160/4230], lotus:[.42,.92]},

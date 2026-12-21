@@ -61,8 +61,8 @@ body:has(#chart:not([data-inspect='overview'])) #vane-effect-backdrop { opacity:
 .look-art { display:block;position:relative;overflow:hidden;aspect-ratio:2;background:linear-gradient(115deg,#172635,#111923 65%,#18262c); }
 [data-theme='light'] { --look-preview-base:#eeeef0; }
 [data-theme='light'][data-base='on'] { --look-preview-base:var(--board-base-light); }
-.look-art canvas:not(.frog-player),.look-art .look-play { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none; }
-.look-art:has(.look-play) canvas:not(.frog-player,.look-play) { visibility:hidden; }
+.look-art canvas:not(.frog-player,.marvel-player),.look-art .look-play { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none; }
+.look-art:has(.look-play) canvas:not(.frog-player,.marvel-player,.look-play) { visibility:hidden; }
 .stage-optics:is([data-live-effect=reflection],[data-live-effect=halo]) #orbital-field {visibility:hidden}
 
 .look-caption { display:flex;align-items:center;justify-content:space-between;gap:5px;padding:8px 10px; }
@@ -71,7 +71,7 @@ body:has(#chart:not([data-inspect='overview'])) #vane-effect-backdrop { opacity:
 @media(max-width:600px){.look-nav { padding-right:5px; }.look-nav h3 { margin-left:3px;font-size:12px; }.look-nav button { padding:8px 4px; }.look-header { align-items:start; }.look-header h3 { font-size:15px; }[data-look-grid] { grid-template-columns:repeat(2,minmax(0,1fr));gap:7px; }.look-caption {padding:7px;}.look-body {padding-top:14px;} }
 
 .look-card[data-ambient=off] .look-art::before { display:none; }
-.look-card[data-ambient=soft] .look-art :is(canvas:not(.frog-player),.look-play) { opacity:.48; }
+.look-card[data-ambient=soft] .look-art :is(canvas:not(.frog-player,.marvel-player),.look-play) { opacity:.48; }
 [data-look-new] .vane-settings-section, [data-look-controls] .vane-settings-section { margin-block:10px; }
 [data-look-new] h4 { margin:0 0 8px;font-size:13px; }
 [data-look-new] p { margin:6px 0 10px;color:var(--soft);line-height:1.55;overflow-wrap:anywhere; }

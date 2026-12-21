@@ -17,6 +17,33 @@ async function verify(engine) {
     await page.waitForFunction(
       () => typeof vaneFrog !== 'undefined' && typeof vanePlayback !== 'undefined' && typeof state !== 'undefined'
     );
+    // A single still paint must survive a cold load, even if the requested
+    // emblem changed before the first image decoded. No frame clock is running.
+    const emblems = await page.evaluate(async () => {
+      const ids = [...vaneMarvel.actions.keys()];
+      const parent = document.createElement('div'), poster = new Image();
+      parent.append(poster);
+      const player = vaneMarvel.create(poster), canvas = parent.querySelector('canvas');
+      player.paint('assemble', 'idle', 0, true);
+      player.paint('doom', 'failure', 0, true);
+      const first = player.action;
+      for (const id of ids) {
+        player.paint(id, 'idle', 0, true);
+        await poster.decode();
+        if (!canvas.hidden || !poster.src.endsWith(vaneMarvel.still(id))) throw Error(id + ' poster mismatch');
+        for (let i = 0; i < 200 && canvas.hidden; i++) {
+          player.paint(id, 'idle', 0, false);
+          await new Promise(resolve => setTimeout(resolve, 15));
+        }
+        if (canvas.hidden || canvas.dataset.frame !== '13') throw Error(id + ' cold start');
+        const cell = canvas.toDataURL();
+        player.paint(id, 'idle', 350, false);
+        if (canvas.toDataURL() === cell) throw Error(id + ' missing effect');
+      }
+      player.remove();
+      return { first, released: !canvas.width && !canvas.parentNode, count: ids.length };
+    });
+    assert.deepEqual(emblems, { first: 'doom', released: true, count: 4 });
     const observations = await page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const ids = [...vaneFrog.actions.keys()],
@@ -280,7 +307,7 @@ async function verify(engine) {
         released: !canvas.width && !canvas.height && !canvas.parentNode,
       };
     });
-    assert.equal(data.cases.length, 4);
+    assert.equal(data.cases.length, 5);
     assert.equal(data.before, data.paused);
     for (const c of data.cases) {
       assert.equal(c.idle, 4);

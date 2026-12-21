@@ -263,7 +263,7 @@ export function createToolController({ storage, directory, gateway }) {
     edit(args, state => {
       const { revision, assetOnly } = findVersion(state, args.id, args.revision);
       if (assetOnly) throw Error('请在方案中使用该背景。');
-      if (args.id === 'builtin-ocean') state.schemaVersion = 3;
+      if (['builtin-ocean', 'builtin-battleworld'].includes(args.id)) state.schemaVersion = 3;
       return state.displays[scopesOf(args.scope)].active = { profileId: args.id, revision };
     }));
   define('appearance_export', '导出指定外观或一个主题的 SVG。', { id: string, revision: number, format: pick(['profile','svg']), theme: pick(['light','dark']) }, ['id'], args => {

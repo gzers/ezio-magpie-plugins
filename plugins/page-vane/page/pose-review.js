@@ -153,7 +153,7 @@ window.vanePoseReview = (() => {
       content.scrollTop = sheet.scrollTop = 0
     }
     let figure, saved, isBird, picked, recommended
-    const prior=()=>saved?.[figure]||{}
+    const prior=()=>vaneBirdMotion.rulesFor(figure,saved)
     let fixed, draft, change, controls, facts
     const timing=document.createElement('div')
     timing.className='node-tuning form-timing';timing.hidden=true
@@ -294,7 +294,8 @@ window.vanePoseReview = (() => {
       if (draft.switchMode && draft.switchMode!=='complete') edits.switchMode=draft.switchMode
       if (!draft.switchMode && draft.fullResult===false) edits.fullResult=false
       if (draft.autonomy === false) edits.autonomy = false
-      if (typeof draft.busyActions==='boolean') edits.busyActions=draft.busyActions
+      // Opening a new figure keeps implicit defaults out of older combinations.
+      if (typeof draft.busyActions==='boolean' && (draft.busyActions!==vaneBirdMotion.rulesFor(figure).busyActions || Object.hasOwn(saved[figure]||{},'busyActions'))) edits.busyActions=draft.busyActions
       if (draft.frequency && draft.frequency !== 'normal') edits.frequency = draft.frequency
       if (draft.idleActions) edits.idleActions = [...draft.idleActions]
       for(const {key} of rates)if(draft[key]&&draft[key]!==1)edits[key]=draft[key]
@@ -319,7 +320,7 @@ window.vanePoseReview = (() => {
       syncVaneSelects(sheet)
       if(isBird)for(const button of controls.children)button.setAttribute('aria-pressed',String(button.dataset.shortcut===fixed))
       sheet.querySelector('[data-pose-all]').disabled=draft.autonomy===false&&rows.every(({select})=>select.value==='fixed')
-      sheet.querySelector('[data-pose-reset]').disabled=![...keys,'autonomy','fullResult','switchMode','idleActions','frequency'].some(k=>Object.hasOwn(edits,k)) && edits.busyActions===false
+      sheet.querySelector('[data-pose-reset]').disabled=![...keys,'autonomy','fullResult','switchMode','idleActions','frequency'].some(k=>Object.hasOwn(edits,k)) && draft.busyActions===false
       exported={...saved}
       if(Object.keys(edits).length)exported[figure]=edits
       else delete exported[figure]
@@ -395,5 +396,5 @@ window.vanePoseReview = (() => {
     if (data?.playing?.autonomous) return `自主动作 · ${birds[data.kind].actions.get(data.playing.id)}`
     return data?caption(data.kind,{[data.kind]:data.rules},data.key,data.fixed):''
   }
-  return {liveCaption,liveKey:vaneBirdMotion.liveKey,get previewCaption(){return document.querySelector('.pose-now')?.textContent},poses,valid,migrate,actionId,mount,keys,resolve,caption,get draft(){return preview}}
+  return {liveCaption,figureName:id=>birds[id]?.name,liveKey:vaneBirdMotion.liveKey,get previewCaption(){return document.querySelector('.pose-now')?.textContent},poses,valid,migrate,actionId,mount,keys,resolve,caption,get draft(){return preview}}
 })()

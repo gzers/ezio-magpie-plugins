@@ -25,6 +25,7 @@ async function test(engine) {
         ['spirit', 'flame', 'lotus'],
         ['paper', 'sheet', 'boat'],
         ['frog', 'frog-rest', 'frog-laugh'],
+        ['avengers', 'assemble', 'fantastic'],
       ])
         for (const chosen of [false, true]) {
           const config = await (await fetch(endpoint, { headers })).json();

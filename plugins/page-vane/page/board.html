@@ -49,12 +49,15 @@
     <script src="frog-motion.js" defer></script>
     <script src="bird-perch.js" defer></script>
     <script src="shape-motion.js" defer></script>
+    <script src="marvel-motion.js" defer></script>
     <script src="pose-playback.js" defer></script>
     <script src="bird-motion.js" defer></script>
     <script src="spirit-bird.js" defer></script>
     <script src="paper-crane.js" defer></script>
     <script src="settings/sky-art.js" defer></script>
     <script src="settings/ocean-art.js?v=reef-moonlight" defer></script>
+    <script src="battleworld/preset.js" defer></script>
+    <script src="battleworld/art.js" defer></script>
     <script src="shared/optics.js" defer></script>
     <script src="node-styles.js" defer></script>
     <script src="plumage.js?v=76b4658c" defer></script>
@@ -85,6 +88,7 @@
     <script src="settings/icon-library-view.js" defer></script>
     <script src="settings/backup-sync.js" defer></script>
     <link rel="stylesheet" href="settings/look-composer.css">
+    <link rel="stylesheet" href="battleworld/scene.css">
     <link rel="stylesheet" href="settings/ocean-scene.css?v=reef-moonlight">
     <link rel="stylesheet" href="node-styles.css">
     <link rel="stylesheet" href="spirit-bird.css">
@@ -255,6 +259,9 @@
             <svg aria-hidden="true"><use href="#i-system" /></svg>
           </button>
           <p id="fullscreen-error" class="ui-notification-inline vane-fullscreen-error" role="status"></p>
+          <button id="explore-battleworld" type="button" class="icon-button" aria-label="探索斗界" title="探索斗界" aria-haspopup="dialog" aria-controls="vane-doujie-orbit" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="7.6"/><ellipse cx="12" cy="12" rx="11.5" ry="3.6" transform="rotate(-31 12 12)"/><path d="m16 6-2 3 1 2-3 3-2 4"/></svg>
+          </button>
           <button id="fullscreen" type="button" class="icon-button" aria-label="进入全屏" title="进入全屏">
             <svg aria-hidden="true"><use href="#i-fullscreen" /></svg>
           </button>
@@ -471,5 +478,99 @@
       </section>
       <div class="sr-only" aria-live="polite" aria-atomic="true" id="announce"></div>
     </main>
+    <dialog id="vane-doujie-orbit" aria-label="探索斗界" data-screen="board">
+    <div class="scene">
+      <img class="sky" alt="" draggable="false">
+      <div class="aureole"></div>
+      <canvas class="planet" aria-hidden="true"></canvas>
+      <button type="button" aria-label="探索斗界。点选地貌，方向键转动，加减键缩放，数字 0 恢复默认视角。" class="hit" autofocus></button>
+      <div class="world-inspector" hidden>
+        <svg class="axis" aria-hidden="true" hidden><line x1="0" x2="0" y1="0" y2="0"/><circle r="4"/><circle r="3"/></svg>
+        <div class="scene-title"><span class="world-name">斗界</span> <span class="lod-label" aria-live="polite">远景 · LOD 0</span></div>
+        <div class="read-angle"><span class="spin-status">自转中</span><span class="tilt-info">倾角 12°</span></div>
+        <div class="hint">拖动旋转 · 滚轮缩放 · 按住 Shift 拖动平移</div>
+        <div class="selected" hidden></div>
+      </div>
+      <div class="detail-test" hidden>
+        <div role="group" class="jump" aria-label="观察距离">
+          <button class="vane-button" type="button" data-distance="1" aria-label="远景 100%">1×</button>
+          <button class="vane-button" type="button" data-distance="2" aria-label="中景 200%">2×</button>
+          <button class="vane-button" type="button" data-distance="4" aria-label="近景 400%">4×</button>
+          <button class="vane-button" type="button" data-distance="8" aria-label="地貌 800%">8×</button>
+          <button class="vane-button" type="button" data-distance="16" aria-label="微地形 1600%">16×</button>
+        </div>
+        <button class="vane-button compare" type="button" aria-pressed="false" aria-label="固定远景细节作对照">锁定远景</button>
+      </div>
+      <div class="flight" hidden>
+        <span class="mini-stage" role="status" aria-live="polite" hidden></span>
+        <button type="button" class="vane-button preview-429" aria-label="模拟 429 改道"><svg aria-hidden="true" viewBox="0 0 16 16"><path class="play-symbol" d="M4 3l8 5-8 5Z"/></svg><span class="play-on-world">改道演示</span></button>
+        <button type="button" class="vane-button leave-demo" aria-label="结束演示，跟随看板请求" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button>
+      </div>
+      <div class="site-info" hidden>
+        <div class="site-label"><span class="site-number"></span><strong class="site-name"></strong></div>
+        <div class="site-faction"></div>
+        <div class="site-effect"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1c.7 6 2.5 8 8.8 9C12.5 11 11 13 10 19 9 13 7 11 1 10c6-1 8-3 9-9Z"/></svg><span></span></div>
+        <div class="site-story"></div>
+        <div class="site-levels" role="group" aria-label="曼哈顿分层" hidden></div>
+      </div>
+      <div class="effects" role="group" aria-label="地标光效">
+        <span>地标光效</span>
+        <button type="button" class="vane-button" data-aura="auto" aria-pressed="true" title="光效会随看板请求改变">联动</button>
+        <button type="button" class="vane-button" data-aura="ambient" aria-pressed="false" title="保持领地自身的节奏">常态</button>
+        <button type="button" class="vane-button" data-aura="off" aria-pressed="false" title="隐藏地标光效，保留自转">关闭</button>
+      </div>
+      <div class="places" hidden role="group" aria-label="地貌观察点">
+        <button type="button" class="vane-button" data-site="glacier"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 16 7-13 3 6 2-3 4 10H2Zm4-7 3 2 2-3"/></svg>冰脊</button>
+        <button type="button" class="vane-button" data-site="rift"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h6l-2 7 3 5H2m16-11h-5l-2 6 4 5h3"/></svg>主断崖</button>
+        <button type="button" class="vane-button" data-site="relay"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 17h16M4 17V9h4V4h5v13m0-7h3v7M8 9v8M10.5 1v3"/></svg>中继桥</button>
+        <button type="button" class="vane-button city-toggle" popovertarget="vane-world-atlas" aria-label="领地图鉴" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 5 5-2 6 2 5-2v12l-5 2-6-2-5 2Zm5-2v12M13 5v12"/></svg><span>领地图鉴</span></button>
+        <button type="button" class="vane-button site-prev" aria-label="上一处地标" title="上一处地标" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+        <button type="button" class="vane-button site-next" aria-label="下一处地标" title="下一处地标" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+        <button type="button" class="vane-button inspect" aria-pressed="false">细分图</button>
+      </div>
+      <div class="read-mesh" hidden><span class="mesh-count"></span><span class="mesh-extra" hidden></span></div>
+    </div>
+    <div class="orbit-bar">
+      <div class="turn" role="group" aria-label="调整斗界视角" hidden>
+        <div class="zoom-control">
+          <button type="button" class="vane-button vane-button-icon" aria-label="缩小" data-zoom="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <output class="zoom-value" aria-label="缩放比例">100%</output>
+          <button type="button" class="vane-button vane-button-icon" aria-label="放大" data-zoom="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+        </div>
+        <button type="button" class="vane-button home" aria-label="恢复默认视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 1.5 6"/></svg>默认视角</button>
+        <button type="button" class="vane-button split" aria-pressed="false">分离演示</button>
+        <button type="button" class="vane-button pan" aria-pressed="false">平移</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="vane-button cancel" hidden>取消</button>
+        <button type="button" class="vane-button switch" data-tone="primary">用作背景</button>
+      </div>
+    </div>
+    <div class="orientation" hidden>
+      <label class="vane-setting-row world-spin"><input type="checkbox" class="spin" role="switch" checked>自转</label>
+      <label class="obliquity">轴倾角<input type="range" min="-60" max="60" step="1" value="12" aria-label="自转轴倾角"><output>12°</output></label>
+      <label class="period">每圈<select aria-label="自转周期"><option value="45">45 秒</option><option value="120">2 分钟</option><option value="300" selected>5 分钟</option><option value="600">10 分钟</option></select></label>
+      <label class="pitch" hidden>镜头倾斜<input type="range" min="0" max="63" step="1" value="0" aria-label="镜头倾斜"><output>0°</output></label>
+      <div class="nav-view" role="group" aria-label="旋转视角">
+        <button type="button" data-rot="left" class="vane-button vane-button-icon" aria-label="向左转动">←</button><button type="button" data-rot="up" class="vane-button vane-button-icon" aria-label="向上转动">↑</button><button type="button" data-rot="down" class="vane-button vane-button-icon" aria-label="向下转动">↓</button><button type="button" data-rot="right" class="vane-button vane-button-icon" aria-label="向右转动">→</button>
+      </div>
+    </div>
+    <section id="vane-world-atlas" popover="auto" aria-label="领地图鉴">
+      <header><strong>斗界<span>领地图鉴</span></strong><small>秘密战争 · 2015</small><button class="vane-button vane-button-icon" type="button" popovertarget="vane-world-atlas" popovertargetaction="hide" aria-label="关闭领地图鉴"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button></header>
+      <div class="atlas-content">
+        <div class="atlas-overview">
+          <div class="atlas-map"></div>
+          <div class="map-caption" aria-live="polite"></div>
+        </div>
+        <div class="atlas-directory">
+          <label class="atlas-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.7"/><path d="m13 13 4 4"/></svg><input type="search" placeholder="编号、领地、地标或势力" aria-label="搜索斗界领地" spellcheck="false" autocomplete="off"><output></output></label>
+          <div class="atlas-filters" role="group" aria-label="筛选领地"></div>
+          <div class="district-list" aria-label="领地与地标"></div>
+          <div class="no-sites" hidden>没有匹配的领地<button class="vane-button" type="button">清空筛选</button></div>
+        </div>
+      </div>
+    </section>
+    <span role="status" aria-live="polite" class="quiet sr-only"></span>
+    </dialog>
   </body>
 </html>

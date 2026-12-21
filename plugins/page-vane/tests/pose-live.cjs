@@ -6,6 +6,7 @@ const figures = {
   spirit: { idle: 'flame', live: 'glide', success: 'lotus', other: 'plume' },
   paper: { idle: 'sheet', live: 'glide', success: 'plane', other: 'boat' },
   frog: { idle: 'frog-rest', live: 'frog-laugh', success: 'frog', other: 'frog-guard' },
+  avengers: { idle: 'assemble', live: 'fantastic', success: 'mutant', other: 'doom' },
 };
 async function verify(engine) {
   const fx = await serve([]);

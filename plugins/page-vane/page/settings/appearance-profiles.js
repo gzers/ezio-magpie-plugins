@@ -53,6 +53,7 @@ const vaneLooks = (() => {
     const base = {poseBindings:recommended,profileId:'default',name:'回澜', bird:'classic', nodes:'glass', settings:values(defaults), tokens:{}, effect:null}
     const presets = vaneAppearancePresets(base)
     presets.push({...base,profileId:vaneOcean.id,id:vaneOcean.id,name:'深蓝',revision:1,effect:vaneOcean.effect(0)})
+    presets.push({...base,profileId:vaneBattleworld.id,id:vaneBattleworld.id,name:'漫威',backgroundName:'斗界',revision:1,bird:'avengers',effect:vaneBattleworld.effect})
     const lightTheme = () => document.documentElement.dataset.theme === 'light'
     let daylightArtwork
     function artwork(effect) {
@@ -104,7 +105,7 @@ const vaneLooks = (() => {
     let timedSvg, timedSource
     function backgroundLimits(fx) {
       if(vaneOcean.mode(fx)!==undefined) return {weight:.42,cap:1.45}
-      if(builtInBackground(fx)==='stars') return {weight:.5,cap:1.5}
+      if(builtInBackground(fx)==='stars'||vaneBattleworld.matches(fx)) return {weight:.5,cap:1.5}
       if(fx?.response) return {weight:fx.response.speedWeight,cap:fx.response.maxSpeed}
       if(fx&&!builtInBackground(fx)) return {weight:0,cap:2,independent:true}
       return {weight:1,cap:2}
@@ -194,8 +195,10 @@ const vaneLooks = (() => {
       const lightPreview = lightTheme()
       const current = effect?.svg || ''
       const ocean=vaneOcean.mode(effect)
+      const world=vaneBattleworld.matches(effect)
+      vaneBattleworld.setActive(world,!!lensStudy && world && ambient!=='off' && state.effectBrightness!==0)
       const builtin = builtInBackground(effect)
-      const liveEffect = !lensStudy ? '' : ocean!==undefined ? 'ocean' : builtin && builtin!=='wave' ? builtin : ''
+      const liveEffect = !lensStudy ? '' : world ? 'battleworld' : ocean!==undefined ? 'ocean' : builtin && builtin!=='wave' ? builtin : ''
       const timed = builtin==='wave' && timedArt.get(current)
       const oceanScene = liveEffect === 'ocean' && ambient !== 'off' && state.effectBrightness !== 0
         ? (lightPreview ? 'day' : 'night') : ''

@@ -16,11 +16,12 @@ const artwork = runInNewContext([source('cloud-art.js'), source('appearance-gall
 const effects = new Map(artwork[0].slice(1).map((row, i) => [row.id, { ...row.effect, lightSvg: artwork[1][i + 1].effect.svg }]));
 const ocean = runInNewContext(source('ocean-art.js') + '\nvaneOcean.effect(0)');
 effects.set('builtin-ocean', ocean);
+effects.set('builtin-battleworld', runInNewContext(source('../battleworld/preset.js') + '\nvaneWorldPreset.effect'));
 const themes = ['system','light','dark'];
 const materials = ['solid','translucent','glass'];
 const ambients = ['standard','soft','off'];
 const tokens = ['type-caption','type-control','type-body','type-title','type-metric','type-overview','gap-xs','gap-sm','gap-md','gap-lg','gap-xl','gap-2xl','radius-control','radius-popup','radius-panel','control-min','row-min','settings-max'];
-export const appearanceHelp = () => ({ schema: appearanceSchema, defaults: appearanceSettings(defaultOptions), template, guide, parts: { backgrounds: builtinNames, figures, finishes } });
+export const appearanceHelp = () => ({ schema: appearanceSchema, defaults: appearanceSettings(defaultOptions), template, guide, parts: { backgrounds: { ...builtinNames, 'builtin-battleworld': '斗界' }, figures, finishes } });
 
 export function svgBytes(text) {
   if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 262144 || /<!DOCTYPE|<!ENTITY|<(?:[\w.-]+:)?(?:script|foreignObject)(?:[\s/>])|\son[a-z]+\s*=/i.test(text)) throw Error('SVG 需为 256 KiB 以内的独立文件。');
@@ -147,7 +148,7 @@ export function saveAppearance(state, storage, addBlob, args, filePatch = {}) {
   const row = { revision, name: typeof name === 'string' ? name.trim() : name, settings, tokens, effectRef,
     ...compactComposition(composition), ...(assetOnly && { assetOnly: true }) };
   validateAppearanceFields(row);
-  if (assetOnly || Object.keys(compositionOf(row)).length || effectRef?.builtin === 'builtin-ocean') state.schemaVersion = 3;
+  if (assetOnly || Object.keys(compositionOf(row)).length || ['builtin-ocean', 'builtin-battleworld'].includes(effectRef?.builtin)) state.schemaVersion = 3;
   if (previous && JSON.stringify({ ...row, revision: previous.revision }) === JSON.stringify(previous)) return { id, ...previous, unchanged: true };
   if (profile) profile.revisions.push(row);
   else state.appearance.profiles.push({ id, revisions: [row] });

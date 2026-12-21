@@ -57,7 +57,7 @@ function createLensStudy() {
     plotTop = bounds.top - viewport.top
     plotBottom = plotTop + bounds.height
     span = Math.min(bounds.width * .98, bounds.height * 1.68)
-    const fieldScale = Math.min(1, 900 / Math.max(width, height))
+    const fieldScale = Math.min(1, (effectKind==='battleworld' ? 1350 : 900) / Math.max(width, height))
     const w = Math.ceil(width * fieldScale), h = Math.ceil(height * fieldScale)
     if (stage.width !== w) stage.width = w
     if (stage.height !== h) stage.height = h
@@ -131,6 +131,13 @@ function createLensStudy() {
     if (state.ambient === 'off' || state.effectBrightness === 0) {
       skyCells.length = 0
       if(releaseOcean){releaseOcean();releaseOcean=null}
+      return
+    }
+    if (effectKind === 'battleworld') {
+      vaneBattleworld.paint(field,width,height,{
+        left:plotLeft,top:plotTop,bottom:plotBottom,phase:angle*6/Math.PI,
+        strength:pool.strength,slots:labelSlots,
+      })
       return
     }
     if (effectKind === 'ocean') {
@@ -255,6 +262,8 @@ function createLensStudy() {
     // The route clock stops during pause and while hidden. The material never
     // has to catch up with wall time, even on a high-refresh secondary display.
     const mood = document.getElementById('chart').dataset.mood
+    if (effectKind === 'battleworld' || vaneBattleworld.exploring) vaneBattleworld.follow(logicalFlows,mood)
+    if (vaneBattleworld.exploring) return
     const ambient = ['empty', 'idle', 'history', 'offline'].includes(mood)
     ambientElapsed += elapsedMs
     if (ambient && !staticPose && elapsedMs > 0 && ambientElapsed < 32) return
@@ -275,13 +284,16 @@ function createLensStudy() {
       }
     }
     const light = theme === 'light'
-    paintField(angle, hub.point, weight ? { x: x / weight, y: y / weight } : null, light, mix)
+    // Keep the field between 3D frames. The glass still samples it at the board's
+    // refresh rate, with brightness applied just once for each new picture.
+    const redraw = effectKind!=='battleworld' || !vaneBattleworld.enabled || !elapsedMs || vaneBattleworld.needsFrame
+    if (redraw) paintField(angle, hub.point, weight ? { x: x / weight, y: y / weight } : null, light, mix)
     if (backgroundMotion.paint) {
       const gain = pool.strength.toFixed(3)
       if (backdrop.style.getPropertyValue('--background-state-gain') !== gain) backdrop.style.setProperty('--background-state-gain',gain)
     } else if (backdrop.style.getPropertyValue('--background-state-gain')) backdrop.style.removeProperty('--background-state-gain')
     const brightness = state.effectBrightness ?? 100
-    if (brightness < 100) {
+    if (redraw && brightness < 100) {
       field.globalCompositeOperation = 'destination-out'
       field.fillStyle = `rgba(0,0,0,${1-brightness/100})`
       field.fillRect(0,0,width,height)

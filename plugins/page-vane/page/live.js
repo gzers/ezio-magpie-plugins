@@ -527,6 +527,7 @@ async function connect() {
   retryTimer = setTimeout(connect, Math.min(10000, 500 * 2 ** failures++))
 }
 function visibilityChanged() {
+  vaneBattleworld.visible(pageVisible())
   requestDiagnostics.capture()
   if (pageVisible()) {
     scheduleRender() // Resume the visual clock even while a fresh snapshot is pending.

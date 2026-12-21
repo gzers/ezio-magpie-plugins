@@ -22,6 +22,8 @@ const vaneBirdMotion = (() => {
       recommended:defaults({idle:'sheet',active:'glide',success:'plane',other:'boat'})},
     frog:{name:'奶蛙',base:'frog',actions:vaneFrog.actions,
       recommended:defaults({idle:'frog-rest',active:'frog-laugh',success:'frog',other:'frog-guard'})},
+    avengers:{name:'漫威',base:'assemble',actions:vaneMarvel.actions,periods:vaneMarvel.periods,
+      recommended:defaults({idle:'assemble',active:'fantastic',success:'mutant',other:'doom'})},
   }
   const rigs=new WeakMap()
   let board, sample, signal = 'idle', activeIds = new Set()
@@ -29,18 +31,23 @@ const vaneBirdMotion = (() => {
   const changed = () => window.dispatchEvent(new Event('vane-form-idle'))
   function rig(svg,kind){
     if(kind==='frog')return {svg,player:vaneFrog.create(svg)}
+    if(kind==='avengers')return {svg,player:vaneMarvel.create(svg)}
     const prefix=kind==='paper'?'crane':'spirit'
     const part=id=>svg.querySelector(`.${prefix}-${id}`)
     svg.dataset.articulated=''
     return {svg,kind,form:vaneForms.catalog[kind]&&vaneForms.create(svg,kind),perch:vanePerch(svg,kind),crest:part('crest'),beak:part('beak'),bank:svg.querySelector('.bird-bank'),body:part('lift'),near:part('near'),far:part('far'),tail:part('tail'),
       neck:part('neck'),shade:svg.querySelectorAll('.crane-shade'),shadow:part('shadow'),glow:svg.querySelectorAll('.spirit-rays,.spirit-shine,.spirit-flare')}
   }
+  function rulesFor(kind,bindings){
+    const saved=bindings?.[kind]
+    return kind==='avengers'?{busyActions:false,...saved}:saved||{}
+  }
   function bind(svg,kind,bindings,rate=1,previous){
     const fixed=kind
     if(kind?.startsWith('frog'))kind='frog'
     if(!svg||!Object.hasOwn(library,kind))return null
     if(!rigs.has(svg))rigs.set(svg,rig(svg,kind))
-    const rules = bindings?.[kind] || {}
+    const rules = rulesFor(kind,bindings)
     if (previous?.joint.svg === svg && previous.fixed === fixed && JSON.stringify(previous.rules) === JSON.stringify(rules)) {
       previous.rate = rate
       return previous
@@ -106,10 +113,14 @@ const vaneBirdMotion = (() => {
     const {id,key,limit}=slot.gate
     // A paused board receives zero-length paints for data changes. Show its
     // current target without leaving an unfinished fold on screen.
-    if(j.form&&!dt&&!state.motion)rest=true
+    if((j.form||kind==='avengers')&&!dt&&!state.motion)rest=true
     const transitionDt=dt*(rules.transition||1)
     dt*=rules.speed||1
-    if(j.player){j.player.paint(id,key,Math.min(dt,limit),rest,transitionDt);return}
+    if(j.player){
+      const cue=slot.audition && kind==='avengers' && ['output','success','idle','failure'].find(k=>library[kind].recommended[k]===id)
+      j.player.paint(id,cue||key,Math.min(dt,limit),rest,transitionDt)
+      return
+    }
     const clipId=j.form?'glide':id, clip=vaneBirdClips[kind][clipId]
     if(j.id!==id){
       j.id=id;j.svg.dataset.action=id
@@ -205,7 +216,7 @@ const vaneBirdMotion = (() => {
     slot.gate.observe(slot,rest||!state.motion)
     if (before !== slot.track.current || oldId!==slot.gate.id || pending!==slot.gate.pending) changed()
   }
-  return {library, groups, action, liveKey,
+  return {library, groups, action, liveKey, rulesFor,
     liveState(){return board && {kind:board.kind, key:board.track.key, rules:board.rules, fixed:board.fixed, playing:board.track.current}},
     get previewGate(){return sample?.gate},
     get boardGate(){return board?.gate},
@@ -215,7 +226,7 @@ const vaneBirdMotion = (() => {
     sample(svg,kind,bindings,rate){release(sample,svg);sample=bind(svg,kind,bindings,rate,sample)},
     test(key,bindings,step,fixed,audition){
       if (!sample) return
-      const rules = bindings?.[sample.kind] || {}
+      const rules = rulesFor(sample.kind,bindings)
       if (sample.key !== key || sample.fixed !== fixed || sample.audition !== audition || JSON.stringify(sample.rules) !== JSON.stringify(rules)) sample.track.configure()
       sample.audition=audition
       if(fixed) sample.fixed=fixed

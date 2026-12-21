@@ -77,8 +77,9 @@ test('two installed Vane profiles exchange all portable config, preserve conflic
   ]}});
   await a.call('binding_set',{role:'provider',node_id:'relay',patch:{iconId:'local:art',color:'#334455'}});
   await a.call('binding_set',{role:'agent',node_id:'codex',patch:{url:'https://example.invalid/img.png'}});
+  await a.call('appearance_activate',{id:'builtin-battleworld',revision:1,scope:'embedded'});
   await a.call('appearance_save',{id:'fixture',patch:{effect:{name:'test.svg',svg,lightSvg:svg.replace('r="6"','r="4"')},settings:{motionScale:1.25}}});
-  await a.call('appearance_save',{id:'fixture',base_revision:1,patch:{settings:{theme:'light'},bird:'spirit',nodes:'wing',backgroundTuning:{speed:.7,response:.8},poseBindings:{paper:{switchMode:'natural'},spirit:{success:'lotus',speed:1.2,frequency:'high',fullResult:true,busyActions:false,autonomy:true,idleActions:['plume','lotus']}},nodeMotion:{wing:{speed:1.15}}}});
+  await a.call('appearance_save',{id:'fixture',base_revision:1,patch:{settings:{theme:'light'},bird:'spirit',nodes:'wing',backgroundTuning:{speed:.7,response:.8},poseBindings:{avengers:{success:'mutant',switchMode:'complete'},paper:{switchMode:'natural'},spirit:{success:'lotus',speed:1.2,frequency:'high',fullResult:true,busyActions:false,autonomy:true,idleActions:['plume','lotus']}},nodeMotion:{wing:{speed:1.15}}}});
   await a.call('appearance_activate',{id:'fixture',revision:2,scope:'standalone'});
   await set(a,'standalone',{window:'7d',backdrop:{enabled:false},nodeDisplay:{pins:{provider:['relay']}}});
   await open(a,config);

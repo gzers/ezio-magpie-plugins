@@ -575,6 +575,7 @@ function mountVaneSettings() {
     refreshEndpoints(settings)
     generalFields(settings)
     populate(settings)
+    vaneBattleworld.setScope(scope)
     looks.load(next.appearance)
     preview(settings)
     if (scope === pageScope) {

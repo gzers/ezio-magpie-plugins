@@ -15,7 +15,7 @@ export const object = value => value !== null && typeof value === 'object' && !A
 export const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 export const appearanceKeys = ['theme', 'canvasMaterial', 'controlMaterial', 'textColor', 'nodePadding', 'ambient', 'motion', 'motionScale', 'effectBrightness'];
 export const appearanceSettings = options => Object.fromEntries(appearanceKeys.map(key => [key, options[key] ?? 100]));
-export const builtinNames = { default: '回澜', 'builtin-reflection': '流岚', 'builtin-wave': '霞纹', 'builtin-halo': '月晕', 'builtin-stars': '星空', 'builtin-ocean': '深蓝' };
+export const builtinNames = { default: '回澜', 'builtin-reflection': '流岚', 'builtin-wave': '霞纹', 'builtin-halo': '月晕', 'builtin-stars': '星空', 'builtin-ocean': '深蓝', 'builtin-battleworld': '漫威' };
 export const builtin = id => Object.hasOwn(builtinNames, id);
 export const supportedSchema = version => version === 2 || version === 3;
 export const roleOf = role => role === 'client' ? 'agent' : role;
@@ -57,7 +57,7 @@ export function initialState(source) {
 export function findVersion(state, id, revision) {
   if (builtin(id)) {
     if (revision !== undefined && revision !== 1) throw Error('找不到该内置修订。');
-    return { revision: 1, name: builtinNames[id], settings: appearanceSettings(defaultOptions), tokens: {}, effectRef: null };
+    return { revision: 1, name: builtinNames[id], ...(id === 'builtin-battleworld' ? { bird: 'avengers' } : {}), settings: appearanceSettings(defaultOptions), tokens: {}, effectRef: null };
   }
   const versions = state.appearance.profiles.find(row => row.id === id)?.revisions || [];
   const found = revision === undefined ? versions.at(-1) : versions.find(version => version.revision === revision);

@@ -80,7 +80,7 @@ function saveBrowser(storage, payload, scope) {
     }
     validateDisplay(scope, next);
     if (findVersion(state, next.active.profileId, next.active.revision).assetOnly) throw Error('请在方案中使用该背景。');
-    if (next.active.profileId === 'builtin-ocean') state.schemaVersion = 3;
+    if (['builtin-ocean', 'builtin-battleworld'].includes(next.active.profileId)) state.schemaVersion = 3;
     state.displays[scope] = next;
     return next;
   });

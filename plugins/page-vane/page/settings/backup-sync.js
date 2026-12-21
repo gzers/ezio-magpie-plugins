@@ -20,7 +20,7 @@ function mountVaneWebDAV(panel, { request, refresh, readback, hasDraft, writable
   const fileTimes = new Intl.DateTimeFormat(undefined, {dateStyle:'short',timeStyle:'short'})
   const results = { push:'已上传本机配置', pull:'已恢复远端配置', equal:'已一致', undo:'已还原本机配置' }
   const periods = { '1':'近 1 小时', '6':'近 6 小时', '24':'近 24 小时', '7d':'近 7 天', '30d':'近 30 天', today:'今天', yesterday:'昨天', all:'全部' }
-  const presets = {default:'回澜','builtin-reflection':'流岚','builtin-wave':'霞纹','builtin-halo':'月晕','builtin-stars':'星空'}
+  const presets = {default:'回澜','builtin-reflection':'流岚','builtin-wave':'霞纹','builtin-halo':'月晕','builtin-stars':'星空','builtin-ocean':'深蓝','builtin-battleworld':'漫威'}
   let last, polling, reviewAction = 'now', pending = null, busy = false, dirty = false, session = 0
 
   function feedback(text, error = false, retry = false) {

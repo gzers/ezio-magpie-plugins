@@ -45,6 +45,8 @@ async function run(engine, kind) {
       const check = (v, m) => {
         if (!v) throw Error(m + ' ' + JSON.stringify([ids, mark(), e.dataset.action]));
       };
+      // Yield at the midpoint so the incoming image can finish decoding between simulated frames.
+      let frames = 0;
       const step = async (ms) => {
         while (ms > 0.001) {
           const d = Math.min(1000 / 60, ms);
@@ -54,6 +56,7 @@ async function run(engine, kind) {
             check(during() || +frame().split('-')[1] >= 8, 'legacy');
             if (!during() && !ready(ids.indexOf(e.dataset.action))) await wait();
           } else {
+            if (kind === 'avengers' && during() && (++frames % 4 === 0 || +frame() === 130)) await wait();
             if (kind === 'spirit' && e.dataset.form === 'changing' && window.noLight)
               check(e.querySelector('[data-form=flame]').style.display === 'none', 'flame');
             check(!/NaN|Infinity/.test(e.innerHTML), 'invalid');
@@ -173,7 +176,7 @@ async function run(engine, kind) {
 }
 (async () => {
   for (const engine of gallery ? [chromium] : [chromium, webkit])
-    for (const k of ['paper', 'spirit', 'classic', 'frog']) {
+    for (const k of ['paper', 'spirit', 'classic', 'frog', 'avengers']) {
       if (process.argv[3] && process.argv[3] !== k) continue;
       try {
         await run(engine, k);

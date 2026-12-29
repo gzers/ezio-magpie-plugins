@@ -51,7 +51,7 @@ window.watchLocalService = function ({ root, name, port, ready }) {
     if (height === 1 && first && first !== width) { stop(); ready(); return; }
     first = height === 1 ? width : null;
     const slow = Date.now() - started >= 6000;
-    if (height > 1 || (slow && !height)) paint(height || 0);
+    if (height > 1 || slow) paint(height > 1 ? height : 0);
     manual = false;
     timer = setTimeout(check, slow ? 1000 : 250);
   }

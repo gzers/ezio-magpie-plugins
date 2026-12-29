@@ -169,7 +169,9 @@ export function registerPage(profile, port) {
     }
   });
   return { async execute(name, args) {
-    await started;
+    if (controller) return controller.execute(name, args);
+    // Registration and tool responses must stay responsive during role checks.
+    await Promise.race([started, Bun.sleep(250)]);
     return controller ? controller.execute(name, args) : { ...waiting, phase: 'waiting', reason: failure };
   } };
 }

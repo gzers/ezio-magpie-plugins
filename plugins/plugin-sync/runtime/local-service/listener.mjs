@@ -21,6 +21,13 @@ export function priorOwner(directory, port) {
 // Both command-line and resident hosts can receive moved ports. Never store
 // or log parent arguments. An unrecognized command cannot take scheduling rights.
 export async function resident() {
+  for (const delay of [0, 400, 1500]) {
+    if (delay) await Bun.sleep(delay);
+    try { return await parentRole(); } catch { /* transient system query failure */ }
+  }
+  throw Error('hostRole');
+}
+async function parentRole() {
   const win = process.platform === 'win32';
   const pid = process.ppid;
   if (!win && pid <= 1) return null;
@@ -32,10 +39,10 @@ export async function resident() {
       '$tail=($line -replace \'^("[^"]*"|\\S+)\\s*\',\'\'); ' +
       'if (!$line) {exit 2}; if ($tail -and $tail -notmatch \'^"?(gui|serve|web|tray|tui|app|desktop)"?(\\s|$)\') {exit 3}; [Console]::Write($p)';
     const command = win ? [join(process.env.SystemRoot || 'C:/Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe'),
-      '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script,'utf16le').toString('base64')] :
+      '-NoProfile', '-NonInteractive', '-Command', script] :
       ['/bin/ps', '-ww', '-p', String(pid), '-o', 'command='];
     const child = Bun.spawn(command, { stdout: 'pipe', stderr: 'ignore', stdin: 'ignore' });
-    const timeout = setTimeout(() => child.kill(), 12000);
+    const timeout = setTimeout(() => { try { child.kill(); } catch {} }, 6000);
     try {
       const line = (await new Response(child.stdout).text()).trim();
       const code = await child.exited;

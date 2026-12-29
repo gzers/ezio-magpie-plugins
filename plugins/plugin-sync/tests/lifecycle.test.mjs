@@ -61,3 +61,21 @@ test('disabled waiter cannot reclaim its port, and legacy evidence blocks even o
     unlinkSync(file); expect(priorOwner(profile,port)).toBeUndefined();
   } finally { await page.stop(); rmSync(profile,{recursive:true}); }
 });
+
+test('a waiting contender cannot take over a draining writer, even with an independent port', async () => {
+  const profile = temp();
+  const a = Bun.serve({port:0,fetch(){return new Response()}}), b = Bun.serve({port:0,fetch(){return new Response()}});
+  const pa = a.port, pb = b.port;
+  await a.stop(true); await b.stop(true);
+  let active = true, started = 0;
+  const first = pageController(pa,profile,()=>({tryRetire:()=>!active,close(){}}));
+  const second = pageController(pb,profile,()=>{started++;return {close(){}};});
+  try {
+    await first.start(); expect(first.status().writer).toBe(true);
+    expect((await second.start()).reason).toBe('ownerBusy');
+    const stopping = first.stop(); await Bun.sleep(70);
+    expect((await second.checkNow()).reason).toBe('ownerBusy'); expect(started).toBe(0);
+    active = false; await stopping;
+    expect((await second.checkNow()).writer).toBe(true); expect(started).toBe(1);
+  } finally { active=false; await first.stop(); await second.stop(); rmSync(profile,{recursive:true}); }
+});

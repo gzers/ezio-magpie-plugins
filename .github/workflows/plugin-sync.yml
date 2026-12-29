@@ -47,3 +47,23 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:BUN_EXE = (Get-Command bun).Source
           node plugins/plugin-sync/tools/check-windows-sidebar.mjs $exe (Join-Path $stage 'node_modules/playwright-core/index.mjs')
+      - name: Verify rolling host and plugin change in a clean profile
+        if: runner.os == 'Windows'
+        timeout-minutes: 6
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'plugin-sync-ui'
+          foreach ($v in '0.1.7974','0.1.7975') {
+            $out = Join-Path $stage $v
+            gh release download "v$v" -R yetone/magpie-releases -p magpie-cli-windows-amd64.exe -p SHA256SUMS --dir $out
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $exe = Join-Path $out 'magpie-cli-windows-amd64.exe'
+            $line = Get-Content (Join-Path $out 'SHA256SUMS') | Where-Object { $_ -match '\s\*?magpie-cli-windows-amd64\.exe$' }
+            if (!$line -or (Get-FileHash $exe -Algorithm SHA256).Hash -ne ($line -split '\s+')[0]) { throw 'Magpie checksum mismatch' }
+          }
+          npm install --prefix $stage --ignore-scripts --no-audit --no-fund magpie-plugin-sync@0.7.2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:BUN_EXE = (Get-Command bun).Source
+          node plugins/plugin-sync/tools/check-upgrade.mjs "$stage/0.1.7974/magpie-cli-windows-amd64.exe" "$stage/0.1.7975/magpie-cli-windows-amd64.exe" "$stage/node_modules/magpie-plugin-sync" "$stage/node_modules/playwright-core/index.mjs" "${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe"

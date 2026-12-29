@@ -8,7 +8,7 @@ const [name = 'page-vane', mode] = Bun.argv.slice(2);
 const targets = {
   'page-vane': { directory: 'vane', files: ['projection.mjs', 'options', 'configuration'], browserOptions: true },
   'plugin-sync': { directory: 'plugin-sync', files: ['paths.mjs','state.mjs','service.mjs','discovery.mjs','http.mjs','runtime','adapters','sync','presets'] },
-  kcs: { directory: 'kcs', files: ['gateway.mjs','rules.mjs','runtime.mjs','state.mjs','page-service.mjs','request-log.mjs','history.mjs','hooks.mjs','diagnostics.mjs','services.mjs','migration.mjs'] },
+  kcs: { directory: 'kcs', files: ['host.mjs','runtime','gateway.mjs','rules.mjs','runtime.mjs','state.mjs','page-service.mjs','request-log.mjs','history.mjs','hooks.mjs','diagnostics.mjs','services.mjs','migration.mjs'] },
   superba: { directory: 'superba', files: ['gateway.mjs', 'rules.mjs', 'runtime.mjs', 'state.mjs', 'page-service.mjs', 'request-log.mjs'] },
 };
 if (!Object.hasOwn(targets, name) || (mode && !['--check', '--package'].includes(mode))) {
@@ -41,6 +41,8 @@ const resources = name === 'plugin-sync' ? {
   'ui/patterns/node-picker/node-picker.css': 'node-picker.css',
   'ui/patterns/settings/settings.css': 'settings.css',
   ...(name === 'kcs' ? {
+    'ui/patterns/startup/service-recovery.css': 'service-recovery.css',
+    'ui/patterns/startup/service-recovery.js': 'service-recovery.js',
     'ui/patterns/settings/form-controls.css': 'form-controls.css',
     'ui/patterns/startup/startup.css': 'startup.css', 'ui/patterns/startup/startup.js': 'startup.js',
     'ui/patterns/startup/logo-motion.css': 'logo-motion.css',
@@ -79,13 +81,15 @@ async function checkFiles(source, destination) {
   }
 }
 try {
-  if (name === 'plugin-sync') {
+  if (name === 'kcs' || name === 'plugin-sync') {
     const source = join(root, 'packages/runtime/local-service');
     const runtime = join(plugin, 'runtime/local-service');
     if (!mode) {
       await rm(runtime, { recursive: true, force: true });
       await cp(source, runtime, { recursive: true });
     } else await checkFiles(source, runtime);
+  }
+  if (name === 'plugin-sync') {
     const transport = await readFile(join(root, 'plugins/page-vane/configuration/dav-transport.mjs'));
     const output = join(plugin, 'sync/dav-transport.mjs');
     if (!mode) await writeFile(output, transport);
@@ -148,7 +152,7 @@ try {
     await mkdir(dist, { recursive: true });
     for (const item of ['package.json', 'README.md', 'index.mjs', ...target.files, 'page']) {
       await cp(join(plugin, item), join(stage, item), { recursive: true,
-        filter: source => !['plugin-sync', 'page-vane'].includes(name) || source !== join(plugin, 'page', '.runtime'),
+        filter: source => ![join(plugin, 'page', '.runtime'), join(plugin, 'page', '.npmignore')].includes(source),
       });
     }
     const filename = `${directory}-${version}.zip`;

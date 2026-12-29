@@ -52,7 +52,6 @@ export function history(path) {
       'DELETE FROM checkpoints WHERE session IN (SELECT session FROM checkpoints ORDER BY at DESC LIMIT -1 OFFSET 1024)',
     );
   }
-  prune();
   const find = (session) => db.query('SELECT * FROM checkpoints WHERE session=?').get(session);
   const record = db.transaction((event) => {
     const { session, time, incoming, seal, provider, writer, model, conflict, transport } = event;
@@ -69,7 +68,7 @@ export function history(path) {
       return;
     }
     if (!provider || !writer) return;
-    if (old && incoming && (incoming !== old.seal || provider !== old.provider || writer !== old.writer)) return;
+    if (old && ((incoming && incoming !== old.seal) || provider !== old.provider || writer !== old.writer)) return;
     if (seal && seal !== old?.seal) {
       db.query(
         'INSERT OR REPLACE INTO checkpoints(session,seal,provider,writer,model,at,changed) VALUES(?,?,?,?,?,?,?)',
@@ -89,7 +88,7 @@ export function history(path) {
   return {
     close: () => db.close(),
     find,
-    record,
+    record: record.immediate,
     log,
     alerts,
     settings: () => read('general') ?? general,

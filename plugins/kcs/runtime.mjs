@@ -4,11 +4,30 @@ import { requestLog } from './request-log.mjs';
 
 export const codexBase = '/kcs/backend-api/codex';
 
-export function createRuntime({ upstream, controlPort, state, bindings, readProviders, version, send }) {
+export function createRuntime({
+  upstream,
+  controlPort,
+  state,
+  bindings,
+  readProviders,
+  version,
+  send,
+  eligible = () => true,
+}) {
   const log = requestLog();
   let { options, revision } = state.read();
   let listener, receivedAt, error;
-  let queue = Promise.resolve();
+  let queue = Promise.resolve(),
+    retired = false,
+    retry,
+    firstBind = true;
+  const draining = new Set();
+  const current = () => !retired && eligible();
+  function drain(active) {
+    const done = Promise.resolve(active.server.stop(false));
+    draining.add(done);
+    void done.finally(() => draining.delete(done));
+  }
   const address = (port) => `http://127.0.0.1:${port}${codexBase}`;
   function status() {
     return {
@@ -33,6 +52,7 @@ export function createRuntime({ upstream, controlPort, state, bindings, readProv
         fetch(req) {
           if (req.method === 'GET' && new URL(req.url).pathname === '/healthz')
             return Response.json({ service: 'superba', version });
+          if (!current() || active !== listener) return new Response(null, { status: 503 });
           return active.handle(req);
         },
       });
@@ -56,7 +76,16 @@ export function createRuntime({ upstream, controlPort, state, bindings, readProv
   }
   function start() {
     if (listener) return;
-    listener = bind(options);
+    const active = bind(options);
+    try {
+      // A retiring 0.2.0 gateway may still be streaming on this address.
+      if (firstBind) bindings.clearPending();
+      firstBind = false;
+      listener = active;
+    } catch (error) {
+      active.server.stop(true);
+      throw error;
+    }
     receivedAt = undefined;
     log.event('网关启动', '运行中', address(options.port));
   }
@@ -65,10 +94,13 @@ export function createRuntime({ upstream, controlPort, state, bindings, readProv
     const previous = listener;
     listener = undefined;
     receivedAt = undefined;
-    previous.server.stop(true);
+    drain(previous);
     log.event('网关停止', '已关闭');
   }
   async function apply(command) {
+    if (!current()) throw Error('retired');
+    if (command.action === 'stop' || command.action === 'start') clearTimeout(retry);
+    const priorError = error;
     error = undefined;
     try {
       if (command.action === 'start') start();
@@ -91,13 +123,13 @@ export function createRuntime({ upstream, controlPort, state, bindings, readProv
         if (replacement) {
           listener = replacement;
           receivedAt = undefined;
-          previous.server.stop();
+          drain(previous);
           log.event('网关切换端口', '运行中', address(next.port));
         } else if (listener) listener.handle = handler(next, listener);
       } else throw Error('invalid_command');
     } catch (cause) {
       error = cause.message;
-      log.event('网关操作', error, undefined, true);
+      if (!command.automatic || priorError !== error) log.event('网关操作', error, undefined, true);
       throw cause;
     }
     return status();
@@ -127,7 +159,26 @@ export function createRuntime({ upstream, controlPort, state, bindings, readProv
       return { health: listener === active ? health : 'changed' };
     },
     async startIfConfigured() {
-      if (options.autoStart) await command({ action: 'start' }).catch(() => {});
+      async function attempt() {
+        if (!options.autoStart || !current() || listener) return;
+        try {
+          await command({ action: 'start', automatic: true });
+        } catch (e) {
+          if (e.message === 'port_in_use' && current() && options.autoStart) {
+            retry = setTimeout(attempt, 1000);
+            retry.unref();
+          }
+        }
+      }
+      clearTimeout(retry);
+      await attempt();
+    },
+    async retire() {
+      retired = true;
+      clearTimeout(retry);
+      await queue;
+      stop();
+      await Promise.all(draining);
     },
   };
 }

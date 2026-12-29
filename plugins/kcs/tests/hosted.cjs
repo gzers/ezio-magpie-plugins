@@ -80,7 +80,38 @@ async function main() {
       }
       throw Error('Expected ' + text + ' in ' + id + '; got ' + (await q(id).innerText()));
     };
+    const delay = Number(process.env.KCS_DELAY_PORT || 0);
+    if (ctx.release) {
+      const status = f.locator('.service-recovery [role=status]');
+      await status.filter({ hasText: '释放后将自动连接' }).waitFor({ timeout: 13500 });
+      assert((await status.innerText()).includes(String(ctx.port)));
+      await shot('handoff');
+      const retry = f.getByRole('button', { name: '重新检查' });
+      await retry.focus();
+      await retry.press('Space');
+      if (!(await status.innerText()).includes('已重新检查')) await retry.click();
+      await status.filter({ hasText: '已重新检查' }).waitFor();
+      const pre = await send('test-a', randomUUID(), [
+        { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'KCS-1234567890abcdef' }] },
+        { type: 'compaction_trigger' },
+      ]);
+      assert.equal(pre.status, 200);
+      let observed;
+      for (let i = 0; i < 30; i++) {
+        observed = await (await fetch(new URL('/observed', ctx.release))).json();
+        if (observed.count === 1) break;
+        await wait(120);
+      }
+      assert.deepEqual(observed, { count: 1, migrated: false });
+      console.log('waiting hook receipt', observed);
+      const holdAt = Date.now();
+      console.log('waiting', holdAt);
+      await wait(delay * 1000);
+      console.log('release request', Date.now());
+      assert((await fetch(ctx.release)).ok);
+    }
     await q('provider-title').waitFor();
+    console.log('page usable', Date.now());
     await wait(350);
     await shot('home');
     const menu = readFileSync(ctx.package + '/page/icons/kcs-menu.svg', 'utf8');
@@ -92,7 +123,8 @@ async function main() {
     await q('run-check').click();
     await verify('准确读回');
     await q('channel-restricted').click();
-    assert(await q('restricted-empty').isVisible());
+    if (ctx.release) assert.equal(await q('restricted-list').locator('details').count(), 1);
+    else assert(await q('restricted-empty').isVisible());
     await q('channel-overview').click();
     const thread = randomUUID();
     const input = (text) => ({ type: 'message', role: 'user', content: [{ type: 'input_text', text }] });
@@ -113,7 +145,7 @@ async function main() {
     assert.equal((await send('test-a', thread, follow)).status, 200);
     await checkEvent('已恢复');
     await q('event-link').click();
-    await q('restricted-list').locator('button').click();
+    await q('restricted-list').locator('button').first().click();
     await verify('接续冲突', 'request-rows');
     await q('back-to-providers').click();
     const sibling = randomUUID();
@@ -125,7 +157,7 @@ async function main() {
     await checkEvent('拒绝');
     assert.equal((await socketTurn(sibling, 'test-a', messages)).status, 200);
     await checkEvent('已恢复');
-    assert.equal(await q('restricted-list').locator('details').count(), 2);
+    assert.equal(await q('restricted-list').locator('details').count(), ctx.release ? 3 : 2);
     await q('provider-list').locator('button').nth(1).click();
     await q('run-check').click();
     await verify('准确读回');
@@ -158,7 +190,7 @@ async function main() {
     await q('tab-gateway').click();
     assert(!(await q('gateway-enabled').isChecked()));
     await q('tab-about').click();
-    await verify('0.2.0', 'about-version');
+    await verify(JSON.parse(readFileSync(ctx.package + '/package.json', 'utf8')).version, 'about-version');
     await q('back-to-providers').click();
     await page.reload();
     await nav.click();

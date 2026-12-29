@@ -4,8 +4,8 @@ import { createLocalService } from './runtime/local-service/lifecycle.mjs';
 import { priorOwner, resident } from './runtime/local-service/listener.mjs';
 import { publishSignal } from './runtime/local-service/signal.mjs';
 import { createService } from './service.mjs';
-import { join, resolve } from 'node:path';
-import { mkdirSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
+import { join, isAbsolute } from 'node:path';
+import { mkdirSync, writeFileSync, renameSync, unlinkSync, realpathSync } from 'node:fs';
 import { pageOwner } from './sync/page-owner.mjs';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('./page/', import.meta.url));
@@ -73,11 +73,13 @@ function registration(profile) {
     const { plugins } = JSON.parse(readFileSync(join(profile, 'plugins.json'), 'utf8'));
     return plugins.find(({ spec, off, disabled }) => {
       if (off || disabled || typeof spec !== 'string') return false;
-      const dir = resolve(spec.replace(/^file:(\/\/)?/, ''));
+      const local = spec.replace(/^file:(\/\/)?/, '');
+      if (!isAbsolute(local)) return /^(npm:)?magpie-plugin-sync(@[^/]+)?$/.test(spec) ||
+        /^github:gzers\/magpie-plugin-sync(#.*)?$/i.test(spec);
+      let dir;
+      try { dir = realpathSync(local); } catch { return false; }
       const match = path => process.platform === 'win32' ? path.toLowerCase() === dir.toLowerCase() : path === dir;
-      return /^(npm:)?magpie-plugin-sync(@[^/]+)?$/.test(spec) ||
-        /^github:gzers\/magpie-plugin-sync(#.*)?$/i.test(spec) ||
-        [import.meta.dir, import.meta.path, join(import.meta.dir, 'index.mjs')].some(match);
+      return [import.meta.dir, import.meta.path, join(import.meta.dir, 'index.mjs')].map(resolvePath => realpathSync(resolvePath)).some(match);
     });
   } catch { return null; }
 }

@@ -145,6 +145,7 @@ async function fixture(fn, options = {}) {
       return {
         profile,
         run: service.execute,
+        retire: service.tryRetire,
         async connect() {
           await service.execute('test', dav);
           await service.execute('connect', { ...dav, name });
@@ -512,13 +513,16 @@ test('read errors preserve the plan and a lost committed write is reconciled wit
     await expect(a.run('preview', { previousPlan: plan.id })).rejects.toMatchObject({ uncertain: true });
     expect((await a.run('status')).pending).toBe(true);
     failures.readFailure = false;
-    const rechecked = await a.run('preview', { previousPlan: plan.id });
+    expect(a.retire()).toBe(true);
+    const replacement = await createService(a.profile, { fetcher });
+    const rechecked = await replacement.execute('preview', { previousPlan: plan.id });
     expect(rechecked.rows).toHaveLength(0);
     expect(rechecked.previousApplied).toBe(true);
-    expect((await a.run('status')).pending).toBe(false);
-    expect((await a.run('status')).recent).toMatchObject({ pushed: 1, pulled: 0, skipped: 0, mode: 'manual' });
-    await expect(a.run('apply', { plan: plan.id })).rejects.toMatchObject({ syncState: 'preview-stale' });
+    expect((await replacement.execute('status')).pending).toBe(false);
+    expect((await replacement.execute('status')).recent).toMatchObject({ pushed: 1, pulled: 0, skipped: 0, mode: 'manual' });
+    await expect(replacement.execute('apply', { plan: plan.id })).rejects.toMatchObject({ syncState: 'preview-stale' });
     expect((await client.read()).remote.version).toBe(before);
+    replacement.close();
   }, failures);
 });
 

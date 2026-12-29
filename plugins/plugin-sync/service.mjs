@@ -79,7 +79,7 @@ function connection(input, previous) {
 
 export async function createService(
   profile,
-  { fetcher = fetch, makeTransport = transport, clock = Date.now, launch = spawn } = {},
+  { fetcher = fetch, makeTransport = transport, clock = Date.now, launch = spawn, eligible = () => true } = {},
 ) {
   const store = await openState(profile),
     log = journal(store.folder);
@@ -163,7 +163,7 @@ export async function createService(
       otherPlugins: otherDevicePlugins(items, s.devices, s.id),
       devices,
       catalog,
-      version: '0.7.2',
+      version: '0.7.3',
     };
   }
   async function checkedBindings(item, changes) {
@@ -373,7 +373,7 @@ export async function createService(
     nextCheck = clock() + interval;
     timer = setInterval(async () => {
       nextCheck = clock() + interval;
-      if (closed || busy || (draft && clock() - draft.at < 15 * 60_000)) return;
+      if (!eligible() || closed || busy || (draft && clock() - draft.at < 15 * 60_000)) return;
       checking = busy = true;
       try {
         if (!current().last) return;
@@ -392,7 +392,7 @@ export async function createService(
     timer.unref?.();
   }
   async function execute(action, input = {}) {
-    if (closed) throw Error('Plugin Sync 已交接给新实例，请重新打开页面或重试工具调用。');
+    if (closed || !eligible()) throw Error('Plugin Sync 已交接给新实例，请重新打开页面或重试工具调用。');
     if (action === 'status') return status();
     if (action === 'items_list') return list();
     if (busy) throw Error('已有操作正在执行');

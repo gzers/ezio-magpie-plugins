@@ -1,0 +1,12 @@
+.service-recovery {
+  width: min(100%, 420px); box-sizing: border-box; padding: 14px 8px;
+  margin-inline: auto; display: grid; justify-items: center; align-content: center;
+  gap: 14px; text-align: center; color: var(--text); overflow-wrap: anywhere;
+}
+.service-recovery strong { display: block; font: 600 16px/1.45 system-ui, sans-serif; text-wrap: balance; }
+.service-recovery p { color: var(--soft); margin: 6px 0 0; font: 400 13px/1.55 system-ui, sans-serif; text-wrap: pretty; }
+.service-recovery p:empty, .service-recovery button[hidden] { display: none; }
+.service-recovery:not([data-state=connecting],[data-state=opening]) .loader-mark img { animation: none; }
+.service-recovery button[aria-disabled=true] { cursor: progress; }
+.service-recovery .vane-button { min-inline-size: 88px; }
+@media(max-height: 280px) { .service-recovery { gap: 8px; padding-block: 0; } .service-recovery .loader-mark { display:none; } }

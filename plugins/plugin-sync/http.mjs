@@ -74,9 +74,10 @@ function registration(profile) {
     return plugins.find(({ spec, off, disabled }) => {
       if (off || disabled || typeof spec !== 'string') return false;
       const dir = resolve(spec.replace(/^file:(\/\/)?/, ''));
+      const match = path => process.platform === 'win32' ? path.toLowerCase() === dir.toLowerCase() : path === dir;
       return /^(npm:)?magpie-plugin-sync(@[^/]+)?$/.test(spec) ||
         /^github:gzers\/magpie-plugin-sync(#.*)?$/i.test(spec) ||
-        [import.meta.dir, import.meta.path].includes(dir);
+        [import.meta.dir, import.meta.path, join(import.meta.dir, 'index.mjs')].some(match);
     });
   } catch { return null; }
 }
@@ -162,7 +163,11 @@ export function registerPage(profile, port) {
     });
     await controller.start();
   }
-  const started = begin().catch(() => { failure = 'initFailed'; });
+  const started = begin().catch(() => { failure = 'initFailed'; }).finally(() => {
+    if (!controller && failure !== 'disabled') {
+      try { publishSignal(port, new URL('./page/.runtime/', import.meta.url), failure === 'hostRole' ? 7 : 6); } catch {}
+    }
+  });
   return { async execute(name, args) {
     await started;
     return controller ? controller.execute(name, args) : { ...waiting, phase: 'waiting', reason: failure };

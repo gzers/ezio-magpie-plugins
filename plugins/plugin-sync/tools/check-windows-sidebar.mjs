@@ -1,7 +1,7 @@
 // Runs only on an isolated Windows CI runner. Drive the real Magpie WebView2
 // via its loopback debugging socket, with an empty profile and an occupied port.
 import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -56,7 +56,13 @@ try {
   const frame = page.frameLocator('iframe.plugin-frame:visible').first();
   await frame.locator('#startupMark img').waitFor();
   await frame.locator('#startupMark img').evaluate(img => img.decode());
-  await frame.getByText(/本机端口 .*已被占用/).waitFor({timeout: 25000});
+  try { await frame.getByText(/本机端口 .*已被占用/).waitFor({timeout: 25000}); }
+  catch (error) {
+    console.log('Startup status', await frame.locator('#status').textContent({ timeout: 2000 }));
+    console.log('Lease files', await readdir(path.join(profile, 'plugin-sync')).catch(() => []));
+    console.log('Page signals', await readdir(path.resolve('plugins/plugin-sync/page/.runtime')).catch(() => []));
+    throw error;
+  }
   if (await frame.locator('#startupMark img').evaluate(el => getComputedStyle(el).animationName !== 'none')) throw Error('Loading logo still active');
   console.log('Occupied port error visible');
   await frame.getByRole('button', {name:'重新检查'}).press('Enter');

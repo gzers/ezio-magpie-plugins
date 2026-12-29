@@ -84,7 +84,7 @@ function registration(profile) {
 
 export function pageController(port, profile, initialize, options = {}) {
   const directory = profile && join(profile, 'plugin-sync');
-  const owner = profile && pageOwner(profile, port);
+  const owner = profile && pageOwner(profile, port, options.parent);
   let service, listener, request, releaseOwner, expires = 0;
   const blocked = () => directory && priorOwner(directory, port);
   const control = createLocalService({
@@ -131,10 +131,10 @@ export function registerPage(profile, port) {
   let controller, failure;
   const waiting = { phase: 'starting', code: 'service_waiting', executed: false, writer: false, port };
   async function begin() {
-    const parent = process.ppid;
-    if (!await resident(parent)) { failure = 'hostRole'; return; }
+    const parent = await resident();
+    if (!parent) { failure = 'hostRole'; return; }
     const entry = registration(profile);
-    if (!entry || parent !== process.ppid) { failure = 'disabled'; return; }
+    if (!entry || (process.platform !== 'win32' && parent !== process.ppid)) { failure = 'disabled'; return; }
     const directory = join(profile, 'plugin-sync');
     mkdirSync(directory, { recursive: true, mode: 0o700 });
     const generation = join(directory, 'host-' + parent + '.generation');
@@ -144,12 +144,12 @@ export function registerPage(profile, port) {
     const ours = () => { try { return readFileSync(generation, 'utf8') === id; } catch { return false; } };
     const enabled = () => {
       const now = registration(profile);
-      return parent === process.ppid && ours() && now?.spec === entry.spec &&
+      return (process.platform === 'win32' || parent === process.ppid) && ours() && now?.spec === entry.spec &&
         now.options?.controlPort === entry.options?.controlPort;
     };
     let close, previous;
     controller = pageController(port, profile, eligible => createService(profile, { eligible }), {
-      enabled, dispose() { if (ours()) try { unlinkSync(generation); } catch {} },
+      parent, enabled, dispose() { if (ours()) try { unlinkSync(generation); } catch {} },
       ready(ctx) {
         const release = publishSignal(port, new URL('./page/.runtime/', import.meta.url), 1);
         ctx.defer(release);
@@ -163,9 +163,9 @@ export function registerPage(profile, port) {
     });
     await controller.start();
   }
-  const started = begin().catch(() => { failure = 'initFailed'; }).finally(() => {
-    if (!controller && failure !== 'disabled') {
-      try { publishSignal(port, new URL('./page/.runtime/', import.meta.url), failure === 'hostRole' ? 7 : 6); } catch {}
+  const started = begin().catch(e => { failure = e.message === 'hostRole' ? 'unavailable' : 'initFailed'; }).finally(() => {
+    if (!controller && failure !== 'disabled' && failure !== 'hostRole') {
+      try { publishSignal(port, new URL('./page/.runtime/', import.meta.url), failure === 'unavailable' ? 7 : 6); } catch {}
     }
   });
   return { async execute(name, args) {

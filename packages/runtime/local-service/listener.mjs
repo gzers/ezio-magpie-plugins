@@ -20,19 +20,33 @@ export function priorOwner(directory, port) {
 
 // Both command-line and resident hosts can receive moved ports. Never store
 // or log parent arguments. An unrecognized command cannot take scheduling rights.
-export async function resident(parent = process.ppid) {
-  if (!Number.isSafeInteger(parent) || parent <= 1) return false;
+export async function resident() {
+  const win = process.platform === 'win32';
+  const pid = process.ppid;
+  if (!win && pid <= 1) return null;
   try {
-    const command = process.platform === 'win32' ? [join(process.env.SystemRoot || 'C:/Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe'), '-NoProfile', '-NonInteractive', '-Command',
-      '[Console]::Write((Get-CimInstance Win32_Process -Filter "ProcessId=' + parent + '").CommandLine)'] :
-      ['/bin/ps', '-ww', '-p', String(parent), '-o', 'command='];
+    // Bun for Windows can report a placeholder ppid. Ask CIM for the real
+    // parent and classify its role in PowerShell, without exporting arguments.
+    const script = '$ErrorActionPreference="Stop"; $p=(Get-CimInstance Win32_Process -Filter "ProcessId=' + process.pid +
+      '").ParentProcessId; $line=(Get-CimInstance Win32_Process -Filter "ProcessId=$p").CommandLine; ' +
+      '$tail=($line -replace \'^("[^"]*"|\\S+)\\s*\',\'\'); ' +
+      'if (!$line) {exit 2}; if ($tail -and $tail -notmatch \'^"?(gui|serve|web|tray|tui|app|desktop)"?(\\s|$)\') {exit 3}; [Console]::Write($p)';
+    const command = win ? [join(process.env.SystemRoot || 'C:/Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe'),
+      '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script,'utf16le').toString('base64')] :
+      ['/bin/ps', '-ww', '-p', String(pid), '-o', 'command='];
     const child = Bun.spawn(command, { stdout: 'pipe', stderr: 'ignore', stdin: 'ignore' });
     const timeout = setTimeout(() => child.kill(), 12000);
     try {
       const line = (await new Response(child.stdout).text()).trim();
-      if (await child.exited !== 0 || !line) return false;
+      const code = await child.exited;
+      if (code === 3) return null;
+      if (code !== 0 || !line) throw Error('hostRole');
+      if (win) {
+        if (!Number.isSafeInteger(+line) || +line <= 1) throw Error('hostRole');
+        return +line;
+      }
       const args = line.replace(/^"[^"]*"|^.*?[\\/]magpie[^\/\\\s]*?(?=\s|$)|^\S+/i, '').trim();
-      return !args || /^(?:"?(?:gui|serve|web|tray|tui|app|desktop)"?(?:\s|$)|-psn_)/i.test(args);
+      return !args || /^(?:(gui|serve|web|tray|tui|app|desktop)(\s|$)|-psn_)/i.test(args) ? pid : null;
     } finally { clearTimeout(timeout); }
-  } catch { return false; }
+  } catch { throw Error('hostRole'); }
 }

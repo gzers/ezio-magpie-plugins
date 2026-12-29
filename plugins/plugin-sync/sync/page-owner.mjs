@@ -17,10 +17,10 @@ function alive(pid) {
 
 // A retiring Bun host can still be streaming for a different plugin. Only a
 // replacement under the same Magpie process and profile can ask us to yield.
-export function pageOwner(profile, port) {
+export function pageOwner(profile, port, parent = process.ppid) {
   const dir = path.join(profile, 'plugin-sync');
   const ownerFile = path.join(dir, `page-owner-${port}.json`);
-  const pid = process.pid, parent = process.ppid;
+  const pid = process.pid;
   const requestFile = (id) => path.join(dir, `page-handoff-${port}-${id}.json`);
   return {
     request(expires) {

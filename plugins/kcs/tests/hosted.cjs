@@ -87,9 +87,15 @@ async function main() {
       assert((await status.innerText()).includes(String(ctx.port)));
       await shot('handoff');
       const retry = f.getByRole('button', { name: '重新检查' });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await status.filter({ hasText: '释放后将自动连接' }).waitFor();
+      assert.equal(
+        await f.locator('#startupMark img').evaluate((img) => getComputedStyle(img).animationName),
+        'none',
+      );
       await retry.focus();
-      await retry.press('Space');
-      if (!(await status.innerText()).includes('已重新检查')) await retry.click();
+      await retry.press('Enter');
+      await wait(120);
       await status.filter({ hasText: '已重新检查' }).waitFor();
       const pre = await send('test-a', randomUUID(), [
         { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'KCS-1234567890abcdef' }] },

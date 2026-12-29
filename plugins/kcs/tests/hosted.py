@@ -1,4 +1,4 @@
-"""Exercise an unmodified release archive in Magpie on a loopback-only macOS profile."""
+"""Exercise an unmodified release archive in Magpie on a temporary macOS profile with loopback fixtures."""
 from contextlib import ExitStack
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,7 +14,7 @@ def run(archive, engine):
         package = home/('package' if npm else 'kcs')
         info = json.loads((package/'package.json').read_text())
         assert info['name']=='magpie-kcs'
-        control = info['magpie']['page']['service']['port']
+        control = int(os.environ.get('KCS_TEST_CONTROL','0')) or info['magpie']['page']['service']['port']
         with ExitStack() as sockets:
             ports=[]
             for port in (control,0,0):
@@ -70,7 +70,7 @@ def run(archive, engine):
         cmd=['/Applications/Magpie.app/Contents/MacOS/magpie']
         def cli(*args):subprocess.run(cmd+list(args),env=env,cwd=home,check=True,timeout=30,stdout=subprocess.DEVNULL)
         # Optional: keep an unrelated listener through plugin registration and the first page load.
-        block=bool(int(os.environ.get('KCS_DELAY_PORT','0')))
+        block=float(os.environ.get('KCS_DELAY_PORT','0'))>0
         released=threading.Event()
         if block:
             held=stack.enter_context(socket.socket());held.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
@@ -91,6 +91,8 @@ def run(archive, engine):
             threading.Thread(target=release,daemon=True).start();stack.callback(released.set)
         cli('plugin','add',str(package))
         folder=Path(env['XDG_CONFIG_HOME'])/'magpie'
+        if control!=info['magpie']['page']['service']['port']:
+            reg=folder/'plugins.json'; payload=json.loads(reg.read_text()); payload['plugins'][0]['options']={'controlPort':control}; reg.write_text(json.dumps(payload))
         providers=[{'id':pid,'name':pid.title(),'key':'fixture-'+pid,'models':['gpt-6.3-astra'],'responses':url,'baseAPI':'responses','socket':'off','nativeCompaction':i==0} for i,(pid,url) in enumerate([('test-a',origin+'/v1'),('test-b',origin+'/v1'),('krill-demo','https://api-slb.kbsfdxc.net/backend-api/codex')])]
         (folder/'providers.json').write_text(json.dumps({'providers':providers}))
         log=stack.enter_context((home/'host.log').open('w'))

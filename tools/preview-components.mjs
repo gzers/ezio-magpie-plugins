@@ -9,6 +9,8 @@ const product = join(root, 'plugins/page-vane/page');
 const preview = join(root, 'dist/vane-components');
 await mkdir(preview, { recursive: true });
 await cp(join(product, 'shared'), join(preview, 'shared'), { recursive: true });
+await cp(join(resolve(prototype), 'shared/form-controls.css'), join(preview, 'shared/form-controls.css'));
+await cp(join(resolve(prototype), 'vane-buttons.css'), join(preview, 'vane-buttons.css'));
 await cp(join(product, 'magpie.svg'), join(preview, 'magpie.svg'));
 await mkdir(join(preview, 'icons'), { recursive: true });
 await cp(join(product, 'icons/vane.svg'), join(preview, 'icons/vane.svg'));
@@ -18,6 +20,7 @@ for (const path of ['board.css', 'components.css', 'components.html', 'component
   const content = source
     .replace(/<link rel="stylesheet" href="(?:vane-tokens|vane-select|icon-catalog|vane-surfaces)\.css(?:\?[^"\s]+)?"\s*\/?>/g, '')
     .replace(/<link rel="stylesheet" href="settings-preview\.css(?:\?[^"\s]+)?"\s*\/?>/g, '')
+    .replace('</head>', '<link rel="stylesheet" href="shared/form-controls.css">\n</head>')
     .replace(/<script src="(?:vane-materials|vane-select|icon-catalog|vane-node-picker)\.js(?:\?[^"\s]+)?" defer><\/script>/g, '')
     .replace('<link rel="stylesheet" href="board.css', `${['theme', 'tokens', 'surfaces', 'select', 'settings', 'node-picker', 'catalog'].map(name => `<link rel="stylesheet" href="shared/${name}.css">`).join('\n  ')}\n  <link rel="stylesheet" href="board.css`)
     .replace('</head>', `${['materials', 'select', 'catalog', 'node-picker'].map(name => `<script src="shared/${name}.js" defer></script>`).join('\n  ')}\n</head>`)

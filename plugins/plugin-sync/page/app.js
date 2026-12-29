@@ -48,18 +48,35 @@ async function call(action, input = {}) {
   }
 }
 
-// Keep only reversible choices in this history entry. Never put form data,
-// plan IDs, individual filenames or selections in a URL or persistent settings.
-let recovery = history.state?.pluginSyncRecovery;
+// The sandbox gives reloads a new opaque origin and discards history.state.
+// Use this frame only. Clear the envelope immediately, never restore a plan,
+// and accept choices only for the current device and freshly discovered IDs.
+const prefix = 'plugin-sync:preview:v1:';
+function readChoices() {
+  const raw = window.name;
+  if (!raw.startsWith(prefix)) return;
+  window.name = '';
+  if (raw.length > 65536) return;
+  try {
+    const data = JSON.parse(raw.slice(prefix.length));
+    if (!data || data.route !== location.origin + location.pathname ||
+        typeof data.device !== 'string' || typeof data.restore !== 'boolean' ||
+        !Array.isArray(data.selected) || !data.selected.every(v => typeof v === 'string') ||
+        !data.directions || typeof data.directions !== 'object' || Array.isArray(data.directions) ||
+        !Number.isSafeInteger(data.at) || data.at > Date.now() || Date.now() - data.at > 900000) return;
+    return data;
+  } catch { return; }
+}
+let recovery = readChoices();
 function resumeDraft() {
   const { selected, directions } = draft;
-  try {
-    history.replaceState({ pluginSyncRecovery: { device: state.id, restore: preview.restore,
-      selected, directions, at: Date.now() } }, '');
-  } catch {
+  const data = prefix + JSON.stringify({ route: location.origin + location.pathname,
+    device: state.id, restore: !!preview.restore, selected, directions, at: Date.now() });
+  if (window.name || data.length > 65536) {
     inlineError($('dialogMessage'), '当前窗口无法保留选择。请核对后从侧栏重新打开。');
     return;
   }
+  window.name = data;
   location.reload();
 }
 let resume = new URL(location.href).searchParams.get('syncResume');
@@ -874,9 +891,7 @@ async function loadHome() {
     $('product').hidden = false;
     $('initialState').hidden = true;
     if (recovery) {
-      history.replaceState(null, '');
-      if (recovery.device === state.id && Date.now() - recovery.at < 900000 &&
-          Array.isArray(recovery.selected) && recovery.directions) resume = recovery.restore ? 'restore' : 'preview';
+      if (recovery.device === state.id) resume = recovery.restore ? 'restore' : 'preview';
       else recovery = null;
     }
     if (state.connected && ['preview', 'restore'].includes(resume)) {

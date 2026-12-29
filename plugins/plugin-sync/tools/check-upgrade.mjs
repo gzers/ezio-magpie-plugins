@@ -1,7 +1,7 @@
 // Run two released Magpie binaries with a private profile and no user accounts.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, cp, readdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
@@ -29,7 +29,7 @@ async function host(binary, spec) {
     XDG_CONFIG_HOME:join(root,'config'), XDG_CACHE_HOME:join(root,'cache'),
     XDG_DATA_HOME:join(root,'data'), XDG_STATE_HOME:join(root,'state'),
     MAGPIE_ADDR:'127.0.0.1:'+gateway, MAGPIE_BUN:process.env.BUN_EXE };
-  await writeFile(join(profile,'plugins.json'), JSON.stringify({plugins:[{spec:resolve(spec), options:{controlPort:port}}]}));
+  if (!hosts.length) await writeFile(join(profile,'plugins.json'), JSON.stringify({plugins:[{spec:resolve(spec), options:{controlPort:port}}]}));
   const child = spawn(binary,['web','--gateway','--no-open','--addr','127.0.0.1:'+web],{cwd:root,env,stdio:'ignore'});
   hosts.push(child);
   return { child, web };
@@ -43,10 +43,15 @@ async function owner(pid) {
 }
 let browser;
 try {
-  const old = await host(oldBinary,previous);
+  const installed = join(root,'plugin-sync');
+  await cp(previous,installed,{recursive:true,filter:src => !src.includes('.runtime')});
+  const old = await host(oldBinary,installed);
   await owner(old.child.pid);
   const before = await readFile(data);
-  const next = await host(currentBinary,'plugins/plugin-sync');
+  // Replace package files at a stable path: changing plugins.json also
+  // reloads the old host, which would destroy the intended overlap.
+  await cp(resolve('plugins/plugin-sync'),installed,{recursive:true,filter:src => !src.includes('.runtime')});
+  const next = await host(currentBinary,installed);
   browser = await chromium.launch({executablePath});
   const page = await browser.newPage();
   for(let i=0;i<90;i++) {
@@ -54,7 +59,12 @@ try {
   }
   await page.locator('button[data-plugin-page]').filter({hasText:'Plugin Sync'}).first().click();
   const frame = page.frameLocator('iframe.plugin-frame:visible').first();
-  await frame.getByText(/正在等待旧版/).waitFor();
+  try { await frame.getByText(/正在等待旧版/).waitFor(); }
+  catch (error) {
+    console.log('State',await frame.locator('#status').textContent({timeout:500}).catch(()=> 'no startup page'),
+      'lease records',await readdir(join(profile,'plugin-sync')), 'signals',await readdir(join(installed,'page','.runtime')).catch(()=>[]));
+    throw error;
+  }
   await wait(11000);
   assert.equal(old.child.exitCode,null);
   console.log('Old owner retirement requested',Date.now());

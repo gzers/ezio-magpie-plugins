@@ -10,7 +10,7 @@ window.vanePoseReview = (() => {
     ['cancel','已取消'], ['dropped','结果未知'],
   ]
   const keys=states.map(row=>row[0])
-  const thumbnail=(figure,id)=>`figures/acting/${figure}-${id}.webp?v=15`
+  const thumbnail=(figure,id)=>figure==='avengers'?vaneEmblems.poster(id):`figures/acting/${figure}-${id}.webp?v=15`
   const birds=vaneBirdMotion.library
   // Older combinations referenced a different action for every routing event.
   const previous={bird:{rise:'soar',beat:'soar',bank:'descend',sail:'glide',seek:'fold'},
@@ -153,7 +153,7 @@ window.vanePoseReview = (() => {
       content.scrollTop = sheet.scrollTop = 0
     }
     let figure, saved, isBird, picked, recommended
-    const prior=()=>saved?.[figure]||{}
+    const prior=()=>vaneBirdMotion.rulesFor(figure,saved)
     let fixed, draft, change, controls, facts
     const timing=document.createElement('div')
     timing.className='node-tuning form-timing';timing.hidden=true
@@ -294,7 +294,8 @@ window.vanePoseReview = (() => {
       if (draft.switchMode && draft.switchMode!=='complete') edits.switchMode=draft.switchMode
       if (!draft.switchMode && draft.fullResult===false) edits.fullResult=false
       if (draft.autonomy === false) edits.autonomy = false
-      if (typeof draft.busyActions==='boolean') edits.busyActions=draft.busyActions
+      // An implicit per-figure default is not an edit on opening the drawer.
+      if (typeof draft.busyActions==='boolean' && (draft.busyActions!==vaneBirdMotion.rulesFor(figure).busyActions || Object.hasOwn(saved[figure]||{},'busyActions'))) edits.busyActions=draft.busyActions
       if (draft.frequency && draft.frequency !== 'normal') edits.frequency = draft.frequency
       if (draft.idleActions) edits.idleActions = [...draft.idleActions]
       for(const {key} of rates)if(draft[key]&&draft[key]!==1)edits[key]=draft[key]
@@ -319,7 +320,7 @@ window.vanePoseReview = (() => {
       syncVaneSelects(sheet)
       if(isBird)for(const button of controls.children)button.setAttribute('aria-pressed',String(button.dataset.shortcut===fixed))
       sheet.querySelector('[data-pose-all]').disabled=draft.autonomy===false&&rows.every(({select})=>select.value==='fixed')
-      sheet.querySelector('[data-pose-reset]').disabled=![...keys,'autonomy','fullResult','switchMode','idleActions','frequency'].some(k=>Object.hasOwn(edits,k)) && edits.busyActions===false
+      sheet.querySelector('[data-pose-reset]').disabled=![...keys,'autonomy','fullResult','switchMode','idleActions','frequency'].some(k=>Object.hasOwn(edits,k)) && draft.busyActions===false
       exported={...saved}
       if(Object.keys(edits).length)exported[figure]=edits
       else delete exported[figure]

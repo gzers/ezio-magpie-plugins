@@ -17,6 +17,34 @@ async function verify(engine) {
     await page.waitForFunction(
       () => typeof vaneFrog !== 'undefined' && typeof vanePlayback !== 'undefined' && typeof state !== 'undefined'
     );
+    // A single still paint must survive a cold load, even if the requested
+    // emblem changed before the first image decoded. No frame clock is running.
+    const emblems = await page.evaluate(async () => {
+      const ids = [...vaneAvengers.actions.keys()];
+      const parent = document.createElement('div'), poster = new Image();
+      parent.append(poster);
+      const player = vaneAvengers.create(poster), canvas = parent.querySelector('canvas');
+      player.paint('assemble', 'idle', 0, true);
+      player.paint('doom', 'failure', 0, true);
+      await Promise.all(ids.map((id) => vaneEmblems.load(id).ready));
+      const first = player.action;
+      const expected = vaneEmblems.surface(canvas.width);
+      for (const id of ids) {
+        const image = new Image();
+        image.src = vaneEmblems.poster(id);
+        await image.decode();
+        if (!image.naturalWidth || image.naturalWidth !== image.naturalHeight) throw Error(id + ' dimensions');
+        expected.clearRect(-100, -100, 200, 200);
+        expected.drawImage(image, -100, -100, 200, 200);
+        player.paint(id, 'idle', 0, true);
+        if (canvas.hidden || canvas.toDataURL() !== expected.canvas.toDataURL()) throw Error(id + ' poster mismatch');
+        player.paint(id, 'idle', 350, false);
+        if (canvas.toDataURL() === expected.canvas.toDataURL()) throw Error(id + ' missing effect');
+      }
+      player.remove();
+      return { first, released: !canvas.width && !canvas.parentNode, count: ids.length };
+    });
+    assert.deepEqual(emblems, { first: 'doom', released: true, count: 4 });
     const observations = await page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const ids = [...vaneFrog.actions.keys()],
@@ -280,7 +308,7 @@ async function verify(engine) {
         released: !canvas.width && !canvas.height && !canvas.parentNode,
       };
     });
-    assert.equal(data.cases.length, 4);
+    assert.equal(data.cases.length, 5);
     assert.equal(data.before, data.paused);
     for (const c of data.cases) {
       assert.equal(c.idle, 4);

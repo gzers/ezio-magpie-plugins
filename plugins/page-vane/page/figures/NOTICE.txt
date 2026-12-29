@@ -3,3 +3,33 @@ Vane 中心形象素材
 本目录中的奶蛙姿态和图集由协作包中的三维绘制与图集脚本生成。
 造型参考为李想的奶蛙（Milky Frog）公开设计，参见 https://milkyfrog.com/tw/design 。
 动作参考用于原型设计。随包 WebP 为本项目生成帧，并保留造型参考来源。
+
+复仇者联盟中心形象
+
+下列四份 WebP 为 Vane 的美化稿。图源中的标识、文字和相关权利归原权利人所有。
+图形取自公开商品、电影片名与出版物，并经裁切、去背景和材质处理。转场、能力及状态动画由 Vane 绘制。
+它们并非 Marvel 发布的矢量母版或官方动画。公开来源本身不代表已获再发行授权。
+
+acting/avengers-assemble.webp
+Disney Store · Marvel Avengers: Doomsday A-Symbol Logo T-Shirt
+https://www.disneystore.com/marvel-avengers-doomsday-a-symbol-logo-t-shirt-customized-700000325SSCG.html
+https://cdn-ssl.s7.shopdisney.com/is/image/DisneyShopping/700000325SSCG?wid=1700&hei=1700&qlt=95
+去掉衣料，保留独立 A、箭头、圆环和玻璃窗，增强金属边缘及明暗对比。
+
+acting/avengers-fantastic.webp
+Disney · The Fantastic Four: First Steps
+https://movies.disney.com/the-fantastic-four-first-steps
+https://lumiere-a.akamaihd.net/v1/images/pp_disneymovies_fantasticfourfirststeps_logo_white_357c1380.png
+分离右侧圆圈 4，保留双圈和笔画交点的星形细节，添加银蓝表面与蓝色底片。
+
+acting/avengers-mutant.webp
+DK · Marvel X-Men Ultimate Guide，Stephen Wiacek，电子版封面
+https://books.apple.com/us/book/marvel-x-men-ultimate-guide/id6780100375
+https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/ca/4c/a5/ca4ca5a1-410a-e490-0cd7-3a362fb58d90/9798217497676.d.jpg/1500x1500bb.jpg
+按封面黄色区域提取圆环 X，清理压缩噪点、去掉插画，添加金属高光与红蓝底色。
+
+acting/avengers-doom.webp
+Marvel · Doom Treasury Edition，Jonathan Hickman，电子版封面
+https://books.apple.com/us/book/doom-treasury-edition/id6743634131
+https://is1-ssl.mzstatic.com/image/thumb/Publication221/v4/3c/78/f7/3c78f7b2-0e34-32c5-a7e1-f2ba93e4d014/DOOM2024TETPB_9781302530907_2_copy.jpg/1500x1500bb.jpg
+提取该版 DOOM 标题、裂纹和碎石，强化金色正面与绿色切面。该字标仅代表这部漫画的标题设计。

@@ -173,7 +173,7 @@ async function run(engine, kind) {
 }
 (async () => {
   for (const engine of gallery ? [chromium] : [chromium, webkit])
-    for (const k of ['paper', 'spirit', 'classic', 'frog']) {
+    for (const k of ['paper', 'spirit', 'classic', 'frog', 'avengers']) {
       if (process.argv[3] && process.argv[3] !== k) continue;
       try {
         await run(engine, k);

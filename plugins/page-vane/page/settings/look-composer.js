@@ -3,7 +3,7 @@
 // The composition browser previews the same effects and poses as the board.
 const vaneComposition = (() => {
   const samples = {
-    bird: [{id:'classic',name:'喜鹊'}, {id:'spirit',name:'灵鸟'}, {id:'paper',name:'纸鹤'}, {id:'frog',name:'奶蛙'}],
+    bird: Object.entries(vaneBirdMotion.library).map(([id,{name}])=>({id,name})),
     nodes: vaneNodeStyles.presets,
   }
   // The four base actions share a single library card. The existing figure key records the choice.
@@ -90,6 +90,12 @@ const vaneComposition = (() => {
     const partName=(k,v)=>k==='bird'&&stills.has(v.bird)?`奶蛙 · ${stills.get(v.bird)}`:k==='background'?library(k).find(row=>row.id===currentId(k,v))?.name||v.effect?.name||'回澜':source(k,v[k]).name
     function live(v) {
       const html=document.documentElement
+      if(v.bird==='avengers'&&!bodies.avengers){
+        const poster=new Image()
+        poster.className='avengers-mark';poster.alt='';poster.src=vaneEmblems.poster('assemble')
+        bodies.classic.after(poster)
+        bodies.avengers=poster
+      }
       if(v.bird==='paper')crane.style.setProperty('--paper-rate',v.settings.motionScale)
       if(v.bird==='spirit')spirit.style.setProperty('--spirit-rate',v.settings.motionScale)
       if(stills.has(v.bird))showStill(v.bird,v.poseBindings)
@@ -116,7 +122,13 @@ const vaneComposition = (() => {
       if(k==='background')return row.backgroundDraft ? {...v,effect:row.effect,settings:row.settings,backgroundTuning:row.backgroundTuning} : {...v,effect:row.effect}
       return {...v,[k]:row.id,nodeMotion:row.nodeMotion||v.nodeMotion}
     }
-    const miniBird=v=>stills.has(v.bird)?`<img class="figure-still" src="${stillUrl(v.bird)}" alt="">`:v.bird==='spirit'?spiritBird():v.bird==='paper'?paperCrane():`<img class="classic-mark" src="${classic}" alt="">`
+    function miniBird(v){
+      if(stills.has(v.bird))return `<img class="figure-still" src="${stillUrl(v.bird)}" alt="">`
+      if(v.bird==='avengers')return `<img class="avengers-mark" src="${vaneEmblems.poster(v.poseBindings?.avengers?.base||'assemble')}" alt="">`
+      if(v.bird==='spirit')return spiritBird()
+      if(v.bird==='paper')return paperCrane()
+      return `<img class="classic-mark" src="${classic}" alt="">`
+    }
     let linkId = 0
     function ports(shape, pair) {
       const node = (file,i,bank) => `<i class="mini-node n${i}" data-bank="${bank}">${vaneNodeStyles.art(shape)}<img src="shared/icons/${file}.svg" alt=""></i>`
@@ -182,7 +194,7 @@ const vaneComposition = (() => {
         poster.after(svg)
         lensStudy?.previewBird(svg,v.settings.motionScale)
       }
-      const bird=el.querySelector('.mini-hub > :is(.flight-bird,.paper-bird,.spirit-bird,.figure-still)')
+      const bird=el.querySelector('.mini-hub > :is(.flight-bird,.paper-bird,.spirit-bird,.figure-still,.avengers-mark)')
       if(bird){
         vaneBirdMotion.sample(bird,v.bird,v.poseBindings,v.settings.motionScale)
         if(section==='bird'&&panel.contains(el))poseEditor.refresh()

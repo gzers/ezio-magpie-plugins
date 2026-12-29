@@ -70,6 +70,8 @@ magpie tool magpie-vane_appearance_export --id mist-study --format profile
 | `nodeMotion` | 按样式保存的速度、亮度、速率与并发响应倍率 |
 | `backgroundTuning` | 相对整体动效速度的背景倍率 `speed` 及相对预设权重的 `response` |
 
+复仇者联盟使用 `"bird": "avengers"`。通过 `poseBindings.avengers` 调整动作。默认基础和空闲为 `assemble`（复仇者联盟），请求中为 `fantastic`（神奇四侠），成功为 `mutant`（X 战警），其他结果为 `doom`（毁灭博士，使用 DOOM 漫画字标）。默认只在空闲时穿插自主动作。旧版无法识别此形象，跨设备使用前可在两端分别用 `appearance_schema` 核对 `parts.figures.avengers`。
+
 内置预设包含回澜、流岚、霞纹、月晕、星空与深蓝。深蓝权重 0.42、上限 1.45，星空权重 0.5、上限 1.5。深蓝的鱼群和海草选项随已知的本地效果原件保存。月相、无限星区与动态海缸由随包渲染器绘制，单独导出的 SVG 提供可移植的基本画面。只有与随包原件精确匹配的内容使用相关渲染器。
 
 用 `magpie tools` 查询本机工具名，再用 `appearance_schema` 核对背景、形象与节点标识。`appearance_part_apply` 可指定 `scope`、`category`、`id` 和可选 `revision`。加 `dry_run` 预检后再应用。核对 `appearance_list` 的两端启用项和 `appearance_get` 读回。变更多项或细调参数使用 `appearance_save`。

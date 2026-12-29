@@ -63,7 +63,7 @@ async function check(engine) {
     await board.getByRole('button', { name: '设置', exact: true }).click();
     await board.locator('[data-tab=appearance]').click();
     const cases = [['profile', versions[1].id], ['background', 'default'], ['background', 'builtin-stars'],
-      ['background', 'builtin-ocean'], ['bird', 'paper'], ['nodes', 'prism']];
+      ['background', 'builtin-ocean'], ['bird', 'paper'], ['bird', 'avengers'], ['nodes', 'prism']];
     for (const [category, id] of cases) {
       await board.locator(`button[data-category="${category}"]`).click();
       await board.locator(`[data-look-id="${id}"]`).click();
@@ -79,6 +79,7 @@ async function check(engine) {
       await playing();
       await board.locator('.combo-close').click();
       await board.waitForFunction(() => !document.querySelector('.look-play') && !vaneBirdMotion.previewGate);
+      assert.equal(await board.locator('.mini-hub .avengers-player').count(), 0);
     }
     // Host visibility can change while the settings dialog remains open.
     // A hidden backup tab must not poll the service or forget dirty fields.

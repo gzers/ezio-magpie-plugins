@@ -5,6 +5,7 @@ export const figures = {
   spirit: ['flame', 'plume', 'glide', 'lotus'],
   paper: ['sheet', 'plane', 'glide', 'boat'],
   frog: ['frog', 'frog-rest', 'frog-laugh', 'frog-guard'],
+  avengers: ['assemble', 'fantastic', 'mutant', 'doom'],
 };
 export const finishes = ['glass', 'glow', 'bare', 'wing', 'mist', 'prism'];
 export const compositionFields = ['bird', 'nodes', 'poseBindings', 'nodeMotion', 'backgroundTuning'];

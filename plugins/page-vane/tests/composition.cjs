@@ -5,7 +5,7 @@ const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE || 'playwrigh
 const serve = require('./serve-fixture.cjs');
 
 const backgrounds = ['default', 'builtin-reflection', 'builtin-wave', 'builtin-halo', 'builtin-stars', 'builtin-ocean'];
-const figures = ['classic', 'spirit', 'paper', 'frog'];
+const figures = ['classic', 'spirit', 'paper', 'frog', 'avengers'];
 const materials = ['glass', 'glow', 'bare', 'wing', 'mist', 'prism'];
 
 async function verify(engine, viewport, colorScheme) {
@@ -66,7 +66,7 @@ async function verify(engine, viewport, colorScheme) {
     await l('[data-sea-bit="2"]').check();
     await l('[data-choose]').click();
     await category('bird');
-    assert.equal(await l('.look-card').count(), 4);
+    assert.equal(await l('.look-card').count(), figures.length);
     for (const id of figures) {
       await card(id).click();
       assert.equal(await l('.figure-stills button').count(), 4);
@@ -139,7 +139,7 @@ async function verify(engine, viewport, colorScheme) {
     assert.deepEqual(await side.evaluate(() => [document.documentElement.dataset.lookBird, document.documentElement.dataset.lookNodes,
       document.querySelector('.stage-optics').dataset.liveEffect]), ['classic','glass','halo']);
     assert.deepEqual(errors, []);
-    console.log(engine.name(), viewport, 'six backgrounds, four figures and groups, six nodes, undo, save, split readback');
+    console.log(engine.name(), viewport, 'six backgrounds, five figures, four groups, six nodes, undo, save, split readback');
   } finally {
     await browser.close();
     fixture.stop();

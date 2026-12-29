@@ -206,6 +206,30 @@ test('changes one appearance part atomically and preserves both displays and leg
   expect(replica.read().displays).toEqual(before.displays);
 }));
 
+test('the Avengers preset and all four emblems agree across the schema, CLI and backup', () => fixture(async ({ root, storage, call }) => {
+  const { schema, parts } = await call('appearance_schema');
+  const actions = ['assemble', 'fantastic', 'mutant', 'doom'];
+  expect(parts.figures.avengers).toEqual(actions);
+  expect(schema.properties.bird.enum).toContain('avengers');
+  const fields = schema.properties.poseBindings.properties.avengers.properties;
+  for (const key of ['idle', 'arrival', 'dispatch', 'retry', 'output', 'success', 'failure', 'cancel', 'dropped']) {
+    expect(fields[key].enum).toEqual(['fixed', ...actions]);
+  }
+  expect(fields.base.enum).toEqual(actions);
+  expect(fields.idleActions.items.enum).toEqual(actions);
+  const { active } = (await call('appearance_part_apply', { category: 'bird', id: 'avengers', scope: 'embedded' })).result;
+  const id = active.profileId;
+  const poseBindings = { avengers: { base: 'mutant', output: 'assemble', retry: 'doom', idleActions: ['fantastic'], switchMode: 'natural' } };
+  await call('appearance_save', { id, base_revision: active.revision, patch: { poseBindings } });
+  await call('appearance_activate', { id, revision: 2, scope: 'standalone' });
+  const profile = await call('appearance_export', { id, revision: 2 });
+  expect(profile).toMatchObject({ schemaVersion: 2, bird: 'avengers', poseBindings });
+  const target = createConfiguration(join(root, 'restored'));
+  target.update(undefined, (state, add) => restoreBackup(state, add, loadBackup(createBackup(storage))));
+  expect(browserConfig(target, 'standalone', true).appearance.versions[0]).toMatchObject({ bird: 'avengers', poseBindings });
+  expect(() => call('appearance_save', { id, base_revision: 2, patch: { poseBindings: { avengers: { idle: 'glide' } } } })).toThrow();
+}));
+
 test('new pose behavior round-trips via appearance files, CLI, revision activation and ZIP', () => fixture(async ({ root, storage, call }) => {
   const legacy = { arrival: 'frog', output: 'frog-laugh', success: 'frog-guard' };
   const rules = { ...legacy, fullResult: false, busyActions: false, autonomy: true, frequency: 'high', idleActions: [] };

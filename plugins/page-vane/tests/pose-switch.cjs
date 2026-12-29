@@ -5,7 +5,7 @@ async function run(engine) {
   const b = await engine.launch(),
     fx = await serve([]);
   try {
-    for (const kind of ['frog', 'classic', 'spirit', 'paper']) {
+    for (const kind of ['frog', 'classic', 'spirit', 'paper', 'avengers']) {
       const p = await b.newPage({
           viewport: { width: 1100, height: 850 },
           colorScheme: engine === webkit ? 'light' : 'dark',

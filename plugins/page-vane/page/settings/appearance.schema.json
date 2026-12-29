@@ -262,7 +262,8 @@
         "frog",
         "frog-rest",
         "frog-laugh",
-        "frog-guard"
+        "frog-guard",
+        "avengers"
       ]
     },
     "nodes": {
@@ -1006,6 +1007,157 @@
                   "frog-rest",
                   "frog-laugh",
                   "frog-guard"
+                ]
+              }
+            },
+            "switchMode": {
+              "type": "string",
+              "enum": [
+                "instant",
+                "natural",
+                "complete"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "not": {
+            "required": [
+              "switchMode",
+              "fullResult"
+            ]
+          }
+        },
+        "avengers": {
+          "type": "object",
+          "properties": {
+            "idle": {
+              "enum": [
+                "fixed",
+                "assemble",
+                "fantastic",
+                "mutant",
+                "doom"
+              ]
+            },
+            "arrival": {
+              "enum": [
+                "fixed",
+                "assemble",
+                "fantastic",
+                "mutant",
+                "doom"
+              ]
+            },
+            "dispatch": {
+              "enum": [
+                "fixed",
+                "assemble",
+                "fantastic",
+                "mutant",
+                "doom"
+              ]
+            },
+            "retry": {
+              "enum": [
+                "fixed",
+                "assemble",
+                "fantastic",
+                "mutant",
+                "doom"
+              ]
+            },
+            "output": {
+              "enum": [
+                "fixed",
+                "assemble",
+                "fantastic",
+                "mutant",
+                "doom"
+              ]
+            },
+            "success": {
+              "enum": [
+                "fixed",
+                "assemble",
+                "fantastic",
+                "mutant",
+                "doom"
+              ]
+            },
+            "failure": {
+              "enum": [
+                "fixed",
+                "assemble",
+                "fantastic",
+                "mutant",
+                "doom"
+              ]
+            },
+            "cancel": {
+              "enum": [
+                "fixed",
+                "assemble",
+                "fantastic",
+                "mutant",
+                "doom"
+              ]
+            },
+            "dropped": {
+              "enum": [
+                "fixed",
+                "assemble",
+                "fantastic",
+                "mutant",
+                "doom"
+              ]
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 3
+            },
+            "transition": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 3
+            },
+            "base": {
+              "enum": [
+                "assemble",
+                "fantastic",
+                "mutant",
+                "doom"
+              ]
+            },
+            "autonomy": {
+              "type": "boolean",
+              "default": true
+            },
+            "fullResult": {
+              "type": "boolean",
+              "default": true
+            },
+            "busyActions": {
+              "type": "boolean",
+              "default": false
+            },
+            "frequency": {
+              "enum": [
+                "low",
+                "normal",
+                "high"
+              ],
+              "default": "normal"
+            },
+            "idleActions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "assemble",
+                  "fantastic",
+                  "mutant",
+                  "doom"
                 ]
               }
             },

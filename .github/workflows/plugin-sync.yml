@@ -3,6 +3,9 @@ on:
   push:
     paths:
       - 'plugins/plugin-sync/**'
+      - 'packages/runtime/local-service/**'
+      - 'packages/ui/patterns/startup/**'
+      - 'tools/build-plugin.mjs'
       - 'plugins/page-vane/configuration/dav-transport.mjs'
       - '.github/workflows/plugin-sync.yml'
   workflow_dispatch:
@@ -22,6 +25,8 @@ jobs:
           bun-version: 1.4.4
       - name: Check shared resources and candidate packaging
         run: bun tools/build-plugin.mjs plugin-sync --check
+      - name: Verify native lock aliases, owner exit and device paths
+        run: bun plugins/plugin-sync/tools/check-lock.mjs plugins/plugin-sync
       - name: Exercise independent profiles over HTTPS WebDAV
         run: bun test plugins/plugin-sync/tests
       - name: Exercise recovery in the Windows desktop sidebar

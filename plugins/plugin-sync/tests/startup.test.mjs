@@ -1,12 +1,17 @@
 import { test, expect } from 'bun:test';
-import { startPage } from '../http.mjs';
+import { pageController } from '../http.mjs';
 import { withHostLock } from '../sync/host-lock.mjs';
 import { mkdtemp, rm, writeFile, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const fake = () => ({ close() {}, execute() { throw Error('unexpected operation'); } });
-const silent = () => () => {};
+async function startPage(port, initialize) {
+  const page = pageController(port, null, initialize);
+  await page.start();
+  while (page.status().phase !== 'ready') await Bun.sleep(20);
+  return { close: page.stop };
+}
 const occupy = () => Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('other') });
 
 test('waits for a real bind before initialization and gates requests until ready', async () => {
@@ -19,7 +24,7 @@ test('waits for a real bind before initialization and gates requests until ready
     init.resolve();
     await gate.promise;
     return fake();
-  }, silent);
+  });
   await Bun.sleep(80);
   expect(initialized).toBe(0);
   await other.stop(true);
@@ -35,16 +40,22 @@ test('waits for a real bind before initialization and gates requests until ready
   } finally { await page.close(); }
 });
 
-test('persistent conflict expires, leaves the owner alive and later recovers', async () => {
+test('persistent conflict leaves tools registered, never queues apply and recovers without a second start', async () => {
   const other = occupy(), port = other.port;
+  let calls = 0;
+  const page = pageController(port, null, () => ({ close() {}, execute() { calls++; } }));
   try {
-    await expect(startPage(port, () => { throw Error('early initialization'); }, silent)).rejects.toThrow(`127.0.0.1:${port}`);
+    await page.start();
+    expect(page.execute('apply', {})).toMatchObject({ executed: false, code: 'service_waiting', reason: 'occupied' });
+    await Bun.sleep(2600);
+    expect(page.status().phase).toBe('waiting');
     expect(await (await fetch(other.url)).text()).toBe('other');
-  } finally { await other.stop(true); }
-  await expect(startPage(port, () => { throw Error('bad device'); }, silent)).rejects.toThrow('bad device');
-  const page = await startPage(port, fake, silent);
-  await page.close();
-});
+    await other.stop(true);
+    await Bun.sleep(1300);
+    expect(page.status().phase).toBe('ready');
+    expect(calls).toBe(0);
+  } finally { await page.stop(); await other.stop(true); }
+}, 8000);
 
 test('replacement takes the same port once the old Plugin Sync stops applying, while its Bun host survives', async () => {
   const root = await mkdtemp(join(tmpdir(), 'plugin-sync-handoff-'));
@@ -55,15 +66,17 @@ test('replacement takes the same port once the old Plugin Sync stops applying, w
     process.execPath, '-e', `
       import { existsSync, writeFileSync } from 'node:fs';
       import { join } from 'node:path';
-      const { startPage } = await import(${JSON.stringify(entry)});
+      const { pageController } = await import(${JSON.stringify(entry)});
       const [profile, port, role] = Bun.argv.slice(-3);
-      await startPage(Number(port), () => {
+      const page = pageController(Number(port), profile, () => {
         writeFileSync(join(profile, role), '');
         return {
           close() {},
           tryRetire() { return existsSync(join(profile, 'drained')); },
         };
-      }, () => () => {}, profile);
+      });
+      await page.start();
+      while (page.status().phase !== 'ready') await Bun.sleep(20);
       console.log('ready');
       setInterval(() => {}, 50);
     `, root, String(port), role,
@@ -148,7 +161,7 @@ test('a replaced service reports page expiry separately from a remote failure be
   const other = occupy(), port = other.port;
   await other.stop(true);
   let requests = 0;
-  const page = await startPage(port, () => ({ close() {}, execute() { requests++; } }), silent);
+  const page = await startPage(port, () => ({ close() {}, execute() { requests++; } }));
   try {
     const origin = `http://127.0.0.1:${port}`;
     for (const action of ['preview', 'refresh', 'test', 'apply']) {

@@ -48,7 +48,20 @@ async function call(action, input = {}) {
   }
 }
 
-// Only a navigation intent travels across documents. No form values or plan IDs.
+// Keep only reversible choices in this history entry. Never put form data,
+// plan IDs, individual filenames or selections in a URL or persistent settings.
+let recovery = history.state?.pluginSyncRecovery;
+function resumeDraft() {
+  const { selected, directions } = draft;
+  try {
+    history.replaceState({ pluginSyncRecovery: { device: state.id, restore: preview.restore,
+      selected, directions, at: Date.now() } }, '');
+  } catch {
+    inlineError($('dialogMessage'), '当前窗口无法保留选择。请核对后从侧栏重新打开。');
+    return;
+  }
+  location.reload();
+}
 let resume = new URL(location.href).searchParams.get('syncResume');
 function reopen(intent) {
   const url = new URL(location.href);
@@ -75,6 +88,10 @@ function handleExpiry(error, area, intent = 'home') {
   clearTimeout(scheduleRefresh);
   if (!panel.open && !resume) {
     reopen(intent);
+    return true;
+  }
+  if (preview && draft && panel.open) {
+    recoveryAction(area || $('dialogMessage'), '服务已更新。保留勾选和方向后重新读取差异，逐文件决定需要重新确认。', '重新预览', resumeDraft);
     return true;
   }
   const target = area || $('syncError');
@@ -619,6 +636,17 @@ async function startPreview(restore = false) {
     return;
   }
   draft = structuredClone(preview.rules);
+  if (recovery && recovery.device === state.id && !!recovery.restore === restore) {
+    const valid = new Set(preview.items.filter(i => !i.unavailable).flatMap(i => i.resources.map(r => r.id)));
+    draft.selected = recovery.selected.filter(id => valid.has(id));
+    for (const id of [...valid, '@gemini']) {
+      const way = recovery.directions[id];
+      if (['auto', 'pull', 'push', 'skip'].includes(way)) draft.directions[id] = way;
+    }
+    draft.files = {};
+    recovery = null;
+    return renderPreview('已重新读取差异，请检查勾选、方向和逐文件选择。');
+  }
   renderPreview();
 }
 async function returnToPreview(reason) {
@@ -845,6 +873,12 @@ async function loadHome() {
     await refresh();
     $('product').hidden = false;
     $('initialState').hidden = true;
+    if (recovery) {
+      history.replaceState(null, '');
+      if (recovery.device === state.id && Date.now() - recovery.at < 900000 &&
+          Array.isArray(recovery.selected) && recovery.directions) resume = recovery.restore ? 'restore' : 'preview';
+      else recovery = null;
+    }
     if (state.connected && ['preview', 'restore'].includes(resume)) {
       operating = true;
       const release = beginButtonActivity($(resume), '正在读取预览', document);

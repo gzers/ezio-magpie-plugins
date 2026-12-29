@@ -56,11 +56,13 @@ try {
   const frame = page.frameLocator('iframe.plugin-frame:visible').first();
   await frame.locator('#startupMark img').waitFor();
   await frame.locator('#startupMark img').evaluate(img => img.decode());
-  await frame.getByText(/未确认就绪/).waitFor({timeout: 25000});
-  if (await frame.locator('#startupMark').isVisible()) throw Error('Loading logo still active after failure');
+  await frame.getByText(/本机端口 .*已被占用/).waitFor({timeout: 25000});
+  if (await frame.locator('#startupMark img').evaluate(el => getComputedStyle(el).animationName !== 'none')) throw Error('Loading logo still active');
   console.log('Occupied port error visible');
+  await frame.getByRole('button', {name:'重新检查'}).press('Enter');
+  await frame.getByText(/已重新检查/).waitFor();
+  await page.waitForTimeout(11000);
   await new Promise(done => holder.close(done));
-  await frame.getByRole('button', {name:'重试'}).click();
   await frame.locator('#rows .sync-card').first().waitFor({timeout: 35000});
   const widths = await frame.locator('.sync-list-buttons button').evaluateAll(buttons =>
     buttons.map(button => button.getBoundingClientRect().width));

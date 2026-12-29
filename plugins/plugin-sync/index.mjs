@@ -1,6 +1,5 @@
-import { createService } from './service.mjs';
 import { profilePath } from './discovery.mjs';
-import { startPage } from './http.mjs';
+import { registerPage } from './http.mjs';
 const string = { type: 'string' };
 const specs = {
   status: ['查看同步状态', {}, []],
@@ -22,11 +21,11 @@ let startup;
 export default {
   id: 'magpie-plugin-sync',
   server(input, options) {
-    return (startup ??= (async () => {
+    return (startup ??= (() => {
       const port = options?.controlPort ?? 43697;
       if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error('Plugin Sync 端口无效');
       const profile = profilePath(input);
-      const { service } = await startPage(port, () => createService(profile), undefined, profile);
+      const service = registerPage(profile, port);
       const tool = {};
       for (const [name, [description, properties, required]] of Object.entries(specs))
         tool[name] = {
@@ -35,9 +34,6 @@ export default {
           execute: (args) => service.execute(name, args),
         };
       return { tool };
-    })().catch((e) => {
-      startup = undefined;
-      throw e;
-    }));
+    })());
   },
 };

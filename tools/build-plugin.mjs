@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const [name = 'page-vane', mode] = Bun.argv.slice(2);
 const targets = {
   'page-vane': { directory: 'vane', files: ['projection.mjs', 'options', 'configuration'], browserOptions: true },
-  'plugin-sync': { directory: 'plugin-sync', files: ['paths.mjs','state.mjs','service.mjs','discovery.mjs','http.mjs','adapters','sync','presets'] },
+  'plugin-sync': { directory: 'plugin-sync', files: ['paths.mjs','state.mjs','service.mjs','discovery.mjs','http.mjs','runtime','adapters','sync','presets'] },
   kcs: { directory: 'kcs', files: ['gateway.mjs','rules.mjs','runtime.mjs','state.mjs','page-service.mjs','request-log.mjs','history.mjs','hooks.mjs','diagnostics.mjs','services.mjs','migration.mjs'] },
   superba: { directory: 'superba', files: ['gateway.mjs', 'rules.mjs', 'runtime.mjs', 'state.mjs', 'page-service.mjs', 'request-log.mjs'] },
 };
@@ -21,6 +21,8 @@ const installed = join(plugin, 'page', 'shared');
 const temporary = await mkdtemp(join(tmpdir(), 'magpie-plugin-build-'));
 const shared = join(temporary, 'shared');
 const resources = name === 'plugin-sync' ? {
+  'ui/patterns/startup/service-recovery.css': 'service-recovery.css',
+  'ui/patterns/startup/service-recovery.js': 'service-recovery.js',
   'ui/patterns/startup/logo-motion.css': 'logo-motion.css',
   'ui/patterns/startup/startup.css': 'startup.css',
   'ui/controls/button/activity.js': 'activity.js', 'ui/controls/button/activity.css': 'activity.css',
@@ -66,18 +68,24 @@ const resources = name === 'plugin-sync' ? {
     'ui/patterns/settings/catalog.css': 'catalog.css',
   }),
 };
-async function checkFiles() {
+async function checkFiles(source, destination) {
   const list = async directory => (await readdir(directory, { recursive: true, withFileTypes: true }))
     .filter(entry => entry.isFile()).map(entry => join(entry.parentPath || entry.path, entry.name).slice(directory.length + 1)).sort();
-  const expected = await list(shared);
-  const actual = await list(installed);
+  const expected = await list(source);
+  const actual = await list(destination);
   if (JSON.stringify(expected) !== JSON.stringify(actual)) throw Error('Shared file list differs. Rebuild the plugin.');
   for (const file of expected) {
-    if (!(await readFile(join(shared, file))).equals(await readFile(join(installed, file)))) throw Error(`Rebuild shared file ${file}`);
+    if (!(await readFile(join(source, file))).equals(await readFile(join(destination, file)))) throw Error(`Rebuild shared file ${file}`);
   }
 }
 try {
   if (name === 'plugin-sync') {
+    const source = join(root, 'packages/runtime/local-service');
+    const runtime = join(plugin, 'runtime/local-service');
+    if (!mode) {
+      await rm(runtime, { recursive: true, force: true });
+      await cp(source, runtime, { recursive: true });
+    } else await checkFiles(source, runtime);
     const transport = await readFile(join(root, 'plugins/page-vane/configuration/dav-transport.mjs'));
     const output = join(plugin, 'sync/dav-transport.mjs');
     if (!mode) await writeFile(output, transport);
@@ -126,7 +134,7 @@ try {
     const bundle = await Bun.build({ entrypoints: [join(plugin, 'options', 'browser.js')], target: 'browser', format: 'iife' });
     await writeFile(join(shared, 'options.js'), await bundle.outputs[0].text());
   }
-  if (mode === '--check' || mode === '--package') await checkFiles();
+  if (mode === '--check' || mode === '--package') await checkFiles(shared, installed);
   else {
     await rm(installed, { recursive: true, force: true });
     await cp(shared, installed, { recursive: true });

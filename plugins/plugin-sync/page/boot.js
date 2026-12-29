@@ -14,21 +14,7 @@
       timer = setTimeout(() => reject(Error(message)), ms);
     })]).finally(() => clearTimeout(timer));
   }
-  function signal(port) {
-    return new Promise(resolve => {
-      const image = new Image();
-      const timer = setTimeout(() => done(0), 700);
-      function done(width) {
-        clearTimeout(timer);
-        image.onload = image.onerror = null;
-        resolve(width);
-      }
-      image.onload = () => done(image.naturalHeight === 1 ? image.naturalWidth : 0);
-      image.onerror = () => done(0);
-      image.src = `.runtime/ready-${port}.gif?t=${Date.now()}`;
-    });
-  }
-  async function open(restart) {
+  async function open() {
     if (busy) return;
     busy = retry.disabled = true;
     retry.hidden = true;
@@ -43,41 +29,23 @@
       if (!active) return;
       const port = options.controlPort ?? 43697;
       if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error('插件选项 controlPort 无效。');
-      if (restart) {
-        // Magpie SetPageOptions -> SetOptions -> RestartFor for a hosted page.
-        // Loading the entry then calls pageHost to warm the replacement host.
-        await bounded(bridge.options.set(options), 5000, 'Magpie 尚未确认重新加载。');
-        if (active) location.reload();
-        return;
-      }
       const desktop = location.origin === 'http://wails.localhost' ||
         (location.protocol === 'wails:' && location.hostname === 'localhost');
       if (!desktop && !bridge.service) throw Error('请从 Magpie 侧栏打开 Plugin Sync。');
       const target = new URL(bridge.service || `http://127.0.0.1:${port}/`, location.href);
       if (bridge.service && target.origin !== location.origin) throw Error('Magpie 返回的页面服务地址无效。');
       status.textContent = '正在等待 Plugin Sync 服务就绪…';
-      const deadline = Date.now() + 6500;
-      let first = 0;
-      while (active && Date.now() < deadline) {
-        const width = await signal(port);
-        if (!active) return;
-        if (width && first && width !== first) {
-          location.replace(target.href);
-          return;
-        }
-        if (width) first = width;
-        await new Promise(resolve => setTimeout(resolve, 250));
-      }
-      throw Error(`Plugin Sync 未确认就绪（127.0.0.1:${port}）。请查看插件加载错误；如端口持续占用，可修改 controlPort。`);
+      watchLocalService({ root: document.querySelector('main'), name: 'Plugin Sync', port,
+        ready: () => { if (active) location.replace(target.href); } });
     } catch (error) {
       if (!active) return;
       mark.hidden = true;
       retry.hidden = false;
+      retry.onclick = open;
       status.textContent = error.message;
     } finally {
       busy = retry.disabled = false;
     }
   }
-  retry.addEventListener('click', () => open(true));
-  open(false);
+  open();
 })();

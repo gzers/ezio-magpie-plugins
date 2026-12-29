@@ -1,6 +1,11 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual, randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
-import { publishReady } from './sync/page-signal.mjs';
+import { createLocalService } from './runtime/local-service/lifecycle.mjs';
+import { priorOwner, resident } from './runtime/local-service/listener.mjs';
+import { publishSignal } from './runtime/local-service/signal.mjs';
+import { createService } from './service.mjs';
+import { join, resolve } from 'node:path';
+import { mkdirSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
 import { pageOwner } from './sync/page-owner.mjs';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('./page/', import.meta.url));
@@ -63,62 +68,103 @@ function listen(port, getService) {
   });
 }
 
-// Keep the successful bind through initialization. A probe-and-close would
-// give a retiring or competing host another chance to take this address.
-export async function startPage(port, initialize, announce = publishReady, profile) {
-  const owner = profile ? pageOwner(profile, port) : null;
-  let deadline = Date.now() + 2400;
-  let cancelHandoff, releaseOwner, releaseSignal;
-  let listener, service;
-  let handoffChecked = false;
+function registration(profile) {
   try {
-    for (;;) {
-      try {
-        listener = listen(port, () => service);
-        break;
-      } catch (error) {
-        if (error.code !== 'EADDRINUSE') throw error;
-        if (!handoffChecked) {
-          handoffChecked = true;
-          const expires = Date.now() + 5300;
-          cancelHandoff = owner?.request(expires);
-          if (cancelHandoff) deadline = expires;
-        }
-        const remaining = deadline - Date.now();
-        if (remaining <= 0) {
-          const hint = cancelHandoff ? '上一个 Plugin Sync 实例仍在同步。等待同步结束后重试。'
-            : '如果刚重载了 Magpie，请等待原请求结束后重试。持续占用时可检查占用进程或设置 controlPort。';
-          throw Object.assign(new Error(`127.0.0.1:${port} 仍被占用。${hint}`, { cause: error }), { code: error.code });
-        }
-        await Bun.sleep(Math.min(150, remaining));
+    const { plugins } = JSON.parse(readFileSync(join(profile, 'plugins.json'), 'utf8'));
+    return plugins.find(({ spec, off, disabled }) => {
+      if (off || disabled || typeof spec !== 'string') return false;
+      const dir = resolve(spec.replace(/^file:(\/\/)?/, ''));
+      return /^(npm:)?magpie-plugin-sync(@[^/]+)?$/.test(spec) ||
+        /^github:gzers\/magpie-plugin-sync(#.*)?$/i.test(spec) ||
+        [import.meta.dir, import.meta.path].includes(dir);
+    });
+  } catch { return null; }
+}
+
+export function pageController(port, profile, initialize, options = {}) {
+  const directory = profile && join(profile, 'plugin-sync');
+  const owner = profile && pageOwner(profile, port);
+  let service, listener, request, releaseOwner, expires = 0;
+  const blocked = () => directory && priorOwner(directory, port);
+  const control = createLocalService({
+    port, directory, enabled: options.enabled, blocked,
+    bind(ctx) {
+      listener = listen(port, () => control.status().writer ? service : null);
+      ctx.defer(() => listener.stop(true));
+      request?.(); request = null;
+    },
+    identify() {
+      if (owner && expires <= Date.now() + 1000) {
+        expires = Date.now() + 5300;
+        request = owner.request(expires);
       }
-    }
-    service = await initialize();
-    releaseSignal = announce(port);
-    async function close() {
-      service.close();
-      releaseSignal?.();
-      releaseOwner?.();
-      await listener.stop(true);
-    }
-    releaseOwner = owner?.claim(
-      () => {
-        // The replacement's boot page needs a heartbeat from the new host.
-        releaseSignal?.();
-        releaseSignal = undefined;
-        if (service.tryRetire()) void close();
+      return blocked() || 'occupied';
+    },
+    async initialize(ctx) {
+      service = await initialize(() => control.status().writer && ctx.current() && !blocked());
+      ctx.defer(async () => {
+        while (service.tryRetire && !service.tryRetire()) await Bun.sleep(50);
+        service.close();
+        releaseOwner?.(); releaseOwner = null;
+        service = null;
+      });
+    },
+    activate(ctx) {
+      if (owner) releaseOwner = owner.claim(() => {
+        if (service?.tryRetire()) void control.stop();
+      }, () => {});
+      options.ready?.(ctx);
+    },
+    dispose() { request?.(); options.dispose?.(); },
+  });
+  return Object.assign(control, {
+    execute(action, input) {
+      const status = control.status();
+      if (status.writer && service) return service.execute(action, input);
+      return { ...status, executed: false, code: status.phase === 'failed' ? 'service_failed' : 'service_waiting' };
+    },
+  });
+}
+
+export function registerPage(profile, port) {
+  let controller, failure;
+  const waiting = { phase: 'starting', code: 'service_waiting', executed: false, writer: false, port };
+  async function begin() {
+    const parent = process.ppid;
+    if (!await resident(parent)) { failure = 'hostRole'; return; }
+    const entry = registration(profile);
+    if (!entry || parent !== process.ppid) { failure = 'disabled'; return; }
+    const directory = join(profile, 'plugin-sync');
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    const generation = join(directory, 'host-' + parent + '.generation');
+    const id = randomUUID(), temp = generation + '.' + id;
+    writeFileSync(temp, id, { mode: 0o600 });
+    renameSync(temp, generation);
+    const ours = () => { try { return readFileSync(generation, 'utf8') === id; } catch { return false; } };
+    const enabled = () => {
+      const now = registration(profile);
+      return parent === process.ppid && ours() && now?.spec === entry.spec &&
+        now.options?.controlPort === entry.options?.controlPort;
+    };
+    let close, previous;
+    controller = pageController(port, profile, eligible => createService(profile, { eligible }), {
+      enabled, dispose() { if (ours()) try { unlinkSync(generation); } catch {} },
+      ready(ctx) {
+        const release = publishSignal(port, new URL('./page/.runtime/', import.meta.url), 1);
+        ctx.defer(release);
       },
-      () => {
-        try { releaseSignal = announce(port); } catch {}
-      },
-    );
-    return { service, listener, close };
-  } catch (error) {
-    service?.close();
-    releaseSignal?.();
-    await listener?.stop(true);
-    throw error;
-  } finally {
-    cancelHandoff?.();
+    });
+    controller.subscribe(({ reason }) => {
+      const height = ({ previous: 2, occupied: 3, ownerBusy: 4, permission: 5, initFailed: 6 })[reason];
+      if (previous === height) return;
+      close?.(); close = null; previous = height;
+      if (height) close = publishSignal(port, new URL('./page/.runtime/', import.meta.url), height);
+    });
+    await controller.start();
   }
+  const started = begin().catch(() => { failure = 'initFailed'; });
+  return { async execute(name, args) {
+    await started;
+    return controller ? controller.execute(name, args) : { ...waiting, phase: 'waiting', reason: failure };
+  } };
 }

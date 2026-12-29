@@ -1,6 +1,6 @@
 // Runs only on an isolated Windows CI runner. Drive the real Magpie WebView2
 // via its loopback debugging socket, with an empty profile and an occupied port.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -27,6 +27,15 @@ await new Promise(done => debug.close(done));
 await writeFile(path.join(profile, 'plugins.json'), JSON.stringify({ plugins: [
   { spec: path.resolve('plugins/plugin-sync'), options: { controlPort: port } },
 ] }));
+// Record only the stage (no arguments, paths or command output) when a
+// Windows runner cannot start the helper or resolve the real parent.
+const diag = path.join(temp,'role.txt');
+const listener = path.resolve('plugins/plugin-sync/runtime/local-service/listener.mjs');
+const source = await readFile(listener,'utf8');
+await writeFile(listener, "import {appendFileSync} from 'node:fs';const report=s=>appendFileSync("+JSON.stringify(diag)+",s+'\\n');\\n".replace('\\n','\\n').replace(/\\n$/, '\n') + source
+  .replace('const child = Bun.spawn', "report('starting ' + process.pid); const child = Bun.spawn")
+  .replace('const code = await child.exited;', "const code = await child.exited; report('exit '+code+' bytes '+line.length+' number '+Number.isInteger(Number(line)));")
+  .replace("catch { throw Error('hostRole');", "catch (err) { report('failure '+err.name+' '+err.code); throw Error('hostRole');"));
 const desktop = spawn(process.argv[2], ['gui', 'plugin-magpie-plugin-sync'], {
   env: { ...process.env, XDG_CONFIG_HOME: path.dirname(profile), MAGPIE_BUN: process.env.BUN_EXE,
     WEBVIEW2_USER_DATA_FOLDER: path.join(temp, 'webview'),
@@ -58,6 +67,7 @@ try {
   await frame.locator('#startupMark img').evaluate(img => img.decode());
   try { await frame.getByText(/本机端口 .*已被占用/).waitFor({timeout: 25000}); }
   catch (error) {
+    console.log('Role diagnostic', await readFile(diag,'utf8').catch(() => 'none'));
     console.log('Startup status', await frame.locator('#status').textContent({ timeout: 2000 }));
     console.log('Lease files', await readdir(path.join(profile, 'plugin-sync')).catch(() => []));
     console.log('Page signals', await readdir(path.resolve('plugins/plugin-sync/page/.runtime')).catch(() => []));
@@ -115,4 +125,5 @@ try {
   if (holder.listening) holder.close();
   if (browser) await browser.close().catch(() => {});
   desktop.kill();
+  await writeFile(listener,source);
 }

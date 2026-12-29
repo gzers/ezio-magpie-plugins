@@ -22,7 +22,7 @@ const errors = new Set([
   'invalid_settings',
 ]);
 
-export function servePage(port, runtime, readProviders, services) {
+export function servePage(port, getService) {
   const origin = `http://127.0.0.1:${port}`;
   const nonce = randomUUID();
   // Self is Magpie's origin when its authenticated web proxy serves this page.
@@ -32,8 +32,8 @@ export function servePage(port, runtime, readProviders, services) {
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
   };
-  const html = Bun.file(`${page}settings.html`).text();
-  return Bun.serve({
+  const html = Bun.file(`${page}settings.html`);
+  const listener = Bun.serve({
     hostname: '127.0.0.1',
     port,
     idleTimeout: 200,
@@ -43,10 +43,13 @@ export function servePage(port, runtime, readProviders, services) {
       const source = req.headers.get('origin');
       if (req.headers.get('host') !== `127.0.0.1:${port}` || (source && source !== origin && source !== 'null'))
         return new Response(null, { status: 403, headers });
+      const service = getService();
+      if (!service) return new Response(null, { status: 503, headers });
+      const { runtime, readProviders, services } = service;
       const path = url.pathname.slice(1);
       if (!path && req.method === 'GET')
         return new Response(
-          (await html).replace('<!--KCS_CONTROL-->', `<meta name="kcs-control" content="${nonce}">`),
+          (await html.text()).replace('<!--KCS_CONTROL-->', `<meta name="kcs-control" content="${nonce}">`),
           {
             headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': policy },
           },
@@ -114,4 +117,5 @@ export function servePage(port, runtime, readProviders, services) {
       return json({ error: 'not_found' }, 404);
     },
   });
+  return listener;
 }

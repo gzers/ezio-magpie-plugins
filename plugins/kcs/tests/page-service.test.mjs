@@ -8,7 +8,10 @@ test('settings restrict frame ancestors and require the page token', async () =>
   await new Promise((resolve) => reservation.listen(0, '127.0.0.1', resolve));
   const { port } = reservation.address();
   await new Promise((resolve, reject) => reservation.close((error) => (error ? reject(error) : resolve())));
-  const server = servePage(port, { status: () => ({ running: false }) }, () => new Map());
+  const server = servePage(port, () => ({
+    runtime: { status: () => ({ running: false }) },
+    readProviders: () => new Map(),
+  }));
   const origin = `http://127.0.0.1:${port}`;
   try {
     const page = await fetch(origin);

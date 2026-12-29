@@ -85,11 +85,12 @@ const errors = {
   unknown: '无法核实应答渠道',
   identity: '推理未返回验证标记',
 };
-export function diagnostics(origin, store, readProviders) {
+export function diagnostics(origin, store, readProviders, eligible = () => true) {
+  let closed = false;
   const pending = new Map();
   async function run(id, model, mode, stamp) {
     const config = (await readProviders()).get(id);
-    if (!config || config.off || pending.has(id) || !['trigger', 'single'].includes(mode))
+    if (closed || !eligible() || !config || config.off || pending.has(id) || !['trigger', 'single'].includes(mode))
       throw Error('invalid_check');
     const p = channel(config);
     if (stamp !== p.stamp || !p.models.includes(model)) throw Error('configuration_changed');
@@ -101,6 +102,7 @@ export function diagnostics(origin, store, readProviders) {
     pending.set(id, { controller, result, stamp });
     async function checkConfig() {
       signal.throwIfAborted();
+      if (closed || !eligible()) throw Error('changed');
       const now = (await readProviders()).get(id);
       if (!now || channel(now).stamp !== stamp) throw Error('changed');
     }
@@ -160,6 +162,7 @@ export function diagnostics(origin, store, readProviders) {
     }
     result.complete = true;
     result.time = Date.now();
+    if (closed || !eligible()) return result;
     store.saveTest(id, stamp, result);
     store.log(
       id,
@@ -171,6 +174,10 @@ export function diagnostics(origin, store, readProviders) {
   }
   return {
     run,
+    close() {
+      closed = true;
+      for (const job of pending.values()) job.controller.abort();
+    },
     cancel(id) {
       pending.get(id)?.controller.abort();
     },

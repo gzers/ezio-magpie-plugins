@@ -1,13 +1,12 @@
 {
   "name": "magpie-kcs",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "main": "./index.mjs",
   "description": "KCS for Magpie · Codex 渠道压缩验证、受限对话与接续提醒",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gzers/ezio-magpie-plugins.git",
-    "directory": "plugins/kcs"
+    "url": "git+https://github.com/gzers/magpie-kcs.git"
   },
   "keywords": [
     "magpie",
@@ -15,7 +14,9 @@
   ],
   "files": [
     "*.mjs",
-    "page/"
+    "runtime/",
+    "page/",
+    "!page/.runtime/**"
   ],
   "magpie": {
     "name": "KCS for Magpie",

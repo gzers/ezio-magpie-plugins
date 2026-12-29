@@ -1,8 +1,8 @@
 import { channel, diagnostics } from './diagnostics.mjs';
 import { nativeBase } from './rules.mjs';
 
-export function services(origin, runtime, store, readProviders, version) {
-  const checks = diagnostics(origin, store, readProviders);
+export function services(origin, runtime, store, readProviders, version, eligible = () => true) {
+  const checks = diagnostics(origin, store, readProviders, eligible);
   async function snapshot() {
     const providers = await readProviders();
     const channels = [];
@@ -22,12 +22,14 @@ export function services(origin, runtime, store, readProviders, version) {
     };
   }
   async function apply(data) {
+    if (!eligible()) throw Error('retired');
     const { action, ids, options, id } = data;
     if (action === 'general') store.saveGeneral(options);
     else if (action === 'cancel') checks.cancel(id);
     else if (action === 'verify') await checks.run(id, data.model, data.mode, data.stamp);
     else {
       const providers = await readProviders();
+      if (!eligible()) throw Error('retired');
       if (!Array.isArray(ids) || !ids.length || ids.some((key) => !providers.has(key)))
         throw Error('invalid_provider');
       if (action === 'alerts') store.saveAlerts(ids, options);
@@ -50,5 +52,5 @@ export function services(origin, runtime, store, readProviders, version) {
     }
     return snapshot();
   }
-  return { snapshot, apply };
+  return { snapshot, apply, close: checks.close };
 }

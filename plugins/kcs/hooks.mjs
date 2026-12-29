@@ -4,6 +4,12 @@ const sessions = new Map();
 let active;
 export function installObserver(observer) {
   active = observer;
+  return () => {
+    if (active === observer) {
+      active = undefined;
+      sessions.clear();
+    }
+  };
 }
 const items = (value) =>
   Array.isArray(value)
@@ -68,10 +74,16 @@ export async function onResponse(reply, ctx) {
   const event = ctx.state?.kcs;
   if (!event || !active) return;
   const { session, incoming, trigger } = event;
-  const { origin, store } = active;
-  const current = () => sessions.get(session) === event && !event.ambiguous && !ctx.signal.aborted;
+  const owner = active;
+  const current = () =>
+    owner === active &&
+    (owner.enabled?.() ?? true) &&
+    sessions.get(session) === event &&
+    !event.ambiguous &&
+    !ctx.signal.aborted;
   try {
     if (!current()) return;
+    const { origin, store } = owner;
     if (!ctx.success) {
       if (!incoming || store.find(session)?.seal !== incoming) return;
       const url = new URL('/v1/magpie/route', origin);

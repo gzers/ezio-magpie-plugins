@@ -3,6 +3,7 @@
   "presets": [
     "vane.json",
     "magpie-gemini-web.json",
+    "kcs.json",
     "plugin-sync.json"
   ]
 }

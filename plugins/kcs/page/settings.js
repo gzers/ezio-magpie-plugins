@@ -35,8 +35,7 @@ let data,
   loading,
   logThread,
   batch;
-const choices = new Map(),
-  drafts = new Map(),
+const drafts = new Map(),
   running = new Set();
 const current = () => data.channels.find((p) => p.id === selected);
 const label = (id) => data.channels.find((p) => p.id === id)?.name || id;
@@ -140,9 +139,9 @@ function report(p) {
   selectOptions(
     model,
     p.models.length ? p.models.map((x) => [x, x]) : [['', '暂无已选模型']],
-    choices.get(p.id)?.model || result?.model,
+    p.preference?.model || result?.model,
   );
-  el('check-mode').value = choices.get(p.id)?.mode || result?.mode || 'trigger';
+  el('check-mode').value = p.preference?.mode || result?.mode || 'trigger';
   model.disabled = busy || !p.models.length;
   el('check-mode').disabled = busy;
   el('run-check').disabled = busy || p.off || !model.value;
@@ -346,7 +345,15 @@ async function update(payload) {
   }
 }
 for (const id of ['check-model', 'check-mode'])
-  el(id).onchange = () => choices.set(selected, { model: el('check-model').value, mode: el('check-mode').value });
+  el(id).onchange = () => {
+    const model = el('check-model').value,
+      mode = el('check-mode').value;
+    if (model) {
+      el('run-check').disabled = true;
+      el('check-mode').disabled = el('check-model').disabled = true;
+      update({ action: 'preference', ids: [selected], options: { model, mode } });
+    }
+  };
 el('run-check').onclick = async () => {
   const id = selected;
   if (running.has(id)) return;

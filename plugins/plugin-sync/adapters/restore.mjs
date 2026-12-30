@@ -12,7 +12,7 @@ export async function restoreOperations(profile, items, local, rows) {
     const selected = new Set(item.resources.map((r) => r.id));
     if (item.adapter === 'service-connection') selected.add(commonResource);
     const pulls = rows.filter((row) => selected.has(row.resource));
-    if (!pulls.length) continue;
+    if (!pulls.length || item.adapter==='kcs-config') continue;
     if (item.adapter === 'service-connection') {
       const docs = await serviceDocs(item);
       for (const c of patchedServiceDocs(item, docs, pulls)) {

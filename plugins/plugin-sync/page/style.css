@@ -271,3 +271,5 @@ footer { justify-content: flex-end; }
 
 .sync-controls .vane-options-actions > div { display: flex; flex-wrap: wrap; gap: var(--vane-gap-sm); }
 #product[hidden] { display: none; }
+
+.preview-path .kcs-diff { display: block; white-space: normal; overflow-wrap: anywhere; line-height: 1.55; }

@@ -23,7 +23,7 @@ const schema = () => {
   return {
     templates,
     history: templates.map((t) => [t.uid, [t]]),
-    groups,
+    groups: [...groups],
     items: [],
     channels: [],
     icons: [],
@@ -44,7 +44,7 @@ const sortBy = (rows, ids, fn) => {
 };
 const revision = (value) => hash(JSON.stringify(value));
 const keyed = (items) => new Map(items.map((m) => [identity(m), m]));
-const project = (state) => ({
+export const project = (state) => ({
   templates: state.templates,
   groups: state.groups,
   history: state.history,
@@ -79,7 +79,7 @@ function hydrate(view, saved) {
   sortBy(view.channels, saved.channels, (c) => c.id);
   return { ...saved, ...view, icons: saved.icons.filter(([id]) => view.channels.some((c) => c.id === id)) };
 }
-function validateTemplate(t) {
+export function validateTemplate(t) {
   check(
     Number.isSafeInteger(t.uid) &&
       t.uid > 0 &&
@@ -133,7 +133,7 @@ function validate(next, view) {
           /^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(pick)),
     );
 }
-function actions(view, next) {
+export function actions(view, next) {
   validate(next, view);
   const current = keyed(view.models),
     edits = [];
@@ -172,7 +172,13 @@ function execute(dir, run, edits, live) {
       check(fresh && !fresh.disabled && sameFields(fresh.overrides, e.before), 'configuration_changed');
       for (const args of e.ops) {
         check(live(), 'retired');
-        run(args);
+        try {
+          run(args);
+        } catch (error) {
+          error.model = identity(e.m);
+          error.operation = args[1];
+          throw error;
+        }
         applied.push({ e, args });
       }
       const got = safeLoad(dir).models.find((x) => identity(x) === identity(e.m));
@@ -201,7 +207,7 @@ function execute(dir, run, edits, live) {
   }
 }
 const sameFields = (a, b) => Object.keys({ ...a, ...b }).every((k) => a[k] === b[k]);
-export function workspace(directory, live = () => true, run = runner(directory)) {
+export function workspace(directory, live = () => true, run = runner(directory), participant) {
   const dir = join(directory, 'kcs'),
     file = join(dir, 'models.sqlite');
   function handle(request = {}) {
@@ -216,6 +222,7 @@ export function workspace(directory, live = () => true, run = runner(directory))
       if (write || existsSync(file)) {
         db = new Database(file, write ? { create: true } : { readonly: true });
         db.exec('PRAGMA busy_timeout=3500');
+        if (write) participant?.attach(db);
         if (write) db.exec('CREATE TABLE IF NOT EXISTS workspace (id INTEGER PRIMARY KEY, content TEXT NOT NULL)');
       }
       const transaction = () => {
@@ -313,6 +320,7 @@ export function workspace(directory, live = () => true, run = runner(directory))
         const edits = actions(view, next),
           previous = project(view);
         check(live(), 'retired');
+        participant?.commit(db, view);
         if (same(previous, next)) return view;
         set(1, next);
         execute(directory, run, edits, live);

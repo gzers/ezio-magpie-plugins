@@ -1,3 +1,4 @@
+import {prepareKcs,describe,kcsResource} from './adapters/kcs.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -163,7 +164,7 @@ export async function createService(
       otherPlugins: otherDevicePlugins(items, s.devices, s.id),
       devices,
       catalog,
-      version: '0.7.3',
+      version: '0.7.4',
     };
   }
   async function checkedBindings(item, changes) {
@@ -230,6 +231,7 @@ export async function createService(
     const issues = [...local.issues, ...skippedPlugins.map(plugin =>
       `${plugin.name} 由 ${plugin.devices.join('、')} 上报。${plugin.reason} 已跳过此插件。`)];
     const rows = differences(local.files, snapshot.files, s.base, local.available);
+    await describe(profile,items,local,snapshot.files,rows,s.base,issues,input.restore);
     if (input.restore) {
       if (!remote) throw Error('远端尚无快照');
       for (const key of [...selectable, commonResource]) rules.directions[key] = 'pull';
@@ -251,7 +253,7 @@ export async function createService(
       restore: !!input.restore,
     };
     const previousApplied = typeof input.previousPlan === 'string' && s.lastAppliedPlan === input.previousPlan;
-    return { id, items, rules, rows, restore: !!input.restore, available: [...new Set([...local.available].map(key => JSON.parse(key)[0]))], issues, localIssues: local.issues, skippedPlugins, previousApplied };
+    return { id, items, rules, rows, restore: !!input.restore, available: [...new Set([...local.available].map(key => JSON.parse(key)[0]))], issues, localIssues: issues.filter(x=>x.startsWith('KCS')||local.issues.includes(x)), skippedPlugins, previousApplied };
   }
   async function apply(input, mode = 'manual') {
     if (!draft || draft.id !== input.plan || clock() - draft.at > 15 * 60_000)
@@ -284,6 +286,7 @@ export async function createService(
         .sort()
         .map((k) => [k, files[k].hash]);
     if (
+      ([...selected].some(kcsResource) && (check.kcs?.revision !== local.kcs?.revision || activeItems.find(i=>i.adapter==='kcs-config')?.installedDirectory!==items.find(i=>i.adapter==='kcs-config')?.installedDirectory)) ||
       signature(fingerprints(check.files)) !== signature(fingerprints(expected)) ||
       signature(items.map((i) => i.sources.map((s) => [s.location, s.reason]))) !==
         signature(activeItems.map((i) => i.sources.map((s) => [s.location, s.reason])))
@@ -314,6 +317,11 @@ export async function createService(
     }
     for (const [k, v] of Object.entries(check.files)) if (v.hash === next.files[k]?.hash) base[k] = v.hash;
     const ops = await restoreOperations(profile, items, local.files, pulls);
+    const kcsPulls=pulls.filter(r=>kcsResource(r.resource));
+    if(kcsPulls.length){
+      const op=await prepareKcs(profile,activeItems.find(i=>i.adapter==='kcs-config'),kcsPulls,check.kcs.revision,base);
+      if(signature(op.before)!==signature(op.after))ops.unshift(op);
+    }
     const s = current(),
       id = randomUUID(),
       mayWrite = mode !== 'receive' && !restore;
@@ -360,6 +368,7 @@ export async function createService(
     try {
       await log.finish(pending, store);
     } catch (error) {
+      if(error.message.startsWith('KCS 恢复失败'))throw error;
       throw pendingResult('本机应用进度待核对。', error);
     }
     return { ...recent, issues };

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { createService } from '../service.mjs';
-import { startPage } from '../http.mjs';
+import { pageController } from '../http.mjs';
 
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const engine = process.env.PLAYWRIGHT_BROWSER || 'chromium';
@@ -52,6 +52,8 @@ async function fetcher(url, { method, headers, body }) {
 }
 try {
   service = await createService(profile, { fetcher });
+  await writeFile(join(profile,'plugins.json'), JSON.stringify({plugins:[{spec:join(import.meta.dir,'../../kcs')}]}));
+  await writeFile(join(profile,'providers.json'),JSON.stringify({providers:[{id:'fixture',models:['group/model']}]}));
   for (let i = 0; i < 10; i++) {
     const file = join(root, `fixture-${i}.txt`),
       id = `p-${randomUUID()}`;
@@ -68,11 +70,8 @@ try {
   const temp = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
   const port = temp.port;
   await temp.stop(true);
-  pageHost = await startPage(
-    port,
-    () => service,
-    () => () => {},
-  );
+  pageHost = pageController(port, profile, async () => service);
+  await pageHost.start();
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -106,6 +105,12 @@ try {
     await el('#preview').click();
     await el('#apply').waitFor();
     await checkBar();
+    assert.equal(await el('[data-pick^="kcs-"]').count(),6);
+    if (!await el('[data-fold="kcs-models"]').evaluate(d=>d.open)) await el('[data-fold="kcs-models"] summary').click();
+    await el('[data-fold="kcs-models"] .kcs-diff').scrollIntoViewIfNeeded();
+    await el('[data-fold="kcs-models"] .kcs-diff').waitFor();
+    if(process.env.SYNC_SCREENSHOTS) await page.screenshot({path:join(process.env.SYNC_SCREENSHOTS,engine+'-'+width+'.png')});
+    await checkBar();
     await el('#allItems').uncheck();
     assert.ok(await el('#apply').isDisabled());
     await checkBar();
@@ -136,7 +141,7 @@ try {
   assert.deepEqual(errors, []);
   console.log(engine, 'preview and restore at 4 sizes, busy, retry, retained actions and no writes passed');
 } finally {
-  await pageHost?.close();
+  await pageHost?.stop();
   service?.close();
   await browser.close();
   await rm(root, { recursive: true, force: true });

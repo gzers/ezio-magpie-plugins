@@ -29,7 +29,21 @@ export function createRuntime({
     void done.finally(() => draining.delete(done));
   }
   const address = (port) => `http://127.0.0.1:${port}${codexBase}`;
+  // Plugin Sync can update rules on disk, never the active port or start policy.
+  function refreshRules() {
+    const saved = state.read();
+    if (
+      saved.revision > revision &&
+      saved.options.port === options.port &&
+      saved.options.autoStart === options.autoStart
+    ) {
+      options = readOptions(saved.options, Number(upstream.port));
+      revision = saved.revision;
+      if (listener) listener.handle = handler(options, listener);
+    }
+  }
   function status() {
+    refreshRules();
     return {
       options,
       revision,
@@ -53,6 +67,7 @@ export function createRuntime({
           if (req.method === 'GET' && new URL(req.url).pathname === '/healthz')
             return Response.json({ service: 'superba', version });
           if (!current() || active !== listener) return new Response(null, { status: 503 });
+          refreshRules();
           return active.handle(req);
         },
       });
@@ -99,6 +114,7 @@ export function createRuntime({
   }
   async function apply(command) {
     if (!current()) throw Error('retired');
+    refreshRules();
     if (command.action === 'stop' || command.action === 'start') clearTimeout(retry);
     const priorError = error;
     error = undefined;

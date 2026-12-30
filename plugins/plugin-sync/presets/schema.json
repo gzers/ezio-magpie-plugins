@@ -37,6 +37,7 @@
     "adapter": {
       "enum": [
         "vane-backup",
+        "kcs-config",
         "service-connection",
         "snapshot-manifest"
       ]

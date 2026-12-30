@@ -1,3 +1,4 @@
+import { changeKcs } from '../adapters/kcs.mjs';
 import path from 'node:path';
 import { withHostLock } from './host-lock.mjs';
 import { promises as fs, lstatSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
@@ -98,6 +99,7 @@ async function checkParents(file, root, create) {
   }
 }
 async function change(op, undo, dry) {
+  if(op.type==='kcs')return changeKcs(op,undo,dry);
   await checkParents(op.file, op.root || path.dirname(op.file), !dry);
   if (op.type === 'vane-index') {
     const check = () => {
@@ -178,7 +180,12 @@ export function journal(folder) {
     },
     async finish(entry, store) {
       for (let i = entry.progress; i < entry.operations.length; i++) {
-        await change(entry.operations[i], false, false);
+        try {await change(entry.operations[i], false, false)} catch(error){
+          // KCS runs first and has its own transactional rollback. A rejected host command
+          // must not cause background attempts to replay a failed model change.
+          if(i===0&&entry.operations[i].type==='kcs')await this.cancel();
+          throw error;
+        }
         entry.progress = i + 1;
         await atomicWrite(file, JSON.stringify(entry));
       }

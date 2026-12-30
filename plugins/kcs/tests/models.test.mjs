@@ -245,3 +245,50 @@ test('model order preview, stable template ranking, numeric versions, pinned and
     globalThis.KcsRules.sortModels(rows, [{ uid: 11 }, { uid: 1 }], new Set([rows[3]])).map((m) => m.id),
   ).toEqual(['custom', 'gpt-7-zenith', 'gpt-6.10-astra', 'gpt-6.9-astra']);
 });
+import { plan, commit, snapshot } from '../models/sync.mjs';
+test('template-only restore keeps manual values and cannot change host fields on rematch', () => {
+  const { dir, run, q, calls } = setup(),
+    { templates, models } = snapshot(dir, run).documents;
+  const t = templates.data.templates[0];
+  t.rev++;
+  t.patch = { context: 88000 };
+  templates.data.history[0][1].push(t);
+  for (const row of templates.data.items)
+    row.binding = { uid: t.uid, rev: t.rev, name: t.name, manual: false, patch: t.patch, origins: {} };
+  const p = plan(dir, [templates], run);
+  commit(dir, p.before, p.after, false, run);
+  q({ action: 'rematch', revision: q().revision });
+  expect(calls).toHaveLength(0);
+  expect(snapshot(dir, run).documents.models).toEqual(models);
+  for (const m of models.data.items) m.values.context = 88000;
+  const pair = plan(dir, [models, templates], run);
+  expect(pair.details.models.join()).toContain('冲突');
+  commit(dir, pair.before, pair.after, false, run);
+  expect(q().models.map((m) => m.overrides.context || m.binding.patch.context)).toEqual([88000, 120000]);
+});
+test('a rejected model command rolls back the earlier field and attached preferences', () => {
+  const { dir, run, rows } = setup(),
+    initial = snapshot(dir, run),
+    { general, models } = structuredClone(initial.documents);
+  general.data.general.theme = 'dark';
+  models.data.items[0].values.context = 91000;
+  models.data.items[1].values.name = 'reject';
+  const p = plan(dir, [general, models], run);
+  expect(() => commit(dir, p.before, p.after, false, run)).toThrow('host_rejected');
+  expect(rows[0].contexts).toEqual({});
+  expect(snapshot(dir, run).documents).toEqual(initial.documents);
+});
+test('invalid versions, unsupported speed, hidden channels and non-local image data', () => {
+  const { dir, rows, save, run } = setup();
+  rows[1].off = true;
+  save();
+  const { models, icons } = snapshot(dir, run).documents;
+  expect(() => plan(dir, [{ ...models, version: 5 }], run)).toThrow();
+  icons.data.channels[0].icon = 'https://example.invalid/logo';
+  expect(() => plan(dir, [icons], run)).toThrow();
+  models.data.items[0].values.tier = 'Fast';
+  models.data.items[1].values.state = '禁用';
+  const p = plan(dir, [models], run);
+  expect(p.details.models.filter((x) => x.startsWith('不支持'))).toHaveLength(2);
+  expect(p.before).toEqual(p.after);
+});

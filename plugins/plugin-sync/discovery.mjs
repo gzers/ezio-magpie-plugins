@@ -27,8 +27,8 @@ export async function discover(profile, state) {
   const packageDirs = new Map();
   for (const entry of registry.plugins) {
     const spec = entry.spec;
-    if (typeof spec !== 'string' || entry.off === true) continue;
-    let name = spec.replace(/^npm:/, '').replace(/@[^@/]+$/, '');
+    if (typeof spec !== 'string' || entry.off === true || entry.disabled === true) continue;
+    let name = spec.replace(/^github:gzers\/magpie-kcs(?:#.*)?$/i,'magpie-kcs').replace(/^npm:/, '').replace(/@[^@/]+$/, '');
     if (path.isAbsolute(spec) || spec.startsWith('file:')) {
       try {
         let folder = spec.replace(/^file:(\/\/)?/, '');
@@ -61,6 +61,7 @@ export async function discover(profile, state) {
     items.map(async (item) => {
       const sources = await Promise.all(
         item.sources.map(async (source) => {
+          if(item.adapter==='kcs-config') return {...source, location:path.join(profile,'kcs'), automatic:path.join(profile,'kcs'),reason:'',mode:'KCS 配置接口'};
           const override = state.bindings[bindingKey(item.package, source.id)];
           const localManifest = source.kind === 'manifest';
           const automatic = localManifest ? path.join(profile, 'plugin-sync', 'device.json')
@@ -107,7 +108,8 @@ export async function discover(profile, state) {
       return {
         ...item,
         sources,
-        ...(item.adapter === 'vane-backup' && { installedDirectory }),
+        ...(['vane-backup','kcs-config'].includes(item.adapter) && { installedDirectory }),
+        ...(item.adapter==='kcs-config' && !await fs.stat(path.join(installedDirectory,'models','sync.mjs')).then(s=>s.isFile(),()=>false) && {unavailable:'当前 KCS 缺少配置同步接口，请升级。'}),
         ...(installedVersion !== undefined && { installedVersion }),
         ...(item.minimumVersion && !Bun.semver.satisfies(installedVersion, `>=${item.minimumVersion}`) && {
           unavailable: installedVersion

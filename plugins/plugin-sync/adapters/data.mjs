@@ -20,6 +20,7 @@ import {
   packageName,
 } from './service-connection.mjs';
 
+import { api as kcsApi, encode } from './kcs.mjs';
 const shared = '@gemini';
 export const commonResource = shared;
 const serviceParts = { 'service-auth': 'auth', 'login-cards': 'cards', 'provider-settings': 'settings' };
@@ -56,6 +57,7 @@ export async function collect(profile, items, selected) {
   const files = {},
     available = new Set(),
     issues = [];
+  let kcs;
   let count = 0,
     total = 0;
   function add(resource, source, name, bytes) {
@@ -64,7 +66,12 @@ export async function collect(profile, items, selected) {
   }
   for (const item of items) {
     const active = item.resources.filter((r) => selected.includes(r.id));
-    if (!active.length || item.adapter === 'snapshot-manifest') continue;
+    if (item.unavailable || !active.length || item.adapter === 'snapshot-manifest') continue;
+    if(item.adapter==='kcs-config'){
+      try{kcs=(await kcsApi(item)).snapshot(profile)}catch{issues.push('KCS 配置接口不可用，已跳过。请检查版本与本机配置。');continue}
+      for(const r of active){available.add(keyOf(r.id,r.id,''));add(r.id,r.id,'config.json',encode(kcs.documents[r.id.slice(4)]))}
+      continue;
+    }
     const byId = Object.fromEntries(item.sources.map((s) => [s.id, s]));
     const missing = item.sources.filter(
       (s) => s.reason && !(item.adapter === 'vane-backup' && s.id === 'icons' && s.reason === 'ENOENT'),
@@ -123,7 +130,7 @@ export async function collect(profile, items, selected) {
       }
     }
   }
-  return { files, available, issues };
+  return { files, available, issues, kcs };
 }
 
 // Returns merged documents; the transactional writer verifies the original

@@ -316,7 +316,7 @@ function locationRow(s, pkg, local) {
   const loc = s.location || '',
     usable = !!loc && !s.reason && s.mode !== '待绑定';
   const open =
-    usable && local
+    usable && local && s.kind!=='manifest'
       ? icon(
           s.kind === 'directory' ? '打开文件夹' : '打开所在文件夹',
           'i-open-folder',
@@ -346,7 +346,7 @@ function drawItems() {
             return `<section><strong>${text(dev.name)}</strong><small>${text(dev.id)} · ${text(fmt(dev.reportedAt))}</small>${reported.length ? table(reported, id, false) : '<p>该设备尚未上报此项路径。</p>'}</section>`;
           })
           .join('');
-        return `<section class="row preview-item sync-card"><header><div class="item-directory"><div class="item-heading"><strong>${text(i.name)}</strong><span class="item-source">${i.manual ? '手动添加' : '自动发现'}</span></div><p class="item-description">${text(i.scope)}</p>${i.unavailable ? `<small>${text(i.unavailable)}</small>` : ''}</div><div class="list-actions">${i.manual ? button('删除', `data-remove="${id}" data-tone="warn"`) : ''}${button('编辑', `data-edit="${id}"`)}</div></header><div class="card-paths"><details class="profile-sources"><summary>同步路径（${i.sources.length}）</summary>${table(i.sources, i.package, true)}</details><details class="device-mappings"><summary>查看其他设备路径</summary>${other || '<p>此同步目录尚未登记其他设备。</p>'}</details></div></section>`;
+        return `<section class="row preview-item sync-card"><header><div class="item-directory"><div class="item-heading"><strong>${text(i.name)}</strong><span class="item-source">${i.manual ? '手动添加' : '自动发现'}</span></div><p class="item-description">${text(i.scope)}</p>${i.unavailable ? `<small>${text(i.unavailable)}</small>` : ''}</div><div class="list-actions">${i.manual ? button('删除', `data-remove="${id}" data-tone="warn"`) : ''}${i.adapter==='kcs-config'?'':button('编辑', `data-edit="${id}"`)}</div></header><div class="card-paths"><details class="profile-sources"><summary>同步路径（${i.sources.length}）</summary>${table(i.sources, i.package, true)}</details><details class="device-mappings"><summary>查看其他设备路径</summary>${other || '<p>此同步目录尚未登记其他设备。</p>'}</details></div></section>`;
       })
       .join('') || '<p>当前筛选下没有同步项。</p>';
 }
@@ -687,8 +687,16 @@ function renderPreview(note = '') {
   ).length;
   const fold = (key, label, body) =>
     `<details class="preview-disclosure" data-fold="${text(key)}" ${expanded.has(key) ? 'open' : ''}><summary>${text(label)}</summary>${body}</details>`;
+  const hasTemplates = selected.has('kcs-templates') && preview.rows.some(r=>r.resource==='kcs-templates'&&effective(r)==='pull');
+  const detail = r=>hasTemplates && r.jointDetail ? r.jointDetail : r.detail;
   function pathDetails(src, resource, pkg) {
     const rows = preview.rows.filter((r) => r.resource === resource && r.source === src.id);
+    if (pkg === 'magpie-kcs') return rows.map(r => {
+      const mode = effective(r);
+      const title = {push:'推送本机配置',pull:'拉取到本机',skip:'本次跳过',conflict:'两端配置不同，请在本组选方向'}[mode];
+      const description = mode==='push' ? (r.remote?'将更新远端这一组设置。':'将在远端新增这一组设置。') : detail(r);
+      return `<section class="preview-path"><strong>${text(title)}</strong><small class="kcs-diff">${text(description)}</small></section>`;
+    }).join('');
     return `<section class="preview-path"><strong>${text(src.scope)}</strong><small>${text(src.label || src.id)}</small><div class="path-display"><code>${text(src.location)}</code>${src.location && !src.reason ? icon('复制路径', 'i-copy-path', `data-copy="${text(src.location)}"`) : ''}${!src.reason && src.kind !== 'manifest' ? icon('打开文件夹', 'i-open-folder', `data-open="${text(src.id)}" data-pkg="${text(pkg)}"`) : ''}</div>${rows.map((r) => `<div class="preview-file"><div class="file-identity"><strong>${text(r.name)}</strong><small>${text({ push: '本机版本待推送', pull: '远端版本待拉取', conflict: '两端均有变化' }[r.action])}</small></div><dl class="file-versions"><div><dt>本机</dt><dd>${r.local ? '有记录' : '无记录'}</dd></div><div><dt>远端</dt><dd>${r.remote ? '有记录' : '无记录'}</dd></div></dl><select aria-label="${text(r.name)} 处理方式" data-file="${text(r.key)}">${options(preview.restore ? { auto: '沿用恢复规则', pull: '拉取', skip: '跳过' } : ways, draft.files[r.key] || 'auto')}</select></div>`).join('')}</section>`;
   }
   const applicable = preview.rows.filter(
@@ -708,7 +716,7 @@ function renderPreview(note = '') {
             );
           const rows = preview.rows.filter((row) => row.resource === r.id),
             pending = rows.filter((row) => effective(row) === 'conflict').length;
-          return `<section class="preview-resource"><header class="resource-heading"><label class="check"><input type="checkbox" data-pick="${text(r.id)}" ${selected.has(r.id) ? 'checked' : ''}>${text(r.name || i.name)}</label>${preview.restore ? '' : `<select aria-label="${text(r.name || i.name)} 同步方式" data-direction="${text(r.id)}">${options(ways, draft.directions[r.id] || 'auto')}</select>`}</header>${fold(r.id, `${sources.length} 条路径 · ${rows.length} 项差异 · ${pending} 项待决定`, sources.map((s) => pathDetails(s, r.id, i.package)).join(''))}</section>`;
+          return `<section class="preview-resource"><header class="resource-heading"><label class="check"><input type="checkbox" data-pick="${text(r.id)}" ${selected.has(r.id) ? 'checked' : ''}>${text(r.name || i.name)}</label>${preview.restore ? '' : `<select aria-label="${text(r.name || i.name)} 同步方式" data-direction="${text(r.id)}">${options(ways, draft.directions[r.id] || 'auto')}</select>`}</header>${i.adapter==='kcs-config' ? `<small>${text(r.scope)}</small>${rows.length ? fold(r.id, pending ? '两端不同 · 查看拉取影响' : '查看同步影响', sources.map(s=>pathDetails(s,r.id,i.package)).join('')) : '<small> · 无差异</small>'}` : fold(r.id, `${sources.length} 条路径 · ${rows.length} 项差异 · ${pending} 项待决定`, sources.map((s) => pathDetails(s, r.id, i.package)).join(''))}</section>`;
         })
         .join('');
       const shared = i.sources

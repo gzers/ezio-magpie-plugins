@@ -2,11 +2,19 @@
 
 在 Magpie 内管理渠道模型与模型族模板，查看速度档位回执，核对 Codex 渠道的压缩方式，验证续聊，查看需原账号接续的对话。日常使用保留现有 Magpie 入口和供应商设置，无需安装 Superba。支持简体中文界面，按宿主主题显示。
 
+## 配置同步
+
+两台设备都启用 KCS 0.3.1 及以上版本与 Plugin Sync 0.7.4 及以上版本。在 Plugin Sync 连接同一加密 WebDAV 目录，从「预览差异」分别选择常规与通知、模板、排序、独立图标、模型参数、渠道策略。来源设备推送，目标设备拉取。首次两端已有配置时请选择方向。同步前请保存编辑，恢复后刷新 KCS。
+
+仅按渠道 ID 和完整模型 ID 匹配。缺少的项目请先在目标设备配置，再次预览拉取。单独导入模板会暂停可能改写现有参数的匹配。与模板一起导入时保留手动值，单独拉取模型参数则按所选方向覆盖。模型参数和全局启停会影响使用该渠道的其他客户端。隐藏模型、停用渠道、宿主不支持的字段会跳过或报告拒绝。可在 Plugin Sync 还原上次拉取，遇到本机新修改会停止。
+
+验证入口与模型选择保存在本机。同步不会发起模型请求，不传凭据、对话、验证结果、日志或撤销记录。实验规则沿用本机已有入口，保留端口、连接地址、网关运行与自启设置。Vane 图标由其自身预设同步。
+
 ## 安装
 
 在 Magpie 插件页添加 `npm:magpie-kcs`，或解压 GitHub Release 的 ZIP 后添加 `kcs` 文件夹。从侧栏打开 **KCS 设置**。本版在 Magpie 0.1.7975 和 Bun 1.4.2 上验证。页面服务仅监听 `127.0.0.1:43694`，可用插件选项 `controlPort` 调整。Magpie 滚动升级时，旧进程可能仍在处理请求。如果设置端口被占用，插件会在后台持续重试，待端口释放后自动连接。持续占用时先检查其他应用和旧插件是否也在使用这个端口。更改 `controlPort` 只影响设置服务。
 
-在 0.3.0 中，设置页等待端口期间，已注册的请求 Hook 仍可记录本机可核对的回执。取得设置端口和配置目录独占权后才会迁移配置。实验网关单独启停，仅在已配置自动启动时尝试启动。它的端口被占用时，设置页和请求观察仍可使用。停用插件会取消等待。请保留安装目录下 page 子目录的写入权限，用于发布不含请求数据的本机启动状态。
+在 0.3.1 中，设置页等待端口期间，已注册的请求 Hook 仍可记录本机可核对的回执。取得设置端口和配置目录独占权后才会迁移配置。实验网关单独启停，仅在已配置自动启动时尝试启动。它的端口被占用时，设置页和请求观察仍可使用。停用插件会取消等待。请保留安装目录下 page 子目录的写入权限，用于发布不含请求数据的本机启动状态。
 
 旧用户先停用 `magpie-superba`，保留原配置目录。首次启动 KCS 时一次性复制 `superba/threads.sqlite` 中的设置和兼容的已确认绑定到 `kcs/threads.sqlite`。不覆盖旧库。回退前先恢复 Codex 的 Magpie 主入口，停用 KCS 再启用旧包。新旧库独立，回退不会同步新改动。请勿同时运行两个包。
 
@@ -44,10 +52,10 @@ magpie tool kcs_speed_records --vendor demo --id suite/model
 
 实验网关默认关闭，迁移时保留旧设置。手动启用后在本机监听默认 `43692`，提供 `/kcs/backend-api/codex`，兼容 `/superba/backend-api/codex` 和 `/backend-api/codex`，客户端只支持 HTTP。此功能需要客户端主动接入和原生上下文扩展。仅支持已配置的兼容供应商凭据。新绑定与原生请求要求客户端使用对应账号的凭据。旧绑定与当前账号不符时需新建对话。推理经本机 Magpie，原生历史及笔记工具使用已匹配的供应商凭据直达允许列表中的 HTTPS 后端。实验网关不会改写 Codex 地址。关闭或换端口前请先恢复主入口。**真实上游历史与笔记仍未通过读写验收**，受测线路返回 404。
 
-[源码及隔离测试](https://github.com/gzers/ezio-magpie-plugins/tree/kcs-v0.3.0/plugins/kcs) · [发行说明](https://github.com/gzers/ezio-magpie-plugins/releases/tag/kcs-v0.3.0)
+[源码及隔离测试](https://github.com/gzers/ezio-magpie-plugins/tree/kcs-v0.3.1/plugins/kcs) · [发行说明](https://github.com/gzers/ezio-magpie-plugins/releases/tag/kcs-v0.3.1)
 
 ## 本机复测
 
-在仓库根目录运行 `bun test plugins/kcs/tests` 和 `bun tools/build-plugin.mjs kcs --check`。在 macOS 设置 `KCS_BUN` 与 `PLAYWRIGHT_MODULE` 后，可执行 `python3 plugins/kcs/tests/hosted.py dist/kcs-0.3.0.zip chromium`。第二个参数可用 `webkit`，制品亦可传入 npm tarball。仅用于可信的本项目制品。测试使用独立 Magpie 配置、回环模拟供应商和空闲的 43694 端口，或通过 KCS_TEST_CONTROL 指定独立空闲端口。
+在仓库根目录运行 `bun test plugins/kcs/tests` 和 `bun tools/build-plugin.mjs kcs --check`。在 macOS 设置 `KCS_BUN` 与 `PLAYWRIGHT_MODULE` 后，可执行 `python3 plugins/kcs/tests/hosted.py dist/kcs-0.3.1.zip chromium`。第二个参数可用 `webkit`，制品亦可传入 npm tarball。仅用于可信的本项目制品。测试使用独立 Magpie 配置、回环模拟供应商和空闲的 43694 端口，或通过 KCS_TEST_CONTROL 指定独立空闲端口。
 
 设置 `KCS_DELAY_PORT=305` 可复测长时间占用。测试会在插件启动前占住设置端口，等到页面显示自动连接提示后再等待指定秒数释放，验证无需重载宿主即可恢复。

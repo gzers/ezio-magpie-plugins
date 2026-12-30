@@ -91,6 +91,8 @@ export function history(path) {
     record: record.immediate,
     log,
     alerts,
+    preference: (id) => read('check:' + id),
+    savePreference: (id, model, mode) => write('check:' + id, { model, mode }),
     settings: () => read('general') ?? general,
     saveGeneral(data) {
       if (

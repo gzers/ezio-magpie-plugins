@@ -553,3 +553,251 @@ test('opening a folder preserves the preview and still detects subsequent file e
     await writeFile(file, 'changed');
     await expect(target.run('apply', { plan: next.id, rules: next.rules })).rejects.toThrow('变化');
   }));
+
+import { snapshot as kcsSnapshot } from '../../kcs/models/sync.mjs';
+import { workspace as kcsWorkspace, project as kcsProject } from '../../kcs/models/workspace.mjs';
+import { openState as kcsState, openBindings } from '../../kcs/state.mjs';
+import { history as kcsHistory } from '../../kcs/history.mjs';
+import { unpack as decodeEntry } from '../sync/files.mjs';
+const kcsGroups = ['general', 'templates', 'icons', 'models', 'order', 'policies'].map((g) => 'kcs-' + g);
+async function kcsPeer(p, source = false) {
+  const d = p.profile,
+    dir = join(d, 'kcs');
+  await mkdir(dir);
+  await save(d, 'plugins.json', { plugins: [{ spec: join(import.meta.dir, '../../kcs') }] });
+  const providers = ['a', 'b'].map((id) => ({
+    id,
+    name: 'same name',
+    key: 'test-not-for-export',
+    models: ['group/model', 'model'],
+    responses: 'https://api-slb.kbsfdxc.net/backend-api/codex',
+  }));
+  if (source) {
+    providers.reverse();
+    providers.push({ id: 'missing', models: ['group/model'] });
+    providers[1].contexts = { 'group/model': 80000 };
+  }
+  await save(d, 'providers.json', { providers });
+  const db = kcsState(join(dir, 'threads.sqlite'), {});
+  db.write(0, {
+    port: source ? 40001 : 40002,
+    autoStart: !source,
+    profiles: [
+      {
+        providers: ['a'],
+        enabled: source,
+        endpoint: 'custom',
+        address: 'https://api-slb.kbsfdxc.net/backend-api/codex',
+      },
+    ],
+  });
+  db.close();
+  const bindings = openBindings(join(dir, 'threads.sqlite'));
+  bindings.reserve('never-export-thread', { provider: 'a', key: 'never-export-account', base: 'local-only' });
+  bindings.close();
+  const h = kcsHistory(join(dir, 'observations.sqlite'));
+  h.saveGeneral({ theme: source ? 'dark' : 'system', refresh: 30, paths: true });
+  if (source) {
+    h.saveAlerts(['b'], { enabled: false, conflict: false, recovered: true, first: true });
+    h.savePreference('a', 'group/model', 'single');
+    const q = kcsWorkspace(d),
+      v = q(),
+      w = structuredClone(kcsProject(v));
+    w.icons = [
+      ['a', 'data:image/png;base64,AAAA'],
+      ['missing', 'provider.svg'],
+    ];
+    w.pins = ['a/group/model'];
+    w.items.reverse();
+    w.groups.reverse();
+    w.templates.reverse();
+    w.templates[0] = { ...w.templates[0], name: 'Portable', rev: 2 };
+    w.history.find(([n]) => n === w.templates[0].uid)[1].push(w.templates[0]);
+    w.items.find((x) => x.vendor === 'b' && x.id === 'model').skipAuto = true;
+    q({ action: 'save', workspace: w, revision: v.revision });
+  }
+  h.close();
+  return p;
+}
+test(
+  'KCS encrypted two-profile pull, isolated groups, persistent pending identity, undo and stale protection',
+  async () =>
+    fixture(async ({ peer, dav, fetcher }) => {
+      const a = await kcsPeer(await peer('source'), true),
+        b = await kcsPeer(await peer('target'));
+      await a.connect();
+      await apply(a, false, (r) => (r.selected = kcsGroups));
+      const remote = (await transport(dav, fetcher).read()).snapshot;
+      const content = Object.values(remote.files)
+        .map((x) => decodeEntry(x).toString())
+        .join('');
+      expect(Object.keys(remote.files)).toHaveLength(6);
+      expect(content).not.toMatch(
+        /test-not-for-export|never-export|local-only|40001|kbsfdxc|autoStart|sqlite|checkpoints|stamp/,
+      );
+      await b.connect();
+      const before = kcsSnapshot(b.profile).documents;
+      const preview = await b.run('preview', { restore: true });
+      expect(JSON.stringify(preview.rows)).toContain('待匹配');
+      expect(JSON.stringify(preview.rows)).toContain('不支持');
+      await b.run('apply', { plan: preview.id, rules: { ...preview.rules, selected: ['kcs-general'] } });
+      const first = kcsSnapshot(b.profile).documents;
+      expect(first.general.data.general.theme).toBe('dark');
+      expect(first.general.data.alerts[1].value.enabled).toBe(false);
+      for (const key of Object.keys(first)) if (key !== 'general') expect(first[key]).toEqual(before[key]);
+      await b.run('undo');
+      expect(kcsSnapshot(b.profile).documents).toEqual(before);
+      await apply(b, true, (r) => (r.selected = kcsGroups));
+      const after = kcsSnapshot(b.profile).documents;
+      expect(after.order.data.channels).toEqual(['b', 'a']);
+      expect(after.order.data.pins).toEqual(['a/group/model']);
+      expect(after.icons.data.channels[0].icon).toStartWith('data:image');
+      expect(after.policies.data.channels[0].choice).toEqual({ model: 'group/model', mode: 'single' });
+      expect(after.templates.data.templates.some((t) => t.name === 'Portable')).toBe(true);
+      expect(after.templates.data.items.find((m) => m.vendor === 'b' && m.id === 'model').skipAuto).toBe(true);
+      const db = kcsState(join(b.profile, 'kcs', 'threads.sqlite'), {});
+      expect(db.read().options).toMatchObject({
+        autoStart: true,
+        port: 40002,
+        profiles: [{ enabled: true, endpoint: 'custom' }],
+      });
+      db.close();
+      const bindings = openBindings(join(b.profile, 'kcs', 'threads.sqlite'));
+      expect(bindings.get('never-export-thread').key).toBe('never-export-account');
+      bindings.close();
+      expect((await b.run('preview')).rows.filter((r) => kcsGroups.includes(r.resource))).toHaveLength(0);
+      const providers = (await read(b.profile, 'providers.json')).providers;
+      providers.push({ id: 'missing', models: ['group/model'] });
+      await save(b.profile, 'providers.json', { providers });
+      const retry = await b.run('preview');
+      expect(retry.rows.find((r) => r.resource === 'kcs-icons').action).toBe('pull');
+      await b.run('apply', { plan: retry.id, rules: { ...retry.rules, selected: ['kcs-icons'] } });
+      expect(kcsSnapshot(b.profile).documents.icons.data.channels.at(-1).icon).toBe('provider.svg');
+      const stale = await b.run('preview');
+      const h = kcsHistory(join(b.profile, 'kcs', 'observations.sqlite'));
+      h.saveGeneral({ theme: 'light', refresh: 30, paths: false });
+      h.close();
+      await expect(
+        b.run('apply', { plan: stale.id, rules: { ...stale.rules, selected: ['kcs-general'] } }),
+      ).rejects.toThrow('变化');
+      await expect(b.run('undo')).rejects.toThrow('修改');
+    }),
+  18000,
+);
+test('KCS disabled or old installs are skipped without blocking other previews', async () =>
+  fixture(async ({ peer }) => {
+    const p = await peer('old');
+    await p.connect();
+    const folder = join(p.profile, 'legacy');
+    await mkdir(folder);
+    await save(folder, 'package.json', { name: 'magpie-kcs', version: '0.3.0' });
+    for (const flag of [{}, { off: true }, { disabled: true }]) {
+      await save(p.profile, 'plugins.json', {
+        plugins: [{ spec: folder, ...flag }, { spec: 'magpie-gemini-web' }],
+      });
+      const preview = await p.run('preview');
+      expect(preview.available).toContain('gemini-web');
+      expect(preview.available.some((x) => x.startsWith('kcs-'))).toBe(false);
+      if (!Object.keys(flag).length) expect(preview.skippedPlugins[0].minimumVersion).toBe('0.3.1');
+    }
+  }));
+
+// Opt in with a Magpie binary. All child state, CLI paths and the WebDAV fixture are temporary.
+if (process.env.KCS_SYNC_MAGPIE_EXE)
+  test(
+    'KCS real host commands over encrypted WebDAV and reset',
+    async () =>
+      fixture(async ({ peer, root }) => {
+        const a = await peer('sender'),
+          b = await peer('magpie');
+        const saved = { ...process.env };
+        const env = {
+          HOME: root,
+          XDG_CONFIG_HOME: root,
+          XDG_STATE_HOME: join(root, 'state'),
+          XDG_DATA_HOME: join(root, 'data'),
+          XDG_CACHE_HOME: join(root, 'cache'),
+          CODEX_HOME: join(root, 'codex'),
+          MAGPIE_ADDR: '127.0.0.1:1',
+          MAGPIE_NO_ACCOUNTS: '1',
+          MAGPIE_EXE: saved.KCS_SYNC_MAGPIE_EXE,
+        };
+        Object.assign(process.env, env);
+        try {
+          const id = 'private/unit',
+            key = 'a/' + id;
+          for (const dev of [a, b]) {
+            await save(dev.profile, 'plugins.json', { plugins: [{ spec: join(import.meta.dir, '../../kcs') }] });
+            await save(dev.profile, 'providers.json', {
+              providers: ['a', 'b'].map((v) => ({
+                id: v,
+                name: 'same',
+                responses: 'https://example.invalid/v1',
+                chat: 'https://example.invalid/v1',
+                baseAPI: 'responses',
+                key: 'fixture',
+                models: ['unit', id],
+                contexts: dev === a && v === 'a' ? { [id]: 128000 } : {},
+              })),
+            });
+          }
+          await save(a.profile, 'settings.json', {
+            modelNames: { [key]: 'Sync Test' },
+            modelOutputs: { [key]: 4096 },
+            modelImages: { [key]: true },
+            modelEfforts: { [key]: ['low', 'medium', 'high'] },
+            modelAPIs: { [key]: 'chat' },
+            disabledModels: [key],
+            modelPrices: { [key]: { input: 1, output: 2, cache_read: 0.25, cache_write: 0.5 } },
+          });
+          const expected = kcsSnapshot(a.profile).documents.models,
+            original = kcsSnapshot(b.profile).documents;
+          await a.connect();
+          await apply(a, false, (r) => (r.selected = ['kcs-models']));
+          await b.connect();
+          const preview = await b.run('preview', { restore: true });
+          expect(preview.rows.find((r) => r.resource === 'kcs-models').detail).toContain('128000');
+          await b.run('apply', { plan: preview.id, rules: { ...preview.rules, selected: ['kcs-models'] } });
+          expect(kcsSnapshot(b.profile).documents.models).toEqual(expected);
+          expect((await b.run('preview')).rows.filter((r) => r.resource === 'kcs-models')).toHaveLength(0);
+          await b.run('undo');
+          expect(kcsSnapshot(b.profile).documents).toEqual(original);
+        } finally {
+          for (const key of Object.keys(env))
+            if (saved[key] === undefined) delete process.env[key];
+            else process.env[key] = saved[key];
+        }
+      }),
+    60000,
+  );
+test(
+  'KCS mixed directions preserve unselected device preferences and merge independent edits',
+  async () =>
+    fixture(async ({ peer }) => {
+      const a = await kcsPeer(await peer('deviceA'), true),
+        b = await kcsPeer(await peer('deviceB'));
+      await a.connect();
+      await apply(a, false, (r) => (r.selected = ['kcs-general', 'kcs-order']));
+      await b.connect();
+      await apply(b, true, (r) => (r.selected = ['kcs-general', 'kcs-order']));
+      const h = kcsHistory(join(b.profile, 'kcs', 'observations.sqlite'));
+      h.saveGeneral({ theme: 'light', refresh: 60, paths: false });
+      h.close();
+      const q = kcsWorkspace(a.profile),
+        v = q(),
+        w = structuredClone(kcsProject(v));
+      w.pins = ['b/model'];
+      q({ action: 'save', workspace: w, revision: v.revision });
+      await apply(a, false, (r) => (r.selected = ['kcs-order']));
+      const result = await apply(b, false, (r) => {
+        r.selected = ['kcs-general', 'kcs-order'];
+        r.directions = { 'kcs-general': 'push', 'kcs-order': 'pull' };
+      });
+      expect(result).toMatchObject({ pushed: 1, pulled: 1 });
+      expect(kcsSnapshot(b.profile).documents.order.data.pins).toEqual(['b/model']);
+      await apply(a, true, (r) => (r.selected = ['kcs-general']));
+      expect(kcsSnapshot(a.profile).documents.general.data.general.theme).toBe('light');
+      expect(kcsSnapshot(b.profile).documents.policies.data.channels[0].enabled).toBe(false);
+    }),
+  15000,
+);

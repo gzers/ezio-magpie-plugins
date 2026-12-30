@@ -8,7 +8,12 @@ export function services(origin, runtime, store, readProviders, version, eligibl
     const channels = [];
     for (const raw of providers.values()) {
       const p = channel(raw);
-      channels.push({ ...p, result: checks.get(p.id, p.stamp), alerts: store.alerts(p.id) });
+      channels.push({
+        ...p,
+        result: checks.get(p.id, p.stamp),
+        alerts: store.alerts(p.id),
+        preference: store.preference(p.id),
+      });
     }
     return {
       version,
@@ -32,7 +37,15 @@ export function services(origin, runtime, store, readProviders, version, eligibl
       if (!eligible()) throw Error('retired');
       if (!Array.isArray(ids) || !ids.length || ids.some((key) => !providers.has(key)))
         throw Error('invalid_provider');
-      if (action === 'alerts') store.saveAlerts(ids, options);
+      if (action === 'preference') {
+        if (
+          ids.length !== 1 ||
+          !['trigger', 'single'].includes(options.mode) ||
+          !channel(providers.get(ids[0])).models.includes(options.model)
+        )
+          throw Error('invalid_settings');
+        store.savePreference(ids[0], options.model, options.mode);
+      } else if (action === 'alerts') store.saveAlerts(ids, options);
       else if (action === 'native') {
         for (const key of ids) {
           const p = channel(providers.get(key));

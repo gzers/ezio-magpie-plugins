@@ -100,7 +100,11 @@ try {
   await Promise.all(Object.entries(resources).map(([input, output]) => cp(join(root, 'packages', input), join(shared, output), { recursive: true })));
   if (target.browserOptions || name === 'kcs') {
     const catalogPath = join(shared, 'catalog.js');
-    const source = await readFile(catalogPath, 'utf8');
+    // Transform LF text, then emit the checkout's line endings for exact byte checks.
+    const normalized = text => text.replaceAll('\r\n', '\n');
+    const lineEndings = (raw, output) => raw.includes('\r\n') ? output.replaceAll('\n', '\r\n') : output;
+    const catalogInput = await readFile(catalogPath, 'utf8');
+    const source = normalized(catalogInput);
     const { agent, provider } = JSON.parse(runInNewContext(source + '\nJSON.stringify(nodeIconRows)'));
     const products = new Set(['openai','anthropic','deepseek','qwen','moonshot','mistral','minimax','xai','zai','zhipu','stepfun','baidu-qianfan','longcat','nvidia','azure','bedrock','google-vertex','huaweicloud','tencent-cloud','volcengine','lmstudio','ollama','omlx','remote-magpie']);
     const choices = [
@@ -122,11 +126,12 @@ try {
 `);
     if (/supplierBrands|supplierIconMatch|channels\//.test(publicCatalog)) throw Error('Review the public Vane catalog');
     const rows = list => `\n${list.map(entry => `    ${JSON.stringify(entry)},`).join('\n')}\n  `;
-    await writeFile(catalogPath, `'use strict'\n\nconst nodeIconRows = {\n  agent: [${rows(agent)}],\n  provider: [${rows(choices)}],\n}\n\n${publicCatalog}`);
+    await writeFile(catalogPath, lineEndings(catalogInput, `'use strict'\n\nconst nodeIconRows = {\n  agent: [${rows(agent)}],\n  provider: [${rows(choices)}],\n}\n\n${publicCatalog}`));
     const notice = join(shared, 'icons', 'NOTICE.txt');
-    const licenses = (await readFile(notice, 'utf8')).split('\nchannels/*-brand.svg')[0]
+    const noticeInput = await readFile(notice, 'utf8');
+    const licenses = normalized(noticeInput).split('\nchannels/*-brand.svg')[0]
       .replace('、newapi-color.svg', '').replace('以上四个文件', '以上三个文件').trimEnd();
-    await writeFile(notice, `${licenses}\n`);
+    await writeFile(notice, lineEndings(noticeInput, `${licenses}\n`));
     const icons = join(shared, 'icons');
     const generic = JSON.parse(runInNewContext(source + '\nJSON.stringify(genericNodeIcons)'));
     const used = new Set(['NOTICE.txt', 'codex-color.svg', ...[...agent, ...choices, ...generic].map(row => row[2]).filter(Boolean)]);

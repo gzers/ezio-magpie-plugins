@@ -175,19 +175,33 @@ test('standard and enabled reset host overrides, protect unsupported metadata', 
 });
 
 test('Vane storage projection follows provider-only updates, preserves local choice, falls back on disable', async () => {
-  const { createConfiguration } = await import('../../page-vane/configuration/data.mjs');
   const { dir, q } = setup(),
-    reg = join(dir, 'plugins.json'),
-    vane = createConfiguration(dir);
-  vane.read();
+    reg = join(dir, 'plugins.json');
   writeFileSync(reg, JSON.stringify({ plugins: [{ spec: 'npm:magpie-vane@0.5.4' }] }));
-  const assign = (iconId) =>
-    vane.update(undefined, (s) => {
-      s.bindings = [
-        { role: 'provider', nodeId: 'left', iconId },
-        { role: 'agent', nodeId: 'right', iconId },
-      ];
-    });
+  // Vane holds a database handle for its lifetime. Exit its isolated writer before
+  // removing this test profile, including on Windows where open files cannot be removed.
+  const assign = (iconId) => {
+    const result = Bun.spawnSync(
+      [
+        process.execPath,
+        '-e',
+        `
+      import { createConfiguration } from '../../page-vane/configuration/data.mjs';
+      const vane = createConfiguration(process.env.FIXTURE_DIR);
+      vane.read();
+      vane.update(undefined, s => {
+        const iconId = process.env.FIXTURE_ICON;
+        s.bindings = [
+          { role: 'provider', nodeId: 'left', iconId },
+          { role: 'agent', nodeId: 'right', iconId },
+        ];
+      });
+    `,
+      ],
+      { cwd: import.meta.dir, env: { ...process.env, FIXTURE_DIR: dir, FIXTURE_ICON: iconId } },
+    );
+    expect(result.exitCode).toBe(0);
+  };
   assign('provider:google');
   const v = q(),
     s = view(v);

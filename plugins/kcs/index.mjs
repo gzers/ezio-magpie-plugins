@@ -1,3 +1,4 @@
+import { tools } from './models/tools.mjs';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { launch } from './host.mjs';
@@ -46,7 +47,7 @@ async function start(input, options) {
   };
   const host = launch({ directory: input.directory, port: controlPort, options, upstream, readProviders });
   void host.started.catch(() => console.error('KCS service initialization failed'));
-  return {};
+  return { tool: tools(input.directory, upstream) };
 }
 
 let startup;

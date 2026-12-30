@@ -1,9 +1,9 @@
 {
   "name": "magpie-kcs",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "main": "./index.mjs",
-  "description": "KCS for Magpie · Codex 渠道压缩验证、受限对话与接续提醒",
+  "description": "KCS for Magpie · 渠道模型、模板、速度诊断与 Codex 接续提醒",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/gzers/magpie-kcs.git"
@@ -14,6 +14,7 @@
   ],
   "files": [
     "*.mjs",
+    "models/",
     "runtime/",
     "page/",
     "!page/.runtime/**"

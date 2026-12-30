@@ -107,7 +107,7 @@ def run(archive, engine):
             try:
                 with urlopen(f'http://127.0.0.1:{gateway}/v1/magpie/route-events/snapshot',timeout=.2):break
             except OSError:time.sleep(.1)
-        fixture={'url':f'http://127.0.0.1:{web}/?k={key}','gateway':f'http://127.0.0.1:{gateway}','engine':engine,'package':str(package),'port':control,'kind':archive.suffix[1:],'release':origin+'/release-control' if block else None}
+        fixture={'folder':str(folder),'url':f'http://127.0.0.1:{web}/?k={key}','gateway':f'http://127.0.0.1:{gateway}','engine':engine,'package':str(package),'port':control,'kind':archive.suffix[1:],'release':origin+'/release-control' if block else None}
         try:
             subprocess.run(['node',str(Path(__file__).with_suffix('.cjs'))],env={**os.environ,'KCS_FIXTURE':json.dumps(fixture)},check=True,timeout=450)
             print('PASS',engine,archive.name,len(counts),'synthetic upstream requests')

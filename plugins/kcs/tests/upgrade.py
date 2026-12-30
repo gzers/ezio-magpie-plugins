@@ -58,20 +58,20 @@ def run(old_binary,new_binary,old_pkg,new_pkg):
             req=Request(front+'/kcs/backend-api/codex/responses',json.dumps({'model':'fixture/demo','input':'fixture','stream':True}).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+auth,'session-id':'fixture-thread'})
             with urlopen(req,timeout=35) as res:
                 if b'response.completed' in res.read():done.set()
-        old,_=host(old_binary,old_pkg,'old');until(lambda:version()=='0.2.0');print('old active')
+        old,_=host(old_binary,old_pkg,'old');until(lambda:version()==json.loads((Path(old_pkg)/'package.json').read_text())['version']);print('old active')
         with closing(sqlite3.connect(data/'threads.sqlite',isolation_level=None)) as db:
             db.execute("INSERT INTO bindings VALUES ('pending','p','test','fixture',0),('saved','p','test','fixture',1)")
             cfg=db.execute('SELECT revision,value FROM settings').fetchone()
             threading.Thread(target=inference,daemon=True).start();assert entered.wait(8),'no in-flight request'
             new,marker=host(new_binary,new_pkg,'new');until(lambda:marker.read_bytes()[8]==3);time.sleep(5)
-            assert version()=='0.2.0' and db.execute("SELECT count(*) FROM bindings WHERE provider='p'").fetchone()[0]==2
+            assert version()==json.loads((Path(old_pkg)/'package.json').read_text())['version'] and db.execute("SELECT count(*) FROM bindings WHERE provider='p'").fetchone()[0]==2
             print('two hosts, live request and pending reservation intact')
-            finish.set();assert done.wait(10);old();until(lambda:version()=='0.2.1');until(lambda:marker.read_bytes()[8]==1)
+            finish.set();assert done.wait(10);old();until(lambda:version()==json.loads((Path(new_pkg)/'package.json').read_text())['version']);until(lambda:marker.read_bytes()[8]==1)
             assert db.execute("SELECT thread FROM bindings WHERE provider='p'").fetchall()==[('saved',)]
             assert db.execute('SELECT revision,value FROM settings').fetchone()==cfg
             assert b'KCS for Magpie' in urlopen(f'http://127.0.0.1:{control}/',timeout=2).read()
             done.clear();inference();assert done.is_set();new()
-            restart,_=host(new_binary,new_pkg,'restart');until(lambda:version()=='0.2.1');assert db.execute('SELECT revision,value FROM settings').fetchone()==cfg
+            restart,_=host(new_binary,new_pkg,'restart');until(lambda:version()==json.loads((Path(new_pkg)/'package.json').read_text())['version']);assert db.execute('SELECT revision,value FROM settings').fetchone()==cfg
             print('PASS live HTTP before and after, page, autostart, stored configuration, confirmed binding and restart')
 
 if __name__=='__main__':run(*sys.argv[1:])

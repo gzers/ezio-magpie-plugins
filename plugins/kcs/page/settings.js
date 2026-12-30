@@ -40,7 +40,7 @@ const choices = new Map(),
   running = new Set();
 const current = () => data.channels.find((p) => p.id === selected);
 const label = (id) => data.channels.find((p) => p.id === id)?.name || id;
-const icon = (p) => (p.krill ? 'icons/kcs.svg' : 'icons/provider.svg');
+const icon = (p) => window.kcsIcon?.(p.id) || (p.krill ? 'icons/kcs.svg' : 'icons/provider.svg');
 const notice = (message, tone = 'success') =>
   uiNotifications.show(
     document.querySelector('dialog[open]:last-of-type') || (modal.open ? modal : document.body),
@@ -54,9 +54,10 @@ async function api(path, payload) {
     redirect: 'error',
     headers: { 'X-KCS-Control': token, ...(payload && { 'Content-Type': 'application/json' }) },
     body: payload && JSON.stringify(payload),
-    signal: AbortSignal.timeout(payload?.action === 'verify' ? 190000 : 10000),
+    signal: AbortSignal.timeout(payload?.action === 'verify' ? 190000 : path === 'models' ? 180000 : 10000),
   });
   const result = await res.json();
+  if (!res.ok && path === 'models') throw Error(result.error);
   if (!res.ok) throw Error(messages[result.error] || '操作失败，请刷新后重试。');
   return result;
 }
@@ -106,51 +107,30 @@ el('open-settings').onclick = () => settings('general');
 el('back-to-providers').onclick = () => modal.close();
 el('go-gateway').onclick = () => settings('gateway');
 modal.onclose = () => uiNotifications.dismiss();
-function choose(id, view = 'overview') {
+function choose(id, view = 'general') {
+  const change = selected !== id;
   selected = id;
-  tab(el('channel-tabs'), el('channel-' + view));
+  if (change) for (const button of document.querySelectorAll('.channel-toggle')) expand(button, false);
   render();
+  if (view !== 'general') expand(el('channel-' + view), true);
 }
-el('mobile-provider').onchange = (e) => choose(e.target.value);
+function expand(button, on) {
+  if (!button) return;
+  on = on && !button.hidden;
+  button.setAttribute('aria-expanded', String(on));
+  el(button.getAttribute('aria-controls')).hidden = !on;
+}
+for (const b of document.querySelectorAll('.channel-toggle')) {
+  b.onclick = () => expand(b, b.getAttribute('aria-expanded') !== 'true');
+  b.parentElement.onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      expand(b, false);
+      b.focus();
+    }
+  };
+}
 function renderChannels() {
-  const list = el('provider-list');
-  const keys = data.channels.map(({ id, name, host, krill, off }) => ({ id, name, host, krill, off }));
-  const signature = JSON.stringify(keys);
-  if (list.dataset.signature !== signature) {
-    list.dataset.signature = signature;
-    list.replaceChildren(
-      ...keys.map((p) => {
-        const b = node('button'),
-          img = node('img'),
-          info = node('span');
-        img.src = icon(p);
-        img.alt = '';
-        img.width = 20;
-        img.height = 20;
-        info.append(node('strong', p.name), node('small', p.host));
-        b.append(img, info, node('span'));
-        b.onclick = () => choose(p.id);
-        return b;
-      }),
-    );
-  }
-  [...list.children].forEach((b, i) => {
-    const p = data.channels[i],
-      result = p.result;
-    b.setAttribute('aria-pressed', String(p.id === selected));
-    b.lastChild.textContent = p.off
-      ? '停用'
-      : running.has(p.id) || (result && !result.complete)
-        ? '验证中'
-        : result?.read
-          ? '通过'
-          : result?.error
-            ? '待查'
-            : '未验';
-    b.lastChild.dataset.tone = p.off ? '' : result?.read ? 'good' : result?.error ? 'warn' : '';
-  });
   const items = data.channels.map((p) => [p.id, p.name]);
-  selectOptions(el('mobile-provider'), items, selected);
   selectOptions(el('request-provider'), [['', '全部供应商'], ...items], el('request-provider').value);
 }
 function report(p) {
@@ -275,7 +255,7 @@ function notifications() {
 el('event-dismiss').onclick = () => (el('event-bar').hidden = true);
 el('event-link').onclick = () => {
   if (!data.channels.some((p) => p.id === eventTarget.provider)) return logs('', eventTarget.number);
-  choose(eventTarget.provider, 'restricted');
+  window.kcsFocus(eventTarget.provider, 'restricted');
   const row = el('restricted-list').querySelector(`[data-number="${eventTarget.number}"]`);
   if (row) {
     row.open = true;
@@ -298,11 +278,19 @@ function render() {
   renderChannels();
   if (p) {
     el('provider-title').textContent = p.name;
+    el('channel-endpoint').textContent = p.host;
+    el('channel-warning').hidden = !p.native;
+    el('channel-compression').textContent =
+      (p.native ? '供应商原生压缩' : 'Magpie 摘要') +
+      ' · ' +
+      (p.result?.read ? '续聊通过' : p.result?.error ? '待查' : '未验证');
+    el('channel-native-state').textContent = saved(p.id)?.enabled ? '已启用' : '未启用';
+    el('alert-state').textContent = p.alerts.enabled ? '已开启' : '未开启';
     el('provider-icon').src = icon(p);
     el('provider-host').textContent = p.host;
     el('check-route').textContent = p.id + ' · ' + p.auth;
     el('channel-native').hidden = !p.krill;
-    if (!p.krill && !el('view-native').hidden) tab(el('channel-tabs'), el('channel-overview'));
+    if (!p.krill && !el('view-native').hidden) expand(el('channel-native'), false);
     report(p);
     records(p);
     nativeForm(p);
@@ -311,6 +299,7 @@ function render() {
       input.disabled = input.dataset.alert !== 'enabled' && !p.alerts.enabled;
     }
   }
+  window.dispatchEvent(new Event('kcs-status'));
   gateway();
   notifications();
   showLog();
@@ -320,11 +309,18 @@ async function refresh() {
   if (loading) return loading;
   const tag = ++generation;
   loading = api('overview')
-    .then((next) => {
+    .then(async (next) => {
       if (tag !== generation) return;
       data = next;
       lastRefresh = Date.now();
       render();
+      try {
+        if (!window.kcsRefresh) await window.startKcs(await api('models', { action: 'list' }));
+        else await window.kcsRefresh();
+      } catch (e) {
+        el('save-status').textContent = '模型读取失败，请刷新';
+        console.error('KCS model workspace', e.message);
+      }
       pluginStartup.ready();
     })
     .catch(() => {

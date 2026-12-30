@@ -1,3 +1,5 @@
+import { workspace } from './models/workspace.mjs';
+import { speeds } from './models/tools.mjs';
 import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -157,7 +159,13 @@ export function launch({
         eligible: live,
       });
       const api = services(upstream, runtime, db, readProviders, manifest.version, live);
-      page = { runtime, services: api, readProviders };
+      page = {
+        runtime,
+        services: api,
+        readProviders,
+        models: workspace(directory, live),
+        speeds: (v, id) => speeds(upstream, v, id),
+      };
       ctx.defer(async () => {
         page = null;
         await Promise.all([runtime.retire(), api.close()]);

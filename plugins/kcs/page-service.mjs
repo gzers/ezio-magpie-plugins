@@ -1,3 +1,4 @@
+import { knownErrors } from './models/tools.mjs';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { sep } from 'node:path';
@@ -26,7 +27,7 @@ export function servePage(port, getService) {
   const origin = `http://127.0.0.1:${port}`;
   const nonce = randomUUID();
   // Self is Magpie's origin when its authenticated web proxy serves this page.
-  const policy = `default-src 'none'; frame-ancestors 'self' wails://localhost http://wails.localhost; script-src 'self' ${origin}; style-src 'self' ${origin} 'unsafe-inline'; img-src 'self' ${origin} data:; connect-src 'self' ${origin}; object-src 'none'; base-uri 'none'; form-action 'none'`;
+  const policy = `default-src 'none'; frame-ancestors 'self' wails://localhost http://wails.localhost; script-src 'self' ${origin}; style-src 'self' ${origin} 'unsafe-inline'; img-src 'self' ${origin} data: blob:; connect-src 'self' ${origin}; object-src 'none'; base-uri 'none'; form-action 'none'`;
   const headers = {
     'Cache-Control': 'no-store',
     'Referrer-Policy': 'no-referrer',
@@ -37,7 +38,7 @@ export function servePage(port, getService) {
     hostname: '127.0.0.1',
     port,
     idleTimeout: 200,
-    maxRequestBodySize: 65536,
+    maxRequestBodySize: 8 * 1024 * 1024,
     async fetch(req) {
       const url = new URL(req.url);
       const source = req.headers.get('origin');
@@ -70,6 +71,15 @@ export function servePage(port, getService) {
       if (token.length !== nonce.length || !timingSafeEqual(token, Buffer.from(nonce)))
         return new Response(null, { status: 403, headers: cors });
       const json = (data, status = 200) => Response.json(data, { status, headers: cors });
+      if (path === 'api/models' && req.method === 'POST' && source) {
+        try {
+          const payload = await req.json();
+          if (payload.action === 'speeds') return json(await service.speeds(payload.vendor, payload.id));
+          return json(service.models(payload));
+        } catch (error) {
+          return json({ error: knownErrors.has(error.message) ? error.message : 'invalid_model' }, 400);
+        }
+      }
       if (path === 'api/overview' && req.method === 'GET') {
         try {
           return json(await services.snapshot());

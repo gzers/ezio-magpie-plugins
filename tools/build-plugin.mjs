@@ -8,7 +8,7 @@ const [name = 'page-vane', mode] = Bun.argv.slice(2);
 const targets = {
   'page-vane': { directory: 'vane', files: ['projection.mjs', 'options', 'configuration'], browserOptions: true },
   'plugin-sync': { directory: 'plugin-sync', files: ['paths.mjs','state.mjs','service.mjs','discovery.mjs','http.mjs','runtime','adapters','sync','presets'] },
-  kcs: { directory: 'kcs', files: ['host.mjs','runtime','gateway.mjs','rules.mjs','runtime.mjs','state.mjs','page-service.mjs','request-log.mjs','history.mjs','hooks.mjs','diagnostics.mjs','services.mjs','migration.mjs'] },
+  kcs: { directory: 'kcs', files: ['models','host.mjs','runtime','gateway.mjs','rules.mjs','runtime.mjs','state.mjs','page-service.mjs','request-log.mjs','history.mjs','hooks.mjs','diagnostics.mjs','services.mjs','migration.mjs'] },
   superba: { directory: 'superba', files: ['gateway.mjs', 'rules.mjs', 'runtime.mjs', 'state.mjs', 'page-service.mjs', 'request-log.mjs'] },
 };
 if (!Object.hasOwn(targets, name) || (mode && !['--check', '--package'].includes(mode))) {
@@ -41,6 +41,7 @@ const resources = name === 'plugin-sync' ? {
   'ui/patterns/node-picker/node-picker.css': 'node-picker.css',
   'ui/patterns/settings/settings.css': 'settings.css',
   ...(name === 'kcs' ? {
+    'icons/catalog/catalog.js': 'catalog.js', 'icons/assets': 'icons',
     'ui/patterns/startup/service-recovery.css': 'service-recovery.css',
     'ui/patterns/startup/service-recovery.js': 'service-recovery.js',
     'ui/patterns/settings/form-controls.css': 'form-controls.css',
@@ -97,7 +98,7 @@ try {
   }
   await mkdir(shared);
   await Promise.all(Object.entries(resources).map(([input, output]) => cp(join(root, 'packages', input), join(shared, output), { recursive: true })));
-  if (target.browserOptions) {
+  if (target.browserOptions || name === 'kcs') {
     const catalogPath = join(shared, 'catalog.js');
     const source = await readFile(catalogPath, 'utf8');
     const { agent, provider } = JSON.parse(runInNewContext(source + '\nJSON.stringify(nodeIconRows)'));
@@ -133,6 +134,8 @@ try {
     await Promise.all(shipped.filter(entry => entry.isFile()).map(entry => join(entry.parentPath || entry.path, entry.name))
       .filter(path => !used.has(path.slice(icons.length + 1).replaceAll('\\', '/'))).map(path => rm(path)));
     await rm(join(icons, 'channels'), { recursive: true, force: true });
+  }
+  if (target.browserOptions) {
     // Bun's section comments use paths relative to the process directory.
     process.chdir(root);
     const bundle = await Bun.build({ entrypoints: [join(plugin, 'options', 'browser.js')], target: 'browser', format: 'iife' });

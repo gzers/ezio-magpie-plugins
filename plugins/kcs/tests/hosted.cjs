@@ -116,14 +116,46 @@ async function main() {
       console.log('release request', Date.now());
       assert((await fetch(ctx.release)).ok);
     }
-    await q('provider-title').waitFor();
+    await q('model-matches').waitFor();
     console.log('page usable', Date.now());
     await wait(350);
     await shot('home');
     const menu = readFileSync(ctx.package + '/page/icons/kcs-menu.svg', 'utf8');
     assert(menu.includes('currentColor') && !menu.includes('#'));
     assert(await nav.locator('.nav-pic :is(img,.mask)').isVisible());
-    assert.equal(await q('provider-list').locator('button').count(), 3);
+    const channels = f.locator('#vendor-list .vendor-choice');
+    assert.equal(await channels.count(), 4);
+    await verify('3 / 3', 'model-matches');
+    const limits = () =>
+      JSON.parse(readFileSync(ctx.folder + '/providers.json', 'utf8')).providers.map(
+        (p) => p.contexts?.['gpt-6.3-astra'] ?? null,
+      );
+    const limit = f.locator('#group-test-a [data-key=context]').first();
+    async function checkLimits(expected) {
+      for (let i = 0; i < 100; i++) {
+        if (
+          JSON.stringify(limits()) === JSON.stringify(expected) &&
+          (await q('save-status').textContent()) === '已保存'
+        )
+          return;
+        await wait(100);
+      }
+      assert.deepEqual(limits(), expected);
+      assert.equal(await q('save-status').textContent(), '已保存');
+    }
+    await limit.fill('512K');
+    await limit.press('Enter');
+    await checkLimits([524288, null, null]);
+    await q('workspace-templates').click();
+    await q('tpl-name').waitFor();
+    await shot('templates');
+    await f.locator('#template-detail [data-limit="262144"]').first().click();
+    await q('tpl-save').click();
+    await checkLimits([524288, 262144, 262144]);
+    console.log('host model roundtrip and manual override PASS');
+    await q('workspace-models').click();
+    await channels.nth(1).click();
+    await q('channel-overview').click();
     await q('refresh-providers').click();
     await wait(300);
     await q('run-check').click();
@@ -164,7 +196,8 @@ async function main() {
     assert.equal((await socketTurn(sibling, 'test-a', messages)).status, 200);
     await checkEvent('已恢复');
     assert.equal(await q('restricted-list').locator('details').count(), ctx.release ? 3 : 2);
-    await q('provider-list').locator('button').nth(1).click();
+    await channels.nth(2).click();
+    await q('channel-overview').click();
     await q('run-check').click();
     await verify('准确读回');
     assert.equal(await q('observed-mode').innerText(), 'Magpie 摘要');
@@ -174,7 +207,7 @@ async function main() {
     await verify('单次原生接口', 'check-results');
     await verify('原生压缩项', 'observed-mode');
     await verify('准确读回');
-    await q('provider-list').locator('button').nth(2).click();
+    await channels.nth(3).click();
     await q('channel-native').click();
     await q('enabled').click();
     await q('apply').click();
@@ -183,12 +216,12 @@ async function main() {
     await q('alert-enabled').click();
     await wait(400);
     await q('copy-alerts').click();
-    await f.locator('.vane-node-picker-trigger').click();
-    await f.locator('[data-node-choice=test-b]').click();
-    await f.locator('[data-picker-close]').click();
+    await f.locator('#copy-picker .vane-node-picker-trigger').click();
+    await f.locator('#copy-picker [data-node-choice=test-b]').click();
+    await f.locator('#copy-picker [data-picker-close]').click();
     await q('copy-confirm').click();
     await q('copy-dialog').waitFor({ state: 'hidden' });
-    await q('provider-list').locator('button').nth(1).click();
+    await channels.nth(2).click();
     await q('channel-alerts').click();
     assert(!(await q('alert-enabled').isChecked()));
     await q('open-settings').click();
@@ -200,8 +233,8 @@ async function main() {
     await q('back-to-providers').click();
     await page.reload();
     await nav.click();
-    await q('provider-title').waitFor();
-    await q('provider-list').locator('button').nth(2).click();
+    await q('model-matches').waitFor();
+    await channels.nth(3).click();
     await q('channel-native').click();
     assert(await q('enabled').isChecked());
     await q('channel-alerts').click();
@@ -217,7 +250,7 @@ async function main() {
     await wait(300);
     const standalone = await browser.newPage({ viewport: { width: 320, height: 770 } });
     await standalone.goto(`http://127.0.0.1:${ctx.port}/`);
-    await standalone.locator('#provider-title').waitFor();
+    await standalone.locator('#model-matches').waitFor();
     assert(await standalone.evaluate(() => document.documentElement.scrollWidth <= 320));
     if (path) await standalone.screenshot({ path: `${path}/${ctx.kind}-${ctx.engine}-narrow.png` });
     await standalone.close();

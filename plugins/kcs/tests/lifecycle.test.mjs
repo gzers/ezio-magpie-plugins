@@ -1,3 +1,4 @@
+import manifest from '../package.json' with { type: 'json' };
 import { test, expect } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync, symlinkSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
@@ -77,7 +78,7 @@ test('0.2.0 profile reopens after page handoff; secondary port independently ret
     await gateway.stop(true);
     await until(async () => {
       try {
-        return (await (await fetch(url)).json()).version === '0.2.1';
+        return (await (await fetch(url)).json()).version === manifest.version;
       } catch {
         return false;
       }

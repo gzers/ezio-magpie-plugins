@@ -1,31 +1,46 @@
 import { closeSync, fstatSync, lstatSync, mkdirSync, openSync, renameSync, unlinkSync, writeSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 
-// Magpie's desktop iframe may read images from its own package, but cannot
-// fetch localhost. An inert one-pixel GIF reports a live owner without
-// putting an API key, a profile path or executable code in the public page.
+// WebKit can report the first frame's dimensions instead of the logical
+// screen. Encode both identically. Repeated clear/pixel pairs keep GIF LZW
+// codes at 3 bits. Each heartbeat is a single fixed-size positional write.
+function frame(width, height) {
+  const gif = Buffer.alloc(80);
+  Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAAC', 'base64').copy(gif);
+  gif[6] = gif[24] = width;
+  gif[8] = gif[26] = height;
+  let bit = 0;
+  const emit = (code) => {
+    const n = 31 + (bit >> 3);
+    gif[n] |= code << (bit % 8);
+    gif[n + 1] |= code >> (8 - (bit % 8));
+    bit += 3;
+  };
+  for (let i = 0; i < width * height; i++) { emit(4); emit(1); }
+  emit(5);
+  gif[30] = Math.ceil(bit / 8);
+  gif[32 + gif[30]] = 0x3b;
+  return gif;
+}
+
 export function publishSignal(port, directory, height) {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const file = new URL(`service-v1-${port}.gif`, directory);
   const temp = new URL(`${randomUUID()}.tmp`, directory);
   const fd = openSync(temp, 'wx+', 0o600);
-  const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64');
-  gif.writeUInt16LE(height, 8);
   let tick = 1;
   try {
-    writeSync(fd, gif);
+    writeSync(fd, frame(tick, height));
     renameSync(temp, file);
   } catch (e) {
     closeSync(fd);
     try { unlinkSync(temp); } catch {}
     throw e;
   }
-  // Only the two-byte logical width changes. No temp files, fsyncs or
-  // network calls per tick. A stale image after a crash cannot advance.
+  // A stale image after a crash cannot advance. No per-tick file creation.
   const timer = setInterval(() => {
-    tick = tick % 255 + 1;
-    gif.writeUInt16LE(tick, 6);
-    try { writeSync(fd, gif, 6, 2, 6); }
+    tick = tick % 8 + 1;
+    try { writeSync(fd, frame(tick, height), 0, 80, 0); }
     catch { close(); }
   }, 1500);
   timer.unref();

@@ -1,8 +1,8 @@
 {
   "package": "magpie-kcs",
-  "name": "KCS for Magpie",
+  "name": "Quill（兼容 KCS）",
   "supportedSince": "2026-12-31",
-  "projectUrl": "https://github.com/gzers/magpie-kcs",
+  "projectUrl": "https://github.com/gzers/magpie-quill",
   "minimumVersion": "0.3.1",
   "resources": [
     {
@@ -10,7 +10,7 @@
       "name": "常规设置与通知",
       "scope": "主题、刷新、路径显示和渠道提醒偏好",
       "delivery": "service",
-      "verification": "KCS 配置接口 v1 按字段校验与回读",
+      "verification": "Quill / KCS 配置接口 v1 按字段校验与回读",
       "sourceIds": [
         "kcs-general"
       ]
@@ -20,7 +20,7 @@
       "name": "模型模板与匹配规则",
       "scope": "模型族、版本、条件及手动关联。单独拉取时暂停可能改写参数的自动匹配",
       "delivery": "service",
-      "verification": "KCS 配置接口 v1 按字段校验与回读",
+      "verification": "Quill / KCS 配置接口 v1 按字段校验与回读",
       "sourceIds": [
         "kcs-templates"
       ]
@@ -30,7 +30,7 @@
       "name": "渠道与模型排序",
       "scope": "列表顺序、置顶、厂商组与模型族顺序",
       "delivery": "service",
-      "verification": "KCS 配置接口 v1 按字段校验与回读",
+      "verification": "Quill / KCS 配置接口 v1 按字段校验与回读",
       "sourceIds": [
         "kcs-order"
       ]
@@ -40,7 +40,7 @@
       "name": "渠道图标与个人图库",
       "scope": "KCS 独立覆盖和引用图片，自动时沿用本机图标",
       "delivery": "service",
-      "verification": "KCS 配置接口 v1 按字段校验与回读",
+      "verification": "Quill / KCS 配置接口 v1 按字段校验与回读",
       "sourceIds": [
         "kcs-icons"
       ]
@@ -50,7 +50,7 @@
       "name": "模型参数与覆盖配置",
       "scope": "将通过 Magpie 写入模型参数与全局启停，可能影响其他客户端",
       "delivery": "service",
-      "verification": "KCS 配置接口 v1 按字段校验与回读",
+      "verification": "Quill / KCS 配置接口 v1 按字段校验与回读",
       "sourceIds": [
         "kcs-models"
       ]
@@ -60,7 +60,7 @@
       "name": "渠道上下文策略",
       "scope": "压缩验证偏好与实验规则，本机地址和网关状态不变",
       "delivery": "service",
-      "verification": "KCS 配置接口 v1 按字段校验与回读",
+      "verification": "Quill / KCS 配置接口 v1 按字段校验与回读",
       "sourceIds": [
         "kcs-policies"
       ]
@@ -81,7 +81,7 @@
   "sources": [
     {
       "id": "kcs-general",
-      "location": "KCS 配置接口 v1",
+      "location": "Quill / KCS 配置接口 v1",
       "scope": "主题、刷新、路径显示和渠道提醒偏好",
       "kind": "manifest",
       "include": [
@@ -90,7 +90,7 @@
     },
     {
       "id": "kcs-templates",
-      "location": "KCS 配置接口 v1",
+      "location": "Quill / KCS 配置接口 v1",
       "scope": "模型族、版本、条件及手动关联。单独拉取时暂停可能改写参数的自动匹配",
       "kind": "manifest",
       "include": [
@@ -99,7 +99,7 @@
     },
     {
       "id": "kcs-order",
-      "location": "KCS 配置接口 v1",
+      "location": "Quill / KCS 配置接口 v1",
       "scope": "列表顺序、置顶、厂商组与模型族顺序",
       "kind": "manifest",
       "include": [
@@ -108,7 +108,7 @@
     },
     {
       "id": "kcs-icons",
-      "location": "KCS 配置接口 v1",
+      "location": "Quill / KCS 配置接口 v1",
       "scope": "KCS 独立覆盖和引用图片，自动时沿用本机图标",
       "kind": "manifest",
       "include": [
@@ -117,7 +117,7 @@
     },
     {
       "id": "kcs-models",
-      "location": "KCS 配置接口 v1",
+      "location": "Quill / KCS 配置接口 v1",
       "scope": "将通过 Magpie 写入模型参数与全局启停，可能影响其他客户端",
       "kind": "manifest",
       "include": [
@@ -126,7 +126,7 @@
     },
     {
       "id": "kcs-policies",
-      "location": "KCS 配置接口 v1",
+      "location": "Quill / KCS 配置接口 v1",
       "scope": "压缩验证偏好与实验规则，本机地址和网关状态不变",
       "kind": "manifest",
       "include": [

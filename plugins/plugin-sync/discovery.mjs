@@ -25,10 +25,14 @@ export async function discover(profile, state) {
   const registry = await readJSON(path.join(profile, 'plugins.json'), { plugins: [] });
   const installed = new Set(['magpie-plugin-sync']);
   const packageDirs = new Map();
+  const compatible = new Set();
   for (const entry of registry.plugins) {
     const spec = entry.spec;
     if (typeof spec !== 'string' || entry.off === true || entry.disabled === true) continue;
-    let name = spec.replace(/^github:gzers\/magpie-kcs(?:#.*)?$/i,'magpie-kcs').replace(/^npm:/, '').replace(/@[^@/]+$/, '');
+    let name = spec
+      .replace(/^github:gzers\/(magpie-kcs|magpie-quill)(?:#.*)?$/i, '$1')
+      .replace(/^npm:/, '')
+      .replace(/@[^@/]+$/, '');
     if (path.isAbsolute(spec) || spec.startsWith('file:')) {
       try {
         let folder = spec.replace(/^file:(\/\/)?/, '');
@@ -37,6 +41,13 @@ export async function discover(profile, state) {
         packageDirs.set(name, folder);
       } catch {
         continue;
+      }
+    }
+    if (name === 'magpie-quill' || name === 'magpie-kcs') {
+      compatible.add(name);
+      if (name === 'magpie-quill') {
+        packageDirs.set('magpie-kcs', packageDirs.get(name) || path.join(profile, 'plugins', 'node_modules', name));
+        name = 'magpie-kcs';
       }
     }
     if (typeof name === 'string' && /^(@[\w.-]+\/)?[\w.-]+$/.test(name)) installed.add(name);
@@ -61,19 +72,28 @@ export async function discover(profile, state) {
     items.map(async (item) => {
       const sources = await Promise.all(
         item.sources.map(async (source) => {
-          if(item.adapter==='kcs-config') return {...source, location:path.join(profile,'kcs'), automatic:path.join(profile,'kcs'),reason:'',mode:'KCS 配置接口'};
+          if (item.adapter === 'kcs-config')
+            return {
+              ...source,
+              location: path.join(profile, 'kcs'),
+              automatic: path.join(profile, 'kcs'),
+              reason: '',
+              mode: 'Quill / KCS 配置接口',
+            };
           const override = state.bindings[bindingKey(item.package, source.id)];
           const localManifest = source.kind === 'manifest';
-          const automatic = localManifest ? path.join(profile, 'plugin-sync', 'device.json')
-            : source.file && item.root?.type === 'profile' ? path.join(profile, item.root.relative, source.file) : '';
+          const automatic = localManifest
+            ? path.join(profile, 'plugin-sync', 'device.json')
+            : source.file && item.root?.type === 'profile'
+              ? path.join(profile, item.root.relative, source.file)
+              : '';
           const location = localManifest ? automatic : override || automatic;
           let reason = '';
           if (!location) reason = '待绑定';
           else {
             try {
               const stat = await fs.lstat(location);
-              if (source.kind === 'directory' ? !stat.isDirectory() : !stat.isFile())
-                throw Error('路径类型不匹配');
+              if (source.kind === 'directory' ? !stat.isDirectory() : !stat.isFile()) throw Error('路径类型不匹配');
               await fs.access(location, constants.R_OK);
             } catch (error) {
               // These Magpie files are created on first restore in a new profile.
@@ -99,23 +119,36 @@ export async function discover(profile, state) {
           };
         }),
       );
-      const installedDirectory = packageDirs.get(item.package) || path.join(profile, 'plugins', 'node_modules', item.package);
+      const installedDirectory =
+        packageDirs.get(item.package) || path.join(profile, 'plugins', 'node_modules', item.package);
       let installedVersion;
       if (item.minimumVersion) {
         const manifest = await readJSON(path.join(installedDirectory, 'package.json'), {}).catch(() => ({}));
-        installedVersion = manifest?.name === item.package && typeof manifest.version === 'string' ? manifest.version : '';
+        installedVersion =
+          manifest?.name ===
+            (item.adapter === 'kcs-config' && compatible.has('magpie-quill') ? 'magpie-quill' : item.package) &&
+          typeof manifest.version === 'string'
+            ? manifest.version
+            : '';
       }
       return {
         ...item,
         sources,
-        ...(['vane-backup','kcs-config'].includes(item.adapter) && { installedDirectory }),
-        ...(item.adapter==='kcs-config' && !await fs.stat(path.join(installedDirectory,'models','sync.mjs')).then(s=>s.isFile(),()=>false) && {unavailable:'当前 KCS 缺少配置同步接口，请升级。'}),
+        ...(['vane-backup', 'kcs-config'].includes(item.adapter) && { installedDirectory }),
+        ...(item.adapter === 'kcs-config' &&
+          !(await fs.stat(path.join(installedDirectory, 'models', 'sync.mjs')).then(
+            (s) => s.isFile(),
+            () => false,
+          )) && { unavailable: '当前 Quill / KCS 缺少配置同步接口，请升级。' }),
+        ...(item.adapter === 'kcs-config' &&
+          compatible.size > 1 && { unavailable: '请只启用 Quill 或 KCS 中的一个。' }),
         ...(installedVersion !== undefined && { installedVersion }),
-        ...(item.minimumVersion && !Bun.semver.satisfies(installedVersion, `>=${item.minimumVersion}`) && {
-          unavailable: installedVersion
-            ? `本机 ${item.package} ${installedVersion} 未达到同步所需版本。请更新到 ${item.minimumVersion} 及以上。`
-            : `尚未确认本机 ${item.package} 的安装版本。安装或更新到 ${item.minimumVersion} 及以上后再同步。`,
-        }),
+        ...(item.minimumVersion &&
+          !Bun.semver.satisfies(installedVersion, `>=${item.minimumVersion}`) && {
+            unavailable: installedVersion
+              ? `本机 ${item.package} ${installedVersion} 未达到同步所需版本。请更新到 ${item.minimumVersion} 及以上。`
+              : `尚未确认本机 ${item.package} 的安装版本。安装或更新到 ${item.minimumVersion} 及以上后再同步。`,
+          }),
       };
     }),
   );

@@ -164,7 +164,7 @@ export async function createService(
       otherPlugins: otherDevicePlugins(items, s.devices, s.id),
       devices,
       catalog,
-      version: '0.7.4',
+      version: '0.7.5',
     };
   }
   async function checkedBindings(item, changes) {
@@ -368,7 +368,7 @@ export async function createService(
     try {
       await log.finish(pending, store);
     } catch (error) {
-      if(error.message.startsWith('KCS 恢复失败'))throw error;
+      if(error.message.startsWith('Quill / KCS 恢复失败'))throw error;
       throw pendingResult('本机应用进度待核对。', error);
     }
     return { ...recent, issues };

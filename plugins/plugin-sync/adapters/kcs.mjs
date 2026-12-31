@@ -4,10 +4,10 @@ import { unpack, packed } from '../sync/files.mjs';
 import { discover } from '../discovery.mjs';
 export const kcsResource = (id) => id.startsWith('kcs-');
 export async function api(item) {
-  if (!item || item.unavailable || item.adapter !== 'kcs-config') throw Error('KCS 未启用或版本不兼容');
+  if (!item || item.unavailable || item.adapter !== 'kcs-config') throw Error('Quill / KCS 未启用或版本不兼容');
   const mod = await import(pathToFileURL(path.join(item.installedDirectory, 'models', 'sync.mjs')).href);
   if (mod.version !== 1 || !['snapshot', 'plan', 'commit'].every((k) => typeof mod[k] === 'function'))
-    throw Error('KCS 配置接口不兼容');
+    throw Error('Quill / KCS 配置接口不兼容');
   return mod;
 }
 export function readGroup(row, entry) {
@@ -18,7 +18,7 @@ export function readGroup(row, entry) {
     'kcs-' + value.group !== row.resource ||
     value.version !== 1
   )
-    throw Error('KCS 配置格式或版本不受支持');
+    throw Error('Quill / KCS 配置格式或版本不受支持');
   return value;
 }
 export function encode(value) {
@@ -28,7 +28,7 @@ export async function prepareKcs(profile, item, pulls, revision, base) {
   const lib = await api(item);
   const docs = pulls.map((row) => readGroup(row, row.entry));
   const p = lib.plan(profile, docs);
-  if (p.revision !== revision) throw Error('KCS 配置已变化，请重新预览');
+  if (p.revision !== revision) throw Error('Quill / KCS 配置已变化，请重新预览');
   for (const row of pulls) {
     const group = row.resource.slice(4);
     const local = packed(encode(p.documents[group])).hash;
@@ -39,13 +39,13 @@ export async function prepareKcs(profile, item, pulls, revision, base) {
 export async function changeKcs(op, undo, dry) {
   const items = await discover(op.profile, { bindings: {}, rules: { custom: [] } });
   const item = items.find((i) => i.adapter === 'kcs-config');
-  if (item?.installedDirectory !== op.directory) throw Error('KCS 安装位置已变，请重新预览');
+  if (item?.installedDirectory !== op.directory) throw Error('Quill / KCS 安装位置已变，请重新预览');
   const lib = await api(item);
   try {
     lib.commit(op.profile, undo ? op.after : op.before, undo ? op.before : op.after, dry);
   } catch (e) {
     throw Error(
-      'KCS 恢复失败 · ' +
+      'Quill / KCS 恢复失败 · ' +
         (e.model ? e.model + ' ' + e.operation + ' · ' : '') +
         ({
           configuration_changed: '本机已修改，请重新预览',
@@ -72,7 +72,7 @@ export async function describe(profile, items, local, remote, rows, base, issues
       const pending = previous.missing || [],
         retry = pending.some((k) => known.has(k));
       if (here === previous.local && there === previous.remote && !retry && !restore) {
-        if (pending.length) issues.push('KCS · 待匹配 ' + pending.join('、') + '，补齐后重新预览');
+        if (pending.length) issues.push('Quill / KCS · 待匹配 ' + pending.join('、') + '，补齐后重新预览');
         rows.splice(i, 1);
         continue;
       }
@@ -101,7 +101,7 @@ export async function describe(profile, items, local, remote, rows, base, issues
         }
       }
     } catch {
-      issues.push('KCS · ' + row.resource + ' 格式或版本不兼容，已跳过');
+      issues.push('Quill / KCS · ' + row.resource + ' 格式或版本不兼容，已跳过');
       rows.splice(i, 1);
     }
   }

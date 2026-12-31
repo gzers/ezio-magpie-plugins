@@ -1,0 +1,338 @@
+<!doctype html>
+<html data-starting lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--KCS_CONTROL-->
+  <title>Quill · 渠道模型</title>
+  <link rel="icon" href="icons/quill-color.svg">
+  <link rel="stylesheet" href="shared/theme.css">
+  <link rel="stylesheet" href="shared/tokens.css">
+  <link rel="stylesheet" href="shared/surfaces.css">
+  <link rel="stylesheet" href="shared/select.css">
+  <link rel="stylesheet" href="shared/settings.css">
+  <link rel="stylesheet" href="shared/node-picker.css">
+  <link rel="stylesheet" href="shared/theme-picker.css">
+  <link rel="stylesheet" href="shared/startup.css">
+  <link rel="stylesheet" href="shared/form-controls.css">
+  <link rel="stylesheet" href="shared/buttons.css">
+  <link rel="stylesheet" href="shared/activity.css">
+  <link rel="stylesheet" href="shared/notifications.css">
+  <link rel="stylesheet" href="shared/glass.css">
+  <link rel="stylesheet" href="profiles.css">
+  <link rel="stylesheet" href="gateway-status.css">
+  <link rel="stylesheet" href="request-log.css">
+  <link rel="stylesheet" href="settings-shell.css">
+  <link rel="stylesheet" href="channel-check.css">
+  <link rel="stylesheet" href="channel-options.css">
+  <link rel="stylesheet" href="workspace.css">
+  <script src="shared/startup.js" defer></script>
+  <script src="shared/theme.js" defer></script>
+  <script src="shared/select.js" defer></script>
+  <script src="shared/node-picker.js" defer></script>
+  <script src="shared/notifications.js" defer></script>
+  <script src="shared/activity.js" defer></script>
+  <link rel="stylesheet" href="models.css">
+  <link rel="stylesheet" href="visibility.css">
+  <link rel="stylesheet" href="template-editor.css">
+  <link rel="stylesheet" href="shared/help-tip.css">
+  <link rel="stylesheet" href="field-help.css">
+  <script src="messages.js" defer></script>
+  <script src="shared/help-tip.js" defer></script>
+  <script src="field-help.js" defer></script>
+  <script src="shared/catalog.js" defer></script>
+  <script src="template-rules.js" defer></script>
+  <script src="template-editor.js" defer></script>
+  <script src="visibility.js" defer></script>
+  <script src="models.js" defer></script>
+  <script src="settings.js" defer></script>
+</head>
+<body data-vane-components>
+  <section class="plugin-startup" data-plugin-startup aria-label="Quill 启动状态">
+    <span class="loader-mark startup-mark" hidden aria-hidden="true"><img src="icons/quill-color.svg" alt=""></span>
+    <p role="status">正在读取供应商…</p><a href="" data-startup-retry hidden>重试</a>
+  </section>
+  <svg width="0" height="0" aria-hidden="true" class="theme-symbols">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 3-.6 2.4-2 .9-2.2-1.1-2 2 1.1 2.2-.9 2L1 12v2l2.4.6.9 2-1.1 2.2 2 2 2.2-1.1 2 .9L10 23h3l.6-2.4 2-.9 2.2 1.1 2-2-1.1-2.2.9-2L22 14v-2l-2.4-.6-.9-2 1.1-2.2-2-2-2.2 1.1-2-.9L13 3Z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="2.9"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-13.7-4L4 8m0-5v5h5m-5 6a8 8 0 0 0 13.7 4l2.3-2m0 5v-5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+    <symbol id="i-system" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></g></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3.8" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M4.8 4.8l1.4 1.4m11.6 11.6 1.4 1.4M4.8 19.2l1.4-1.4M17.8 6.2l1.4-1.4"
+          />
+        </g>
+      </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          d="M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z"
+        />
+      </symbol>
+  </svg>
+  <header class="appbar">
+    <div class="appbrand"><img src="icons/quill-color.svg" alt="">Quill</div>
+    <small class="offline-label"><span id="version"></span></small>
+    <nav id="workspace-tabs" class="vane-options-tabs" role="tablist" aria-label="Quill 工作区">
+      <button id="workspace-models" type="button" role="tab" aria-controls="model-page" aria-selected="true" data-workspace="models">渠道模型</button>
+      <button id="workspace-templates" type="button" role="tab" aria-controls="template-page" aria-selected="false" tabindex="-1" data-workspace="templates">模型模板</button>
+    </nav>
+    <div class="appbar-actions" role="group" aria-label="插件操作">
+      <button id="theme" class="vane-button vane-button-icon" type="button" aria-label="本页主题" popovertarget="theme-picker"><svg aria-hidden="true"><use href="#i-system" /></svg></button>
+      <button id="open-settings" class="vane-button vane-button-icon" type="button" title="设置" aria-label="设置" aria-haspopup="dialog" aria-controls="settings-view" aria-expanded="false"><svg aria-hidden="true"><use href="#i-settings" /></svg></button>
+      <div id="theme-picker" popover="auto" role="group" aria-label="本页主题">
+        <button type="button" data-theme-choice="system"><svg aria-hidden="true"><use href="#i-system" /></svg>跟随系统</button>
+        <button type="button" data-theme-choice="light"><svg aria-hidden="true"><use href="#i-sun" /></svg>浅色</button>
+        <button type="button" data-theme-choice="dark"><svg aria-hidden="true"><use href="#i-moon" /></svg>深色</button>
+      </div>
+    </div>
+  </header>
+  <main id="kcs-home">
+    <div id="model-message" hidden role="status"></div>
+    <div id="event-bar" class="preview-action" hidden><span role="status"></span><button class="vane-button" id="event-link">查看记录</button><button class="vane-button" id="event-dismiss">关闭</button></div>
+    <section id="no-providers" class="vane-settings-section" hidden>
+      <h2>暂无供应商</h2><p class="helper">在 Magpie 的「供应商」中添加账号和模型，再刷新此页。</p>
+    </section>
+    <section id="model-page" role="tabpanel" aria-labelledby="workspace-models">
+      <aside class="vane-settings-section" id="model-sidebar">
+        <header class="rail-heading"><h2>渠道 <small id="vendor-total"></small></h2><button type="button" id="sort-channels" data-tip-key="channel.order" class="vane-button" aria-haspopup="dialog">渠道排序</button></header>
+        <div id="client-picker"><span class="help-caption"><label for="visibility-client">客户端</label><button type="button" data-help-key="visibility.client"></button></span><select id="visibility-client" aria-label="客户端模型列表"><option>Codex</option><option>Claude Code</option><option>OpenCode</option></select></div>
+        <input class="vane-input" id="vendor-search" aria-label="搜索渠道" type="search" placeholder="搜索渠道">
+        <div id="vendor-list"></div>
+        <div id="vendor-compact"><select id="vendor-select" aria-label="选择渠道"></select></div>
+      </aside>
+      <div id="channel-workspace">
+    <section id="channel-page" hidden>
+    <div id="provider-workspace">
+      <article id="channel-check" aria-labelledby="provider-title">
+        <section class="vane-settings-section channel-basics">
+          <header class="profile-heading">
+            <button type="button" class="vane-button" id="change-channel-icon" aria-haspopup="dialog" aria-label="更换渠道图标" title="更换图标"><img alt="" id="provider-icon" width="32" height="32"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 11 11 2l3 3-9 9H2z"/></svg></button>
+            <div class="profile-name"><div><h1 id="provider-title" tabindex="-1"></h1><span id="check-route"></span></div><div id="channel-endpoint"></div></div>
+            <button id="restore-channel-icon" type="button" class="vane-button" hidden>恢复自动图标</button>
+          </header>
+          <p class="helper" data-copy-key="channel.scope"></p>
+          <div id="channel-visibility" class="vane-setting-row">
+            <div><span class="help-caption"><strong id="visibility-label"></strong><button type="button" data-help-key="visibility.channel"></button></span><small id="visibility-hint"></small></div>
+            <span id="visibility-summary"></span><input type="checkbox" role="switch" id="visibility-toggle" aria-describedby="visibility-hint visibility-summary">
+          </div>
+          <p id="channel-warning" hidden>产生原生压缩项后，需由原账号或 Key 接续。关闭原生压缩不会解除已有对话的限制。</p>
+          <div class="channel-item"><button id="channel-overview" type="button" class="channel-toggle" aria-expanded="false" aria-controls="view-overview"><span>压缩验证</span><small id="channel-compression"></small></button>
+        <div id="view-overview" class="channel-stack" role="region" aria-labelledby="channel-overview" hidden>
+          <section class="provider-summary">
+            <div class="access-heading">
+              <div class="provider-route"><span id="overview-entry">Codex</span><span aria-hidden="true" id="overview-arrow">→</span><span>Magpie · <span id="main-port"></span></span><span aria-hidden="true">→</span><span id="provider-host"></span></div>
+              <div class="check-actions">
+                <button id="check-log" type="button" class="vane-button">查看日志</button>
+                <button id="cancel-check" type="button" class="vane-button" hidden>取消</button>
+                <button id="run-check" class="vane-button" type="button" data-tone="primary">验证渠道</button>
+              </div>
+            </div>
+            <div class="vane-setting-row"><span><strong><span class="help-caption"><label for="check-model">验证模型</label><button type="button" data-help-key="channel.verify"></button></span></strong><small>只用于测试，不改变 Codex 当前模型。</small></span><select id="check-model" aria-label="验证模型"></select></div>
+            <div class="vane-setting-row"><span><strong><span class="help-caption"><label for="check-mode">压缩入口</label><button type="button" data-help-key="channel.mode"></button></span></strong><small data-copy-key="channel.billing"></small></span><select id="check-mode" aria-label="压缩入口"><option value="trigger">沿用 Magpie 设置</option><option value="single">单次原生接口</option></select></div>
+            <div id="access-results" class="provider-metrics"></div>
+            <p id="check-feedback" class="helper" role="status"></p>
+          </section>
+          <section class="compression-report" aria-labelledby="compression-title">
+            <header class="report-heading"><h2 id="compression-title">压缩与续聊</h2><small id="last-checked"></small></header>
+            <div class="compression-overview">
+              <div><span>Magpie 设置</span><strong id="configured-mode"></strong></div>
+              <div><span>最近一次验证产物</span><strong id="observed-mode"></strong></div>
+            </div>
+            <p id="native-warning" hidden>原生压缩已开启。产生原生压缩项后，该对话需由原账号或 Key 继续。关闭开关也不会解除已有的限制。</p>
+            <table class="compression-table">
+              <thead><tr><th scope="col">验证方式</th><th scope="col">压缩结果</th><th scope="col">续聊读回</th></tr></thead>
+              <tbody id="check-results"></tbody>
+            </table>
+            <p id="check-reason" class="helper"></p>
+            <div id="continuity"><strong id="continuity-title"></strong><p id="continuity-help"></p></div>
+          </section>
+          <details class="host-guide"><summary>在 Magpie 中设置</summary>
+            <dl>
+              <dt>账号、模型与推理地址</dt><dd>供应商 → 编辑对应供应商。自定义供应商的主协议使用 API 地址。其他协议在「更多端点」中设置。</dd>
+              <dt>压缩方式与阈值</dt><dd>供应商 → 编辑 → 高级 → 压缩。支持的渠道可勾选「Codex 在此服务商上原生压缩」。关闭后默认由 Magpie 生成摘要。「压缩阈值」和「上下文窗口」在同一区域。</dd>
+              <dt>账号调度与模型测试</dt><dd>供应商 → 编辑 → 高级 → 路由／会话保持，用于设置普通请求的账号调度。在供应商的模型列表使用「测试模型」检查推理连通性。</dd>
+              <dt>查看完整记录</dt><dd>在 Magpie 的会话、用量和路由记录中核对实际账号与传输协议。在 Codex 中选择模型或新开对话。</dd>
+            </dl>
+          </details>
+        </div>
+          </div>
+          <div class="channel-item"><button id="channel-native" type="button" class="channel-toggle" aria-expanded="false" aria-controls="view-native"><span>原生上下文</span><small id="channel-native-state"></small></button>
+        <div id="view-native" class="channel-stack" role="region" aria-labelledby="channel-native" hidden>
+          <section class="channel-stack" id="native-form">
+            <header class="report-heading"><h2>历史与笔记 <small class="experiment">实验性</small></h2><button id="copy-native" class="vane-button" type="button">应用到其他渠道</button></header>
+            <label class="vane-setting-row"><span><strong>启用原生历史与笔记</strong><small>仅限已接入实验网关的新对话。Krill 原生读写尚未验证通过。</small></span><input id="enabled" type="checkbox" role="switch"></label>
+            <div class="vane-setting-row"><span><strong><span class="help-caption"><label for="endpoint">原生工具后端</label><button type="button" data-help-key="channel.native"></button></span></strong><small>普通推理及压缩继续使用 Magpie 的供应商配置。</small></span><select id="endpoint" aria-label="原生工具后端"><option value="inherit">源供应商地址</option><option value="custom">自定义地址</option></select></div>
+            <label id="custom-field" hidden><span>后端地址</span><input id="address" class="vane-input" type="url" aria-describedby="address-info native-status" placeholder="https://…/backend-api/codex" autocomplete="off" spellcheck="false"></label>
+            <p class="helper" id="address-info"></p>
+            <footer class="runbar"><span id="native-status" role="status"></span><div><button type="button" id="discard" class="vane-button">撤销更改</button><button id="apply" class="vane-button" data-tone="primary" type="button">保存</button></div></footer>
+          </section>
+          <section class="channel-stack" id="native-tools"><h2>实验接入条件</h2><p class="helper" id="native-reasons"></p><p class="helper">需要 Codex 开启原生历史扩展并使用已配置的 Krill 账号。上次国内极速实测中，历史查询和笔记读写均返回 404。网关收到推理请求不代表工具可用。</p><div class="check-actions"><button class="vane-button" id="go-gateway">查看网关</button><button class="vane-button" id="native-log">查看日志</button></div></section>
+        </div>
+          </div>
+          <div class="channel-item"><button id="channel-restricted" type="button" class="channel-toggle" aria-expanded="false" aria-controls="view-restricted"><span>受限对话</span><small id="restricted-count"></small></button>
+        <section id="view-restricted" class="channel-stack" role="region" aria-labelledby="channel-restricted" hidden>
+          <header class="report-heading"><h2><span class="help-caption">需原账号接续<button type="button" data-help-key="channel.resume"></button></span></h2><button class="vane-button" type="button" id="restrictions-log">查看日志</button></header>
+          <p class="helper">只列出能确认压缩来源的对话。换模型时需继续使用能读取原压缩项的账号或 Key。</p>
+          <div id="restricted-list"></div>
+          <p id="restricted-empty" hidden>暂无已确认的受限对话</p>
+          <p id="restricted-privacy" class="helper"></p>
+        </section>
+          </div>
+          <div class="channel-item"><button id="channel-alerts" type="button" class="channel-toggle" aria-expanded="false" aria-controls="view-alerts"><span>对话提醒</span><small id="alert-state"></small></button>
+        <div id="view-alerts" class="channel-stack" role="region" aria-labelledby="channel-alerts" hidden>
+          <section class="channel-stack" id="alert-preferences">
+            <header class="report-heading"><h2><span class="help-caption">渠道通知<button type="button" data-help-key="channel.alerts"></button></span></h2><button id="copy-alerts" class="vane-button" type="button">应用到其他渠道</button></header>
+            <label class="vane-setting-row"><span><strong>启用渠道通知</strong><small>仅在 Quill 页面显示，关闭后仍保留接续记录。</small></span><input type="checkbox" role="switch" id="alert-enabled" data-alert="enabled"></label>
+            <label class="vane-setting-row"><span><strong>首次原生压缩</strong><small>每个对话只提醒一次，提示换账号后的接续限制。</small></span><input type="checkbox" role="switch" data-alert="first"></label>
+            <label class="vane-setting-row"><span><strong>对话接续失败</strong><small>确认由压缩项归属冲突引起时，提示如何恢复。</small></span><input type="checkbox" role="switch" data-alert="conflict"></label>
+            <label class="vane-setting-row"><span><strong>对话恢复接续</strong><small>原账号成功接续后提醒，已有压缩项仍需原账号。</small></span><input type="checkbox" role="switch" data-alert="recovered"></label>
+          </section>
+          <p class="helper">提醒仅在页面可见时显示。记录保留匿名编号，不读取对话标题。</p>
+        </div>
+          </div>
+        </section>
+      </article>
+    </div>
+    </section>
+      <section id="model-table" class="vane-settings-section">
+        <header id="work-head"><div><h1 id="work-title">渠道模型</h1><span id="work-count"></span></div><div class="sync-tools"><small id="sync-state" role="status"></small><button id="refresh-providers" data-compact-activity class="vane-button vane-button-icon" type="button" title="刷新渠道并自动匹配模板，不发起验证" aria-label="刷新渠道并自动匹配模板"><svg aria-hidden="true"><use href="#i-refresh" /></svg></button><button id="sort-models" data-tip-key="model.order" class="vane-button" aria-haspopup="dialog">模型排序</button><button id="new-model" class="vane-button" data-tone="primary">＋ 添加模型</button></div></header>
+        <div id="model-filters"><input class="vane-input" type="search" id="model-search" aria-label="搜索模型" placeholder="搜索模型名称或 ID">
+          <select id="model-filter" aria-label="筛选模型"><option value="all">全部模型</option><option value="custom">已自定义</option><option value="fast">原生 Fast</option><option value="ultra">原生 Ultrafast</option><option value="enhanced">请求增强</option><option value="shown">可见模型</option><option value="hidden">全部隐藏项</option><option value="manual">单独隐藏</option><option value="channel">随渠道隐藏</option><option value="off">全局禁用</option></select>
+        </div>
+        <div class="model-hint kcs-scope"><button class="vane-button" type="button" id="config-scope" aria-haspopup="dialog">生效范围</button><span data-copy-key="model.scope"></span></div>
+        <p id="inline-note"><span id="save-status" role="status"></span><span>直接编辑 · 拖动左侧手柄排序</span><span id="field-tip">清空输入可恢复继承</span><button type="button" id="model-matches" aria-haspopup="dialog" title="查看模板关联详情与撤销"></button></p>
+        <div id="selection-bar" hidden><div id="model-summary"></div><div id="batch-list" role="group" aria-label="批量调整客户端列表" hidden><span id="batch-client"></span><button type="button" class="vane-button" id="batch-show"></button><button type="button" class="vane-button" id="batch-hide"></button></div><button class="vane-button" id="batch">批量配置</button><button class="vane-button" id="use-template" data-tone="primary">套用模板</button></div>
+        <div id="model-rows"></div>
+      </section>
+      </div>
+    </section>
+    <section id="template-page" role="tabpanel" aria-labelledby="workspace-templates" hidden>
+      <aside class="vane-settings-section" id="template-sidebar">
+        <header class="rail-heading"><h2>模型模板 <small id="template-total"></small></h2><div class="tpl-actions"><button type="button" class="vane-button" id="sort-templates" data-tip-key="template.order" aria-haspopup="dialog">模板排序</button><button type="button" class="vane-button" id="make-template" data-tone="primary">＋ 新建</button></div></header>
+        <input type="search" class="vane-input" id="template-search" aria-label="搜索模板" placeholder="搜索模板、规则或配置">
+        <nav id="template-nav" aria-label="模板与匹配状态"></nav>
+        <div id="library-templates"></div>
+      </aside>
+      <div id="template-detail"></div>
+    </section>
+  </main>
+  <dialog id="model-editor" aria-labelledby="model-editor-title"><header><h2 id="model-editor-title"></h2><button class="vane-button vane-button-icon" aria-label="关闭" id="model-close">×</button></header><div id="model-fields"></div><p id="model-error" role="alert" hidden></p><footer id="model-footer"></footer></dialog>
+  <dialog id="confirm-change" aria-labelledby="confirm-label"><h2 id="confirm-label">确认变更</h2><p class="helper">如果 Codex 仍使用当前实验地址，变更后它会失去连接。先将客户端恢复到 Magpie 主入口。</p><div class="check-actions"><button value="cancel" class="vane-button">取消</button><button value="ok" class="vane-button" data-tone="primary">已确认，继续</button></div></dialog>
+  <dialog id="copy-dialog" aria-labelledby="copy-title">
+    <h2 id="copy-title">应用到其他渠道</h2>
+    <p class="helper" id="copy-summary"></p>
+    <div id="copy-picker"></div>
+    <p class="helper" id="copy-exclusions"></p>
+    <div id="copy-diff" aria-label="待应用的变更" hidden></div>
+    <p id="copy-warning" role="status"></p>
+    <footer class="check-actions"><button type="button" id="copy-cancel" class="vane-button">取消</button><button type="button" id="copy-confirm" class="vane-button" data-tone="primary" disabled>确认应用</button></footer>
+  </dialog>
+  <dialog id="settings-view" data-plugin-settings aria-labelledby="settings-title">
+    <header class="vane-options-head vane-settings-width">
+      <div class="vane-options-heading">
+        <button id="back-to-providers" class="vane-settings-back" type="button" aria-label="返回供应商" title="返回供应商"><svg aria-hidden="true"><use href="#i-back" /></svg></button>
+        <h2 id="settings-title">设置</h2>
+      </div>
+      <div class="vane-options-tabs settings-tabs" role="tablist" aria-label="插件设置分类">
+        <button type="button" role="tab" id="tab-general" aria-selected="true" aria-controls="panel-general">常规</button>
+        <button type="button" role="tab" id="tab-gateway" aria-selected="false" aria-controls="panel-gateway" tabindex="-1">网关</button>
+        <button type="button" role="tab" id="tab-log" aria-selected="false" aria-controls="panel-log" tabindex="-1">日志</button>
+        <button type="button" role="tab" id="tab-about" aria-selected="false" aria-controls="panel-about" tabindex="-1">关于</button>
+      </div>
+    </header>
+    <div class="vane-options-content">
+      <div class="vane-settings-stack vane-settings-width">
+        <div id="panel-general" role="tabpanel" aria-labelledby="tab-general" class="general-settings">
+          <section class="vane-settings-section">
+            <header class="section-bar"><h2>供应商状态</h2></header>
+            <div class="vane-setting-row">
+              <span><strong><span class="help-caption"><label for="provider-refresh">自动刷新间隔</label><button type="button" data-help-key="settings.refresh"></button></span></strong><small>首页可见时更新 Magpie 配置与已有记录。不会自动发起验证。</small></span>
+              <select id="provider-refresh" aria-label="自动刷新间隔">
+                <option value="15">15 秒</option>
+                <option value="30" selected>30 秒</option>
+                <option value="60">60 秒</option>
+                <option value="0">关闭定时刷新</option>
+              </select>
+            </div>
+            <label class="vane-setting-row"><span><strong>显示请求路径</strong><small>在压缩结果中显示接口路径或触发方式。</small></span><input type="checkbox" role="switch" id="show-paths" checked></label>
+          </section>
+          <section class="vane-settings-section">
+            <header class="section-bar"><h2>外观</h2></header>
+            <div class="vane-setting-row" role="radiogroup" aria-labelledby="general-theme-label">
+              <strong id="general-theme-label"><span class="help-caption">默认主题<button type="button" data-help-key="settings.theme"></button></span></strong>
+              <div class="vane-setting-choices">
+                <label><input type="radio" name="general-theme" value="system" data-default-theme checked><span>跟随系统</span></label>
+                <label><input type="radio" name="general-theme" value="light" data-default-theme><span>浅色</span></label>
+                <label><input type="radio" name="general-theme" value="dark" data-default-theme><span>深色</span></label>
+              </div>
+            </div>
+          </section>
+          <section class="vane-settings-section"><h2>本机配置</h2><p class="helper" data-copy-key="channel.scope"></p>
+          <div class="vane-setting-row"><span class="help-caption">供应商图标<button type="button" data-help-key="channel.icon"></button></span><span>手动覆盖只在 Quill 生效</span></div>
+          <div class="vane-setting-row"><span class="help-caption">Plugin Sync 同步范围<button type="button" data-help-key="settings.sync"></button></span><span>按需安装</span></div>
+          <p class="helper" data-copy-key="settings.guide"></p></section>
+          <section class="vane-settings-section"><h2>模型与命令行</h2>
+          <p class="helper">读取与刷新时自动使用已启用的模板，手动值优先。内置模型族默认继承宿主规格。模型排序和置顶仅在 Quill 内生效。</p>
+          <p class="helper">运行 <code>magpie tools</code> 查看实际命令前缀。下列示例使用 quill，安装目录不同可能显示 magpie-quill。<code>magpie tool quill_models_list</code> 查询模型，<code>magpie tool quill_templates_list</code> 查看模板。先用 kcs_models_preview 预览，再用当前 revision 执行 kcs_models_apply 或 kcs_models_undo。</p></section>
+        </div>
+        <section class="gateway-card vane-settings-section" id="panel-gateway" role="tabpanel" aria-labelledby="tab-gateway" hidden>
+          <header class="section-bar"><h2 id="gateway-title"><span class="help-caption">独立网关<button type="button" data-help-key="gateway.entry"></button></span> <small class="experiment">实验性</small></h2><button id="check-gateway" class="vane-button" type="button">检查状态</button></header>
+          <p class="helper">日常使用 Magpie 主入口。实验网关仅用于原生工具，不会修改 Codex 地址。</p>
+          <p class="helper copy-warning" data-copy-key="gateway.stop"></p>
+          <div class="gateway-details">
+            <label class="vane-setting-row"><span><strong>启动 Quill 网关</strong><small>所有渠道共用一个端口。启动后仍需让 Codex 使用此入口。</small></span><input type="checkbox" role="switch" id="gateway-enabled"></label>
+            <div class="vane-setting-row"><span><strong>监听状态</strong><small>旧版入口只接收 HTTP，Magpie 到上游仍可使用 WS。</small></span><span class="connection-state" id="gateway-state" role="status"></span></div>
+            <div class="vane-setting-row"><span><strong>最近请求</strong><small id="connection-detail"></small></span><span class="connection-state" id="connection-state"></span></div>
+          </div>
+          <p id="restore-feedback" class="helper" role="status"></p>
+          <div class="gateway-entry">
+            <strong id="endpoint-label">Quill 实验地址</strong>
+            <div class="gateway-url-row">
+              <code id="gateway-url" aria-labelledby="endpoint-label" tabindex="0"></code>
+              <button class="vane-button" id="copy-gateway-url" type="button">复制地址</button>
+            </div>
+            <p id="gateway-url-feedback" class="helper" role="status" hidden></p>
+            <p class="helper">兼容 /superba/backend-api/codex 和 /backend-api/codex。停用或改端口前，请确认日常客户端已使用 Magpie 主入口。</p>
+          </div>
+          <details class="gateway-advanced">
+            <summary>高级</summary>
+            <label class="vane-setting-row"><span><strong>随 Magpie 自动启动</strong><small>下次打开 Magpie 时启动网关。手动关闭网关后，此选项仍保留。</small></span><input id="gateway-autostart" type="checkbox" role="switch"></label>
+            <div id="gateway-port-form">
+              <div class="vane-setting-row"><span><strong><span class="help-caption"><label for="gateway-port">监听端口</label><button type="button" data-help-key="gateway.port"></button></span></strong><small>默认 43692。所有渠道共用此端口。</small></span><input id="gateway-port" class="gateway-input vane-input" type="text" inputmode="numeric" value="43692" aria-describedby="gateway-port-feedback" autocomplete="off"></div>
+              <div class="gateway-port-actions">
+                <p id="gateway-port-feedback" class="helper" role="status"></p>
+                <button class="vane-button" id="apply-gateway-port" data-tone="primary" type="button" disabled>应用端口</button>
+              </div>
+            </div>
+          </details>
+        </section>
+        <section class="request-log vane-settings-section" id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+          <header class="section-bar">
+            <div class="request-log-title"><h2 id="request-log-title">验证与异常</h2><small>仅本机</small></div>
+            <div class="request-log-toolbar">
+              <select id="request-provider" aria-label="按供应商筛选"><option value="all">全部供应商</option></select>
+              <select id="request-filter" aria-label="筛选最近请求"><option value="all">全部</option><option value="compact">压缩</option><option value="native">原生工具</option><option value="check">渠道验证</option><option value="failed">失败</option></select>
+              <button id="request-follow" class="vane-button" type="button" aria-pressed="true">跟随最新</button>
+            </div>
+          </header>
+          <div id="thread-filter" class="preview-action" hidden><span id="thread-filter-label"></span><button id="clear-thread" class="vane-button" type="button">清除对话筛选</button></div>
+          <div id="request-scroll" class="request-scroll" role="region" aria-label="请求记录列表" tabindex="0">
+            <p id="request-empty" class="helper"></p>
+            <ol id="request-rows"></ol>
+          </div>
+          <footer class="request-log-footer"><span>最近 100 条 · 未知协议表示没有相应记录</span><button id="request-latest" class="vane-button" type="button" hidden>回到最新</button></footer>
+        </section>
+        <section id="panel-about" class="vane-settings-section about-plugin" role="tabpanel" aria-labelledby="tab-about" hidden>
+          <img src="icons/quill-color.svg" alt="" width="34" height="34">
+          <div><h3>Quill</h3><p><code>magpie-quill</code> · <span id="about-version"></span></p><p>沿用 <code>magpie-kcs</code> 的本机数据。请勿同时启用。</p></div>
+          <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/quill-v0.4.0" target="_blank" rel="noopener noreferrer">发行说明 <span aria-hidden="true">↗</span></a>
+        </section>
+      </div>
+    </div>
+  </dialog>
+</body></html>

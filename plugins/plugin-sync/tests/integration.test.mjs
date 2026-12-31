@@ -11,7 +11,9 @@ import { destination } from '../sync/files.mjs';
 import { magpieProfilePath, resolveDevicePath } from '../paths.mjs';
 
 test('Studio inherits shared transport policy unless its own override was exported', () => {
-  const doc = (studio) => ({ plugins: [{ spec: 'magpie-gemini-web', options: { allowInsecureBaseURL: true, studio } }] });
+  const doc = (studio) => ({
+    plugins: [{ spec: 'magpie-gemini-web', options: { allowInsecureBaseURL: true, studio } }],
+  });
   const target = doc({ allowInsecureBaseURL: false, requestTimeoutMs: 7000 });
   const inherited = registration(doc(undefined));
   expect(inherited).not.toHaveProperty('studioAllowInsecureBaseURL');
@@ -97,7 +99,8 @@ async function fixture(fn, options = {}) {
           return reply(200, data, options.noTag ? {} : { ETag: (weak ? 'W/' : '') + etag(data) });
         }
         if (req.method === 'PUT') {
-          const token = locks.get(name), submitted = req.headers.get('if');
+          const token = locks.get(name),
+            submitted = req.headers.get('if');
           if (token && !submitted && !options.ignoreLock) return reply(423);
           if (submitted && (!token || submitted !== `(${token})`)) return reply(412);
           if (options.probeError && req.headers.has('if-match')) return reply(options.probeError);
@@ -133,7 +136,10 @@ async function fixture(fn, options = {}) {
       await mkdir(profile);
       const pluginDir = join(profile, 'plugins', 'node_modules', 'magpie-gemini-web');
       await mkdir(pluginDir, { recursive: true });
-      await writeFile(join(pluginDir, 'package.json'), JSON.stringify({ name: 'magpie-gemini-web', version: '0.21.0' }));
+      await writeFile(
+        join(pluginDir, 'package.json'),
+        JSON.stringify({ name: 'magpie-gemini-web', version: '0.21.0' }),
+      );
       await writeFile(
         join(profile, 'plugins.json'),
         JSON.stringify({
@@ -252,7 +258,9 @@ test('two profiles bind the same custom path to different real directories, reta
     const unbound = await b.run('preview', { restore: true });
     expect(unbound.issues.join()).toContain('待绑定');
     expect(unbound.available).not.toContain(item);
-    await expect(b.run('path_set', { plan: 'stale', item, bindings: { [source]: dirB } })).rejects.toThrow('重新预览');
+    await expect(b.run('path_set', { plan: 'stale', item, bindings: { [source]: dirB } })).rejects.toThrow(
+      '重新预览',
+    );
     await b.run('path_set', { plan: unbound.id, item, bindings: { [source]: dirB } });
     await expect(b.run('apply', { plan: unbound.id })).rejects.toThrow();
     expect((await b.run('preview', { restore: true })).available).toContain(item);
@@ -302,38 +310,55 @@ test('portable paths, missing snapshot entries and symlink boundary', async () =
 
 test('old Gemini option schemas and plugins present on another device do not block other pulls', async () =>
   fixture(async ({ peer, root }) => {
-    const a = await peer('A'), b = await peer('B');
-    const custom = `custom-${randomUUID()}`, source = `p-${randomUUID()}`;
-    const sampleA = join(root, 'source.txt'), sampleB = join(root, 'target.txt');
+    const a = await peer('A'),
+      b = await peer('B');
+    const custom = `custom-${randomUUID()}`,
+      source = `p-${randomUUID()}`;
+    const sampleA = join(root, 'source.txt'),
+      sampleB = join(root, 'target.txt');
     await writeFile(sampleA, 'synced');
     await writeFile(sampleB, 'local');
-    for (const [p, file] of [[a, sampleA], [b, sampleB]]) {
-      await p.run('custom_save', { package: custom, name: 'Portable sample', sources: [{ id: source, label: 'sample', kind: 'file' }], bindings: { [source]: file } });
+    for (const [p, file] of [
+      [a, sampleA],
+      [b, sampleB],
+    ]) {
+      await p.run('custom_save', {
+        package: custom,
+        name: 'Portable sample',
+        sources: [{ id: source, label: 'sample', kind: 'file' }],
+        bindings: { [source]: file },
+      });
     }
-    await save(a.profile, 'plugins.json', { plugins: [
-      { spec: 'magpie-gemini-web@latest', options: { allowInsecureBaseURL: true } },
-      { spec: '@fixture/remote-only' },
-    ] });
+    await save(a.profile, 'plugins.json', {
+      plugins: [
+        { spec: 'magpie-gemini-web@latest', options: { allowInsecureBaseURL: true } },
+        { spec: '@fixture/remote-only' },
+      ],
+    });
     const old = { plugins: [{ spec: 'magpie-gemini-web@0.20.0', options: {} }] };
     await save(b.profile, 'plugins.json', old);
-    await save(b.profile, 'plugins/node_modules/magpie-gemini-web/package.json', { name: 'magpie-gemini-web', version: '0.20.0' });
+    await save(b.profile, 'plugins/node_modules/magpie-gemini-web/package.json', {
+      name: 'magpie-gemini-web',
+      version: '0.20.0',
+    });
     await a.connect();
     await b.connect();
-    expect((await a.run('status')).items.find(i => i.package === 'magpie-plugin-sync').sources.map(s => s.location))
-      .toEqual(Array(2).fill(join(a.profile, 'plugin-sync', 'device.json')));
+    expect(
+      (await a.run('status')).items.find((i) => i.package === 'magpie-plugin-sync').sources.map((s) => s.location),
+    ).toEqual(Array(2).fill(join(a.profile, 'plugin-sync', 'device.json')));
     await apply(a, false, (r) => {
       r.selected = [custom, 'gemini-web'];
       r.directions = { [custom]: 'push', 'gemini-web': 'push' };
     });
     const preview = await b.run('preview');
-    expect(preview.items.find(i => i.package === 'magpie-gemini-web').unavailable).toContain('0.20.0');
+    expect(preview.items.find((i) => i.package === 'magpie-gemini-web').unavailable).toContain('0.20.0');
     expect(preview.issues.join(' ')).toContain('@fixture/remote-only');
     expect(preview.localIssues.join(' ')).not.toContain('@fixture/remote-only');
     expect(preview.skippedPlugins).toEqual([
       { name: '@fixture/remote-only', devices: ['A'], reason: '本机尚未启用或安装。' },
       expect.objectContaining({ name: 'magpie-gemini-web', devices: ['B'], minimumVersion: '0.21.0' }),
     ]);
-    expect(preview.rows.some(row => row.resource === '@gemini')).toBe(false);
+    expect(preview.rows.some((row) => row.resource === '@gemini')).toBe(false);
     preview.rules.selected = [custom];
     preview.rules.directions[custom] = 'pull';
     const result = await b.run('apply', { plan: preview.id, rules: preview.rules });
@@ -419,75 +444,91 @@ test('file directions cannot turn a missing source into a remote delete', async 
   ).toBe('pull');
 });
 
-
 test('a directory without ETags can register two devices and protects concurrent creates and stale updates with DAV locks', async () =>
-  fixture(async ({ peer, dav, fetcher, objects }) => {
-    const client = transport({ ...dav, writeMode: 'lock' }, fetcher);
-    const a = await peer('A'), b = await peer('B');
-    expect(await a.run('test', dav)).toEqual({ ok: true, writeMode: 'lock' });
-    expect(objects.size).toBe(0);
-    const empty = await client.read();
-    await a.connect();
-    await expect(client.write(empty.snapshot, null)).rejects.toThrow('变化');
-    const old = await client.read();
-    await b.connect();
-    await expect(client.write(old.snapshot, old.remote)).rejects.toThrow('变化');
-    const latest = await client.read();
-    expect(Object.keys(latest.snapshot.devices)).toHaveLength(2);
-    const raced = await Promise.allSettled([client.write(latest.snapshot, latest.remote), client.write(latest.snapshot, latest.remote)]);
-    expect(raced.filter(r => r.status === 'fulfilled')).toHaveLength(1);
-    expect(objects.size).toBe(1);
-  }, { noTag: true, locks: true }));
+  fixture(
+    async ({ peer, dav, fetcher, objects }) => {
+      const client = transport({ ...dav, writeMode: 'lock' }, fetcher);
+      const a = await peer('A'),
+        b = await peer('B');
+      expect(await a.run('test', dav)).toEqual({ ok: true, writeMode: 'lock' });
+      expect(objects.size).toBe(0);
+      const empty = await client.read();
+      await a.connect();
+      await expect(client.write(empty.snapshot, null)).rejects.toThrow('变化');
+      const old = await client.read();
+      await b.connect();
+      await expect(client.write(old.snapshot, old.remote)).rejects.toThrow('变化');
+      const latest = await client.read();
+      expect(Object.keys(latest.snapshot.devices)).toHaveLength(2);
+      const raced = await Promise.allSettled([
+        client.write(latest.snapshot, latest.remote),
+        client.write(latest.snapshot, latest.remote),
+      ]);
+      expect(raced.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      expect(objects.size).toBe(1);
+    },
+    { noTag: true, locks: true },
+  ));
 
 for (const [name, options, diagnostic] of [
   ['missing ETag and MOVE unavailable', { noTag: true }, /没有返回 ETag.*MOVE.*405/],
   ['lock ignored', { noTag: true, locks: true, ignoreLock: true }, /无令牌写入.*201/],
   ['upstream error during conditional request', { probeError: 503 }, /条件写入检查.*503/],
-]) test(name, async () => fixture(async ({ peer, dav, objects }) => {
-  const a = await peer('A');
-  await expect(a.run('test', dav)).rejects.toThrow(diagnostic);
-  await expect(a.run('connect', { ...dav, name: 'A' })).rejects.toThrow('测试当前连接');
-  expect(objects.size).toBe(0);
-}, options));
-
+])
+  test(name, async () =>
+    fixture(async ({ peer, dav, objects }) => {
+      const a = await peer('A');
+      await expect(a.run('test', dav)).rejects.toThrow(diagnostic);
+      await expect(a.run('connect', { ...dav, name: 'A' })).rejects.toThrow('测试当前连接');
+      expect(objects.size).toBe(0);
+    }, options),
+  );
 
 test('a newly written test file with a temporary weak ETag is re-read before choosing the write method', async () =>
-  fixture(async ({ peer, dav, objects }) => {
-    const a = await peer('A');
-    expect(await a.run('test', dav)).toEqual({ ok: true, writeMode: 'etag' });
-    expect(objects.size).toBe(0);
-  }, { freshWeak: true }));
+  fixture(
+    async ({ peer, dav, objects }) => {
+      const a = await peer('A');
+      expect(await a.run('test', dav)).toEqual({ ok: true, writeMode: 'etag' });
+      expect(objects.size).toBe(0);
+    },
+    { freshWeak: true },
+  ));
 
-for (const direction of ['push', 'pull']) test(`individual ${direction} settles shared registration just like batch selection`, async () =>
-  fixture(async ({ peer, dav, fetcher }) => {
-    const a = await peer('A'), b = await peer('B');
-    await a.connect();
-    await apply(a);
-    const registry = await read(b.profile, 'plugins.json');
-    registry.plugins[0].options.allowInsecureBaseURL = false;
-    await save(b.profile, 'plugins.json', registry);
-    await b.connect();
-    const plan = await b.run('preview');
-    const row = plan.rows.find(r => r.resource === '@gemini');
-    expect(row.action).toBe('conflict');
-    const { resolveAction } = await import('../sync/plan.mjs');
-    const rules = plan.rules;
-    rules.selected = ['ai-studio', 'gemini-web'];
-    rules.directions = { 'ai-studio': 'push', 'gemini-web': 'pull' };
-    expect(resolveAction(row, rules)).toBe('conflict');
-    expect(resolveAction(row, { ...rules, files: { [row.key]: 'pull' } })).toBe('pull');
-    await expect(b.run('apply', {plan: plan.id, rules})).rejects.toThrow('冲突');
-    for (const id of rules.selected) rules.directions[id] = direction;
-    expect(resolveAction(row, rules)).toBe(direction);
-    expect(resolveAction(row, { ...rules, directions: { ...rules.directions, '@gemini': direction } })).toBe(direction);
-    const result = await b.run('apply', {plan: plan.id, rules});
-    expect(result[direction === 'push' ? 'pushed' : 'pulled']).toBeGreaterThan(0);
-    expect((await read(b.profile, 'plugins.json')).plugins[0].options.allowInsecureBaseURL).toBe(direction === 'pull');
-    const snapshot = (await transport(dav, fetcher).read()).snapshot;
-    expect(snapshot.rules.directions).toEqual(rules.directions);
-    expect((await b.run('preview')).rows.some(r => r.resource === '@gemini')).toBe(false);
-  }));
-
+for (const direction of ['push', 'pull'])
+  test(`individual ${direction} settles shared registration just like batch selection`, async () =>
+    fixture(async ({ peer, dav, fetcher }) => {
+      const a = await peer('A'),
+        b = await peer('B');
+      await a.connect();
+      await apply(a);
+      const registry = await read(b.profile, 'plugins.json');
+      registry.plugins[0].options.allowInsecureBaseURL = false;
+      await save(b.profile, 'plugins.json', registry);
+      await b.connect();
+      const plan = await b.run('preview');
+      const row = plan.rows.find((r) => r.resource === '@gemini');
+      expect(row.action).toBe('conflict');
+      const { resolveAction } = await import('../sync/plan.mjs');
+      const rules = plan.rules;
+      rules.selected = ['ai-studio', 'gemini-web'];
+      rules.directions = { 'ai-studio': 'push', 'gemini-web': 'pull' };
+      expect(resolveAction(row, rules)).toBe('conflict');
+      expect(resolveAction(row, { ...rules, files: { [row.key]: 'pull' } })).toBe('pull');
+      await expect(b.run('apply', { plan: plan.id, rules })).rejects.toThrow('冲突');
+      for (const id of rules.selected) rules.directions[id] = direction;
+      expect(resolveAction(row, rules)).toBe(direction);
+      expect(resolveAction(row, { ...rules, directions: { ...rules.directions, '@gemini': direction } })).toBe(
+        direction,
+      );
+      const result = await b.run('apply', { plan: plan.id, rules });
+      expect(result[direction === 'push' ? 'pushed' : 'pulled']).toBeGreaterThan(0);
+      expect((await read(b.profile, 'plugins.json')).plugins[0].options.allowInsecureBaseURL).toBe(
+        direction === 'pull',
+      );
+      const snapshot = (await transport(dav, fetcher).read()).snapshot;
+      expect(snapshot.rules.directions).toEqual(rules.directions);
+      expect((await b.run('preview')).rows.some((r) => r.resource === '@gemini')).toBe(false);
+    }));
 
 test('read errors preserve the plan and a lost committed write is reconciled without replaying it', async () => {
   const failures = {};
@@ -496,7 +537,7 @@ test('read errors preserve the plan and a lost committed write is reconciled wit
     await a.connect();
     const plan = await a.run('preview');
     failures.readFailure = true;
-    await expect(a.run('apply', {plan: plan.id})).rejects.toMatchObject({
+    await expect(a.run('apply', { plan: plan.id })).rejects.toMatchObject({
       message: expect.stringMatching(/读取远端快照失败.*503/),
       syncState: 'preview-read-failed',
     });
@@ -504,7 +545,7 @@ test('read errors preserve the plan and a lost committed write is reconciled wit
     expect((await a.run('status')).recent).toBeNull();
     failures.readFailure = false;
     failures.loseReceipt = true;
-    await expect(a.run('apply', {plan: plan.id})).rejects.toMatchObject({uncertain: true});
+    await expect(a.run('apply', { plan: plan.id })).rejects.toMatchObject({ uncertain: true });
     expect((await a.run('status')).pending).toBe(true);
     expect((await a.run('status')).recent).toBeNull();
     const client = transport(dav, fetcher);
@@ -519,8 +560,15 @@ test('read errors preserve the plan and a lost committed write is reconciled wit
     expect(rechecked.rows).toHaveLength(0);
     expect(rechecked.previousApplied).toBe(true);
     expect((await replacement.execute('status')).pending).toBe(false);
-    expect((await replacement.execute('status')).recent).toMatchObject({ pushed: 1, pulled: 0, skipped: 0, mode: 'manual' });
-    await expect(replacement.execute('apply', { plan: plan.id })).rejects.toMatchObject({ syncState: 'preview-stale' });
+    expect((await replacement.execute('status')).recent).toMatchObject({
+      pushed: 1,
+      pulled: 0,
+      skipped: 0,
+      mode: 'manual',
+    });
+    await expect(replacement.execute('apply', { plan: plan.id })).rejects.toMatchObject({
+      syncState: 'preview-stale',
+    });
     expect((await client.read()).remote.version).toBe(before);
     replacement.close();
   }, failures);
@@ -530,18 +578,24 @@ test('opening a folder preserves the preview and still detects subsequent file e
   fixture(async ({ root, peer }) => {
     const { EventEmitter } = await import('node:events');
     const opened = [];
-    const target = await peer('folder', { launch(_, [folder]) {
-      opened.push(folder);
-      const child = new EventEmitter();
-      child.unref = () => {};
-      queueMicrotask(() => child.emit('spawn'));
-      return child;
-    } });
-    const item = 'custom-' + randomUUID(), source = 'p-' + randomUUID();
+    const target = await peer('folder', {
+      launch(_, [folder]) {
+        opened.push(folder);
+        const child = new EventEmitter();
+        child.unref = () => {};
+        queueMicrotask(() => child.emit('spawn'));
+        return child;
+      },
+    });
+    const item = 'custom-' + randomUUID(),
+      source = 'p-' + randomUUID();
     const file = join(root, 'sample.txt');
     await writeFile(file, 'first');
     await target.run('custom_save', {
-      package: item, name: 'Sample', sources: [{ id: source, label: 'sample', kind: 'file' }], bindings: { [source]: file },
+      package: item,
+      name: 'Sample',
+      sources: [{ id: source, label: 'sample', kind: 'file' }],
+      bindings: { [source]: file },
     });
     await target.connect();
     const plan = await target.run('preview', { item });
@@ -554,17 +608,19 @@ test('opening a folder preserves the preview and still detects subsequent file e
     await expect(target.run('apply', { plan: next.id, rules: next.rules })).rejects.toThrow('变化');
   }));
 
-import { snapshot as kcsSnapshot } from '../../kcs/models/sync.mjs';
-import { workspace as kcsWorkspace, project as kcsProject } from '../../kcs/models/workspace.mjs';
-import { openState as kcsState, openBindings } from '../../kcs/state.mjs';
-import { history as kcsHistory } from '../../kcs/history.mjs';
+import { snapshot as kcsSnapshot } from '../../quill/models/sync.mjs';
+import { workspace as kcsWorkspace, project as kcsProject } from '../../quill/models/workspace.mjs';
+import { openState as kcsState, openBindings } from '../../quill/state.mjs';
+import { history as kcsHistory } from '../../quill/history.mjs';
 import { unpack as decodeEntry } from '../sync/files.mjs';
 const kcsGroups = ['general', 'templates', 'icons', 'models', 'order', 'policies'].map((g) => 'kcs-' + g);
 async function kcsPeer(p, source = false) {
   const d = p.profile,
     dir = join(d, 'kcs');
   await mkdir(dir);
-  await save(d, 'plugins.json', { plugins: [{ spec: join(import.meta.dir, '../../kcs') }] });
+  await save(d, 'plugins.json', {
+    plugins: [{ spec: (source && process.env.QUILL_PREVIOUS_PACKAGE) || join(import.meta.dir, '../../quill') }],
+  });
   const providers = ['a', 'b'].map((id) => ({
     id,
     name: 'same name',
@@ -636,6 +692,8 @@ test(
         /test-not-for-export|never-export|local-only|40001|kbsfdxc|autoStart|sqlite|checkpoints|stamp/,
       );
       await b.connect();
+      const localLists = { codex: ['b/model'], claude: ['a/group/model'] };
+      await save(b.profile, 'settings.json', { hiddenModels: localLists });
       const before = kcsSnapshot(b.profile).documents;
       const preview = await b.run('preview', { restore: true });
       expect(JSON.stringify(preview.rows)).toContain('待匹配');
@@ -649,6 +707,7 @@ test(
       expect(kcsSnapshot(b.profile).documents).toEqual(before);
       await apply(b, true, (r) => (r.selected = kcsGroups));
       const after = kcsSnapshot(b.profile).documents;
+      expect(JSON.parse(await readFile(join(b.profile, 'settings.json'), 'utf8')).hiddenModels).toEqual(localLists);
       expect(after.order.data.channels).toEqual(['b', 'a']);
       expect(after.order.data.pins).toEqual(['a/group/model']);
       expect(after.icons.data.channels[0].icon).toStartWith('data:image');
@@ -727,7 +786,7 @@ if (process.env.KCS_SYNC_MAGPIE_EXE)
           const id = 'private/unit',
             key = 'a/' + id;
           for (const dev of [a, b]) {
-            await save(dev.profile, 'plugins.json', { plugins: [{ spec: join(import.meta.dir, '../../kcs') }] });
+            await save(dev.profile, 'plugins.json', { plugins: [{ spec: join(import.meta.dir, '../../quill') }] });
             await save(dev.profile, 'providers.json', {
               providers: ['a', 'b'].map((v) => ({
                 id: v,
@@ -848,3 +907,42 @@ test(
     }),
   25000,
 );
+
+test('Quill and KCS use one resource identity on npm, GitHub and rollback, refusing dual writers', async () => {
+  const { discover } = await import('../discovery.mjs');
+  const profile = await mkdtemp(join(tmpdir(), 'quill-registration-'));
+  try {
+    for (const name of ['magpie-quill', 'magpie-kcs']) {
+      const root = join(profile, 'plugins', 'node_modules', name);
+      await mkdir(join(root, 'models'), { recursive: true });
+      await save(root, 'package.json', { name, version: name === 'magpie-kcs' ? '0.3.3' : '0.4.0' });
+      await writeFile(join(root, 'models/sync.mjs'), '');
+    }
+    const lookup = async (plugins) => {
+      await save(profile, 'plugins.json', { plugins });
+      return (await discover(profile, { bindings: {}, rules: { custom: [] } })).filter(
+        (i) => i.adapter === 'kcs-config',
+      );
+    };
+    for (const spec of [
+      'npm:magpie-quill@0.4.0',
+      'magpie-quill',
+      'github:gzers/magpie-quill#main',
+      'magpie-kcs@0.3.3',
+    ]) {
+      const rows = await lookup([{ spec }, { spec: 'magpie-kcs', off: true }]);
+      expect(rows.length).toBe(1);
+      const [row] = rows;
+      expect(row.unavailable).toBeUndefined();
+      expect(row.package).toBe('magpie-kcs');
+      expect(row.resources.map((r) => r.id).sort()).toEqual([...kcsGroups].sort());
+      expect(row.installedDirectory.endsWith(spec.includes('quill') ? 'magpie-quill' : 'magpie-kcs')).toBe(true);
+    }
+    const duplicate = await lookup([{ spec: 'magpie-quill' }, { spec: 'npm:magpie-kcs' }]);
+    expect(duplicate.length).toBe(1);
+    expect(duplicate[0].unavailable).toContain('只启用');
+    expect(await lookup([{ spec: 'magpie-quill', disabled: true }])).toHaveLength(0);
+  } finally {
+    await rm(profile, { recursive: true, force: true });
+  }
+});

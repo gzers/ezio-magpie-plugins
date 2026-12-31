@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Quill">
+  <defs>
+    <linearGradient id="plume" x1="15" y1="39" x2="59" y2="3" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1658bb"/><stop offset=".52" stop-color="#098eaa"/><stop offset="1" stop-color="#36d9ad"/>
+    </linearGradient>
+    <linearGradient id="vane" x1="54" y1="9" x2="24" y2="47" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00afba"/><stop offset=".55" stop-color="#367ae7"/><stop offset="1" stop-color="#594ad4"/>
+    </linearGradient>
+    <linearGradient id="nib" x1="5" y1="58" x2="22" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8776f4"/><stop offset="1" stop-color="#4d50cd"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#plume)" d="M14 35C14 26 18 18 25 13L24 20C30 10 43 4 60 3C48 11 31 24 18 38Z"/>
+  <path fill="url(#vane)" d="M21 41C33 26 48 13 60 3C58 17 53 24 43 30L50 29C45 36 38 39 29 40L35 42C31 44 27 45 25 45Z"/>
+  <path fill="url(#nib)" d="M2.4 57.4 8.6 42 13 37.6 24.4 49 20 53.4 4.6 59.6 13 51.2A3.8 3.8 0 1 0 10.8 49Z"/>
+</svg>

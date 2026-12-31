@@ -8,11 +8,11 @@ const [name = 'page-vane', mode] = Bun.argv.slice(2);
 const targets = {
   'page-vane': { directory: 'vane', files: ['projection.mjs', 'options', 'configuration'], browserOptions: true },
   'plugin-sync': { directory: 'plugin-sync', files: ['paths.mjs','state.mjs','service.mjs','discovery.mjs','http.mjs','runtime','adapters','sync','presets'] },
-  kcs: { directory: 'kcs', files: ['models','host.mjs','runtime','gateway.mjs','rules.mjs','runtime.mjs','state.mjs','page-service.mjs','request-log.mjs','history.mjs','hooks.mjs','diagnostics.mjs','services.mjs','migration.mjs'] },
+  quill: { directory: 'quill', files: ['models','host.mjs','runtime','gateway.mjs','rules.mjs','runtime.mjs','state.mjs','page-service.mjs','request-log.mjs','history.mjs','hooks.mjs','diagnostics.mjs','services.mjs','migration.mjs'] },
   superba: { directory: 'superba', files: ['gateway.mjs', 'rules.mjs', 'runtime.mjs', 'state.mjs', 'page-service.mjs', 'request-log.mjs'] },
 };
 if (!Object.hasOwn(targets, name) || (mode && !['--check', '--package'].includes(mode))) {
-  throw Error('Usage: bun tools/build-plugin.mjs <page-vane|kcs|superba|plugin-sync> [--check|--package]');
+  throw Error('Usage: bun tools/build-plugin.mjs <page-vane|quill|superba|plugin-sync> [--check|--package]');
 }
 const target = targets[name];
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -40,7 +40,7 @@ const resources = name === 'plugin-sync' ? {
   'ui/patterns/node-picker/node-picker.js': 'node-picker.js',
   'ui/patterns/node-picker/node-picker.css': 'node-picker.css',
   'ui/patterns/settings/settings.css': 'settings.css',
-  ...(name === 'kcs' ? {
+  ...(name === 'quill' ? {
     'ui/controls/help-tip/help-tip.js': 'help-tip.js', 'ui/controls/help-tip/help-tip.css': 'help-tip.css',
     'icons/catalog/catalog.js': 'catalog.js', 'icons/assets': 'icons',
     'ui/patterns/startup/service-recovery.css': 'service-recovery.css',
@@ -83,8 +83,8 @@ async function checkFiles(source, destination) {
   }
 }
 try {
-  if (name === 'kcs') await (await import('./build-messages.mjs')).buildMessages(root, plugin, mode);
-  if (name === 'kcs' || name === 'plugin-sync') {
+  if (name === 'quill') await (await import('./build-messages.mjs')).buildMessages(root, plugin, mode);
+  if (name === 'quill' || name === 'plugin-sync') {
     const source = join(root, 'packages/runtime/local-service');
     const runtime = join(plugin, 'runtime/local-service');
     if (!mode) {
@@ -100,7 +100,7 @@ try {
   }
   await mkdir(shared);
   await Promise.all(Object.entries(resources).map(([input, output]) => cp(join(root, 'packages', input), join(shared, output), { recursive: true })));
-  if (target.browserOptions || name === 'kcs') {
+  if (target.browserOptions || name === 'quill') {
     const catalogPath = join(shared, 'catalog.js');
     // Transform LF text, then emit the checkout's line endings for exact byte checks.
     const normalized = text => text.replaceAll('\r\n', '\n');

@@ -68,7 +68,7 @@ export async function collect(profile, items, selected) {
     const active = item.resources.filter((r) => selected.includes(r.id));
     if (item.unavailable || !active.length || item.adapter === 'snapshot-manifest') continue;
     if(item.adapter==='kcs-config'){
-      try{kcs=(await kcsApi(item)).snapshot(profile)}catch{issues.push('KCS 配置接口不可用，已跳过。请检查版本与本机配置。');continue}
+      try{kcs=(await kcsApi(item)).snapshot(profile)}catch{issues.push('Quill / KCS 配置接口不可用，已跳过。请检查版本与本机配置。');continue}
       for(const r of active){available.add(keyOf(r.id,r.id,''));add(r.id,r.id,'config.json',encode(kcs.documents[r.id.slice(4)]))}
       continue;
     }

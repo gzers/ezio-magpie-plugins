@@ -7,6 +7,8 @@ import { history } from '../history.mjs';
 
 if (process.env.QUILL_PREVIOUS_PACKAGE)
   test('released KCS data roundtrip through Quill without importing twice', async () => {
+    // The old release installs its own browser catalog and rules when loaded by Bun.
+    const { KcsCatalog, KcsRules } = globalThis;
     const old = process.env.QUILL_PREVIOUS_PACKAGE;
     const { workspace: previous, project: pack } = await import(join(old, 'models/workspace.mjs'));
     const { history: observe } = await import(join(old, 'history.mjs'));
@@ -57,6 +59,7 @@ if (process.env.QUILL_PREVIOUS_PACKAGE)
       expect(back.events()).toHaveLength(1);
       back.close();
     } finally {
+      Object.assign(globalThis, { KcsCatalog, KcsRules });
       rmSync(dir, { recursive: true, force: true });
     }
   });

@@ -1,0 +1,97 @@
+.help-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34em;
+  vertical-align: middle;
+}
+button.help-tip-trigger {
+  all: unset;
+  font: inherit;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  --help-size: clamp(12px, min(0.84lh, 1.22em), 20px);
+  width: var(--help-size);
+  height: var(--help-size);
+  cursor: pointer;
+  color: var(--muted);
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+.help-tip-trigger::before {
+  content: '';
+  position: absolute;
+  width: max(24px, 100%);
+  height: max(24px, 100%);
+  border-radius: 50%;
+}
+.help-tip-trigger svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.help-tip-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.help-tip-pop[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 12px 14px;
+  width: max-content;
+  max-width: min(292px, 100vw - 20px);
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--tool-rim, var(--soft-stroke));
+  border-radius: var(--vane-radius-popup);
+  background: var(--vane-popup-surface, var(--panel));
+  -webkit-backdrop-filter: var(--vane-popup-blur);
+  backdrop-filter: var(--vane-popup-blur);
+  box-shadow: var(--popup-shadow, 0 6px 24px #0002);
+  font: 400 12px/1.6 var(--sans);
+  text-align: left;
+  color: var(--soft);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.help-tip-pop b {
+  display: block;
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+.help-tip-pop .help-example {
+  display: grid;
+  grid-template-columns: 3.6em 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding-block: 3px;
+}
+.help-example code {
+  font: 600 12px var(--mono);
+  color: var(--accent);
+}
+.help-tip-pop .help-aside {
+  display: block;
+  border-top: 1px solid var(--soft-stroke);
+  margin-top: 6px;
+  padding-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+/* Dense text behind a field hint needs more diffusion than a short menu. */
+:root:is(:not([data-control-material]), [data-control-material='glass']) .help-tip-pop[popover] {
+  --vane-popup-blur: blur(18px) saturate(1.26);
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .help-tip-pop[popover] {
+    background: var(--panel);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

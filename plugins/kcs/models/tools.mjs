@@ -1,3 +1,4 @@
+import '../page/messages.js';
 import { workspace } from './workspace.mjs';
 import { identity } from './adapter.mjs';
 import { lookup } from '../hooks.mjs';
@@ -30,6 +31,7 @@ export const knownErrors = new Set([
   'invalid_template',
   'inactive_model',
   'host_unavailable',
+  'tier_unavailable',
   'host_rejected',
   'readback_failed',
   'unsupported_api',
@@ -62,20 +64,22 @@ export function tools(directory, origin) {
         try {
           return JSON.stringify(await fn(input));
         } catch (e) {
-          return JSON.stringify({ error: knownErrors.has(e.message) ? e.message : 'unavailable' });
+          const error = knownErrors.has(e.message) ? e.message : 'unavailable';
+          return JSON.stringify({ error, message: KcsCatalog.errors[error] });
         }
       },
     };
   }
   tool(
     'models_list',
-    '查看渠道、模型、覆盖字段、模板和当前修订。',
+    KcsCatalog.text('cli.models_list'),
     { vendor: revision, id: revision },
     [],
     ({ vendor, id }) => {
       const v = query();
       return {
         ...summary(v),
+        fields: KcsCatalog.fields,
         channels: v.channels.map((c) => ({ id: c.id, name: c.name, off: c.off })),
         models: v.models
           .filter((m) => (!vendor || m.vendor === vendor) && (!id || m.id === id))
@@ -83,26 +87,26 @@ export function tools(directory, origin) {
       };
     },
   );
-  tool('templates_list', '查看已保存模板与匹配优先级。', {}, [], () => {
+  tool('templates_list', KcsCatalog.text('cli.templates_list'), {}, [], () => {
     const v = query();
     return { ...summary(v), templates: v.templates, groups: v.groups };
   });
-  tool('models_preview', '预览字段变更、自动匹配或指定范围的模型顺序。', { changes, match, ids }, [], (args) =>
+  tool('models_preview', KcsCatalog.text('cli.models_preview'), { changes, match, ids }, [], (args) =>
     query({ ...args, action: args.ids ? 'previewOrder' : 'preview' }),
   );
   tool(
     'models_apply',
-    '按预览的 revision 写入指定字段，null 清除覆盖。match 重新匹配，ids 调整 KCS 顺序。',
+    KcsCatalog.text('cli.models_apply'),
     { revision, changes, match, ids },
     ['revision'],
     (args) => summary(query({ ...args, action: args.ids ? 'sort' : 'apply' })),
   );
-  tool('models_undo', '仅在当前修订未变化时撤销最近一批模型调整。', { revision }, ['revision'], (args) =>
+  tool('models_undo', KcsCatalog.text('cli.models_undo'), { revision }, ['revision'], (args) =>
     summary(query({ revision: args.revision, action: 'undo' })),
   );
   tool(
     'speed_records',
-    '查询近一小时内该模型的速度回执，不触发测试。',
+    KcsCatalog.text('cli.speed_records'),
     { vendor: revision, id: revision },
     ['vendor', 'id'],
     (args) => speeds(origin, args.vendor, args.id),

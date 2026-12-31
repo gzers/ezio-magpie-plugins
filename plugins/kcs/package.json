@@ -1,6 +1,6 @@
 {
   "name": "magpie-kcs",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "type": "module",
   "main": "./index.mjs",
   "description": "KCS for Magpie · 渠道模型、模板、速度诊断与 Codex 接续提醒",

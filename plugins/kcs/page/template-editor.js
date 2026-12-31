@@ -465,8 +465,8 @@ window.createKcsEditor = ({
   }
   function ruleMarkup(r, base) {
     const text = (label, k, hint) =>
-      `<label>${label}<input id="${base ? 'rule' : 'cond-rule'}-${k}" class="vane-input" value="${esc(r[k])}" data-rule="${k}" placeholder="${hint}"></label>`;
-    return `<div class="rule-grid"><div class="rule-scope"><span>适用渠道</span><div class="tpl-picker" id="${base ? 'tpl-picker' : 'cond-picker'}"></div></div>${text('模型族', 'family', '例如 gpt')}${text('版本', 'version', '6.2 或 6.x')}${text('包含全部片段', 'include', '例如 astra')}${text('排除任一片段', 'exclude', '用逗号分隔')}${base ? `<label>匹配优先级<input class="vane-input" id="rule-priority" type="number" min="0" max="999" value="${draft.priority}"></label>` : text('精确模型 ID', 'exact', '含前缀，可选')}</div>${base ? `<details class="rule-exact" ${r.exact ? 'open' : ''}><summary>精确匹配与规则说明</summary>${text('完整模型 ID', 'exact', '含前缀，区分大小写')}<p class="model-hint">同一条规则的条件需同时满足。按模型 ID 末段的完整片段匹配，版本中的点和短横线等价。6.x 包含 6 和该主版本下的小版本。优先级数字越大越优先，同级冲突保留原值。</p></details>` : ''}`;
+      `<div class="rule-scope">${KcsCopy.caption('template.' + k, `<label for="${base ? 'rule' : 'cond-rule'}-${k}">${label}</label>`)}<input id="${base ? 'rule' : 'cond-rule'}-${k}" class="vane-input" value="${esc(r[k])}" data-rule="${k}" placeholder="${hint}"></div>`;
+    return `<div class="rule-grid"><div class="rule-scope">${KcsCopy.caption('template.vendors')}<div class="tpl-picker" id="${base ? 'tpl-picker' : 'cond-picker'}"></div></div>${text('模型族', 'family', '例如 gpt')}${text('版本', 'version', '6.2 或 6.x')}${text('包含全部片段', 'include', '例如 astra')}${text('排除任一片段', 'exclude', '用逗号分隔')}${base ? `<div class="rule-scope">${KcsCopy.caption('template.priority', '<label for="rule-priority">匹配优先级</label>')}<input class="vane-input" id="rule-priority" type="number" min="0" max="999" value="${draft.priority}"></div>` : text('精确模型 ID', 'exact', '含前缀，可选')}</div>${base ? `<details class="rule-exact" ${r.exact ? 'open' : ''}><summary>精确匹配与规则说明</summary>${text('完整模型 ID', 'exact', '含前缀，区分大小写')}<p class="model-hint">同一条规则的条件需同时满足。按模型 ID 末段的完整片段匹配，版本中的点和短横线等价。6.x 包含 6 和该主版本下的小版本。优先级数字越大越优先，同级冲突保留原值。</p></details>` : ''}`;
   }
   function wireRules(host, r, cb) {
     const holder = host.querySelector('.tpl-picker'),
@@ -522,6 +522,10 @@ window.createKcsEditor = ({
         ctrl = line.querySelector('[data-control]'),
         values = [...line.querySelectorAll('[data-effort]')];
       const read = () => {
+        if ((k === 'fast' || k === 'ultra') && ctrl.value === 'inherit') {
+          check.checked = false;
+          sync();
+        }
         if (!check.checked) delete patch[k];
         else if (k === 'effort')
           patch[k] = values
@@ -538,6 +542,7 @@ window.createKcsEditor = ({
         syncVaneSelects(line);
       };
       check.onchange = () => {
+        if (k === 'fast' || k === 'ultra') ctrl.value = check.checked ? 'true' : 'inherit';
         sync();
         read();
       };
@@ -664,15 +669,22 @@ window.createKcsEditor = ({
     }
     const n = selections.size;
     section.innerHTML = `<section class="vane-settings-section tpl-main"><header class="tpl-head"><input id="tpl-name" class="vane-input" aria-label="模板名称" placeholder="填写模板名称" value="${esc(draft.name)}"><div>${selected.uid ? button('版本 v' + selected.rev, 'tpl-history') + button('复制', 'tpl-copy') + button('删除', 'tpl-delete') : ''}${button(n ? '套用至已选 ' + n + ' 项' : '手动套用', 'tpl-manual')}${button('保存模板', 'tpl-save', true)}</div></header>
- <div class="tpl-row tpl-owner"><div><span>模板分组</span>${select(
+ <div class="tpl-row tpl-owner"><div>${KcsCopy.caption('template.group')}${select(
    'tpl-group',
    '模板分组',
    groups.map(([id, label]) => [id, label]),
    draft.group,
- )}</div>${button('关联模型 · ' + linked(selected).length + ' ↓', 'tpl-jump')}</div>
- <div class="tpl-row"><label class="vane-setting-row"><b>自动匹配</b><input type="checkbox" role="switch" id="tpl-auto" ${draft.enabled ? 'checked' : ''}></label><div><small id="tpl-status"></small>${button('撤销编辑', 'tpl-reset')}${button('查看匹配', 'tpl-count')}</div></div><div id="tpl-rules">${ruleMarkup(draft.rule, true)}</div></section>
- <section class="vane-settings-section"><div class="tpl-row"><h2>通用配置</h2><small>仅覆盖勾选项，单模型手动值优先</small></div><div id="tpl-patch"></div></section>
- <section class="vane-settings-section"><div class="tpl-row"><h2>条件覆盖</h2>${button('＋ 添加条件', 'tpl-add')}</div><div id="tpl-conditions"></div></section>`;
+ )}</div>${button(KcsCopy.text('template.linked', { count: linked(selected).length }), 'tpl-jump')}</div>
+ <div class="tpl-row"><div class="vane-setting-row">${KcsCopy.caption('template.auto', '<label for="tpl-auto">自动匹配</label>')}<input type="checkbox" role="switch" id="tpl-auto" ${draft.enabled ? 'checked' : ''}></div><div><small id="tpl-status"></small>${button('撤销编辑', 'tpl-reset')}${button('查看匹配', 'tpl-count')}</div></div><div id="tpl-rules">${ruleMarkup(draft.rule, true)}</div></section>
+ ${draft.holdRequestTier ? '<p class="model-hint">同步模板的请求速度在本机暂停。启用并保存后，匹配的模型可能额外计费。' + button('在本机启用请求速度', 'enable-request-tier') + '</p>' : ''}
+ <section class="vane-settings-section"><div class="tpl-row"><h2>${KcsCopy.caption('template.patch')}</h2><small>${KcsCopy.text('template.scope')}</small></div><div id="tpl-patch"></div></section>
+ <section class="vane-settings-section"><div class="tpl-row"><h2>${KcsCopy.caption('template.condition')}</h2>${button('＋ 添加条件', 'tpl-add')}</div><div id="tpl-conditions"></div></section>`;
+    if ($('enable-request-tier'))
+      $('enable-request-tier').onclick = () => {
+        delete draft.holdRequestTier;
+        changed();
+        draw();
+      };
     mountVaneSelects(section.querySelector('.tpl-owner'));
     $('tpl-group').onchange = (e) => {
       draft.group = e.target.value;

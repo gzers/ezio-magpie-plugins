@@ -120,12 +120,50 @@ async function main() {
     console.log('page usable', Date.now());
     await wait(350);
     await shot('home');
+    await q('config-scope').click();
+    assert.equal(await f.locator('.scope-list section').count(), 5);
+    await shot('scope');
+    await q('scope-close').click();
     const menu = readFileSync(ctx.package + '/page/icons/kcs-menu.svg', 'utf8');
     assert(menu.includes('currentColor') && !menu.includes('#'));
     assert(await nav.locator('.nav-pic :is(img,.mask)').isVisible());
     const channels = f.locator('#vendor-list .vendor-choice');
     assert.equal(await channels.count(), 4);
     await verify('3 / 3', 'model-matches');
+    const speed = f.locator('#group-test-a .model-tier').first();
+    const pickSpeed = async (value) => {
+      await speed.locator('.vane-select-trigger').click();
+      if (value === 'kcs:Ultrafast') await shot('tiers');
+      await speed.locator('[role=option][data-value="' + value + '"]').click();
+      await verify('已保存', 'save-status');
+      await wait(120);
+    };
+    const probeSpeed = async (method, vendor, expected) => {
+      const req = [
+        { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'KCS-3333333333333333' }] },
+      ];
+      const result =
+        method === 'HTTP' ? await send(vendor, randomUUID(), req) : await socketTurn(randomUUID(), vendor, req);
+      assert.equal(result.status, 200);
+      assert.equal((await (await fetch(ctx.tiers)).json()).at(-1), expected);
+    };
+    await pickSpeed('kcs:Ultrafast');
+    await probeSpeed('HTTP', 'test-a', 'ultrafast');
+    await probeSpeed('WS', 'test-a', 'ultrafast');
+    await probeSpeed('HTTP', 'test-b', null);
+    await f.locator('#group-test-a .tiers').first().click();
+    await verify('ultrafast', 'tier-events');
+    await shot('speed-diagnostics');
+    await q('model-discard').click();
+    await pickSpeed('kcs:Fast');
+    await probeSpeed('HTTP', 'test-a', 'priority');
+    await q('model-undo').click();
+    await verify('已保存', 'save-status');
+    await wait(120);
+    await probeSpeed('WS', 'test-a', 'ultrafast');
+    await pickSpeed('标准');
+    await probeSpeed('HTTP', 'test-a', null);
+    console.log('KCS tier UI, undo and HTTP/WS PASS');
     const limits = () =>
       JSON.parse(readFileSync(ctx.folder + '/providers.json', 'utf8')).providers.map(
         (p) => p.contexts?.['gpt-6.3-astra'] ?? null,
@@ -149,6 +187,45 @@ async function main() {
     await q('workspace-templates').click();
     await q('tpl-name').waitFor();
     await shot('templates');
+    const help = f.locator('#tpl-rules [data-help-version]');
+    const helpColor = await help.evaluate((b) => getComputedStyle(b).color);
+    await help.click();
+    const pop = f.locator('.help-tip-pop:popover-open');
+    await pop.waitFor();
+    assert.equal(await help.evaluate((b) => getComputedStyle(b).color), helpColor);
+    assert.match(await pop.innerText(), /6\.x/);
+    assert.match(await pop.innerText(), /不限版本/);
+    assert.equal(await q('rule-version').inputValue(), '6.x');
+    await shot('help');
+    await help.press('Escape');
+    await pop.waitFor({ state: 'hidden' });
+    await q('tpl-name').hover();
+    await help.hover();
+    await pop.waitFor();
+    await q('tpl-name').click();
+    await pop.waitFor({ state: 'hidden' });
+    console.log('field help hover, pin, unchanged color and Escape PASS');
+    await q('tpl-add').click();
+    await f.locator('#cond-rule [data-rule=version]').fill('6.3');
+    const cond = f.locator('#cond-patch [data-prop=requestTier]');
+    await f.locator('#cond-patch summary').filter({ hasText: '速度档位' }).click();
+    for (const k of ['fast', 'ultra']) {
+      const property = f.locator('#cond-patch [data-prop=' + k + ']');
+      await property.locator('.include-field').check();
+      assert.equal(await property.locator('select').inputValue(), 'true');
+    }
+    await cond.locator('.include-field').check();
+    await cond.locator('.vane-select-trigger').click();
+    await cond.locator('[data-value=Ultrafast]').click();
+    await shot('condition-tier');
+    await q('cond-save').click();
+    await q('tpl-save').click();
+    await verify('已保存', 'save-status');
+    await probeSpeed('WS', 'test-b', 'ultrafast');
+    await q('model-undo').click();
+    await verify('已保存', 'save-status');
+    await probeSpeed('HTTP', 'test-b', null);
+    console.log('template version tier and undo PASS');
     await f.locator('#template-detail [data-limit="262144"]').first().click();
     await q('tpl-save').click();
     await checkLimits([524288, 262144, 262144]);
@@ -211,7 +288,8 @@ async function main() {
     await q('channel-native').click();
     await q('enabled').click();
     await q('apply').click();
-    await verify('已与配置同步', 'native-status');
+    await verify('已保存在 KCS', 'native-status');
+    await verify('尚未转发', 'native-reasons');
     await q('channel-alerts').click();
     await q('alert-enabled').click();
     await wait(400);

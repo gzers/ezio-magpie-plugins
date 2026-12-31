@@ -1,3 +1,4 @@
+import './page/messages.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { digest } from './history.mjs';
 import { krillURL, nativeBase } from './rules.mjs';
@@ -75,16 +76,7 @@ async function request(origin, session, body, unary, signal) {
   if (!reply || reply.status !== 'completed') throw Error('incomplete');
   return { ...reply, output: reply.output?.length ? reply.output : output };
 }
-const errors = {
-  response_limit: '响应过大',
-  incomplete: '响应未完整结束',
-  changed: '供应商设置已变更',
-  mismatch: '回读不一致',
-  missing: '未取得唯一压缩项',
-  route: '实际应答渠道不符',
-  unknown: '无法核实应答渠道',
-  identity: '推理未返回验证标记',
-};
+const errors = KcsCatalog.errors;
 export function diagnostics(origin, store, readProviders, eligible = () => true) {
   let closed = false;
   const pending = new Map();

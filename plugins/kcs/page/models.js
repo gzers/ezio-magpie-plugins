@@ -1,5 +1,7 @@
 'use strict';
 window.startKcs = async function (workspace) {
+  const { caption, text } = KcsCopy;
+  const fieldHelp = (k, label) => caption(KcsCatalog.fields[k].key, label);
   const settingsView = modal;
   // Model IDs are scoped by the exact provider, including case and any embedded prefix.
   const $ = el,
@@ -83,7 +85,8 @@ window.startKcs = async function (workspace) {
 
     fast: 'Fast',
     ultra: 'Ultrafast',
-    tier: '默认速度',
+    tier: 'Magpie 默认速度',
+    requestTier: 'KCS 请求速度',
     priceIn: '输入单价',
     priceOut: '输出单价',
     priceRead: '缓存读取',
@@ -97,6 +100,7 @@ window.startKcs = async function (workspace) {
     defaultEffort: '跟随模型',
     api: 'Responses',
     tier: '标准',
+    requestTier: '关闭',
     state: '可见',
     priceIn: '',
     priceOut: '',
@@ -231,6 +235,7 @@ window.startKcs = async function (workspace) {
         {
           all: true,
           custom: Object.keys(m.overrides).length,
+          enhanced: a.requestTier !== '关闭',
           fast: a.fast,
           ultra: a.ultra,
           hidden: a.state === '隐藏',
@@ -391,7 +396,7 @@ window.startKcs = async function (workspace) {
     const field = (k) =>
       `<input type="text" spellcheck="false" autocomplete="off" class="vane-input inline-text" data-key="${k}" aria-label="${labels[k]} · ${ref}">`;
     const menu = (k) =>
-      `<div class="inline-cell model-${k}" data-label="${labels[k]}"><select data-key="${k}" aria-label="${labels[k]} · ${ref}"></select></div>`;
+      `<div class="inline-cell model-${k}" data-label="${labels[k]}"><select data-key="${k}" aria-label="${k === 'tier' ? '速度选择' : labels[k]} · ${ref}"></select></div>`;
     row.innerHTML = `<input type="checkbox" aria-label="选择 ${ref}" class="pick-model">${grip(full(m))}
       <div class="model-name">${field('name')}<button type="button" class="id-trigger" popovertarget="${id}-ref" aria-label="查看模型 ID · ${ref}"><small>${esc(m.id)}</small></button><div popover="auto" class="vane-select-menu id-bubble" id="${id}-ref"><strong>${esc(vendor(m.vendor).name)} · 模型 ID</strong><code>${esc(m.id)}</code><button type="button" class="vane-button inspect-link"></button></div></div>
       <div class="inline-cell model-context" data-label="上下文">${field('context')}</div>
@@ -415,7 +420,7 @@ window.startKcs = async function (workspace) {
       q('.id-trigger').dataset.custom = Boolean(Object.keys(m.overrides).length);
       for (const k of ['name', 'context', 'output', 'tier', 'state', 'effort']) {
         const control = k === 'effort' ? effort : keyEl(k);
-        const custom = Object.hasOwn(m.overrides, k);
+        const custom = Object.hasOwn(m.overrides, k) || (k === 'tier' && Object.hasOwn(m.overrides, 'requestTier'));
         control.parentElement.dataset.custom = custom;
         const source = (custom ? '已自定义 · ' : '') + KcsRules.source(m, k) + ' · ' + fmt(k, inherited(m)[k]);
         if (k === 'effort') {
@@ -433,14 +438,46 @@ window.startKcs = async function (workspace) {
             .filter((v) => v !== 'Fast' || a.fast)
             .filter((v) => v !== 'Ultrafast' || a.ultra);
           if (!allowed.includes(a[k])) allowed.push(a[k]);
+          if (k === 'tier') {
+            const active = a.requestTier !== '关闭';
+            const eligible =
+              m.requestEligible && !m.tierStale && a.state !== '禁用' && ['Responses', '未知'].includes(a.api);
+            control.innerHTML =
+              '<optgroup label="Magpie 默认速度">' +
+              options(
+                allowed.map((v) => [v, v]),
+                active ? '' : a.tier,
+              ) +
+              '</optgroup>' +
+              (eligible || active
+                ? '<optgroup label="KCS · 可能额外计费">' +
+                  options(
+                    (eligible ? ['Fast', 'Ultrafast'] : [a.requestTier]).map((v) => ['kcs:' + v, v]),
+                    'kcs:' + a.requestTier,
+                  ) +
+                  '</optgroup>'
+                : '') +
+              (custom ? '<option value="inherit">恢复继承</option>' : '');
+            control.setAttribute('aria-label', (active ? 'KCS 请求速度' : 'Magpie 默认速度') + ' · ' + full(m));
+            control.parentElement.title = active
+              ? 'KCS 请求速度 · ' +
+                a.requestTier +
+                ' · ' +
+                (m.tierStale
+                  ? '地址改变，规则已暂停'
+                  : m.tierBlock ||
+                    (Object.hasOwn(m.overrides, 'requestTier') ? '手动设置' : KcsRules.source(m, 'requestTier')))
+              : source + ' · 加速可能额外计费';
+            q('.model-tier').dataset.kcs = active;
+            q('.model-tier').dataset.label = active ? 'KCS 请求速度' : '默认速度';
+            continue;
+          }
           control.innerHTML =
             options(
               allowed.map((v) => [v, v]),
               a[k],
             ) + (custom ? `<option value="inherit">恢复继承 · ${esc(inherited(m)[k])}</option>` : '');
-          control.parentElement.title =
-            source +
-            (k === 'tier' ? ' · 可选 ' + allowed.join(' / ') + '，加速可能额外计费' : ' · 禁用影响所有客户端');
+          control.parentElement.title = source + ' · 禁用影响所有客户端';
         } else {
           control.value = k === 'name' ? a.name : tokens(a[k]).replaceAll(',', '');
           control.setAttribute(
@@ -459,9 +496,26 @@ window.startKcs = async function (workspace) {
     function apply(key, value) {
       const before = m.overrides,
         next = { ...before };
-      if (value === undefined) delete next[key];
+      if (key === 'tier') {
+        if (value === undefined) {
+          delete next.tier;
+          delete next.requestTier;
+        } else if (value.startsWith('kcs:')) {
+          if (current(m).tier !== '标准') {
+            sync();
+            notice('请先把 Magpie 默认速度改为标准，再选择 KCS 请求速度。');
+            return;
+          }
+          next.requestTier = value.slice(4);
+        } else {
+          if (inherited(m).requestTier !== '关闭') next.requestTier = '关闭';
+          else delete next.requestTier;
+          if (value === '标准' && inherited(m).tier === '标准') delete next.tier;
+          else next.tier = value;
+        }
+      } else if (value === undefined) delete next[key];
       else next[key] = value;
-      if (before[key] === next[key]) {
+      if (before[key] === next[key] && before.requestTier === next.requestTier) {
         sync();
         return;
       }
@@ -485,7 +539,9 @@ window.startKcs = async function (workspace) {
             : '';
       const change = value === undefined ? '已恢复默认' : key === 'name' ? '已更新' : fmt(key, value);
       notice(
-        labels[key] + ' ' + change + suffix,
+        key === 'tier' && a.requestTier !== '关闭'
+          ? 'KCS 请求速度 · ' + a.requestTier + ' · 上游可能额外计费，实际档位请看速度诊断'
+          : labels[key] + ' ' + change + suffix,
         () => {
           m.overrides = before;
         },
@@ -504,7 +560,7 @@ window.startKcs = async function (workspace) {
           value === null
             ? '请输入正整数或 512K、1M 这样的长度。'
             : (k === 'context' && n > 0 && n < a.output) || (k === 'output' && a.context > 0 && n > a.context)
-              ? '最大输出不能高于上下文。'
+              ? KcsCatalog.errors.output
               : '';
         ctrl.setAttribute('aria-invalid', String(!!issue));
         ctrl.setCustomValidity(issue);
@@ -635,7 +691,7 @@ window.startKcs = async function (workspace) {
       $('all-models').onclick = () => resetFilter(scope);
       return;
     }
-    root.innerHTML = `<div class="model-line column-labels"><input type="checkbox" aria-label="全选当前结果" id="model-all"><span>显示名称</span><span>模型 ID</span><span>上下文</span><span>最大输出</span><span>推理档位</span><span>默认速度</span><span>状态</span><span>操作</span></div>`;
+    root.innerHTML = `<div class="model-line column-labels"><input type="checkbox" aria-label="全选当前结果" id="model-all">${caption('model.name', '显示名称')}${caption('model.id', '模型 ID')}${caption('model.context', '上下文')}${caption('model.output', '最大输出')}${caption('model.effort', '推理档位')}${caption('model.speed', '默认速度')}${caption('model.state', '状态')}<span>操作</span></div>`;
     const checkAll = $('model-all');
     checkAll.indeterminate = selected > 0 && selected < visible.length;
     checkAll.checked = selected === visible.length;
@@ -1039,6 +1095,7 @@ window.startKcs = async function (workspace) {
     api: ['Responses', 'Chat Completions', 'Messages', 'Gemini'],
     state: ['可见', '禁用'],
     tier: ['标准', 'Fast', 'Ultrafast'],
+    requestTier: ['关闭', 'Fast', 'Ultrafast'],
     defaultEffort: ['跟随模型', ...levels],
     vision: ['支持', '不支持'],
   };
@@ -1054,7 +1111,7 @@ window.startKcs = async function (workspace) {
       patch = tpl ? { ...tpl.patch } : multi ? {} : { ...sample.overrides };
     const html = Object.entries(labels)
       .map(([k, label]) => {
-        if (multi && ['name', 'tier', 'fast', 'ultra'].includes(k)) return '';
+        if (multi && ['name', 'tier', 'requestTier', 'fast', 'ultra'].includes(k)) return '';
         const present = Object.hasOwn(patch, k),
           value = present ? patch[k] : inherited(sample)[k],
           speed = ['fast', 'ultra'].includes(k);
@@ -1084,7 +1141,7 @@ window.startKcs = async function (workspace) {
             : k === 'effort'
               ? `<div id="effort-box">${levels.map((l) => flag('effort-' + l, l, value.split(',').includes(l))).join('')}</div>`
               : input('value-' + k, label, value, k === 'name' ? 'text' : 'number');
-        return `${groupNames[k] ? `<h3>${groupNames[k]}</h3>` : ''}<div class="vane-setting-row edit-row" data-field="${k}"><span>${speed ? `<strong>${label}</strong>` : flag('use-' + k, label, present)}<small>${esc(help)}</small></span>${control}</div>${k === 'state' ? '<p class="model-hint">隐藏请在 Magpie 中设置，禁用会影响所有客户端。已有原生压缩项仍需原账号接续。</p>' : ''}${k === 'ultra' ? `<p class="model-hint">档位声明只读，Magpie 未开放向现有渠道追加档位的接口。 默认速度单独配置，切换加速档可能额外计费。</p>` : ''}`;
+        return `${groupNames[k] ? `<h3>${groupNames[k]}</h3>` : ''}<div class="vane-setting-row edit-row" data-field="${k}"><span>${fieldHelp(k, speed ? `<strong>${label}</strong>` : flag('use-' + k, label, present))}<small>${KcsCatalog.fields[k].scope === 'hook' ? 'KCS 请求增强' : speed ? '宿主目录 · 只读' : '写入 Magpie'}${help ? ' · ' + help : ''}</small></span>${control}</div>${k === 'state' ? '<p class="model-hint">隐藏请在 Magpie 中设置，禁用会影响所有客户端。已有原生压缩项仍需原账号接续。</p>' : ''}${k === 'ultra' ? `<p class="model-hint">宿主档位取自 Magpie。KCS 可为未指定速度的 Codex 请求补充档位，可能额外计费。请保持 Magpie 默认速度为标准。</p>` : ''}`;
       })
       .join('');
     open(
@@ -1107,7 +1164,7 @@ window.startKcs = async function (workspace) {
       for (const element of fields.querySelectorAll('input,select')) element.addEventListener('input', watch);
       $('inspect-template').onclick = () => {
         if (touched) {
-          error('请先应用或放弃本次编辑，再查看模板关联。');
+          error(KcsCatalog.errors.editFirst);
           return;
         }
         editor.inspect(sample);
@@ -1185,7 +1242,7 @@ window.startKcs = async function (workspace) {
         }
         if (!enable.checked) continue;
         let val = k === 'effort' ? levels.filter((l) => $('effort-' + l).checked).join(',') : ctrl.value.trim();
-        if (val === '') return error('请填写或选择' + labels[k]);
+        if (val === '') return error(text('error.fieldRequired', { field: labels[k] }));
         if (ctrl?.type === 'number') {
           val = Number(val);
           if (
@@ -1193,7 +1250,7 @@ window.startKcs = async function (workspace) {
             val < 0 ||
             (!k.startsWith('price') && (!Number.isSafeInteger(val) || val === 0))
           )
-            return error('请检查' + labels[k] + '的数值。');
+            return error(text('error.fieldNumber', { field: labels[k] }));
         }
         changes[k] = val;
       }
@@ -1220,12 +1277,12 @@ window.startKcs = async function (workspace) {
       }
       if (tpl) {
         const name = $('template-name').value.trim();
-        if (!name || !Object.keys(changes).length) return error('请填写模板名并选择至少一个字段。');
-        if (templates.some((t) => t !== tpl && t.name === name)) return error('已有同名模板。');
-        if (changes.output > changes.context) return error('最大输出不能高于上下文。');
+        if (!name || !Object.keys(changes).length) return error(KcsCatalog.errors.templateName);
+        if (templates.some((t) => t !== tpl && t.name === name)) return error(KcsCatalog.errors.duplicateName);
+        if (changes.output > changes.context) return error(KcsCatalog.errors.output);
         const problem = KcsRules.validate(KcsRules.template(name, changes));
         if (problem) return error(problem);
-        if (!editor.capture({ name, patch: changes }, onSaved)) error('已有同名模板。');
+        if (!editor.capture({ name, patch: changes }, onSaved)) error(KcsCatalog.errors.duplicateName);
         return;
       }
       preview(targets, changes, !multi);
@@ -1243,7 +1300,13 @@ window.startKcs = async function (workspace) {
         a = { ...inherited(m), ...next },
         b = current(m);
       const delta = Object.keys(labels).filter((k) => next[k] !== m.overrides[k]);
-      const issue = KcsRules.issue(a);
+      const issue =
+        KcsRules.issue(a) ||
+        (a.requestTier !== '关闭' &&
+        delta.includes('requestTier') &&
+        (!m.requestEligible || m.tierStale || !['Responses', '未知'].includes(a.api) || a.state === '禁用')
+          ? m.tierBlock || '当前渠道无法使用 KCS 请求速度'
+          : '');
       return {
         m,
         next,
@@ -1270,7 +1333,7 @@ window.startKcs = async function (workspace) {
     const wasOpen = dialog.open;
     open(
       '预览差异',
-      `<p>${esc(source || '模型配置')} · ${targets.length} 个模型 · 将按字段写入 Magpie</p>` +
+      `<p>${esc(source || '模型配置')} · ${targets.length} 个模型 · 仅保存下列差异</p>` +
         plan.map((r) => r.html).join(''),
       button('返回', 'prev') + button('应用更改', 'commit', true),
       back,
@@ -1278,7 +1341,7 @@ window.startKcs = async function (workspace) {
     $('prev').onclick = back;
     if (plan.some((r) => r.issue) || plan.every((r) => !r.delta.length)) {
       $('commit').disabled = true;
-      error(plan.some((r) => r.issue) ? '有配置冲突，本次未应用。' : '没有需要应用的更改。');
+      error(plan.some((r) => r.issue) ? KcsCatalog.errors.conflict : KcsCatalog.errors.unchanged);
       return;
     }
     $('commit').onclick = () => {
@@ -1304,7 +1367,7 @@ window.startKcs = async function (workspace) {
           v != null &&
           v !== '未知' &&
           (!['output', 'context'].includes(k) || v > 0) &&
-          (!['name', 'state', 'fast', 'ultra', 'tier'].includes(k) ||
+          (!['name', 'state', 'fast', 'ultra', 'tier', 'requestTier'].includes(k) ||
             Object.hasOwn(m.overrides, k) ||
             Object.hasOwn(m.binding?.patch || {}, k)),
       ),
@@ -1344,6 +1407,7 @@ window.startKcs = async function (workspace) {
         speed = k === 'fast' || k === 'ultra';
       const choices = speed
         ? [
+            ['inherit', '跟随宿主'],
             ['true', '声明支持'],
             ['false', '声明不支持'],
           ]
@@ -1353,7 +1417,7 @@ window.startKcs = async function (workspace) {
         : k === 'effort'
           ? `<div class="tpl-levels">${levels.map((l) => `<label class="model-flag"><input type="checkbox" data-effort value="${l}" ${val.split(',').includes(l) ? 'checked' : ''}>${l}</label>`).join('')}</div>`
           : input(id, label, val, k === 'name' ? 'text' : 'number').replace('<input ', '<input data-control ');
-      return `<div class="tpl-field" data-prop="${k}"><label class="model-flag"><input type="checkbox" class="include-field" ${has ? 'checked' : ''}>${k === 'name' ? '名称规则' : label}</label>${control}</div>`;
+      return `<div class="tpl-field" data-prop="${k}">${caption(k === 'name' ? 'template.name' : KcsCatalog.fields[k].key, `<label class="model-flag"><input type="checkbox" class="include-field" ${has ? 'checked' : ''}>${k === 'name' ? '名称规则' : label}</label>`)}${control}</div>`;
     }
     const fields = (keys) => keys.map(field).join('');
     const section = (title, keys, note) =>
@@ -1365,7 +1429,11 @@ window.startKcs = async function (workspace) {
         ['api', 'name', 'state'],
         '名称变量可用 {name}、{channel} 和 {id}。使用状态仅在手动套用时生效。',
       ) +
-      section('速度档位与默认速度', ['tier'], '仅设置宿主支持的默认档位，加速可能额外计费。') +
+      section(
+        '速度档位与默认速度',
+        ['fast', 'ultra', 'tier', 'requestTier'],
+        'Fast 与 Ultrafast 不勾选即跟随宿主。声明仅存于模板，当前宿主目录只读。KCS 请求速度仅补充未指定档位的请求，可能额外计费。请保持 Magpie 默认速度为标准。',
+      ) +
       section(
         '价格 · 美元 / 百万 Token',
         ['priceIn', 'priceOut', 'priceRead', 'priceWrite'],
@@ -1465,8 +1533,8 @@ window.startKcs = async function (workspace) {
     $('create-model').onclick = async () => {
       const v = $('new-vendor').value,
         id = $('new-id').value.trim();
-      if (!id || /\s/.test(id)) return error('请填写有效的模型 ID。');
-      if (models.some((m) => m.id === id && m.vendor === v)) return error('当前供应商已有这个模型。');
+      if (!id || /\s/.test(id)) return error(KcsCatalog.errors.modelId);
+      if (models.some((m) => m.id === id && m.vendor === v)) return error(KcsCatalog.errors.modelExists);
       const name = $('new-name').value.trim();
       $('create-model').disabled = true;
       try {
@@ -1489,12 +1557,41 @@ window.startKcs = async function (workspace) {
     };
   };
   let diagModel = models[0];
+  $('config-scope').onclick = () => {
+    const region = models.filter((m) => !scope || m.vendor === scope);
+    const rules = region.filter((m) => current(m).requestTier !== '关闭');
+    const zones = ['magpie', 'local', 'hook', 'gateway', 'catalog'].map((key) => {
+      const entry = KcsCopy.entry('scope.' + key);
+      const note =
+        key === 'hook'
+          ? ' · 已设置 ' + rules.length + ' 个模型'
+          : key === 'gateway'
+            ? data.gateway.running
+              ? ' · 正在监听'
+              : ' · 未启动'
+            : '';
+      return `<section><div class="model-strip"><span class="scope-tag">${esc(entry.title)}</span><strong>${esc(entry.label + note)}</strong></div><p>${esc(entry.text)}</p></section>`;
+    });
+    open(
+      '配置生效范围',
+      `<p class="model-hint">${scope ? esc(vendor(scope).name) : '全部渠道'} · ${region.length} 个模型</p><div class="scope-list">${zones.join('')}</div>`,
+      button('关闭', 'scope-close') + (region.length ? button('查看速度诊断', 'scope-diagnose', true) : ''),
+    );
+    $('scope-close').onclick = cancel;
+    if (region.length)
+      $('scope-diagnose').onclick = () => {
+        diagModel = rules[0] || region[0];
+        diagnose();
+      };
+  };
   async function diagnose() {
     const m = diagModel;
-    const status = (yes) => (yes ? '有记录' : '未核实');
+    const status = (yes) => (yes ? '目录已列出' : '目录未列出');
+    const selectedTier = current(m).requestTier;
+    const origin = (k) => (Object.hasOwn(m.overrides, k) ? '手动设置' : KcsRules.source(m, k));
     open(
       '速度诊断',
-      `<p class="model-id">${esc(full(m))}</p><section class="vane-settings-section">${row('默认速度', '由 Magpie 校验', esc(current(m).tier))}${row('Fast', '当前目录或默认设置', status(m.base.fast))}${row('Ultrafast', '当前目录或默认设置', status(m.base.ultra))}${row('Codex 目录', 'service_tiers', esc(m.tiers.catalog.join(' / ') || '未知'))}${row('兼容字段', 'additional_speed_tiers', esc(m.tiers.legacy.join(' / ') || '未知'))}</section><p class="helper">现有渠道无法通过 KCS 补充可选档位。最近一小时本机 100 条记录中，仅显示供应商和模型一致的尝试。不会发起推理。</p><section id="tier-events" class="vane-settings-section">读取中…</section>`,
+      `<p class="model-id">${esc(full(m))}</p><section class="vane-settings-section">${row('Magpie 默认速度', origin('tier') + ' · 由宿主校验', esc(current(m).tier))}${row('KCS 请求速度', origin('requestTier') + ' · ' + (m.tierStale ? '渠道地址已变，请关闭后重新设置' : m.tierBlock || (selectedTier !== '关闭' && current(m).tier !== '标准' ? '与宿主默认速度冲突，请关闭一项' : !m.requestEligible ? '仅适用于按地址添加的 Responses 渠道' : '客户端未指定速度时补充')), esc(selectedTier))}${row('Fast', '宿主目录', status(m.tiers.catalog.includes('priority') || m.tiers.legacy.includes('fast')))}${row('Ultrafast', '宿主目录', status(m.tiers.catalog.includes('ultrafast')))}${row('Codex 目录', 'service_tiers', esc(m.tiers.catalog.join(' / ') || '未知'))}${row('兼容字段', 'additional_speed_tiers', esc(m.tiers.legacy.join(' / ') || '未知'))}</section><p class="helper">请求档位含 KCS 补入的值。规则不改变 Codex 菜单。上游拒绝速度字段时，Magpie 可能按标准速度重试，同渠道其他模型也可能受影响。以下为本机近一小时最近 100 条中的历史记录，包含修改前的请求。未回报的档位标为未知。</p><p class="trace-legend">${caption('trace.request')} → ${caption('trace.sent')} → ${caption('trace.served')}</p><section id="tier-events" class="vane-settings-section">读取中…</section>`,
       button('关闭', 'model-discard'),
     );
     $('model-discard').onclick = cancel;
@@ -1505,14 +1602,29 @@ window.startKcs = async function (workspace) {
         rows
           .map((r) =>
             row(
-              r.failed ? '请求失败' : r.handed ? '已转交' : '请求记录',
-              '请求 ' + (r.asked || '未知') + ' · 发出 ' + (r.sent || '未知'),
-              '回报 ' + esc(r.served || '未知'),
+              (r.time ? new Date(r.time < 1e12 ? r.time * 1000 : r.time).toLocaleTimeString() + ' · ' : '') +
+                (r.failed
+                  ? '请求失败'
+                  : r.handed
+                    ? '已转交'
+                    : !r.served
+                      ? '回报未知'
+                      : (['priority', 'ultrafast'].includes(r.sent) &&
+                            ['usual', 'default', 'standard'].includes(r.served)) ||
+                          (r.sent === 'ultrafast' && r.served === 'priority')
+                        ? '上游降档'
+                        : r.asked && !r.sent
+                          ? '未见档位发出'
+                          : r.served === r.sent && ['priority', 'ultrafast'].includes(r.sent)
+                            ? '回报与发出一致'
+                            : '请求记录'),
+              text('trace.detail', { asked: r.asked || '未知', sent: r.sent || '未知' }),
+              esc(text('trace.result', { served: r.served || '未知' })),
             ),
           )
-          .join('') || '暂无可核对的请求。';
+          .join('') || text(selectedTier === '关闭' ? 'trace.empty' : 'model.pending');
     } catch {
-      target.textContent = '暂时无法读取请求记录。';
+      target.textContent = text('trace.unavailable');
     }
   }
   const art = iconEntries.filter((x) => x.group !== 'agent' && x.file);
@@ -1575,7 +1687,7 @@ window.startKcs = async function (workspace) {
         await flush();
         const fresh = await api('models', { action: 'list' });
         if (fresh.revision !== revision) {
-          error('渠道已有变更，请刷新后恢复自动。');
+          error(KcsCatalog.errors.restoreIcon);
           return;
         }
         v.vane = fresh.channels.find((c) => c.id === id)?.vane;
@@ -1593,12 +1705,12 @@ window.startKcs = async function (workspace) {
         const file = e.target.files[0];
         if (!file) return;
         if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2097152)
-          throw Error('请选择 2 MB 以内的 PNG、JPEG 或 WebP。');
+          throw Error(KcsCatalog.errors.imageType);
         const image = new Image();
         image.src = URL.createObjectURL(file);
         try {
           await image.decode();
-          if (!image.width || image.width * image.height > 20000000) throw Error('图片过大。');
+          if (!image.width || image.width * image.height > 20000000) throw Error(KcsCatalog.errors.imageLimit);
           const canvas = document.createElement('canvas'),
             scale = Math.min(1, 128 / Math.max(image.width, image.height));
           canvas.width = Math.max(1, Math.round(scale * image.width));
@@ -1613,7 +1725,11 @@ window.startKcs = async function (workspace) {
         draw();
         $('model-error').hidden = true;
       } catch (err) {
-        error(err.message);
+        error(
+          err instanceof Error && Object.values(messages).includes(err.message)
+            ? err.message
+            : messages.unknownIcon,
+        );
       }
     };
     $('save-icon').onclick = () => bindIcon(id, pick);
@@ -1629,20 +1745,8 @@ window.startKcs = async function (workspace) {
   settingsView.addEventListener('close', () => {
     if (!silentClose.delete(settingsView) && !settingsView.open) report(currentScene());
   });
-  const messages = {
-    configuration_changed: '配置已在其他位置更改',
-    invalid_template: '模板不符合规则',
-    host_unavailable: '本机 Magpie 命令不可用',
-    inactive_model: '已隐藏或停用的模型不能修改',
-    invalid_combination: '字段组合无效',
-    price_group: '需同时填写四项价格',
-    complex_price: '请在 Magpie 中保留阶梯价格',
-    host_rejected: 'Magpie 拒绝了该项设置',
-    readback_failed: '宿主回读不一致',
-    unsupported_api: '渠道需配置多个协议端点',
-    partial_write: '部分写入未能回退，请在 Magpie 核对',
-  };
-  const reason = (e) => messages[e.message] || '无法保存本次修改';
+  const messages = KcsCatalog.errors;
+  const reason = (e) => messages[e.message] || messages.saveFailed;
   let revision = workspace.revision,
     failed = false,
     pending = 0,
@@ -1676,6 +1780,14 @@ window.startKcs = async function (workspace) {
         if (failed) return;
         const result = await api('models', { action: 'save', workspace: JSON.parse(text), revision });
         revision = result.revision;
+        // Refresh host restrictions after a speed, state or protocol save without replacing pending edits.
+        const fresh = new Map(result.models.map((m) => [full(m), m]));
+        for (const model of models) {
+          const saved = fresh.get(full(model));
+          if (!saved || ['requestEligible', 'tierBlock', 'tierStale'].every((k) => model[k] === saved[k])) continue;
+          for (const key of ['requestEligible', 'tierBlock', 'tierStale']) model[key] = saved[key];
+          rowViews.get(model)?.sync();
+        }
         state.textContent = '已保存';
       })
       .catch((e) => {

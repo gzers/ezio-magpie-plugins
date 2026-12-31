@@ -11,7 +11,7 @@ def run(archive, engine):
         home = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='kcs-package-', dir='/private/tmp')))
         shutil.unpack_archive(archive,home)
         npm = archive.suffix == '.tgz'
-        package = home/('package' if npm else 'kcs')
+        package = (home/'package').rename(home/'magpie-kcs') if npm else home/'kcs'
         info = json.loads((package/'package.json').read_text())
         assert info['name']=='magpie-kcs'
         control = int(os.environ.get('KCS_TEST_CONTROL','0')) or info['magpie']['page']['service']['port']
@@ -24,6 +24,7 @@ def run(archive, engine):
             web,gateway=ports
         seals={}
         counts=[]
+        received=[]
         class Fixture(BaseHTTPRequestHandler):
             def log_message(self,*a): pass
             def reply(self,body,mime='application/json'):
@@ -32,6 +33,7 @@ def run(archive, engine):
             def do_GET(self):
                 if self.path=='/release-control' and block:
                     released.set();return self.reply({'ok':True})
+                if self.path=='/tiers':return self.reply(received)
                 if self.path=='/observed':
                     dbfile=folder/'kcs/observations.sqlite'
                     n=0
@@ -43,6 +45,7 @@ def run(archive, engine):
             def do_POST(self):
                 raw=self.rfile.read(int(self.headers.get('content-length',0))).decode()
                 counts.append(self.path)
+                received.append(json.loads(raw).get('service_tier'))
                 tokens=re.findall(r'KCS-[a-f0-9]{16}',raw)
                 marker=tokens[0] if tokens else next((v for k,v in seals.items() if k in raw),None)
                 if not marker:return self.send_error(422)
@@ -107,7 +110,24 @@ def run(archive, engine):
             try:
                 with urlopen(f'http://127.0.0.1:{gateway}/v1/magpie/route-events/snapshot',timeout=.2):break
             except OSError:time.sleep(.1)
-        fixture={'folder':str(folder),'url':f'http://127.0.0.1:{web}/?k={key}','gateway':f'http://127.0.0.1:{gateway}','engine':engine,'package':str(package),'port':control,'kind':archive.suffix[1:],'release':origin+'/release-control' if block else None}
+        # Use the host tool protocol, using the isolated resident gateway.
+        def tool(name,*args):
+            out=subprocess.check_output(cmd+['tool',package.name+'_'+name,*args],env=env,cwd=home,timeout=22)
+            return json.loads(out)
+        target=['--vendor','test-a','--id','gpt-6.3-astra']
+        payload=['--changes',json.dumps({'vendor':'test-a','id':target[-1],'fields':{'requestTier':'Ultrafast'}})]
+        v=tool('models_list',*target)
+        assert len(v['models'])==1 and v['fields']['requestTier']['scope']=='hook'
+        assert tool('templates_list')['templates']
+        pre=tool('models_preview',*payload)
+        assert pre['changes'][0]['after']['requestTier']=='Ultrafast'
+        changed=tool('models_apply','--revision',pre['revision'],*payload)
+        assert tool('models_list',*target)['models'][0]['overrides']['requestTier']=='Ultrafast'
+        assert tool('models_apply','--revision',pre['revision'],*payload)['error']=='configuration_changed'
+        tool('models_undo','--revision',changed['revision'])
+        assert not tool('models_list',*target)['models'][0]['overrides'].get('requestTier')
+        print('CLI list, preview, apply, stale guard and undo PASS')
+        fixture={'tiers':origin+'/tiers','folder':str(folder),'url':f'http://127.0.0.1:{web}/?k={key}','gateway':f'http://127.0.0.1:{gateway}','engine':engine,'package':str(package),'port':control,'kind':archive.suffix[1:],'release':origin+'/release-control' if block else None}
         try:
             subprocess.run(['node',str(Path(__file__).with_suffix('.cjs'))],env={**os.environ,'KCS_FIXTURE':json.dumps(fixture)},check=True,timeout=450)
             print('PASS',engine,archive.name,len(counts),'synthetic upstream requests')

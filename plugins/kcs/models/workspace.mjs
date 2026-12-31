@@ -1,4 +1,6 @@
+import '../page/messages.js';
 import '../page/template-rules.js';
+import { updateTiers } from './request-tier.mjs';
 import { Database } from 'bun:sqlite';
 import { join } from 'node:path';
 import { mkdirSync, existsSync } from 'node:fs';
@@ -99,7 +101,7 @@ export function validateTemplate(t) {
         Array.isArray(rule.vendors) &&
         rule.vendors.every(validId),
     );
-    checkFields(patch);
+    checkFields(patch, true);
   }
   check(!rules.validate(t), 'invalid_template');
 }
@@ -157,7 +159,16 @@ export function actions(view, next) {
     const a = { ...m.base, ...after };
     check(!rules.issue(a), 'invalid_combination');
     const ops = commands(m, before, after);
-    if (ops.length) edits.push({ m, before, after, ops });
+    if (before.requestTier !== after.requestTier && after.requestTier && after.requestTier !== '关闭')
+      check(
+        m.requestEligible &&
+          !m.tierStale &&
+          !m.disabled &&
+          a.state !== '禁用' &&
+          (!a.api || ['Responses', '未知'].includes(a.api)),
+        'tier_unavailable',
+      );
+    if (ops.length || before.requestTier !== after.requestTier) edits.push({ m, before, after, ops });
   }
   return edits;
 }
@@ -166,10 +177,14 @@ function execute(dir, run, edits, live) {
   const applied = [];
   try {
     for (const e of edits) {
+      if (!e.ops.length) continue;
       check(run, 'host_unavailable');
       check(live(), 'retired');
       const fresh = safeLoad(dir).models.find((x) => identity(x) === identity(e.m));
-      check(fresh && !fresh.disabled && sameFields(fresh.overrides, e.before), 'configuration_changed');
+      check(
+        fresh && !fresh.disabled && sameFields(fresh.overrides, { ...e.before, requestTier: undefined }),
+        'configuration_changed',
+      );
       for (const args of e.ops) {
         check(live(), 'retired');
         try {
@@ -182,7 +197,7 @@ function execute(dir, run, edits, live) {
         applied.push({ e, args });
       }
       const got = safeLoad(dir).models.find((x) => identity(x) === identity(e.m));
-      check(got && sameFields(got.overrides, e.after), 'readback_failed');
+      check(got && sameFields(got.overrides, { ...e.after, requestTier: undefined }), 'readback_failed');
     }
   } catch (error) {
     // Revert only fields still equal to our own writes, never an intervening user change.
@@ -192,7 +207,7 @@ function execute(dir, run, edits, live) {
         const now = safeLoad(dir).models.find((x) => identity(x) === identity(e.m)).overrides,
           reset = { ...now };
         for (const key of Object.keys({ ...e.after, ...e.before }))
-          if (e.before[key] !== e.after[key] && now[key] === e.after[key]) {
+          if (key !== 'requestTier' && e.before[key] !== e.after[key] && now[key] === e.after[key]) {
             if (e.before[key] === undefined) delete reset[key];
             else reset[key] = e.before[key];
           }
@@ -232,7 +247,14 @@ export function workspace(directory, live = () => true, run = runner(directory),
         };
         const set = (id, v) => db.query('INSERT OR REPLACE INTO workspace VALUES (?,?)').run(id, JSON.stringify(v));
         const read = () => {
-          const view = hydrate(safeLoad(directory), get(1) || schema());
+          const raw = safeLoad(directory),
+            tiers = keyed(get(3) || []);
+          for (const model of raw.models) {
+            const r = tiers.get(identity(model));
+            if (r) model.overrides.requestTier = r.tier;
+            model.tierStale = !!r && r.tier !== '关闭' && r.endpoint !== model.tierEndpoint;
+          }
+          const view = hydrate(raw, get(1) || schema());
           delete view.items;
           view.writable = !!run;
           view.revision = revision({ ...view, channels: view.channels.map(({ vane, ...c }) => c) });
@@ -243,12 +265,13 @@ export function workspace(directory, live = () => true, run = runner(directory),
         if (action === 'list') return view;
         if (write) check(request.revision === view.revision, 'configuration_changed');
         let next = project(view),
-          added;
+          undoTiers;
         if (action === 'save') next = request.workspace;
         else if (action === 'undo') {
           const last = get(2);
           check(last && last.revision === view.revision, 'configuration_changed');
           next = last.previous;
+          undoTiers = last.tiers;
           if (last.auto)
             for (const item of next.items) if (last.auto.includes(identity(item))) item.skipAuto = true;
         } else if (action === 'add') {
@@ -304,7 +327,7 @@ export function workspace(directory, live = () => true, run = runner(directory),
               targets.add(identity(item));
               item.overrides = { ...item.overrides };
               for (const [k, v] of Object.entries(change.fields)) {
-                check(k === 'name' || (Object.hasOwn(baseFields, k) && !['fast', 'ultra'].includes(k)));
+                check(['magpie', 'hook'].includes(KcsCatalog.fields[k]?.scope));
                 if (v === null) delete item.overrides[k];
                 else item.overrides[k] = v;
               }
@@ -323,13 +346,16 @@ export function workspace(directory, live = () => true, run = runner(directory),
         participant?.commit(db, view);
         if (same(previous, next)) return view;
         set(1, next);
+        const tiers = get(3) || [];
+        if (edits.some((e) => e.before.requestTier !== e.after.requestTier))
+          set(3, undoTiers ?? updateTiers(tiers, edits));
         execute(directory, run, edits, live);
         const result = read();
         const auto =
           action === 'rematch' || request.match
             ? next.items.filter((x, i) => !same(x.binding, previous.items[i].binding)).map(identity)
             : null;
-        set(2, { revision: result.revision, previous, auto });
+        set(2, { revision: result.revision, previous, auto, tiers });
         return result;
       };
       return write ? db.transaction(transaction).immediate() : transaction();

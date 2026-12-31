@@ -26,23 +26,23 @@
     busy = retry.disabled = true;
     retry.hidden = true;
     mark.hidden = false;
-    status.textContent = '正在连接 Magpie…';
+    status.textContent = KcsCatalog.text('startup.connecting');
     try {
-      if (!bridge) throw Error('Magpie 页面桥接未加载。请重新打开插件页面。');
-      await bounded(bridge.ready, 4000, 'Magpie 页面桥接未回应。');
+      if (!bridge) throw Error(KcsCatalog.text('startup.bridge'));
+      await bounded(bridge.ready, 4000, KcsCatalog.text('startup.timeout'));
       if (!active) return;
-      status.textContent = '正在读取插件设置…';
-      const options = await bounded(bridge.options.get(), 3500, '读取 KCS 端口设置超时。');
+      status.textContent = KcsCatalog.text('startup.loading');
+      const options = await bounded(bridge.options.get(), 3500, KcsCatalog.text('startup.portTimeout'));
       if (!active) return;
       const port = options.controlPort ?? 43694;
-      if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error('插件选项 controlPort 无效。');
+      if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error(KcsCatalog.text('startup.port'));
       const desktop =
         location.origin === 'http://wails.localhost' ||
         (location.protocol === 'wails:' && location.hostname === 'localhost');
-      if (!desktop && !bridge.service) throw Error('请从 Magpie 侧栏打开 KCS。');
+      if (!desktop && !bridge.service) throw Error(KcsCatalog.text('startup.sidebar'));
       const target = new URL(bridge.service || `http://127.0.0.1:${port}/`, location.href);
-      if (bridge.service && target.origin !== location.origin) throw Error('Magpie 返回的页面服务地址无效。');
-      status.textContent = '正在等待 KCS 服务就绪…';
+      if (bridge.service && target.origin !== location.origin) throw Error(KcsCatalog.text('startup.address'));
+      status.textContent = KcsCatalog.text('startup.waiting');
       watchLocalService({
         root: document.querySelector('main'),
         name: 'KCS',

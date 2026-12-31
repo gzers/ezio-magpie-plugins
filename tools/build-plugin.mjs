@@ -41,6 +41,7 @@ const resources = name === 'plugin-sync' ? {
   'ui/patterns/node-picker/node-picker.css': 'node-picker.css',
   'ui/patterns/settings/settings.css': 'settings.css',
   ...(name === 'kcs' ? {
+    'ui/controls/help-tip/help-tip.js': 'help-tip.js', 'ui/controls/help-tip/help-tip.css': 'help-tip.css',
     'icons/catalog/catalog.js': 'catalog.js', 'icons/assets': 'icons',
     'ui/patterns/startup/service-recovery.css': 'service-recovery.css',
     'ui/patterns/startup/service-recovery.js': 'service-recovery.js',
@@ -82,6 +83,7 @@ async function checkFiles(source, destination) {
   }
 }
 try {
+  if (name === 'kcs') await (await import('./build-messages.mjs')).buildMessages(root, plugin, mode);
   if (name === 'kcs' || name === 'plugin-sync') {
     const source = join(root, 'packages/runtime/local-service');
     const runtime = join(plugin, 'runtime/local-service');

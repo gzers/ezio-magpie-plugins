@@ -226,6 +226,9 @@
   min-width: 0;
   gap: 6px;
 }
+.tpl-field:is([data-prop='tier'], [data-prop='requestTier']) {
+  grid-template-columns: 114px minmax(0, 1fr);
+}
 .tpl-field .model-flag {
   font-size: 12px;
   gap: 6px;

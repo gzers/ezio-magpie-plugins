@@ -1,3 +1,4 @@
+import { requestTier } from './models/request-tier.mjs';
 import { digest } from './history.mjs';
 
 const sessions = new Map();
@@ -20,7 +21,7 @@ const items = (value) =>
 const native = (item) =>
   item && !item.encrypted_content.startsWith('magpie1:') ? digest(item.encrypted_content) : undefined;
 
-// Never modify a request. Do not interpret the incoming gateway key as a vendor account.
+// Preserve observation state even when the request gets an explicit KCS tier.
 export function onRequest(body, ctx) {
   if (
     !active ||
@@ -35,7 +36,8 @@ export function onRequest(body, ctx) {
   if (list.length > 1) return;
   const incoming = native(list[0]);
   const trigger = body?.input?.at?.(-1)?.type === 'compaction_trigger' || ctx.path === '/v1/responses/compact';
-  if (!incoming && !trigger) return;
+  const patched = active.directory && active.enabled() ? requestTier(active.directory, body, ctx) : undefined;
+  if (!incoming && !trigger) return patched;
   const session = digest(ctx.session);
   const last = sessions.get(session);
   const time = Date.now();
@@ -44,6 +46,7 @@ export function onRequest(body, ctx) {
   sessions.set(session, event);
   if (sessions.size > 256) sessions.delete(sessions.keys().next().value);
   ctx.state.kcs = event;
+  return patched;
 }
 
 export function uniqueRoute(rows, session, response) {

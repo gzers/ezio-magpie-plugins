@@ -87,6 +87,7 @@ export function launch({
   // The asynchronous hook may record only receipts belonging to this host.
   // It needs neither a control socket nor the thread database.
   const detach = installObserver({
+    directory,
     origin: upstream,
     get store() {
       return getHistory();

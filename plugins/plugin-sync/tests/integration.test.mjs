@@ -801,3 +801,50 @@ test(
     }),
   15000,
 );
+
+test(
+  'KCS capability intent crosses encrypted WebDAV without enrolling target requests',
+  async () =>
+    fixture(async ({ peer }) => {
+      const a = await kcsPeer(await peer('tiers-source')),
+        b = await kcsPeer(await peer('tiers-target'));
+      const q = kcsWorkspace(a.profile),
+        view = q(),
+        draft = structuredClone(kcsProject(view));
+      const t = structuredClone(draft.templates[0]);
+      t.rev++;
+      t.conditions = [
+        globalThis.KcsRules.condition(
+          { vendors: ['a'], version: '6.3' },
+          { fast: true, ultra: true, requestTier: 'Ultrafast' },
+        ),
+      ];
+      draft.templates[0] = t;
+      draft.history.find(([uid]) => uid === t.uid)[1].push(t);
+      q({ action: 'save', revision: view.revision, workspace: draft });
+      await a.connect();
+      await apply(a, false, (r) => (r.selected = ['kcs-templates', 'kcs-general']));
+      await b.connect();
+      const preview = await b.run('preview', { restore: true });
+      expect(preview.rows.find((r) => r.resource === 'kcs-templates').detail).toContain('待本机启用');
+      const initial = kcsSnapshot(b.profile).documents;
+      await apply(b, true, (r) => (r.selected = ['kcs-templates']));
+      const current = kcsWorkspace(b.profile)();
+      expect(current.templates[0].holdRequestTier).toBe(true);
+      expect(current.templates[0].conditions[0].patch).toEqual(t.conditions[0].patch);
+      expect(kcsSnapshot(b.profile).documents.models).toEqual(initial.models);
+      expect((await b.run('preview')).rows.some((r) => r.resource === 'kcs-templates')).toBe(false);
+      await b.run('undo');
+      expect(kcsSnapshot(b.profile).documents).toEqual(initial);
+      if (process.env.KCS_LEGACY_DIR) {
+        const old = await kcsPeer(await peer('legacy-kcs'));
+        await save(old.profile, 'plugins.json', { plugins: [{ spec: process.env.KCS_LEGACY_DIR }] });
+        await old.connect();
+        const legacy = await old.run('preview', { restore: true });
+        expect(legacy.issues.some((x) => x.includes('kcs-templates') && x.includes('不兼容'))).toBe(true);
+        expect(legacy.rows.some((r) => r.resource === 'kcs-templates')).toBe(false);
+        expect(legacy.available).toContain('kcs-general');
+      }
+    }),
+  25000,
+);

@@ -18,14 +18,7 @@ const labels = {
   check: '渠道验证',
   native: '实验网关',
 };
-const messages = {
-  configuration_changed: '配置已更新，请刷新后再试。',
-  invalid_backend: '请核对 Krill 原生工具后端。',
-  port_in_use: '端口已被占用，原监听保持不变。',
-  invalid_port: '请输入 1024 至 65535 的可用端口。',
-  invalid_check: '该渠道不可用或正在验证。',
-  providers_unavailable: '无法读取 Magpie 供应商。',
-};
+const messages = KcsCatalog.errors;
 let data,
   selected,
   lastEvent,
@@ -57,7 +50,7 @@ async function api(path, payload) {
   });
   const result = await res.json();
   if (!res.ok && path === 'models') throw Error(result.error);
-  if (!res.ok) throw Error(messages[result.error] || '操作失败，请刷新后重试。');
+  if (!res.ok) throw Object.assign(Error(messages[result.error] || messages.unavailable), { code: result.error });
   return result;
 }
 function selectOptions(select, list, value) {
@@ -339,7 +332,7 @@ async function update(payload) {
     render();
     return true;
   } catch (e) {
-    notice(messages.configuration_changed === e.message ? e.message : '操作失败，请刷新后检查设置。', 'warning');
+    notice(messages[e.code] || messages.updateFailed, 'warning');
     await refresh();
     return false;
   }
@@ -417,13 +410,13 @@ function nativeForm(p) {
     value.endpoint === 'inherit'
       ? p.backend || '源地址不含原生工具路径。启用前请选择自定义地址。'
       : '使用 Krill 官方 HTTPS 后端，路径为 /backend-api/codex。';
-  el('native-status').textContent = !valid(p, value) ? '后端地址不可用' : draft ? '有未保存的更改' : '已与配置同步';
+  el('native-status').textContent = !valid(p, value) ? '后端地址不可用' : draft ? '有未保存的更改' : '已保存在 KCS';
   el('discard').disabled = !draft;
   el('apply').disabled = !draft || !valid(p, value);
   el('copy-native').disabled = !!draft || !data.channels.some((c) => c.krill && c.id !== selected);
   el('copy-alerts').disabled = data.channels.length < 2;
   el('native-reasons').textContent =
-    `${data.gateway.running ? '实验网关正在监听' : '实验网关未启动'} · ${saved(p.id).enabled ? '已启用渠道规则' : '渠道规则已停用'}。请在日志中核对实际回执。`;
+    `${data.gateway.running ? '实验网关正在监听' : '实验网关未启动，尚未转发'} · ${saved(p.id).enabled ? '已启用渠道规则' : '渠道规则已停用'}。请在日志中核对实际回执。`;
 }
 function edit() {
   const value = {
@@ -578,8 +571,8 @@ async function command(action, options) {
     gateway();
     notice('网关状态已更新。');
   } catch (e) {
-    el('gateway-port-feedback').textContent = e.message;
-    notice(e.message, 'warning');
+    el('gateway-port-feedback').textContent = messages[e.code] || messages.updateFailed;
+    notice(messages[e.code] || messages.updateFailed, 'warning');
     await refresh();
   }
 }

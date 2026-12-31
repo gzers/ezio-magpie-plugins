@@ -2,6 +2,7 @@ import { test, expect, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { requestTier } from '../models/request-tier.mjs';
 import { workspace } from '../models/workspace.mjs';
 import { hash, load, commands } from '../models/adapter.mjs';
 import { tools } from '../models/tools.mjs';
@@ -305,4 +306,235 @@ test('invalid versions, unsupported speed, hidden channels and non-local image d
   const p = plan(dir, [models], run);
   expect(p.details.models.filter((x) => x.startsWith('不支持'))).toHaveLength(2);
   expect(p.before).toEqual(p.after);
+});
+
+test('a saved host tier is not proof of current catalog support', () => {
+  const { dir, q } = setup();
+  writeFileSync(join(dir, 'settings.json'), JSON.stringify({ modelTiers: { ['left/' + id]: 'ultrafast' } }));
+  const m = q().models[0];
+  expect(m.base.fast).toBe(false);
+  expect(m.base.ultra).toBe(false);
+  expect(m.overrides.tier).toBe('Ultrafast');
+  expect(m.requestEligible).toBe(false);
+  expect(q({ action: 'preview', changes: [{ vendor: 'left', id, fields: { tier: null } }] }).changes).toHaveLength(
+    1,
+  );
+});
+const speedChanges = (requestTier) => [{ vendor: 'left', id, fields: { requestTier } }];
+const probe = (dir, body = {}, ctx = {}) =>
+  requestTier(
+    dir,
+    { model: 'left/' + id, ...body },
+    {
+      model: 'left/' + id,
+      session: 'test',
+      origin: 'local',
+      agent: 'codex',
+      protocol: 'responses',
+      path: '/backend-api/codex/responses',
+      ...ctx,
+    },
+  );
+test('KCS exact local tier can be previewed, applied, overridden and undone without host edits', () => {
+  const { q, dir, calls, rows, save } = setup();
+  const preview = q({ action: 'preview', changes: speedChanges('Ultrafast') });
+  expect(preview.changes[0].after.requestTier).toBe('Ultrafast');
+  expect(probe(dir)).toBeUndefined();
+  const apply = (tier) => q({ action: 'apply', revision: q().revision, changes: speedChanges(tier) });
+  apply('Ultrafast');
+  expect(probe(dir)?.service_tier).toBe('ultrafast');
+  for (const ctx of [
+    { agent: 'other' },
+    { origin: 'remote' },
+    { kind: 'subagent' },
+    { session: 'kcs-test-0' },
+    { path: '/v1/responses' },
+    { caller: { via: ['remote'] } },
+  ])
+    expect(probe(dir, {}, ctx)).toBeUndefined();
+  for (const body of [
+    { service_tier: 'default' },
+    { service_tier: 'priority' },
+    { model: 'right/' + id },
+    { model: 'left/gpt-6.3-astra' },
+    { input: [{ type: 'compaction_trigger' }] },
+  ])
+    expect(probe(dir, body)).toBeUndefined();
+  expect(probe(dir, { model: 'right/' + id }, { model: 'right/' + id })).toBeUndefined();
+  const last = apply('Fast');
+  expect(probe(dir)?.service_tier).toBe('priority');
+  q({ action: 'undo', revision: last.revision });
+  expect(probe(dir)?.service_tier).toBe('ultrafast');
+  const settings = (v) => writeFileSync(join(dir, 'settings.json'), JSON.stringify(v));
+  for (const s of [
+    { modelTiers: { ['left/' + id]: 'priority' } },
+    { fastPicks: { codex: ['left/' + id] } },
+    { fallback: ['right/' + id] },
+    { disabledModels: ['left/' + id] },
+  ]) {
+    settings(s);
+    expect(probe(dir)).toBeUndefined();
+  }
+  settings({});
+  rows[0].fallback = ['right/' + id];
+  save();
+  expect(probe(dir)).toBeUndefined();
+  delete rows[0].fallback;
+  rows[0].responses = 'https://example.invalid/another';
+  save();
+  expect(probe(dir)).toBeUndefined();
+  expect(q().models[0].tierStale).toBe(true);
+  expect(() => apply('Fast')).toThrow('tier_unavailable');
+  const cleared = apply(null);
+  expect(probe(dir)).toBeUndefined();
+  q({ action: 'undo', revision: cleared.revision });
+  expect(q().models[0].tierStale).toBe(true);
+  expect(probe(dir)).toBeUndefined();
+  expect(calls).toEqual([]);
+  expect(() => apply('other')).toThrow();
+});
+test('6.3 condition and per-model off win, no new activation from template or model imports', () => {
+  const a = setup(),
+    b = setup(),
+    v = a.q(),
+    state = view(v);
+  const t = structuredClone(state.templates[0]);
+  t.rev++;
+  t.conditions = [
+    globalThis.KcsRules.condition({ vendors: ['left'], version: '6.3' }, { requestTier: 'Ultrafast' }),
+  ];
+  state.templates[0] = t;
+  state.history[0][1].push(t);
+  const saved = a.q({ action: 'save', revision: v.revision, workspace: state });
+  a.q({ action: 'rematch', revision: saved.revision });
+  expect(probe(a.dir)?.service_tier).toBe('ultrafast');
+  expect(a.q().models[1].binding.patch.requestTier).toBeUndefined();
+  const docs = snapshot(a.dir, a.run).documents;
+  for (const groups of [[docs.templates], [docs.models], [docs.templates, docs.models]]) {
+    const target = setup();
+    const p = plan(target.dir, groups, target.run);
+    commit(target.dir, p.before, p.after, false, target.run);
+    target.q({ action: 'rematch', revision: target.q().revision });
+    expect(probe(target.dir)).toBeUndefined();
+    if (groups.includes(docs.templates)) {
+      expect(target.q().templates[0].holdRequestTier).toBe(true);
+      const fresh = 'new/gpt-6.3-astra';
+      target.rows[0].models.push(fresh);
+      target.save();
+      const run = () => target.q({ action: 'rematch', revision: target.q().revision });
+      run();
+      const request = () => probe(target.dir, { model: 'left/' + fresh }, { model: 'left/' + fresh });
+      expect(request()).toBeUndefined();
+      const next = target.q(),
+        local = view(next);
+      delete local.templates[0].holdRequestTier;
+      target.q({ action: 'save', revision: next.revision, workspace: local });
+      run();
+      expect(request()?.service_tier).toBe('ultrafast');
+      expect(probe(target.dir)?.service_tier).toBe('ultrafast');
+    }
+  }
+  b.q({ action: 'apply', revision: b.q().revision, changes: speedChanges('Fast') });
+  const p = plan(b.dir, [docs.templates, docs.models], b.run);
+  commit(b.dir, p.before, p.after, false, b.run);
+  expect(probe(b.dir)?.service_tier).toBe('priority');
+  a.q({ action: 'apply', revision: a.q().revision, changes: speedChanges('关闭') });
+  a.q({ action: 'rematch', revision: a.q().revision });
+  expect(probe(a.dir)).toBeUndefined();
+  a.q({ action: 'apply', revision: a.q().revision, changes: speedChanges(null) });
+  expect(probe(a.dir)?.service_tier).toBe('ultrafast');
+});
+
+test('template intent never invents a native tier, including a rebuilt catalog and a later host default', () => {
+  const { q, dir, rows, save, run } = setup();
+  const family = ['gpt-6-astra', 'gpt-6.2-astra', id, 'gpt-7-astra', 'future/gpt-6.3-other'];
+  rows[0].models = family;
+  save();
+  const catalog = (list) =>
+    writeFileSync(
+      join(dir, 'magpie-desktop-models.json'),
+      JSON.stringify({
+        models: list.map((slug) => ({
+          slug: 'left/' + slug,
+          service_tiers: [{ id: 'priority' }, { id: 'ultrafast' }],
+        })),
+      }),
+    );
+  catalog(family.slice(0, 2));
+  const baseline = q(),
+    state = view(baseline),
+    t = structuredClone(state.templates[0]);
+  t.rev++;
+  t.patch = { fast: true, ultra: true };
+  t.conditions = [KcsRules.condition({ vendors: ['left'], version: '6.3' }, { requestTier: 'Ultrafast' })];
+  expect(KcsRules.validate({ ...t, patch: { fast: false, ultra: true } })).toContain('Ultrafast');
+  expect(KcsRules.matches({ id: 'gpt-6-astra' }, t.rule)).toBe(true);
+  expect(KcsRules.matches({ id: 'gpt-7-astra' }, { ...t.rule, version: '' })).toBe(true);
+  state.templates[0] = t;
+  state.history[0][1].push(t);
+  q({ action: 'save', workspace: state, revision: baseline.revision });
+  const matched = q({ action: 'rematch', revision: q().revision });
+  expect(matched.models.map((m) => m.base.ultra)).toEqual([true, true, false, false, false, false]);
+  expect(matched.models.map((m) => m.binding?.patch?.requestTier)).toEqual([
+    undefined,
+    undefined,
+    'Ultrafast',
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  expect(matched.models.every((m) => !m.binding?.patch?.fast && !m.binding?.patch?.ultra)).toBe(true);
+  expect(probe(dir).service_tier).toBe('ultrafast');
+  catalog(family.slice(0, 3));
+  expect(workspace(dir)().models[2].base.ultra).toBe(true);
+  writeFileSync(join(dir, 'settings.json'), JSON.stringify({ modelTiers: { ['left/' + id]: 'priority' } }));
+  expect(probe(dir)).toBeUndefined();
+  expect(q().models[2].tierBlock).toContain('Magpie');
+  writeFileSync(join(dir, 'settings.json'), '{}');
+  expect(probe(dir).service_tier).toBe('ultrafast');
+  const incoming = snapshot(setup().dir, run).documents.templates;
+  const p = plan(dir, [incoming], run);
+  expect(p.after.state.templates[0].patch.ultra).toBe(true);
+  expect(() => q({ action: 'preview', changes: [{ vendor: 'left', id, fields: { fast: true } }] })).toThrow();
+});
+
+test('mixed template leaves host writes intact when the hook is disabled and reads them on restart', async () => {
+  const { q, dir, rows } = setup(),
+    initial = q(),
+    state = view(initial);
+  state.templates[0].patch = { context: 222222, requestTier: 'Fast' };
+  const saved = q({ action: 'save', workspace: state, revision: initial.revision });
+  q({ action: 'rematch', revision: saved.revision });
+  const { installObserver, onRequest } = await import('../hooks.mjs');
+  const model = 'left/' + id,
+    ctx = {
+      model,
+      path: '/backend-api/codex/responses',
+      origin: 'local',
+      session: 'synthetic',
+      protocol: 'responses',
+      agent: 'codex',
+    };
+  const stop = installObserver({ directory: dir, enabled: () => true });
+  try {
+    expect(onRequest({ model }, ctx)?.service_tier).toBe('priority');
+  } finally {
+    stop();
+  }
+  expect(onRequest({ model }, ctx)).toBeUndefined();
+  expect(rows[0].contexts[id]).toBe(222222);
+  expect(workspace(dir)().models[0].binding.patch.requestTier).toBe('Fast');
+});
+
+test('KCS standalone messages, field references, CLI errors and named arguments', async () => {
+  const { knownErrors } = await import('../models/tools.mjs');
+  const { entries, fields, text, errors } = KcsCatalog;
+  for (const code of knownErrors) expect(errors[code]).toBeTruthy();
+  for (const field of Object.values(fields)) expect(entries[field.key]).toBeTruthy();
+  expect(text('common.help', { field: '<test>' })).toBe('<test>说明');
+  expect(() => text('common.help')).toThrow();
+  expect(() => text('template.linked', { count: 3, unused: true })).toThrow();
+  expect(() => text('missing.key')).toThrow();
+  expect(fields.tier.scope).toBe('magpie');
+  expect(fields.requestTier.scope).toBe('hook');
 });

@@ -5,6 +5,9 @@ on:
       - 'plugins/kcs/**'
       - 'packages/runtime/local-service/**'
       - 'packages/ui/patterns/startup/**'
+      - 'packages/ui/controls/help-tip/**'
+      - 'packages/messages/**'
+      - 'tools/build-messages.mjs'
       - 'tools/build-plugin.mjs'
       - '.github/workflows/kcs.yml'
   workflow_dispatch:

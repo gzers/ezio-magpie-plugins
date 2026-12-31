@@ -1,0 +1,109 @@
+.column-labels > .help-caption {
+  gap: 3px;
+  white-space: nowrap;
+}
+.column-labels > .help-caption > button {
+  --help-size: 12px;
+}
+.model-line.column-labels > .help-caption .help-tip-pop {
+  white-space: normal;
+}
+.rule-exact > .rule-scope {
+  max-width: 355px;
+  padding-block: 8px;
+}
+.tpl-field:has(.help-caption) {
+  grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
+}
+.tpl-field:is([data-prop='tier'], [data-prop='requestTier']) {
+  grid-template-columns: minmax(132px, max-content) minmax(0, 1fr);
+}
+.tpl-field .help-caption,
+.edit-row .help-caption {
+  font-size: 12px;
+}
+.tpl-field .help-caption .model-flag {
+  flex-wrap: nowrap;
+}
+#settings-view .copy-warning,
+.copy-warning {
+  color: var(--status-warn);
+}
+@media (max-width: 500px) {
+  .tpl-field:has(.help-caption) {
+    grid-template-columns: minmax(90px, max-content) minmax(0, 1fr);
+  }
+  .tpl-field:is([data-prop='tier'], [data-prop='requestTier']) {
+    grid-template-columns: minmax(128px, max-content) minmax(0, 1fr);
+  }
+}
+
+.kcs-scope {
+  margin: 8px 16px 0;
+  line-height: 1.5;
+}
+.trace-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.tpl-row .vane-setting-row:has(#tpl-auto) {
+  display: flex;
+  gap: 12px;
+}
+.rule-grid .rule-scope .help-caption label {
+  display: inline;
+}
+.scope-tag,
+.channel-toggle .scope-tag {
+  display: inline-block;
+  padding: 2px 6px;
+  white-space: nowrap;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 520;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.channel-toggle .scope-tag {
+  margin-inline-start: 8px;
+  vertical-align: 1px;
+  color: var(--soft);
+  background: color-mix(in srgb, var(--soft) 8%, transparent);
+}
+.scope-list section {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--tool-rim);
+}
+.scope-list section:last-child {
+  border-bottom: 0;
+}
+.scope-list p,
+.tpl-scope {
+  color: var(--soft);
+  font-size: var(--vane-type-caption);
+  line-height: 1.65;
+  margin-top: 6px;
+}
+#model-fields .scope-list .model-strip strong {
+  margin-left: 0;
+  flex: 1;
+  font-size: 13px;
+}
+
+.kcs-scope {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.kcs-scope span {
+  flex: 1 1 240px;
+}
+.scope-list .model-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

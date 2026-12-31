@@ -1,3 +1,5 @@
+import '../page/messages.js';
+import { endpoint, stopped } from './request-tier.mjs';
 import { iconIndex, vaneIcon } from './vane.mjs';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join, isAbsolute, basename } from 'node:path';
@@ -17,6 +19,7 @@ export const baseFields = {
   output: 0,
   effort: '',
   tier: '标准',
+  requestTier: '关闭',
   vision: '未知',
   state: '可见',
   api: '未知',
@@ -35,8 +38,14 @@ export const validId = (id) =>
   !/^[-@+]/.test(id) &&
   !/[\s\x00-\x1f*?,\[\]]/.test(id);
 export const addableId = (id) => validId(id) && !/^(?:all|none|best)$/i.test(id) && !/^re:/.test(id);
-export function checkFields(fields) {
+export function checkFields(fields, template = false) {
   for (const [k, v] of Object.entries(fields)) {
+    const scope = KcsCatalog.fields[k]?.scope;
+    if (template && scope === 'catalog') {
+      check(typeof v === 'boolean');
+      continue;
+    }
+    check(scope === 'magpie' || scope === 'hook');
     if (prices.includes(k))
       check(
         String(v).trim() !== '' &&
@@ -64,6 +73,7 @@ export function checkFields(fields) {
         {
           state: ['禁用', '可见'],
           tier: Object.values(tiers),
+          requestTier: ['关闭', 'Fast', 'Ultrafast'],
           vision: ['支持', '不支持'],
           api: Object.values(protocols),
         }[k]?.includes?.(v),
@@ -143,18 +153,16 @@ export function load(directory) {
       if (Array.isArray(get('modelEfforts'))) put('effort', get('modelEfforts').join(','));
       put('api', protocols[get('modelAPIs')]);
       put('tier', tiers[get('modelTiers')]);
+      const tierEndpoint = endpoint(p);
+      const tierBlock = stopped(p, id, s);
       if (s.disabledModels?.includes(key)) put('state', '禁用');
       if (price) prices.forEach((k, i) => put(k, price[rates[i]]));
       const base = {
         ...baseFields,
         name: (!overrides.name && cat?.display_name) || id,
         api: protocols[p.baseAPI] || '未知',
-        fast:
-          flags.includes('priority') ||
-          flags.includes('fast') ||
-          flags.includes('ultrafast') ||
-          ['Fast', 'Ultrafast'].includes(overrides.tier),
-        ultra: cat?.service_tiers?.some((t) => (t.id || t) === 'ultrafast') || overrides.tier === 'Ultrafast',
+        fast: flags.includes('priority') || flags.includes('fast') || flags.includes('ultrafast'),
+        ultra: !!cat?.service_tiers?.some((t) => (t.id || t) === 'ultrafast'),
       };
       if (!overrides.context && Number.isSafeInteger(cat?.context_window)) base.context = cat.context_window;
       if (!overrides.effort && Array.isArray(cat?.supported_reasoning_levels))
@@ -165,6 +173,9 @@ export function load(directory) {
       const hidden = !!(p.noModels || p.hiddenApiModels?.includes(id));
       if (hidden) base.state = '隐藏';
       models.push({
+        tierEndpoint,
+        tierBlock,
+        requestEligible: !!tierEndpoint && !tierBlock,
         tiers: {
           catalog: (cat?.service_tiers || [])
             .map((t) => t.id || t)
@@ -228,7 +239,7 @@ export function commands(m, from, to) {
     spec = [],
     delta = (key) => from[key] !== to[key],
     add = (op, ...values) => args.push(['model', op, k, ...values]);
-  const keys = Object.keys({ ...from, ...to }).filter(delta);
+  const keys = Object.keys({ ...from, ...to }).filter((key) => key !== 'requestTier' && delta(key));
   if (!keys.length) return args;
   check(!m.disabled, 'inactive_model');
   checkFields(Object.fromEntries(keys.filter((key) => to[key] != null).map((key) => [key, to[key]])));

@@ -1390,6 +1390,10 @@ body {
     font-size: 11px;
   }
 }
+.model-tier[data-kcs='true'] .vane-select-trigger {
+  color: var(--accent);
+  box-shadow: inset 0 -2px var(--accent);
+}
 .model-state[data-state='禁用'] .vane-select-trigger {
   color: var(--status-warn);
 }

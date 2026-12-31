@@ -17,16 +17,28 @@ const pick = (obj, names) =>
       .filter((k) => Object.hasOwn(obj, k))
       .map((k) => [k, obj[k]]),
   );
-function fields(obj) {
+function fields(obj, template = false) {
   check(
     obj &&
       typeof obj === 'object' &&
       !Array.isArray(obj) &&
       Object.keys(obj).every((k) =>
-        ['context', 'output', 'name', 'api', 'effort', 'vision', 'tier', 'state', ...prices].includes(k),
+        [
+          ...(template ? ['fast', 'ultra'] : []),
+          'context',
+          'output',
+          'name',
+          'api',
+          'effort',
+          'vision',
+          'tier',
+          'requestTier',
+          'state',
+          ...prices,
+        ].includes(k),
       ),
   );
-  checkFields(obj);
+  checkFields(obj, template);
   return Object.fromEntries(
     Object.keys(obj)
       .sort()
@@ -38,7 +50,7 @@ const effective = (m) => fields(normalize({ ...m.binding?.patch, ...m.overrides 
 const id = (m) => pick(m, 'vendor id');
 const part = (t) => ({
   rule: pick(t.rule, 'vendors family version include exclude exact'),
-  patch: fields(t.patch),
+  patch: fields(t.patch, true),
 });
 function template(t) {
   const out = { ...pick(t, 'uid rev name group priority enabled'), ...part(t), conditions: t.conditions.map(part) };
@@ -291,6 +303,13 @@ export function plan(dir, input, run = runner(dir)) {
         report('冲突', t.name + ' 保留本机版本');
         continue;
       }
+      if ([t, ...t.conditions].some((v) => v.patch.requestTier && v.patch.requestTier !== '关闭')) {
+        // Imported templates must not enrol new local models in paid tiers on a later refresh.
+        t.holdRequestTier = true;
+        report('变更', t.name + ' 请求速度待本机启用');
+      }
+      if ([t, ...t.conditions].some((v) => 'fast' in v.patch || 'ultra' in v.patch))
+        report('不支持', t.name + ' 速度声明仅存于模板，未改写宿主目录');
       if (old) next.templates[i] = t;
       else next.templates.push(t);
       history.set(t.uid, versions);
@@ -315,7 +334,7 @@ export function plan(dir, input, run = runner(dir)) {
       m.binding = b;
       m.skipAuto = r.skipAuto;
       if (!groups.models) {
-        const differs = b && Object.keys(b.patch).filter((k) => prior[k] !== b.patch[k]);
+        const differs = b && Object.keys(b.patch).filter((k) => k !== 'requestTier' && prior[k] !== b.patch[k]);
         if (differs?.length) {
           report('变更', key + ' 保留参数 ' + differs.join('、'));
           m.skipAuto = true;
@@ -346,9 +365,11 @@ export function plan(dir, input, run = runner(dir)) {
         continue;
       }
       const desired = { ...values };
+      // A remote preference must never start, change or stop a billable local rule.
       for (const k of new Set([...Object.keys(prior), ...Object.keys(values)])) {
         if (prior[k] === values[k]) continue;
         const unsupported =
+          k === 'requestTier' ||
           (k === 'api' && values[k] && (!old.apis.includes(values[k]) || old.apis.length < 2)) ||
           (prices.includes(k) && old.complexPrice) ||
           (k === 'tier' &&
@@ -387,6 +408,19 @@ export function plan(dir, input, run = runner(dir)) {
             key + ' ' + k + ' ' + (prior[k] ?? '默认') + ' → ' + (desired[k] ?? '默认'),
           );
       Object.assign(m, proposed);
+    }
+  }
+  // Retain even an explicit local off, including when the incoming model is unbound.
+  if (groups.templates || groups.models) {
+    for (const item of next.items) {
+      const prior = models.get(identity(item));
+      if (effective(item).requestTier !== effective(prior).requestTier) {
+        if (item.binding) delete item.binding.patch.requestTier;
+        delete item.overrides.requestTier;
+        if (effective(prior).requestTier) item.overrides.requestTier = effective(prior).requestTier;
+        item.skipAuto = true;
+        report('冲突', identity(item) + ' 保留本机 KCS 请求速度');
+      }
     }
   }
   // Receiving rules alone must not trigger host writes on the next automatic refresh.

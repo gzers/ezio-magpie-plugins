@@ -9,6 +9,8 @@ if (!directory || (mode && mode !== '--check')) {
 const root = fileURLToPath(new URL('../', import.meta.url));
 const prototype = resolve(directory);
 const resources = {
+  'packages/ui/controls/help-tip/help-tip.js': 'shared/help-tip-preview.js',
+  'packages/ui/controls/help-tip/help-tip.css': 'shared/help-tip-preview.css',
   'packages/ui/patterns/startup/logo-motion.css': 'shared/logo-motion.css',
   'packages/ui/patterns/icon-color/icon-colors.js': 'shared/icon-colors.js',
   'packages/ui/patterns/icon-color/icon-palette.js': 'shared/icon-palette.js',

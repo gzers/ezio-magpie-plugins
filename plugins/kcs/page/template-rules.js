@@ -93,52 +93,54 @@ globalThis.KcsRules = (() => {
     })),
   ];
   function validRule(r) {
-    if (r.version && !/^\d+(?:[.-]\d+)*(?:[.-]x)?$/i.test(r.version)) return '版本请填写 6.2 或 6.x 等格式';
+    if (r.version && !/^\d+(?:[.-]\d+)*(?:[.-]x)?$/i.test(r.version)) return KcsCatalog.errors.version;
     if (parts(r.include).some((x) => parts(r.exclude).some((y) => y.toLowerCase() === x.toLowerCase())))
-      return '包含和排除不能填写相同片段';
-    if (!r.vendors.length && !r.family && !r.include && !r.exact && !r.version)
-      return '至少指定一个渠道、模型族、版本、包含片段或完整 ID';
+      return KcsCatalog.errors.include;
+    if (!r.vendors.length && !r.family && !r.include && !r.exact && !r.version) return KcsCatalog.errors.rule;
   }
   function validate(t) {
-    if (!t.name.trim()) return '请填写模板名称';
-    if (!Number.isSafeInteger(t.priority) || t.priority < 0 || t.priority > 999)
-      return '优先级须为 0 到 999 的整数';
+    if (!t.name.trim()) return KcsCatalog.errors.name;
+    if (!Number.isSafeInteger(t.priority) || t.priority < 0 || t.priority > 999) return KcsCatalog.errors.priority;
     if (t.enabled && validRule(t.rule)) return validRule(t.rule);
     for (const [index, entry] of [{ patch: t.patch }, ...t.conditions].entries()) {
       const p = entry.patch,
         prefix = index ? '条件 ' + index + ' · ' : '';
       if (index && validRule(entry.rule)) return prefix + validRule(entry.rule);
-      if (!Object.keys(p).length && index) return prefix + '至少勾选一个字段';
+      if (!Object.keys(p).length && index) return prefix + KcsCatalog.errors.field;
       for (const [k, v] of Object.entries(p)) {
         if (v === '' || v == null || (typeof v === 'number' && (!Number.isFinite(v) || v < 0)))
-          return prefix + '请检查已勾选的字段';
+          return prefix + KcsCatalog.errors.check;
         if (['context', 'output'].includes(k) && (!Number.isSafeInteger(v) || v < 1))
-          return prefix + '上下文与最大输出须为正整数';
+          return prefix + KcsCatalog.errors.positive;
       }
       if (p.name && /\{|\}/.test(p.name.replace(/\{(name|id|channel)\}/g, '')))
         return prefix + '名称变量仅支持 {name}、{id}、{channel}';
       const rates = ['priceIn', 'priceOut', 'priceRead', 'priceWrite'].filter((k) => Object.hasOwn(p, k));
-      if (rates.length && rates.length !== 4) return prefix + '请同时填写四项价格';
-      if (p.output > p.context) return prefix + '最大输出不能高于上下文';
+      if (rates.length && rates.length !== 4) return prefix + KcsCatalog.errors.prices;
+      if (p.output > p.context) return prefix + KcsCatalog.errors.maxTokens;
       if (
         p.defaultEffort &&
         p.defaultEffort !== '跟随模型' &&
         p.effort &&
         !p.effort.split(',').includes(p.defaultEffort)
       )
-        return prefix + '默认推理等级不在已选范围内';
-      if (p.ultra && p.fast === false) return prefix + 'Ultrafast 依赖 Fast';
+        return prefix + KcsCatalog.errors.defaultEffort;
+      if (p.requestTier && p.requestTier !== '关闭' && p.tier && p.tier !== '标准')
+        return prefix + KcsCatalog.errors.acceleration;
+      if (p.ultra && p.fast === false) return prefix + KcsCatalog.errors.depends;
     }
   }
   function issue(a) {
+    if (a.requestTier && a.requestTier !== '关闭' && a.tier && a.tier !== '标准')
+      return KcsCatalog.errors.exclusive;
     return a.context && a.output > a.context
-      ? '最大输出不能高于上下文'
+      ? KcsCatalog.errors.maxTokens
       : a.ultra && !a.fast
-        ? 'Ultrafast 依赖 Fast'
+        ? KcsCatalog.errors.depends
         : (a.tier === 'Fast' && !a.fast) || (a.tier === 'Ultrafast' && !a.ultra)
-          ? '默认速度不可用，请先调整默认速度'
+          ? KcsCatalog.errors.unavailableTier
           : a.defaultEffort && a.defaultEffort !== '跟随模型' && !a.effort.split(',').includes(a.defaultEffort)
-            ? '默认推理等级不在已选范围内'
+            ? KcsCatalog.errors.defaultEffort
             : '';
   }
   function inherited(m, b = m.binding) {
@@ -146,7 +148,9 @@ globalThis.KcsRules = (() => {
   }
   function source(m, key, b = m.binding) {
     return !Object.hasOwn(b?.patch || {}, key)
-      ? 'Magpie'
+      ? key === 'requestTier'
+        ? 'KCS 默认'
+        : 'Magpie'
       : (b.origins[key] || '模板') + ' · ' + b.name + ' v' + b.rev;
   }
   function resolve(
@@ -194,6 +198,12 @@ globalThis.KcsRules = (() => {
           origins[key] = '条件 ' + (i + 1);
         }
       }
+    if (patch.ultra && patch.fast === false) return keep(KcsCatalog.errors.depends, true);
+    if (t?.holdRequestTier && !manual) {
+      delete patch.requestTier;
+      if (before?.patch?.requestTier) patch.requestTier = before.patch.requestTier;
+      skipped.push('requestTier');
+    }
     if (patch.name)
       patch.name = patch.name.replace(
         /\{(name|id|channel)\}/g,
@@ -213,6 +223,12 @@ globalThis.KcsRules = (() => {
     if (force && manual) for (const k of locked) delete overrides[k];
     const binding = t ? { uid: t.uid, rev: t.rev, name: t.name, manual: !!manual, patch, origins } : null;
     const after = { ...m.base, ...patch, ...overrides };
+    if (
+      after.requestTier &&
+      after.requestTier !== '关闭' &&
+      (!m.requestEligible || m.tierStale || !['Responses', '未知'].includes(after.api) || after.state === '禁用')
+    )
+      return keep('该模型无法使用 KCS 请求速度', true);
     const problem = issue(after);
     if (problem) return keep(problem, true);
     const delta = Object.keys(old).filter(

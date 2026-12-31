@@ -1,0 +1,106 @@
+{
+  "name": {
+    "scope": "magpie",
+    "key": "model.name"
+  },
+  "api": {
+    "scope": "magpie",
+    "key": "model.api"
+  },
+  "state": {
+    "scope": "magpie",
+    "key": "model.state"
+  },
+  "context": {
+    "scope": "magpie",
+    "key": "model.context"
+  },
+  "output": {
+    "scope": "magpie",
+    "key": "model.output"
+  },
+  "effort": {
+    "scope": "magpie",
+    "key": "model.effort"
+  },
+  "vision": {
+    "scope": "magpie",
+    "key": "model.vision"
+  },
+  "tier": {
+    "scope": "magpie",
+    "key": "model.tier"
+  },
+  "priceIn": {
+    "scope": "magpie",
+    "key": "model.price"
+  },
+  "priceOut": {
+    "scope": "magpie",
+    "key": "model.price"
+  },
+  "priceRead": {
+    "scope": "magpie",
+    "key": "model.price"
+  },
+  "priceWrite": {
+    "scope": "magpie",
+    "key": "model.price"
+  },
+  "requestTier": {
+    "scope": "hook",
+    "key": "model.requestTier"
+  },
+  "fast": {
+    "scope": "catalog",
+    "key": "model.capability"
+  },
+  "ultra": {
+    "scope": "catalog",
+    "key": "model.capability"
+  },
+  "template": {
+    "scope": "local",
+    "key": "template.patch"
+  },
+  "order": {
+    "scope": "local",
+    "key": "model.order"
+  },
+  "icon": {
+    "scope": "local",
+    "key": "channel.icon"
+  },
+  "alerts": {
+    "scope": "local",
+    "key": "channel.alerts"
+  },
+  "mode": {
+    "scope": "local",
+    "key": "channel.mode"
+  },
+  "refresh": {
+    "scope": "local",
+    "key": "settings.refresh"
+  },
+  "theme": {
+    "scope": "local",
+    "key": "settings.theme"
+  },
+  "paths": {
+    "scope": "local",
+    "key": "settings.paths"
+  },
+  "endpoint": {
+    "scope": "gateway",
+    "key": "channel.native"
+  },
+  "gatewayPort": {
+    "scope": "gateway",
+    "key": "gateway.port"
+  },
+  "autoStart": {
+    "scope": "gateway",
+    "key": "gateway.start"
+  }
+}

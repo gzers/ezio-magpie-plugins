@@ -1,6 +1,7 @@
 const { readFileSync } = require('node:fs');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
+const restrictedLayout = require('./restricted-layout.cjs');
 const ctx = JSON.parse(process.env.KCS_FIXTURE);
 const engine = require(process.env.PLAYWRIGHT_MODULE)[ctx.engine];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -237,7 +238,7 @@ async function main() {
     await wait(300);
     await q('run-check').click();
     await verify('准确读回');
-    await q('channel-restricted').click();
+    await restrictedLayout(f, ctx.release ? 1 : 0);
     if (ctx.release) assert.equal(await q('restricted-list').locator('details').count(), 1);
     else assert(await q('restricted-empty').isVisible());
     await q('channel-overview').click();
@@ -273,6 +274,7 @@ async function main() {
     assert.equal((await socketTurn(sibling, 'test-a', messages)).status, 200);
     await checkEvent('已恢复');
     assert.equal(await q('restricted-list').locator('details').count(), ctx.release ? 3 : 2);
+    await restrictedLayout(f, ctx.release ? 3 : 2);
     await channels.nth(2).click();
     await q('channel-overview').click();
     await q('run-check').click();
@@ -331,6 +333,18 @@ async function main() {
     await standalone.locator('#model-matches').waitFor();
     assert(await standalone.evaluate(() => document.documentElement.scrollWidth <= 320));
     if (path) await standalone.screenshot({ path: `${path}/${ctx.kind}-${ctx.engine}-narrow.png` });
+    await standalone.setViewportSize({ width: 1100, height: 760 });
+    await standalone.locator('#vendor-list .vendor-choice').nth(1).click();
+    for (const [width, theme] of [[1100, 'light'], [600, 'dark'], [320, 'light']]) {
+      await standalone.emulateMedia({ colorScheme: theme });
+      await standalone.setViewportSize({ width, height: 760 });
+      await restrictedLayout(standalone, ctx.release ? 3 : 2, async (name, element) => {
+        await element.scrollIntoViewIfNeeded();
+        if (path) await standalone.screenshot({ path: `${path}/row-${width}-${name}.png` });
+      });
+      assert(await standalone.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await standalone.locator('#channel-restricted').click();
+    }
     await standalone.close();
     const expected = readFileSync(ctx.package + '/page/icons/kcs.svg', 'utf8').trim();
     const image = async (img) =>

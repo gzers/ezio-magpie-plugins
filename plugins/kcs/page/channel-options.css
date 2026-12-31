@@ -3,7 +3,8 @@
 #channel-tabs button { appearance: none; border: 0; background: transparent; color: var(--soft); white-space: nowrap; }
 #channel-tabs [aria-selected=true] { color: var(--text); background: var(--tool-selected); box-shadow: var(--tool-gleam); }
 #channel-tabs button:hover { color: var(--text); }
-#restricted-count { font-size: var(--vane-type-caption); color: var(--status-warn); margin-inline-start: 2px; font-variant-numeric: tabular-nums; }
+#restricted-count { font-variant-numeric: tabular-nums; }
+#restricted-count[data-tone="warn"] { color: var(--status-warn); }
 #channel-check > .provider-head { padding: 1px 0; }
 .access-heading, .preview-action {
   display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--vane-gap-sm);

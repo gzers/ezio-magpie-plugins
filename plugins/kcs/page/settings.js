@@ -200,8 +200,10 @@ function records(p) {
   const rows = data.restrictions.filter((r) => r.provider === p.id);
   const list = el('restricted-list');
   const count = el('restricted-count');
-  count.hidden = !rows.length;
-  count.textContent = rows.length;
+  count.textContent = rows.length
+    ? KcsCatalog.text('channel.restrictedCount', { count: rows.length })
+    : KcsCatalog.text('channel.restrictedEmpty');
+  count.dataset.tone = rows.length ? 'warn' : '';
   el('restricted-empty').hidden = !!rows.length;
   el('restricted-privacy').textContent = '仅显示近期可确认的记录，编号不包含对话标题。';
   if (list.dataset.rows === JSON.stringify(rows)) return;

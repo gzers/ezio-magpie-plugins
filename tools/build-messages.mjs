@@ -26,6 +26,7 @@ export async function buildMessages(root, plugin, check) {
     'error.fieldRequired': ['field'],
     'error.fieldNumber': ['field'],
     'template.linked': ['count'],
+    'channel.restrictedCount': ['count'],
     'common.help': ['field'],
     'trace.detail': ['asked', 'sent'],
     'trace.result': ['served'],

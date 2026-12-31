@@ -167,9 +167,9 @@
           <section class="channel-stack" id="native-tools"><h2>实验接入条件</h2><p class="helper" id="native-reasons"></p><p class="helper">需要 Codex 开启原生历史扩展并使用已配置的 Krill 账号。上次国内极速实测中，历史查询和笔记读写均返回 404。网关收到推理请求不代表工具可用。</p><div class="check-actions"><button class="vane-button" id="go-gateway">查看网关</button><button class="vane-button" id="native-log">查看日志</button></div></section>
         </div>
           </div>
-          <div class="channel-item"><button id="channel-restricted" type="button" class="channel-toggle" aria-expanded="false" aria-controls="view-restricted"><span><span class="help-caption">受限对话<button type="button" data-help-key="channel.resume"></button></span></span><small id="restricted-count"></small></button>
+          <div class="channel-item"><button id="channel-restricted" type="button" class="channel-toggle" aria-expanded="false" aria-controls="view-restricted"><span>受限对话</span><small id="restricted-count"></small></button>
         <section id="view-restricted" class="channel-stack" role="region" aria-labelledby="channel-restricted" hidden>
-          <header class="report-heading"><h2>受限对话</h2><button class="vane-button" type="button" id="restrictions-log">查看日志</button></header>
+          <header class="report-heading"><h2><span class="help-caption">需原账号接续<button type="button" data-help-key="channel.resume"></button></span></h2><button class="vane-button" type="button" id="restrictions-log">查看日志</button></header>
           <p class="helper">只列出能确认压缩来源的对话。换模型时需继续使用能读取原压缩项的账号或 Key。</p>
           <div id="restricted-list"></div>
           <p id="restricted-empty" hidden>暂无已确认的受限对话</p>
@@ -323,7 +323,7 @@
         <section id="panel-about" class="vane-settings-section about-plugin" role="tabpanel" aria-labelledby="tab-about" hidden>
           <img src="icons/kcs.svg" alt="" width="34" height="34">
           <div><h3>KCS for Magpie</h3><p><code>magpie-kcs</code> · <span id="about-version"></span></p><p>旧版 <code>magpie-superba@0.1.2</code> · 已发行</p></div>
-          <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/kcs-v0.3.2" target="_blank" rel="noopener noreferrer">发行说明 <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/kcs-v0.3.3" target="_blank" rel="noopener noreferrer">发行说明 <span aria-hidden="true">↗</span></a>
         </section>
       </div>
     </div>

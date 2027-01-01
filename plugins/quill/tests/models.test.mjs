@@ -261,6 +261,41 @@ test('model order preview, stable template ranking, numeric versions, pinned and
   ).toEqual(['custom', 'gpt-7-zenith', 'gpt-6.10-astra', 'gpt-6.9-astra']);
 });
 import { plan, commit, snapshot } from '../models/sync.mjs';
+import { history } from '../history.mjs';
+import { services } from '../services.mjs';
+
+test('rail preference survives reopen, stays out of sync and never calls the host', async () => {
+  const { dir, run, calls } = setup();
+  mkdirSync(join(dir, 'kcs'), { recursive: true });
+  const file = join(dir, 'kcs', 'observations.sqlite');
+  const before = snapshot(dir, run).documents;
+  const db = history(file);
+  let reads = 0;
+  const page = services({}, {}, db, async () => { reads++; return new Map(); }, 'test');
+  try {
+    expect(db.railCollapsed()).toBe(false);
+    await expect(page.apply({ action: 'rail', collapsed: 'true' })).rejects.toThrow('invalid_settings');
+    expect(await page.apply({ action: 'rail', collapsed: true })).toEqual({ railCollapsed: true });
+    expect(snapshot(dir, run).documents).toEqual(before);
+    expect(reads).toBe(0);
+    expect(calls).toEqual([]);
+  } finally {
+    page.close();
+    db.close();
+  }
+  const reopened = history(file);
+  try {
+    expect(reopened.railCollapsed()).toBe(true);
+    reopened.saveGeneral({ theme: 'dark', refresh: 15, paths: false });
+    expect(reopened.railCollapsed()).toBe(true);
+    reopened.saveRailCollapsed(false);
+    expect(reopened.railCollapsed()).toBe(false);
+    expect(reopened.settings()).toEqual({ theme: 'dark', refresh: 15, paths: false });
+  } finally {
+    reopened.close();
+  }
+});
+
 test('template-only restore keeps manual values and cannot change host fields on rematch', () => {
   const { dir, run, q, calls } = setup(),
     { templates, models } = snapshot(dir, run).documents;

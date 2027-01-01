@@ -665,29 +665,118 @@ body[data-ordering] #vendor-list {
     width: calc(100% - 28px);
   }
 }
-@media (max-width: 870px) {
-  #model-page {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #vendor-compact {
-    display: block;
-  }
-  #vendor-compact :is(.vane-select, .vane-select-trigger) {
-    width: 100%;
-  }
-  #model-sidebar {
-    position: static;
-    max-height: none;
-    background: none;
-    box-shadow: none !important;
-    border: 0;
-    padding: 0;
-  }
-  #vendor-viewport,
-  #vendor-search {
-    display: none;
-  }
+#channel-rail-toggle svg {
+  width: 18px;
+  height: 18px;
 }
+#channel-rail-toggle[aria-expanded='false'] .rail-chevron {
+  transform-origin: 15px 12px;
+  transform: rotate(180deg);
+}
+@media (640px <= width <= 980px) {
+  .appbar:has(#channel-rail-toggle:not([hidden])),
+  #kcs-home:has(#model-page:not([hidden])) {
+    --kcs-rail: clamp(178px, 100% - 620px, 226px);
+    --kcs-gap: 8px;
+    width: calc(100% - 20px);
+  }
+  .appbar { column-gap: 6px; }
+  #model-sidebar { padding: 8px 6px; }
+  .vendor-line .vendor-choice { font-size: 12px; }
+  .vendor-line .vendor-icon img { max-width: 19px; max-height: 19px; }
+}
+/* Keep the host's embedded rail usable before switching to a drawer. */
+@media (640px <= width < 768px) {
+  .appbar:has(#channel-rail-toggle:not([hidden])),
+  #kcs-home:has(#model-page:not([hidden])) {
+    width: calc(100% - 16px);
+    --kcs-rail: clamp(162px, 100% - 472px, 178px);
+    --kcs-gap: 8px;
+  }
+  .appbar:has(#channel-rail-toggle:not([hidden])) {
+    column-gap: 4px;
+    padding-block: 10px;
+  }
+  .appbar .appbrand { gap: 3px; }
+  .appbar .offline-label { padding-inline-start: 5px; }
+  #model-page > #model-sidebar { padding: 8px 4px; }
+  #model-sidebar .rail-heading .vane-button { padding-inline: 5px; }
+}
+#model-page[data-compact] {
+  grid-template-columns: minmax(0, 1fr);
+}
+#model-page[data-compact] #vendor-compact {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--soft-stroke);
+  border-radius: 10px;
+}
+#vendor-compact > svg { flex: none; color: var(--accent); }
+#current-channel-icon { display: flex; }
+#current-channel-icon:empty { display: none; }
+#current-channel {
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#current-ratio, #current-client { flex: none; font-size: 12px; font-weight: 400; color: var(--soft); }
+#current-ratio { font-variant-numeric: tabular-nums; }
+#current-client { margin-inline-start: auto; }
+#close-channels, #channel-drawer:not([open]) { display: none; }
+html:has(#channel-drawer[open]) { overflow: hidden; }
+#channel-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  width: min(332px, 100vw - 36px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 0 16px 16px 0;
+  box-shadow: 8px 0 30px rgb(0 0 0 / 14%);
+  overscroll-behavior: contain;
+  transition: translate 180ms ease-out;
+}
+#channel-drawer::backdrop {
+  background: rgb(13 20 30 / 32%);
+  backdrop-filter: blur(2px);
+}
+@starting-style {
+  #channel-drawer[open] { translate: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #channel-drawer { transition: none; }
+}
+#channel-drawer #model-sidebar {
+  position: static;
+  box-sizing: border-box;
+  height: 100%;
+  max-height: none;
+  min-height: 212px;
+  border: none;
+  box-shadow: none;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+#channel-drawer .rail-heading { padding-inline: 2px 0; }
+#channel-drawer .rail-heading h2 { margin-right: auto; font-size: 16px; }
+#channel-drawer .rail-heading .vane-button { height: 32px; font-size: 12px; }
+#channel-drawer #close-channels { display: inline-flex; width: 32px; }
+#channel-drawer #vendor-viewport { flex: 1; }
+#channel-drawer #model-message { position: static; flex: none; margin: 0 auto; }
+
 @media (max-width: 620px) {
   #kcs-home,
   .appbar {
@@ -716,9 +805,6 @@ body[data-ordering] #vendor-list {
     padding: 12px;
   }
 
-  .model-line {
-    padding: 10px;
-  }
   #model-editor .vane-input {
     max-width: 100%;
   }
@@ -727,6 +813,7 @@ body[data-ordering] #vendor-list {
 #sort-models {
   margin-left: auto;
 }
+
 #trace-preview {
   margin-top: 12px;
 }
@@ -895,30 +982,6 @@ body[data-ordering] #vendor-list {
   }
 }
 @media (max-width: 870px) {
-  #model-sidebar > .rail-heading h2 {
-    display: none;
-  }
-  #model-sidebar > .rail-heading {
-    padding: 0;
-    order: 2;
-  }
-  #model-sidebar > .rail-heading .vane-button {
-    min-height: 30px;
-    font-size: 12px;
-  }
-  #model-sidebar {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-  }
-  #vendor-compact {
-    min-width: 0;
-    flex: 1;
-  }
-  #model-sidebar {
-    overflow: visible;
-  }
   #work-head h1 {
     font-size: 14px;
   }
@@ -1013,7 +1076,7 @@ body[data-ordering] #vendor-list {
 #workspace-tabs button:hover {
   color: var(--accent);
 }
-@media (max-width: 700px) {
+@media (width < 640px) {
   #workspace-tabs {
     position: static;
     transform: none;
@@ -1320,39 +1383,12 @@ body[data-ordering] #vendor-list {
 #model-table {
   container-type: inline-size;
 }
-@container (width < 608px) {
-  .model-line:not(.column-labels) {
-    grid-template-columns: 16px repeat(5, minmax(0, 1fr));
-    grid-template-areas: 'check name name name name actions' '. context output effort tier state';
-    gap: 7px 8px;
-    padding: 10px 12px;
-  }
-  .pick-model {
-    grid-area: check;
-  }
-  .model-name {
-    grid-area: name;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  }
-  .inline-actions {
-    grid-area: actions;
-    justify-content: flex-end;
-  }
-  .model-context {
-    grid-area: context;
-  }
-  .model-output {
-    grid-area: output;
-  }
-  .model-effort {
-    grid-area: effort;
-  }
-  .model-tier {
-    grid-area: tier;
-  }
-  .model-state {
-    grid-area: state;
-  }
+@container (width < 440px) {
+  .model-context { grid-area: context; }
+  .model-output { grid-area: output; }
+  .model-effort { grid-area: effort; }
+  .model-tier { grid-area: tier; }
+  .inline-cell { align-self: start; }
   .inline-cell::before {
     content: attr(data-label);
     display: block;
@@ -1362,7 +1398,6 @@ body[data-ordering] #vendor-list {
   }
   .column-labels {
     display: flex;
-    padding-inline: 12px;
   }
   .column-labels > span:first-of-type::after {
     content: ' / 模型 ID';
@@ -1370,14 +1405,8 @@ body[data-ordering] #vendor-list {
   .column-labels > span:not(:first-of-type) {
     display: none;
   }
-  #inline-note {
-    padding-inline: 12px;
-  }
-}
-@container (width < 486px) {
+
   .model-line:not(.column-labels) {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-template-areas: 'name name name name name name' 'context context context output output output' 'effort effort tier tier state state';
     padding: 10px;
     gap: 7px;
     position: relative;
@@ -1388,8 +1417,8 @@ body[data-ordering] #vendor-list {
     inset: 18px auto auto 10px;
   }
   .model-name {
+    grid-area: name;
     margin: 0 62px 0 42px;
-    grid-template-columns: minmax(96px, 1.2fr) minmax(0, 1fr);
   }
   .model-line .inline-actions {
     grid-area: auto;
@@ -1409,14 +1438,10 @@ body[data-ordering] #vendor-list {
     font-size: 11px;
   }
 }
-.model-tier[data-kcs='true'] .vane-select-trigger {
-  color: var(--accent);
-  --field-edge: var(--accent);
-}
 .model-state[data-state='禁用'] .vane-select-trigger {
   color: var(--status-warn);
 }
-@container (min-width:608px) {
+@container (min-width:440px) {
   .column-labels > span:nth-of-type(2) {
     padding-left: 6px;
   }
@@ -1436,11 +1461,6 @@ body[data-ordering] #vendor-list {
   }
   .model-line > button.order-grip {
     top: 8px;
-  }
-}
-@container (width < 608px) {
-  .inline-cell {
-    align-self: start;
   }
 }
 #field-tip {
@@ -1564,13 +1584,13 @@ body[data-ordering] * {
   left: 6px;
   top: 10px;
 }
-@container (min-width:486px) {
+@container (min-width:440px) {
   .model-line:not(.column-labels),
   .model-line.column-labels {
     padding-left: 31px;
   }
 }
-@container (width < 486px) {
+@container (width < 440px) {
   .model-line .pick-model {
     left: 30px;
   }

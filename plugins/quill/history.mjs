@@ -93,6 +93,12 @@ export function history(path) {
     alerts,
     preference: (id) => read('check:' + id),
     savePreference: (id, model, mode) => write('check:' + id, { model, mode }),
+    // Local UI only. Keep this key outside the synced general settings document.
+    railCollapsed: () => read('ui:railCollapsed') === true,
+    saveRailCollapsed(value) {
+      if (typeof value !== 'boolean') throw Error('invalid_settings');
+      write('ui:railCollapsed', value);
+    },
     settings: () => read('general') ?? general,
     saveGeneral(data) {
       if (

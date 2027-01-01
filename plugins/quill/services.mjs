@@ -20,6 +20,7 @@ export function services(origin, runtime, store, readProviders, version, eligibl
       port: origin.port,
       channels,
       settings: store.settings(),
+      railCollapsed: store.railCollapsed(),
       gateway: runtime.status(),
       restrictions: store.restrictions(),
       events: store.events(),
@@ -29,6 +30,10 @@ export function services(origin, runtime, store, readProviders, version, eligibl
   async function apply(data) {
     if (!eligible()) throw Error('retired');
     const { action, ids, options, id } = data;
+    if (action === 'rail') {
+      store.saveRailCollapsed(data.collapsed);
+      return { railCollapsed: store.railCollapsed() };
+    }
     if (action === 'general') store.saveGeneral(options);
     else if (action === 'cancel') checks.cancel(id);
     else if (action === 'verify') await checks.run(id, data.model, data.mode, data.stamp);

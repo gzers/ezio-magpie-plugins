@@ -1,6 +1,6 @@
 {
   "name": "magpie-quill",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "type": "module",
   "main": "./index.mjs",
   "description": "Quill · 渠道模型、客户端列表、模型模板、速度诊断与 Codex 接续提醒",

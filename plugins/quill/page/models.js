@@ -10,6 +10,64 @@ window.startKcs = async function (workspace) {
     footer = $('model-footer');
   // Keep the rail and batch controls clear of the header when its tabs wrap.
   const header = document.querySelector('.appbar');
+  // Auto-collapse never replaces a user's desktop preference.
+  const railToggle = $('channel-rail-toggle');
+  const narrow = matchMedia('(width < 640px)');
+  const drawer = $('channel-drawer');
+  const drawerTrigger = $('vendor-compact');
+  const channelRail = $('model-sidebar');
+  function closeChannels() {
+    if (!drawer.open) return;
+    drawer.close();
+    drawerTrigger.focus({ preventScroll: true });
+    drawerTrigger.setAttribute('aria-expanded', 'false');
+    if (drawer.contains($('model-message'))) $('model-page').before($('model-message'));
+  }
+  drawerTrigger.onclick = () => {
+    if (scope && !channelRail.querySelector('[data-active=true]')) {
+      $('vendor-search').value = '';
+      sidebar();
+    }
+    drawer.showModal();
+    drawerTrigger.setAttribute('aria-expanded', 'true');
+    const active = channelRail.querySelector('[data-active=true] .vendor-choice');
+    active?.scrollIntoView({ block: 'nearest' });
+  };
+  $('close-channels').onclick = closeChannels;
+  drawer.oncancel = (event) => {
+    event.preventDefault();
+    closeChannels();
+  };
+  drawer.onclick = (event) => {
+    if (event.target === drawer && event.clientX >= drawer.getBoundingClientRect().right) closeChannels();
+  };
+  let railCollapsed = data.railCollapsed === true;
+  function updateRail() {
+    const compact = narrow.matches || railCollapsed;
+    if (!compact || !$('template-page').hidden) closeChannels();
+    if (compact && !drawer.contains(channelRail)) drawer.append(channelRail);
+    if (!compact && drawer.contains(channelRail)) drawer.after(channelRail);
+    $('model-page').toggleAttribute('data-compact', compact);
+    railToggle.hidden = narrow.matches || !$('template-page').hidden;
+    railToggle.setAttribute('aria-expanded', String(!compact));
+    railToggle.title = compact ? '展开渠道栏' : '收起渠道栏';
+    railToggle.setAttribute('aria-label', railToggle.title);
+  }
+  railToggle.onclick = async () => {
+    if (railToggle.disabled || narrow.matches) return;
+    railCollapsed = !railCollapsed;
+    updateRail();
+    railToggle.disabled = true;
+    try {
+      await api('update', { action: 'rail', collapsed: railCollapsed });
+    } catch {
+      uiNotifications.show(document.body, '渠道栏布局仅在本页生效，未能保存到本机。', { tone: 'warning' });
+    } finally {
+      railToggle.disabled = false;
+    }
+  };
+  narrow.addEventListener('change', updateRail);
+  updateRail();
   const offsetsObserver = new ResizeObserver((entries) => {
     for (const { target } of entries)
       document.documentElement.style.setProperty(
@@ -163,6 +221,7 @@ window.startKcs = async function (workspace) {
   function notice(text, reverse, editedRow) {
     persist();
     const box = $('model-message');
+    if (drawer.open && !drawer.contains(box)) channelRail.append(box);
     undo = reverse;
     box.hidden = false;
     box.classList.toggle('inline-feedback', Boolean(editedRow));
@@ -295,20 +354,23 @@ window.startKcs = async function (workspace) {
       rail,
     );
     rail.scrollTop = oldScroll;
-    $('vendor-select').innerHTML = options(
-      all.map(([id, n]) => {
-        const summary = visibility.summary(id);
-        const tag = ['unknown', 'stopped', 'empty', 'locked'].includes(summary.status)
-          ? summary.title
-          : summary.ratio;
-        return [id, n + ' · ' + tag];
-      }),
-      scope,
-    );
-    syncVaneSelects($('vendor-compact'));
+    const summary = visibility.summary(scope);
+    const count = ['unknown', 'stopped', 'empty', 'locked'].includes(summary.status)
+      ? summary.title
+      : summary.ratio;
+    const name = scope ? vendor(scope).name : '全部渠道';
+    const client = $('visibility-client').value;
+    $('current-channel-icon').innerHTML = scope ? img(vendor(scope), 18) : '';
+    $('current-channel').textContent = name;
+    $('current-ratio').textContent = count;
+    $('current-client').textContent = client;
+    const status = count === summary.title ? count : summary.title + ' ' + count;
+    drawerTrigger.title = '切换渠道 · ' + name + ' · ' + status + ' · ' + client;
+    drawerTrigger.setAttribute('aria-label', drawerTrigger.title);
   }
   const details = $('channel-page');
   function focusChannel(id, tool = 'general') {
+    closeChannels();
     scope = id;
     render();
     if (scope) channelOptions.show(tool);
@@ -355,6 +417,7 @@ window.startKcs = async function (workspace) {
       '图标来源 · ' + (overrides.has(scope) ? 'Quill 单独设置' : autoIcon(scope).source);
   }
   window.kcsFocus = (id, tool) => {
+    closeChannels();
     switchWorkspace('models');
     resetFilter(id);
     channelOptions.show(tool);
@@ -442,7 +505,7 @@ window.startKcs = async function (workspace) {
     const menu = (k) =>
       `<div class="inline-cell model-${k}" data-label="${labels[k]}"><select data-key="${k}" aria-label="${k === 'tier' ? '速度选择' : labels[k]} · ${ref}"></select></div>`;
     row.innerHTML = `<input type="checkbox" aria-label="选择 ${ref}" class="pick-model">${grip(full(m))}
-      <div class="model-name">${field('name')}<button type="button" class="id-trigger" popovertarget="${id}-ref" aria-label="查看模型 ID · ${ref}"><small>${esc(m.id)}</small></button><div popover="auto" class="vane-select-menu id-bubble" id="${id}-ref"><strong>${esc(vendor(m.vendor).name)} · 模型 ID</strong><code>${esc(m.id)}</code><button type="button" class="vane-button inspect-link"></button></div></div>
+      <div class="model-name">${field('name')}<button type="button" class="id-trigger" popovertarget="${id}-ref" aria-label="查看模型 ID · ${ref}"><small>${esc(m.id)}</small><span class="id-short" aria-hidden="true">ID</span></button><div popover="auto" class="vane-select-menu id-bubble" id="${id}-ref"><strong>${esc(vendor(m.vendor).name)} · 模型 ID</strong><code>${esc(m.id)}</code><button type="button" class="vane-button inspect-link"></button></div></div>
       <div class="inline-cell model-context" data-label="上下文">${field('context')}</div>
       <div class="inline-cell model-output" data-label="最大输出">${field('output')}</div>
       <div class="inline-cell model-effort" data-label="推理档位"><span class="vane-select"><button class="vane-select-trigger" type="button" popovertarget="${id}" aria-controls="${id}" aria-expanded="false"><span></span></button>
@@ -451,6 +514,7 @@ window.startKcs = async function (workspace) {
       <div class="inline-actions"><button type="button" class="tiers vane-button vane-button-icon" data-row-action title="速度诊断" aria-label="速度诊断 · ${ref}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-4m5 4V6m5 9V9"/></svg></button><button type="button" class="inline-more vane-button vane-button-icon" data-row-action title="更多操作" popovertarget="${id}-menu" aria-expanded="false" aria-controls="${id}-menu" aria-label="更多操作 · ${ref}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.2M12 12h.2M19 12h.2" stroke-width="3.5"/></svg></button></div>
       <div popover="auto" id="${id}-menu" class="vane-select-menu model-actions-menu" role="group" aria-label="更多操作 · ${ref}">
         <button type="button" class="edit-model">编辑设置</button>
+        <button type="button" class="menu-diagnosis">速度诊断</button>
         <button type="button" class="model-template">存为模板</button>
         <button type="button" class="model-power"><strong></strong><small>影响所有客户端</small></button>
       </div>`;
@@ -691,11 +755,12 @@ window.startKcs = async function (workspace) {
       render();
       pick.focus({ preventScroll: true });
     };
-    q('.tiers').onclick = () => {
+    function showDiagnosis() {
       diagModel = m;
       diagnose();
       report('diagnosis');
-    };
+    }
+    q('.tiers').onclick = showDiagnosis;
     q('.inspect-link').onclick = () => {
       q('.id-bubble').hidePopover();
       editor.inspect(m);
@@ -709,6 +774,7 @@ window.startKcs = async function (workspace) {
       if (!action || action.disabled) return;
       actions.hidePopover();
       if (action === power) return togglePower();
+      if (action.matches('.menu-diagnosis')) return showDiagnosis();
       if (action.matches('.model-template')) {
         const patch = reusable(m);
         return edit([], { name: current(m).name + ' · ' + tokens(patch.context), patch }, () => {
@@ -773,7 +839,7 @@ window.startKcs = async function (workspace) {
       if ($('all-models')) $('all-models').onclick = () => resetFilter(scope);
       return;
     }
-    root.innerHTML = `<div class="model-line column-labels"><input type="checkbox" aria-label="全选当前结果" id="model-all">${caption('model.name', '显示名称')}${caption('model.id', '模型 ID')}${caption('model.context', '上下文')}${caption('model.output', '最大输出')}${caption('model.effort', '推理')}${caption('model.speed', '速度')}${caption('visibility.model', '状态')}<span>操作</span></div>`;
+    root.innerHTML = `<div class="model-line column-labels"><input type="checkbox" aria-label="全选当前结果" id="model-all">${caption('model.name', '显示名称')}${caption('model.id', '<span class="id-label">模型 ID</span><span class="id-short">ID</span>')}${caption('model.context', '上下文')}${caption('model.output', '<span><span class="output-prefix">最大</span>输出</span>')}${caption('model.effort', '推理')}${caption('model.speed', '速度')}${caption('visibility.model', '状态')}<span>操作</span></div>`;
     KcsCopy.mount(root);
     const checkAll = $('model-all');
     checkAll.indeterminate = selected > 0 && selected < visible.length;
@@ -809,7 +875,6 @@ window.startKcs = async function (workspace) {
     syncBands();
   }
   $('vendor-search').oninput = sidebar;
-  $('vendor-select').onchange = (e) => focusChannel(e.target.value);
   $('model-search').oninput = render;
   $('model-filter').onchange = render;
   mountVaneSelects($('model-page'));
@@ -968,7 +1033,7 @@ window.startKcs = async function (workspace) {
     d.ghost.className = 'order-ghost';
     const item = d.items[d.index];
     d.ghost.textContent = d.source === models ? full(item) : Array.isArray(item) ? item[1] : item.name;
-    (dialog.open ? dialog : document.body).append(d.ghost);
+    (dialog.open ? dialog : drawer.open ? drawer : document.body).append(d.ghost);
     drawDrag();
   });
   document.addEventListener('pointerup', (event) => {
@@ -1485,6 +1550,7 @@ window.startKcs = async function (workspace) {
       tab.tabIndex = selected ? 0 : -1;
       $(tab.getAttribute('aria-controls')).hidden = !selected;
     }
+    updateRail();
     if (next === 'templates') drawTemplates();
     if (previous !== next) window.scrollTo(0, offsets[next]);
     if (announce) report(currentScene());
@@ -1929,6 +1995,7 @@ window.startKcs = async function (workspace) {
       pending ||
       drag ||
       dialog.open ||
+      drawer.open ||
       settingsView.open ||
       editor.dirty() ||
       document.activeElement?.closest('#model-rows')
@@ -1942,6 +2009,7 @@ window.startKcs = async function (workspace) {
       failed ||
       observed !== revision ||
       dialog.open ||
+      drawer.open ||
       editor.dirty() ||
       drag ||
       document.activeElement?.closest('#model-rows')

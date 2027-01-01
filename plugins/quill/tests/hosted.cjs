@@ -395,8 +395,10 @@ async function main() {
     assert(await standalone.evaluate(() => document.documentElement.scrollWidth <= 320));
     if (path) await standalone.screenshot({ path: `${path}/${ctx.kind}-${ctx.engine}-narrow.png` });
     // The embedded desktop page used to stack each model into a 108px card at 889px.
-    for (const width of [768, 870, 871, 889, 980, 981, 1100]) {
+    for (const width of [464, 540, 639, 640, 641, 719, 720, 747, 748, 767, 768, 799, 800, 866, 870, 871, 889, 980, 981, 1100]) {
       await standalone.setViewportSize({ width, height: 740 });
+      const narrow = width < 640;
+      await standalone.locator(narrow ? '#vendor-compact' : '#vendor-list').waitFor();
       const geometry = await standalone.locator('#model-table').evaluate((table) => {
         const row = table.querySelector('.model-group .model-line');
         const cells = row.querySelectorAll('input.inline-text, .id-trigger, .vane-select-trigger, .visibility-eye, .inline-more');
@@ -404,13 +406,58 @@ async function main() {
         const headings = Array.from(table.querySelector('.column-labels').children, (cell) => cell.getBoundingClientRect());
         return {
           width: innerWidth,
+          rail: !!document.querySelector('#vendor-list').offsetWidth,
+          height: row.offsetHeight,
           columns: headings.filter((box) => box.width).length,
           aligned: boxes.every((box, i) => Math.abs(box.top - boxes[0].top) < 2 && (!i || box.left >= boxes[i - 1].right)),
           fits: table.scrollWidth <= table.clientWidth && document.documentElement.scrollWidth <= innerWidth,
         };
       });
-      assert.deepEqual(geometry, { width, columns: 9, aligned: true, fits: true });
+      assert.deepEqual(geometry, { width, rail: !narrow, height: 47, columns: 9, aligned: true, fits: true });
     }
+    const railButton = standalone.locator('#channel-rail-toggle');
+    const trigger = standalone.locator('#vendor-compact');
+    const drawer = standalone.locator('#channel-drawer');
+    const toggleRail = async () => {
+      const saved = standalone.waitForResponse(r => r.url().endsWith('/api/update') && r.request().method() === 'POST');
+      await railButton.click();
+      assert.equal((await saved).status(), 200);
+    };
+    await standalone.setViewportSize({ width: 640, height: 740 });
+    await standalone.locator('.model-group .id-trigger').first().click();
+    await standalone.locator('.id-bubble:popover-open').waitFor();
+    await standalone.keyboard.press('Escape');
+    await standalone.locator('.model-group .inline-more').first().click();
+    await standalone.locator('.model-actions-menu:popover-open .menu-diagnosis').click();
+    await standalone.locator('#tier-events').waitFor();
+    await standalone.locator('#model-discard').click();
+    await toggleRail();
+    await standalone.reload();
+    await trigger.waitFor();
+    assert.equal(await railButton.getAttribute('aria-expanded'), 'false');
+    await trigger.click();
+    await drawer.locator('#vendor-search').fill('test-a');
+    await drawer.locator('.vendor-choice').nth(1).click();
+    await drawer.waitFor({ state: 'hidden' });
+    assert.match(await trigger.innerText(), /test-a/i);
+    await toggleRail();
+    await standalone.setViewportSize({ width: 320, height: 740 });
+    await trigger.click();
+    await drawer.locator('#vendor-search').fill('');
+    await drawer.locator('#sort-channels').click();
+    await standalone.locator('#model-editor[open]').waitFor();
+    await standalone.keyboard.press('Escape');
+    await standalone.locator('#model-editor').waitFor({ state: 'hidden' });
+    assert(await drawer.isVisible());
+    await standalone.keyboard.press('Escape');
+    await drawer.waitFor({ state: 'hidden' });
+    assert(await trigger.evaluate(el => document.activeElement === el));
+    await standalone.setViewportSize({ width: 640, height: 740 });
+    await standalone.locator('#vendor-list').waitFor();
+    await standalone.reload();
+    await standalone.locator('#vendor-list').waitFor();
+    assert.equal(await railButton.getAttribute('aria-expanded'), 'true');
+    console.log('PASS Quill rail, drawer, local preference, compact ID and diagnosis');
     await standalone.setViewportSize({ width: 1100, height: 760 });
     await standalone.locator('#vendor-list .vendor-choice').nth(1).click();
     for (const [width, theme] of [

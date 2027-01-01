@@ -164,7 +164,7 @@ export async function createService(
       otherPlugins: otherDevicePlugins(items, s.devices, s.id),
       devices,
       catalog,
-      version: '0.7.5',
+      version: '0.7.6',
     };
   }
   async function checkedBindings(item, changes) {

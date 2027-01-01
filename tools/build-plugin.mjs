@@ -72,6 +72,7 @@ const resources = name === 'plugin-sync' ? {
     'ui/patterns/settings/catalog.css': 'catalog.css',
   }),
 };
+if (name !== 'superba') resources['ui/styles/control-material.css'] = 'control-material.css';
 async function checkFiles(source, destination) {
   const list = async directory => (await readdir(directory, { recursive: true, withFileTypes: true }))
     .filter(entry => entry.isFile()).map(entry => join(entry.parentPath || entry.path, entry.name).slice(directory.length + 1)).sort();

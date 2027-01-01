@@ -30,8 +30,9 @@
 .vendor-line .visibility-rail {
   grid-column: 4;
   gap: 4px;
-  min-width: 52px;
-  justify-content: flex-end;
+  min-width: 54px;
+  justify-content: center;
+  white-space: nowrap;
   min-height: 28px;
   padding: 0 2px;
   box-shadow: none;
@@ -40,6 +41,9 @@
   color: var(--soft);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+.vendor-line .visibility-rail:is([data-status='empty'], [data-status='stopped']) {
+  gap: 2px;
 }
 .vendor-line .visibility-rail small {
   font-size: 11px;
@@ -141,10 +145,10 @@
 #visibility-summary:is([data-status='unknown'], [data-status='stopped']) {
   color: var(--status-warn);
 }
-@container (min-width:716px) {
+@container (min-width:608px) {
   .model-line {
     --model-columns: minmax(92px, 0.92fr) minmax(82px, 1.08fr);
-    grid-template-columns: 16px var(--model-columns) 60px 60px 57px 76px 48px 57px;
+    grid-template-columns: 16px var(--model-columns) 66px 66px 56px 78px 48px 57px;
     column-gap: 5px;
   }
   .model-name {
@@ -154,11 +158,40 @@
     padding-inline: 6px;
     gap: 3px;
   }
-  .inline-actions .vane-button {
+  .model-line input.inline-text {
+    padding-inline: 5px;
+  }
+  .inline-actions .vane-button.vane-button-icon {
     width: 27px;
   }
 }
-@container (width < 716px) {
+/* Fixed fields and actions keep their size. Only the two identity columns flex. */
+@container (608px <= width < 716px) {
+  .model-line {
+    --model-columns: minmax(84px, 1.08fr) minmax(70px, 1fr);
+    grid-template-columns: 14px var(--model-columns) 64px 64px 51px 76px 42px 56px;
+    column-gap: 4px;
+    padding-right: 9px;
+  }
+  .model-name {
+    gap: 4px;
+  }
+  .model-line input.inline-text,
+  .model-line .vane-select-trigger {
+    padding-inline: 4px;
+  }
+  .column-labels {
+    font-size: 11px;
+  }
+  .channel-band {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  .line-caption {
+    display: none;
+  }
+}
+@container (width < 608px) {
   .model-line:not(.column-labels) {
     grid-template-columns: 16px repeat(5, minmax(0, 1fr));
     grid-template-areas: 'check name name name name actions' '. context output effort tier visibility';
@@ -192,11 +225,6 @@
     overflow: hidden;
     flex: 1;
   }
-  .band-identity strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .band-count {
     font-size: 10px;
     padding: 2px 4px;
@@ -218,7 +246,7 @@
     font-size: 10px;
   }
 }
-@media (max-width: 820px) {
+@media (max-width: 870px) {
   #client-picker {
     margin: 0;
     min-width: 0;
@@ -434,7 +462,7 @@
   margin-top: 2px;
   font-size: 11px;
 }
-@container (min-width:716px) {
+@container (min-width:608px) {
   .column-labels > span:nth-last-child(-n + 2) {
     justify-self: center;
   }

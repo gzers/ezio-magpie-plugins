@@ -52,7 +52,7 @@ async function fetcher(url, { method, headers, body }) {
 }
 try {
   service = await createService(profile, { fetcher });
-  await writeFile(join(profile,'plugins.json'), JSON.stringify({plugins:[{spec:join(import.meta.dir,'../../kcs')}]}));
+  await writeFile(join(profile,'plugins.json'), JSON.stringify({plugins:[{spec:join(import.meta.dir,'../../quill')}]}));
   await writeFile(join(profile,'providers.json'),JSON.stringify({providers:[{id:'fixture',models:['group/model']}]}));
   for (let i = 0; i < 10; i++) {
     const file = join(root, `fixture-${i}.txt`),

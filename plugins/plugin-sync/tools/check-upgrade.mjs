@@ -115,7 +115,7 @@ try {
   if(await close.isVisible()) await close.click();
   await frame.locator('#connection').click();
   await frame.locator('#tab-about').click();
-  await frame.getByText('当前版本 · 0.7.5',{exact:true}).waitFor();
+  await frame.getByText('当前版本 · 0.7.6',{exact:true}).waitFor();
   assert.ok(before.equals(await readFile(data)));
   console.log('PASS two Magpie versions, two plugin versions, unchanged device and About');
 } finally {

@@ -394,6 +394,23 @@ async function main() {
     await standalone.locator('#model-matches').waitFor();
     assert(await standalone.evaluate(() => document.documentElement.scrollWidth <= 320));
     if (path) await standalone.screenshot({ path: `${path}/${ctx.kind}-${ctx.engine}-narrow.png` });
+    // The embedded desktop page used to stack each model into a 108px card at 889px.
+    for (const width of [768, 870, 871, 889, 980, 981, 1100]) {
+      await standalone.setViewportSize({ width, height: 740 });
+      const geometry = await standalone.locator('#model-table').evaluate((table) => {
+        const row = table.querySelector('.model-group .model-line');
+        const cells = row.querySelectorAll('input.inline-text, .id-trigger, .vane-select-trigger, .visibility-eye, .inline-more');
+        const boxes = Array.from(cells, (cell) => cell.getBoundingClientRect());
+        const headings = Array.from(table.querySelector('.column-labels').children, (cell) => cell.getBoundingClientRect());
+        return {
+          width: innerWidth,
+          columns: headings.filter((box) => box.width).length,
+          aligned: boxes.every((box, i) => Math.abs(box.top - boxes[0].top) < 2 && (!i || box.left >= boxes[i - 1].right)),
+          fits: table.scrollWidth <= table.clientWidth && document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+      assert.deepEqual(geometry, { width, columns: 9, aligned: true, fits: true });
+    }
     await standalone.setViewportSize({ width: 1100, height: 760 });
     await standalone.locator('#vendor-list .vendor-choice').nth(1).click();
     for (const [width, theme] of [

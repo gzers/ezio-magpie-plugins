@@ -39,7 +39,7 @@
 }
 
 .kcs-scope {
-  margin: 8px 16px 0;
+  margin: 0 16px 6px;
   line-height: 1.5;
 }
 .trace-legend {
@@ -100,10 +100,32 @@
   flex-wrap: wrap;
 }
 .kcs-scope span {
-  flex: 1 1 240px;
+  min-width: 0;
+  flex: 1;
 }
 .scope-list .model-strip {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+#config-scope {
+  flex: none;
+  padding: 2px 6px;
+  min-height: 24px;
+  font: inherit;
+}
+@container (width < 716px) {
+  #work-head {
+    padding: 12px 12px 8px;
+  }
+  #model-filters {
+    padding: 0 12px 10px;
+  }
+  .kcs-scope {
+    margin-inline: 12px;
+  }
+  #inline-note {
+    padding-inline: 12px;
+  }
 }

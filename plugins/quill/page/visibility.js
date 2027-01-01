@@ -228,7 +228,7 @@ function createVisibility({ models, current, vendor, render, notice, esc, flush,
   function rail(id) {
     const s = summary(id);
     if (!id) return `<small title="${esc(s.description)}">${s.ratio}</small>`;
-    return `<button type="button" class="vane-button visibility-rail" data-id="${esc(id)}" data-status="${s.status}" ${s.why ? 'disabled' : ''} title="${esc(s.description + ' · ' + (blocked[s.why] || (s.hidden ? '恢复渠道' : '隐藏渠道')))}" aria-label="${esc(vendor(id).name + ' · ' + s.description + ' · ' + (s.hidden ? '恢复渠道' : '隐藏渠道'))}" aria-pressed="${!s.hidden}">${icon(s.symbol)}<small>${s.status === 'empty' || s.status === 'stopped' ? s.title : s.ratio}</small></button>`;
+    return `<button type="button" class="vane-button visibility-rail" data-row-action data-id="${esc(id)}" data-status="${s.status}" ${s.why ? 'disabled' : ''} title="${esc(s.description + ' · ' + (blocked[s.why] || (s.hidden ? '恢复渠道' : '隐藏渠道')))}" aria-label="${esc(vendor(id).name + ' · ' + s.description + ' · ' + (s.hidden ? '恢复渠道' : '隐藏渠道'))}" aria-pressed="${!s.hidden}">${icon(s.symbol)}<small>${s.status === 'empty' || s.status === 'stopped' ? s.title : s.ratio}</small></button>`;
   }
   function connectRail(btn, id) {
     btn.closest('.vendor-line').classList.toggle('visibility-muted', mutedChannel(btn.dataset.status));

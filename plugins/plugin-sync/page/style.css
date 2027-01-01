@@ -4,9 +4,11 @@
   --soft: light-dark(#606060, #bcbcbc);
   --settings-line: color-mix(in srgb, var(--text) 20%, transparent);
   --settings-surface: transparent;
-  --vane-control-fill: transparent;
+  --vane-control-fill: color-mix(in srgb, var(--panel2) 60%, transparent);
   --accent: light-dark(#6152b0, #b8acff);
   --panel2: light-dark(#fff, #262626);
+  --panel: var(--panel2);
+  --soft-stroke: var(--settings-line);
   --settings-control: var(--vane-control-min);
   --settings-inset: clamp(14px, 4vw, 48px);
   font: var(--vane-type-body)/1.5 Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
@@ -68,20 +70,17 @@ footer { justify-content: flex-end; }
 .sync-controls {
   position: sticky; top: 0; z-index: 2;
   margin-block-end: var(--vane-gap-md);
-  --card-gleam: inset 0 1px 0 light-dark(rgb(255 255 255 / 72%), rgb(255 255 255 / 10%));
   background: var(--panel2);
-  box-shadow: var(--card-gleam);
 }
 .sync-controls[data-floating] {
-  box-shadow: var(--card-gleam), 0 4px 14px light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 36%));
+  box-shadow: 0 4px 14px light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 28%));
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   @media not (prefers-reduced-transparency: reduce) {
-    .sync-controls {
-      background: linear-gradient(145deg, light-dark(rgb(255 255 255 / 28%), rgb(255 255 255 / 5%)), transparent 65%),
-        color-mix(in srgb, var(--panel2) 78%, transparent);
-      -webkit-backdrop-filter: var(--vane-popup-blur, blur(12px));
-      backdrop-filter: var(--vane-popup-blur, blur(12px));
+    .sync-controls[data-floating], .vane-select-menu, #theme-picker {
+      background: color-mix(in srgb, var(--panel2) 88%, transparent);
+      -webkit-backdrop-filter: blur(10px) saturate(1.26);
+      backdrop-filter: blur(10px) saturate(1.26);
     }
   }
 }
@@ -273,3 +272,10 @@ footer { justify-content: flex-end; }
 #product[hidden] { display: none; }
 
 .preview-path .kcs-diff { display: block; white-space: normal; overflow-wrap: anywhere; line-height: 1.55; }
+
+#product .appbar-actions {
+  flex: none;
+  gap: 1px;
+  padding: 3px;
+  border-radius: 24px;
+}

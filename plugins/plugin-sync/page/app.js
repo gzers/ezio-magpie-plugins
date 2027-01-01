@@ -153,7 +153,7 @@ const options = (values, selected) =>
 const button = (label, attrs = '') =>
   `<button type="button" class="vane-button" ${attrs}>${text(label)}</button>`;
 const icon = (label, name, attrs) =>
-  `<button type="button" class="vane-button vane-button-icon" aria-label="${label}" title="${label}" ${attrs}><svg aria-hidden="true"><use href="#${name}"/></svg></button>`;
+  `<button type="button" class="vane-button vane-button-icon" data-row-action aria-label="${label}" title="${label}" ${attrs}><svg aria-hidden="true"><use href="#${name}"/></svg></button>`;
 const fmt = (t) => (t ? new Date(t).toLocaleString() : '尚未同步');
 function panelMode(mode, title = '', body = '') {
   clearNotice();
@@ -538,7 +538,7 @@ cliList.innerHTML = cliExamples
   <div class="cli-entry">
     <div class="cli-label"><strong>${text(name)}</strong><small role="status"></small></div>
     <div class="cli-snippet"><pre><code>${text(cmd)}</code></pre>
-      <button type="button" class="vane-button vane-button-icon" title="复制命令" aria-label="复制命令：${text(name)}"><svg aria-hidden="true"><use href="#i-copy-path"/></svg></button>
+      <button type="button" class="vane-button vane-button-icon" data-row-action title="复制命令" aria-label="复制命令：${text(name)}"><svg aria-hidden="true"><use href="#i-copy-path"/></svg></button>
     </div>
   </div>`,
   )

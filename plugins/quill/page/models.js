@@ -447,8 +447,8 @@ window.startKcs = async function (workspace) {
       <div class="inline-cell model-output" data-label="最大输出">${field('output')}</div>
       <div class="inline-cell model-effort" data-label="推理档位"><span class="vane-select"><button class="vane-select-trigger" type="button" popovertarget="${id}" aria-controls="${id}" aria-expanded="false"><span></span></button>
       <div id="${id}" popover="auto" class="vane-select-menu inline-efforts" role="group" aria-label="推理档位 · ${ref}">${levels.map((l) => `<label class="model-flag"><input type="checkbox" value="${l}">${l}</label>`).join('')}<button type="button" class="inherit-effort">恢复继承</button></div></span></div>
-      ${menu('tier')}<div class="inline-cell model-visibility" data-label="状态"><button class="vane-button visibility-eye" type="button"></button></div>
-      <div class="inline-actions"><button type="button" class="tiers vane-button vane-button-icon" title="速度诊断" aria-label="速度诊断 · ${ref}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-4m5 4V6m5 9V9"/></svg></button><button type="button" class="inline-more vane-button vane-button-icon" title="更多操作" popovertarget="${id}-menu" aria-expanded="false" aria-controls="${id}-menu" aria-label="更多操作 · ${ref}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.2M12 12h.2M19 12h.2" stroke-width="3.5"/></svg></button></div>
+      ${menu('tier')}<div class="inline-cell model-visibility" data-label="状态"><button class="vane-button visibility-eye" data-row-action type="button"></button></div>
+      <div class="inline-actions"><button type="button" class="tiers vane-button vane-button-icon" data-row-action title="速度诊断" aria-label="速度诊断 · ${ref}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-4m5 4V6m5 9V9"/></svg></button><button type="button" class="inline-more vane-button vane-button-icon" data-row-action title="更多操作" popovertarget="${id}-menu" aria-expanded="false" aria-controls="${id}-menu" aria-label="更多操作 · ${ref}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.2M12 12h.2M19 12h.2" stroke-width="3.5"/></svg></button></div>
       <div popover="auto" id="${id}-menu" class="vane-select-menu model-actions-menu" role="group" aria-label="更多操作 · ${ref}">
         <button type="button" class="edit-model">编辑设置</button>
         <button type="button" class="model-template">存为模板</button>
@@ -480,7 +480,7 @@ window.startKcs = async function (workspace) {
       power.title = visibility.powerBlock(m) || '全局启停 · 保留各客户端的列表选择';
       q('.inspect-link').textContent =
         '模板关联 · ' + (m.binding ? m.binding.name + ' v' + m.binding.rev : '未关联') + ' ›';
-      q('.id-trigger').title = m.binding ? '查看 ID 和模板 · ' + m.binding.name : '查看 ID 与模板关联';
+      q('.id-trigger').title = m.id + (m.binding ? ' · 模板 ' + m.binding.name : ' · 查看模板关联');
       q('.id-trigger').dataset.custom = Boolean(Object.keys(m.overrides).length);
       for (const k of ['name', 'context', 'output', 'tier', 'effort']) {
         const control = k === 'effort' ? effort : keyEl(k);
@@ -535,6 +535,7 @@ window.startKcs = async function (workspace) {
           q('.model-tier').dataset.label = active ? 'Quill 请求速度' : '默认速度';
         } else {
           control.value = k === 'name' ? a.name : tokens(a[k]).replaceAll(',', '');
+          if (k === 'name') control.title = a.name;
           control.setAttribute(
             'aria-description',
             source + ' · 清空恢复继承' + (k === 'name' ? '' : ' · 可输入整数、512K 或 1M'),
@@ -772,7 +773,7 @@ window.startKcs = async function (workspace) {
       if ($('all-models')) $('all-models').onclick = () => resetFilter(scope);
       return;
     }
-    root.innerHTML = `<div class="model-line column-labels"><input type="checkbox" aria-label="全选当前结果" id="model-all">${caption('model.name', '显示名称')}${caption('model.id', '模型 ID')}${caption('model.context', '上下文')}${caption('model.output', '最大输出')}${caption('model.effort', '推理档位')}${caption('model.speed', '默认速度')}${caption('visibility.model', '状态')}<span>操作</span></div>`;
+    root.innerHTML = `<div class="model-line column-labels"><input type="checkbox" aria-label="全选当前结果" id="model-all">${caption('model.name', '显示名称')}${caption('model.id', '模型 ID')}${caption('model.context', '上下文')}${caption('model.output', '最大输出')}${caption('model.effort', '推理')}${caption('model.speed', '速度')}${caption('visibility.model', '状态')}<span>操作</span></div>`;
     KcsCopy.mount(root);
     const checkAll = $('model-all');
     checkAll.indeterminate = selected > 0 && selected < visible.length;

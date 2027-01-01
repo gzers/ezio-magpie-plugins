@@ -22,6 +22,7 @@ const resources = {
   'packages/ui/controls/button/button.css': 'vane-buttons.css',
   'packages/ui/styles/theme.css': 'shared-theme.css',
   'packages/ui/styles/tokens.css': 'vane-tokens.css',
+  'packages/ui/styles/control-material.css': 'shared/control-material.css',
   'packages/ui/styles/surfaces.css': 'vane-surfaces.css',
   'packages/ui/styles/materials.js': 'vane-materials.js',
   'packages/ui/controls/select/select.css': 'vane-select.css',

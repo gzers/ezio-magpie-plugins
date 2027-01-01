@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-starting lang="zh-CN">
+<html data-fields="flat" data-starting lang="zh-CN">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <!--KCS_CONTROL-->
@@ -45,6 +45,7 @@
   <script src="visibility.js" defer></script>
   <script src="models.js" defer></script>
   <script src="settings.js" defer></script>
+<link rel="stylesheet" href="shared/control-material.css">
 </head>
 <body data-vane-components>
   <section class="plugin-startup" data-plugin-startup aria-label="Quill 启动状态">
@@ -102,7 +103,7 @@
         <header class="rail-heading"><h2>渠道 <small id="vendor-total"></small></h2><button type="button" id="sort-channels" data-tip-key="channel.order" class="vane-button" aria-haspopup="dialog">渠道排序</button></header>
         <div id="client-picker"><span class="help-caption"><label for="visibility-client">客户端</label><button type="button" data-help-key="visibility.client"></button></span><select id="visibility-client" aria-label="客户端模型列表"><option>Codex</option><option>Claude Code</option><option>OpenCode</option></select></div>
         <input class="vane-input" id="vendor-search" aria-label="搜索渠道" type="search" placeholder="搜索渠道">
-        <div id="vendor-list"></div>
+        <div id="vendor-viewport"><div id="vendor-list"></div></div>
         <div id="vendor-compact"><select id="vendor-select" aria-label="选择渠道"></select></div>
       </aside>
       <div id="channel-workspace">
@@ -205,7 +206,7 @@
           <select id="model-filter" aria-label="筛选模型"><option value="all">全部模型</option><option value="custom">已自定义</option><option value="fast">原生 Fast</option><option value="ultra">原生 Ultrafast</option><option value="enhanced">请求增强</option><option value="shown">可见模型</option><option value="hidden">全部隐藏项</option><option value="manual">单独隐藏</option><option value="channel">随渠道隐藏</option><option value="off">全局禁用</option></select>
         </div>
         <div class="model-hint kcs-scope"><button class="vane-button" type="button" id="config-scope" aria-haspopup="dialog">生效范围</button><span data-copy-key="model.scope"></span></div>
-        <p id="inline-note"><span id="save-status" role="status"></span><span>直接编辑 · 拖动左侧手柄排序</span><span id="field-tip">清空输入可恢复继承</span><button type="button" id="model-matches" aria-haspopup="dialog" title="查看模板关联详情与撤销"></button></p>
+        <p id="inline-note"><span id="save-status" role="status"></span><span id="field-tip">清空输入可恢复继承</span><button type="button" id="model-matches" aria-haspopup="dialog" title="查看模板关联详情与撤销"></button></p>
         <div id="selection-bar" hidden><div id="model-summary"></div><div id="batch-list" role="group" aria-label="批量调整客户端列表" hidden><span id="batch-client"></span><button type="button" class="vane-button" id="batch-show"></button><button type="button" class="vane-button" id="batch-hide"></button></div><button class="vane-button" id="batch">批量配置</button><button class="vane-button" id="use-template" data-tone="primary">套用模板</button></div>
         <div id="model-rows"></div>
       </section>
@@ -330,7 +331,7 @@
         <section id="panel-about" class="vane-settings-section about-plugin" role="tabpanel" aria-labelledby="tab-about" hidden>
           <img src="icons/quill-color.svg" alt="" width="34" height="34">
           <div><h3>Quill</h3><p><code>magpie-quill</code> · <span id="about-version"></span></p><p>沿用 <code>magpie-kcs</code> 的本机数据。请勿同时启用。</p></div>
-          <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/quill-v0.4.0" target="_blank" rel="noopener noreferrer">发行说明 <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/quill-v0.4.1" target="_blank" rel="noopener noreferrer">发行说明 <span aria-hidden="true">↗</span></a>
         </section>
       </div>
     </div>

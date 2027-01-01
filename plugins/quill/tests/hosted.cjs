@@ -429,7 +429,7 @@ async function main() {
     const spacer = await standalone.evaluateHandle(() => {
       const spacer = document.createElement('div');
       spacer.style.height = '150vh';
-      document.body.append(spacer);
+      document.querySelector('#model-rows').append(spacer);
       return spacer;
     });
     for (const width of [640, 639, 640]) {
@@ -438,6 +438,22 @@ async function main() {
       assert.equal(await standalone.locator('#vendor-list').isVisible(), width >= 640);
       assert.equal(await standalone.locator('.model-group .model-line').first().evaluate(el => el.offsetHeight), 47);
     }
+    const pane = standalone.locator('#channel-workspace');
+    const positions = () => pane.evaluate(el => {
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      const center = s => box(s).left + box(s).width / 2;
+      return [window.scrollY, el.scrollTop, box('#model-labels').top, box('#model-sidebar').top,
+        center('.channel-band .order-grip') - center('.model-group .model-line .order-grip')];
+    });
+    const before = await positions();
+    assert(Math.abs(before[4]) < 1, 'channel and model grips share a column');
+    await pane.evaluate(el => { el.scrollTop = 320; });
+    await standalone.locator('#model-table[data-pinned]').waitFor();
+    const after = await positions();
+    assert.equal(after[0], 0);
+    assert.equal(after[1], 320);
+    assert(Math.abs(after[2] - before[2]) < 1 && after[3] === before[3], 'fixed labels and rail');
+    await pane.evaluate(el => { el.scrollTop = 0; });
     await spacer.evaluate(el => el.remove());
     await spacer.dispose();
     const railButton = standalone.locator('#channel-rail-toggle');

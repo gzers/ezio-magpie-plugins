@@ -229,7 +229,6 @@
     padding-right: 4px;
   }
   .model-line.column-labels, .model-line:not(.column-labels) { padding-left: 25px; }
-  .model-line > .order-grip { left: 3px; }
   .model-line .inline-cell input, .model-line .vane-select-trigger { font-size: 11px; }
   .model-line .output-prefix { display: none; }
   .model-line .inline-cell input { padding-inline: 2px; }

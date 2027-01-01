@@ -118,7 +118,7 @@
         <input class="vane-input" id="vendor-search" aria-label="搜索渠道" type="search" placeholder="搜索渠道">
         <div id="vendor-viewport"><div id="vendor-list"></div></div>
       </aside>
-      <div id="channel-workspace">
+      <div id="channel-workspace" role="region" aria-labelledby="work-title" tabindex="0">
     <section id="channel-page" hidden>
     <div id="provider-workspace">
       <article id="channel-check" aria-labelledby="provider-title">
@@ -213,13 +213,16 @@
     </div>
     </section>
       <section id="model-table" class="vane-settings-section">
-        <header id="work-head"><div><h1 id="work-title">渠道模型</h1><span id="work-count"></span></div><div class="sync-tools"><small id="sync-state" role="status"></small><button id="refresh-providers" data-compact-activity class="vane-button vane-button-icon" type="button" title="刷新渠道并自动匹配模板，不发起验证" aria-label="刷新渠道并自动匹配模板"><svg aria-hidden="true"><use href="#i-refresh" /></svg></button><button id="sort-models" data-tip-key="model.order" class="vane-button" aria-haspopup="dialog">模型排序</button><button id="new-model" class="vane-button" data-tone="primary">＋ 添加模型</button></div></header>
-        <div id="model-filters"><input class="vane-input" type="search" id="model-search" aria-label="搜索模型" placeholder="搜索模型名称或 ID">
-          <select id="model-filter" aria-label="筛选模型"><option value="all">全部模型</option><option value="custom">已自定义</option><option value="fast">原生 Fast</option><option value="ultra">原生 Ultrafast</option><option value="enhanced">请求增强</option><option value="shown">可见模型</option><option value="hidden">全部隐藏项</option><option value="manual">单独隐藏</option><option value="channel">随渠道隐藏</option><option value="off">全局禁用</option></select>
+        <div id="model-tools">
+          <header id="work-head"><div><h1 id="work-title">渠道模型</h1><button type="button" class="vane-button vane-button-icon" id="to-channel" aria-controls="channel-page" data-row-action title="回到渠道设置" aria-label="回到渠道设置" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><span id="work-count"></span></div><div class="sync-tools"><small id="sync-state" role="status"></small><button id="refresh-providers" data-compact-activity class="vane-button vane-button-icon" type="button" title="刷新渠道并自动匹配模板，不发起验证" aria-label="刷新渠道并自动匹配模板"><svg aria-hidden="true"><use href="#i-refresh" /></svg></button><button id="sort-models" data-tip-key="model.order" class="vane-button" aria-haspopup="dialog">模型排序</button><button id="new-model" class="vane-button" data-tone="primary">＋ 添加模型</button></div></header>
+          <div id="model-filters"><input class="vane-input" type="search" id="model-search" aria-label="搜索模型" placeholder="搜索模型名称或 ID">
+            <select id="model-filter" aria-label="筛选模型"><option value="all">全部模型</option><option value="custom">已自定义</option><option value="fast">原生 Fast</option><option value="ultra">原生 Ultrafast</option><option value="enhanced">请求增强</option><option value="shown">可见模型</option><option value="hidden">全部隐藏项</option><option value="manual">单独隐藏</option><option value="channel">随渠道隐藏</option><option value="off">全局禁用</option></select>
+          </div>
+          <div class="model-hint kcs-scope"><button class="vane-button" type="button" id="config-scope" aria-haspopup="dialog">生效范围</button><span data-copy-key="model.scope"></span></div>
+          <p id="inline-note"><span id="save-status" role="status"></span><span id="field-tip">清空输入可恢复继承</span><button type="button" id="model-matches" aria-haspopup="dialog" title="查看模板关联详情与撤销"></button></p>
+          <div id="selection-bar" hidden><div id="model-summary"></div><div id="batch-list" role="group" aria-label="批量调整客户端列表" hidden><span id="batch-client"></span><button type="button" class="vane-button" id="batch-show"></button><button type="button" class="vane-button" id="batch-hide"></button></div><button class="vane-button" id="batch">批量配置</button><button class="vane-button" id="use-template" data-tone="primary">套用模板</button></div>
+          <div id="model-labels" class="model-line column-labels"></div>
         </div>
-        <div class="model-hint kcs-scope"><button class="vane-button" type="button" id="config-scope" aria-haspopup="dialog">生效范围</button><span data-copy-key="model.scope"></span></div>
-        <p id="inline-note"><span id="save-status" role="status"></span><span id="field-tip">清空输入可恢复继承</span><button type="button" id="model-matches" aria-haspopup="dialog" title="查看模板关联详情与撤销"></button></p>
-        <div id="selection-bar" hidden><div id="model-summary"></div><div id="batch-list" role="group" aria-label="批量调整客户端列表" hidden><span id="batch-client"></span><button type="button" class="vane-button" id="batch-show"></button><button type="button" class="vane-button" id="batch-hide"></button></div><button class="vane-button" id="batch">批量配置</button><button class="vane-button" id="use-template" data-tone="primary">套用模板</button></div>
         <div id="model-rows"></div>
       </section>
       </div>
@@ -343,7 +346,7 @@
         <section id="panel-about" class="vane-settings-section about-plugin" role="tabpanel" aria-labelledby="tab-about" hidden>
           <img src="icons/quill-color.svg" alt="" width="34" height="34">
           <div><h3>Quill</h3><p><code>magpie-quill</code> · <span id="about-version"></span></p><p>沿用 <code>magpie-kcs</code> 的本机数据。请勿同时启用。</p></div>
-          <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/quill-v0.4.2" target="_blank" rel="noopener noreferrer">发行说明 <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/gzers/ezio-magpie-plugins/releases/tag/quill-v0.4.3" target="_blank" rel="noopener noreferrer">发行说明 <span aria-hidden="true">↗</span></a>
         </section>
       </div>
     </div>

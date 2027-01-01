@@ -71,15 +71,38 @@ window.startKcs = async function (workspace) {
   };
   window.addEventListener('resize', updateRail);
   updateRail();
-  const offsetsObserver = new ResizeObserver((entries) => {
-    for (const { target } of entries)
-      document.documentElement.style.setProperty(
-        target === header ? '--kcs-header' : '--kcs-batch',
-        target.offsetHeight + 'px',
-      );
+  const scrollPane = $('channel-workspace');
+  const tools = $('model-tools');
+  const table = $('model-table');
+  const columnLabels = $('model-labels');
+  const backToChannel = $('to-channel');
+  const offsetsObserver = new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--kcs-header', header.offsetHeight + 'px');
+    document.documentElement.style.setProperty('--kcs-batch', $('selection-bar').offsetHeight + 'px');
+    if (!scrollPane.clientHeight) return;
+    scrollPane.style.setProperty('--table-head', tools.getBoundingClientRect().height + 'px');
+    scrollPane.style.setProperty('--column-height', columnLabels.getBoundingClientRect().height + 'px');
+    scrollPane.toggleAttribute('data-short', scrollPane.clientHeight < tools.offsetHeight + 104);
+    updateDock();
   });
-  offsetsObserver.observe(header);
-  offsetsObserver.observe($('selection-bar'));
+  for (const target of [header, scrollPane, tools, columnLabels]) offsetsObserver.observe(target);
+  const pinEdge = () => scrollPane.getBoundingClientRect().top;
+  function updateDock() {
+    const pinned = scrollPane.scrollTop > 0 && table.getBoundingClientRect().top <= pinEdge() + 1;
+    table.toggleAttribute('data-pinned', pinned);
+  }
+  backToChannel.onclick = () => {
+    scrollPane.scrollTop = 0;
+    $('provider-title').focus({ preventScroll: true });
+  };
+  scrollPane.addEventListener(
+    'scroll',
+    () => {
+      updateDock();
+      for (const popup of scrollPane.querySelectorAll(':popover-open')) popup.hidePopover();
+    },
+    { passive: true },
+  );
   const updateHeader = () => header.toggleAttribute('data-raised', window.scrollY > 0);
   window.addEventListener('scroll', updateHeader, { passive: true });
   updateHeader();
@@ -295,6 +318,7 @@ window.startKcs = async function (workspace) {
   };
   const report = () => {};
   function resetFilter(id = '') {
+    scrollPane.scrollTop = 0;
     scope = id;
     $('model-search').value = '';
     $('model-filter').value = 'all';
@@ -379,14 +403,14 @@ window.startKcs = async function (workspace) {
     if (scope) channelOptions.show(tool);
     const active = $('vendor-list').querySelector('[data-active=true] .vendor-choice');
     if (active && active.offsetWidth) active.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    scrollPane.scrollTop = 0;
     report(currentScene());
   }
   function reveal(id, tool, focus = true) {
     scope = id;
     render();
     channelOptions.show(tool);
-    window.scrollTo(0, 0);
+    scrollPane.scrollTop = 0;
     if (focus) $('provider-title').focus({ preventScroll: true });
   }
   window.kcsChannelModels = (id) =>
@@ -738,10 +762,8 @@ window.startKcs = async function (workspace) {
         if (open) {
           position();
           window.addEventListener('resize', position);
-          if (pop === actions) window.addEventListener('scroll', position);
         } else {
           window.removeEventListener('resize', position);
-          window.removeEventListener('scroll', position);
         }
       };
     }
@@ -757,6 +779,8 @@ window.startKcs = async function (workspace) {
       selections[pick.checked ? 'add' : 'delete'](m);
       render();
       pick.focus({ preventScroll: true });
+      const covered = columnLabels.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
+      if (covered > 0) scrollPane.scrollTop -= Math.ceil(covered);
     };
     function showDiagnosis() {
       diagModel = m;
@@ -793,6 +817,7 @@ window.startKcs = async function (workspace) {
   }
 
   function render() {
+    const scrollTop = scrollPane.scrollTop;
     $('new-model').disabled = !vendors.some((v) => v.add && (!scope || scope === v.id)) || !workspace.writable;
     sidebar();
     fieldTip.textContent = defaultTip();
@@ -812,7 +837,16 @@ window.startKcs = async function (workspace) {
       } else window.syncChannelChecks(scope);
     }
     editor.matchStatus(visible);
-    $('work-title').textContent = scope ? '模型' : '全部模型';
+    const title = $('work-title');
+    title.textContent = scope ? '模型' : '全部模型';
+    if (scope) {
+      const prefix = document.createElement('span');
+      prefix.textContent = vendor(scope).name + ' · ';
+      title.prepend(prefix);
+    }
+    title.title = title.textContent;
+    backToChannel.hidden = !scope;
+
     $('work-count').textContent = (scope ? '' : shown.length + ' 个渠道 · ') + visible.length + ' 个模型';
     $('selection-bar').hidden = !n && !activeTemplate;
     $('batch').hidden = !!activeTemplate || !n;
@@ -833,6 +867,8 @@ window.startKcs = async function (workspace) {
       report(currentScene());
     };
     const root = $('model-rows');
+    columnLabels.hidden = !visible.length;
+    if (columnLabels.hidden) columnLabels.replaceChildren();
     if (!visible.length) {
       refreshProfile();
       root.innerHTML =
@@ -840,10 +876,12 @@ window.startKcs = async function (workspace) {
           ? '<div class="model-empty">此渠道暂无模型。添加模型后可设置列表显示。</div>'
           : '<div class="model-empty">没有符合条件的模型 ' + button('清除筛选', 'all-models') + '</div>';
       if ($('all-models')) $('all-models').onclick = () => resetFilter(scope);
+      updateDock();
       return;
     }
-    root.innerHTML = `<div class="model-line column-labels"><input type="checkbox" aria-label="全选当前结果" id="model-all">${caption('model.name', '显示名称')}${caption('model.id', '<span class="id-label">模型 ID</span><span class="id-short">ID</span>')}${caption('model.context', '上下文')}${caption('model.output', '<span><span class="output-prefix">最大</span>输出</span>')}${caption('model.effort', '推理')}${caption('model.speed', '速度')}${caption('visibility.model', '状态')}<span>操作</span></div>`;
-    KcsCopy.mount(root);
+    root.replaceChildren();
+    columnLabels.innerHTML = `<input type="checkbox" aria-label="全选当前结果" id="model-all">${caption('model.name', '显示名称')}${caption('model.id', '<span class="id-label">模型 ID</span><span class="id-short">ID</span>')}${caption('model.context', '上下文')}${caption('model.output', '<span><span class="output-prefix">最大</span>输出</span>')}${caption('model.effort', '推理')}${caption('model.speed', '速度')}${caption('visibility.model', '状态')}<span>操作</span>`;
+    KcsCopy.mount(columnLabels);
     const checkAll = $('model-all');
     checkAll.indeterminate = selected > 0 && selected < visible.length;
     checkAll.checked = selected === visible.length;
@@ -866,7 +904,7 @@ window.startKcs = async function (workspace) {
           };
       }
       for (const m of rows) group.append(modelRow(m));
-      directOrder(group, models, [...group.querySelectorAll('.model-line')], rows);
+      directOrder(group, models, [...group.querySelectorAll('.model-line')], rows, scrollPane);
     }
     if (!scope)
       directOrder(
@@ -874,12 +912,21 @@ window.startKcs = async function (workspace) {
         vendors,
         [...root.querySelectorAll('.model-group')],
         shown.map(([v]) => v),
+        scrollPane,
       );
     syncBands();
+    scrollPane.scrollTop = scrollTop;
+    updateDock();
   }
   $('vendor-search').oninput = sidebar;
-  $('model-search').oninput = render;
-  $('model-filter').onchange = render;
+  function filterRows() {
+    const start = table.getBoundingClientRect().top - pinEdge();
+    if (start < 0) scrollPane.scrollTop += start;
+    render();
+  }
+  $('model-search').oninput = filterRows;
+  $('model-filter').onchange = filterRows;
+
   mountVaneSelects($('model-page'));
 
   // Reorder only the slots represented by the visible items. No provider reassignment.
@@ -976,13 +1023,25 @@ window.startKcs = async function (workspace) {
     const d = drag;
     if (!d.handle.isConnected) return clearDrag();
     const box = d.scroller?.getBoundingClientRect();
-    const top = box?.top ?? header.getBoundingClientRect().bottom + $('selection-bar').offsetHeight;
+    const top =
+      d.scroller === scrollPane
+        ? Math.max(box.top, columnLabels.getBoundingClientRect().bottom)
+        : (box?.top ?? header.getBoundingClientRect().bottom);
+
     const bottom = box?.bottom ?? innerHeight;
     const bounds = d.container.getBoundingClientRect();
-    const inside = d.x >= bounds.left - 6 && d.x <= bounds.right + 6 && d.y >= top - 3 && d.y <= bottom + 3;
+    const inTable = d.scroller === scrollPane;
+    const inside =
+      d.x >= bounds.left - 6 && d.x <= bounds.right + 6 && d.y >= (inTable ? top : top - 3) && d.y <= bottom + 3;
     if (inside && !d.horizontal) {
-      const distance = d.y < top + 30 ? d.y - top - 30 : d.y > bottom - 30 ? d.y - bottom + 30 : 0;
-      if (distance) (d.scroller || window).scrollBy(0, Math.round(distance / 3));
+      // In an embedded view the host can intercept the last few pointer moves.
+      // Start gently before reaching that strip, without growing into the header.
+      const lowerEdge = inTable ? Math.min(92, (bottom - top) / 4) : 30;
+      const distance = d.y < top + 30 ? d.y - top - 30 : Math.max(0, d.y - bottom + lowerEdge);
+      if (distance) {
+        const scale = distance > 0 ? lowerEdge : 30;
+        (d.scroller || window).scrollBy(0, Math.round((10 * distance) / scale));
+      }
     }
     if (inside && d.horizontal) {
       const delta =
@@ -1543,10 +1602,15 @@ window.startKcs = async function (workspace) {
     );
   const workspaceTabs = [...$('workspace-tabs').querySelectorAll('[role=tab]')];
   const currentScene = () => (!$('template-page').hidden ? 'templates' : scope ? 'channels' : 'models');
-  const offsets = { models: 0, templates: 0 };
+  const offsets = { models: 0, templates: 0, rail: 0 };
   function switchWorkspace(next, announce = true) {
     const previous = $('template-page').hidden ? 'models' : 'templates';
-    if (previous !== next) offsets[previous] = window.scrollY;
+    if (previous !== next) {
+      if (previous === 'models') {
+        offsets.models = scrollPane.scrollTop;
+        offsets.rail = $('vendor-list').scrollTop;
+      } else offsets.templates = window.scrollY;
+    }
     for (const tab of workspaceTabs) {
       const selected = tab.dataset.workspace === next;
       tab.setAttribute('aria-selected', selected);
@@ -1555,7 +1619,14 @@ window.startKcs = async function (workspace) {
     }
     updateRail();
     if (next === 'templates') drawTemplates();
-    if (previous !== next) window.scrollTo(0, offsets[next]);
+    if (previous !== next) {
+      if (next === 'models') {
+        window.scrollTo(0, 0);
+        scrollPane.scrollTop = offsets.models;
+        $('vendor-list').scrollTop = offsets.rail;
+        updateDock();
+      } else window.scrollTo(0, offsets.templates);
+    }
     if (announce) report(currentScene());
   }
   for (const tab of workspaceTabs) tab.onclick = () => switchWorkspace(tab.dataset.workspace);
@@ -2020,7 +2091,16 @@ window.startKcs = async function (workspace) {
       return;
     if (fresh.revision !== revision) {
       try {
-        sessionStorage.setItem('kcs-location', JSON.stringify({ scope, tab: currentScene(), y: scrollY }));
+        sessionStorage.setItem(
+          'kcs-location',
+          JSON.stringify({
+            scope,
+            tab: currentScene(),
+            y: scrollY,
+            top: $('model-page').hidden ? offsets.models : scrollPane.scrollTop,
+            rail: $('model-page').hidden ? offsets.rail : $('vendor-list').scrollTop,
+          }),
+        );
       } catch {}
       location.reload();
       return;
@@ -2042,7 +2122,14 @@ window.startKcs = async function (workspace) {
   await visibility.refresh();
   if (loc && vendor(loc.scope)) scope = loc.scope;
   render();
-  if (loc?.tab === 'templates') switchWorkspace('templates');
-  if (loc) scrollTo(0, loc.y);
+  if (loc && (!loc.scope || loc.scope === scope)) {
+    scrollPane.scrollTop = loc.top || 0;
+    $('vendor-list').scrollTop = loc.rail || 0;
+    updateDock();
+  }
+  if (loc?.tab === 'templates') {
+    switchWorkspace('templates');
+    scrollTo(0, loc.y);
+  }
   if (editor.initialAuto.count) await persist(true);
 };

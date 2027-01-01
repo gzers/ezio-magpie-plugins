@@ -425,6 +425,21 @@ async function main() {
       });
       assert.deepEqual(geometry, { width, rail: !narrow, height: 47, columns: 9, aligned: true, fits: true });
     }
+    // Classic scrollbars in a long WebKit iframe must not collapse a 640px host.
+    const spacer = await standalone.evaluateHandle(() => {
+      const spacer = document.createElement('div');
+      spacer.style.height = '150vh';
+      document.body.append(spacer);
+      return spacer;
+    });
+    for (const width of [640, 639, 640]) {
+      await standalone.setViewportSize({ width, height: 740 });
+      await standalone.locator(width < 640 ? '#vendor-compact' : '#vendor-list').waitFor();
+      assert.equal(await standalone.locator('#vendor-list').isVisible(), width >= 640);
+      assert.equal(await standalone.locator('.model-group .model-line').first().evaluate(el => el.offsetHeight), 47);
+    }
+    await spacer.evaluate(el => el.remove());
+    await spacer.dispose();
     const railButton = standalone.locator('#channel-rail-toggle');
     const trigger = standalone.locator('#vendor-compact');
     const drawer = standalone.locator('#channel-drawer');

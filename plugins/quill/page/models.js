@@ -12,7 +12,9 @@ window.startKcs = async function (workspace) {
   const header = document.querySelector('.appbar');
   // Auto-collapse never replaces a user's desktop preference.
   const railToggle = $('channel-rail-toggle');
-  const narrow = matchMedia('(width < 640px)');
+  // WebKit excludes classic scrollbars from media queries in embedded pages.
+  // Use the whole iframe width so opening a modal cannot flip the rail state.
+  const narrow = () => window.innerWidth < 640;
   const drawer = $('channel-drawer');
   const drawerTrigger = $('vendor-compact');
   const channelRail = $('model-sidebar');
@@ -44,18 +46,18 @@ window.startKcs = async function (workspace) {
   };
   let railCollapsed = data.railCollapsed === true;
   function updateRail() {
-    const compact = narrow.matches || railCollapsed;
+    const compact = narrow() || railCollapsed;
     if (!compact || !$('template-page').hidden) closeChannels();
     if (compact && !drawer.contains(channelRail)) drawer.append(channelRail);
     if (!compact && drawer.contains(channelRail)) drawer.after(channelRail);
     $('model-page').toggleAttribute('data-compact', compact);
-    railToggle.hidden = narrow.matches || !$('template-page').hidden;
+    railToggle.hidden = narrow() || !$('template-page').hidden;
     railToggle.setAttribute('aria-expanded', String(!compact));
     railToggle.title = compact ? '展开渠道栏' : '收起渠道栏';
     railToggle.setAttribute('aria-label', railToggle.title);
   }
   railToggle.onclick = async () => {
-    if (railToggle.disabled || narrow.matches) return;
+    if (railToggle.disabled || narrow()) return;
     railCollapsed = !railCollapsed;
     updateRail();
     railToggle.disabled = true;
@@ -67,7 +69,7 @@ window.startKcs = async function (workspace) {
       railToggle.disabled = false;
     }
   };
-  narrow.addEventListener('change', updateRail);
+  window.addEventListener('resize', updateRail);
   updateRail();
   const offsetsObserver = new ResizeObserver((entries) => {
     for (const { target } of entries)

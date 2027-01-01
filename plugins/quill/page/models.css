@@ -673,7 +673,7 @@ body[data-ordering] #vendor-list {
   transform-origin: 15px 12px;
   transform: rotate(180deg);
 }
-@media (640px <= width <= 980px) {
+@media (620px < width <= 980px) {
   .appbar:has(#channel-rail-toggle:not([hidden])),
   #kcs-home:has(#model-page:not([hidden])) {
     --kcs-rail: clamp(178px, 100% - 620px, 226px);
@@ -686,10 +686,10 @@ body[data-ordering] #vendor-list {
   .vendor-line .vendor-icon img { max-width: 19px; max-height: 19px; }
 }
 /* Keep the host's embedded rail usable before switching to a drawer. */
-@media (640px <= width < 768px) {
+@media (620px < width < 768px) {
   .appbar:has(#channel-rail-toggle:not([hidden])),
   #kcs-home:has(#model-page:not([hidden])) {
-    width: calc(100% - 16px);
+    width: max(calc(100% - 16px), min(612px, 100% - 8px));
     --kcs-rail: clamp(162px, 100% - 472px, 178px);
     --kcs-gap: 8px;
   }
@@ -1077,7 +1077,7 @@ html:has(#channel-drawer[open]) { overflow: hidden; }
   color: var(--accent);
 }
 @media (width < 640px) {
-  #workspace-tabs {
+  .appbar:has(#channel-rail-toggle[hidden]) #workspace-tabs {
     position: static;
     transform: none;
     order: 3;

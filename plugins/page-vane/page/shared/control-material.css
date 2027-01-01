@@ -1,0 +1,102 @@
+/* Stationary controls share one quiet surface. Menus, tips and notifications
+   keep their own overlay material. The gallery can opt back into the old finish. */
+:root[data-fields='flat'] {
+  --field-fill: color-mix(in srgb, var(--text) 3%, transparent);
+  --field-edge: color-mix(in srgb, var(--text) 15%, transparent);
+  --field-hover: color-mix(in srgb, var(--text) 6%, transparent);
+  --field-hover-edge: color-mix(in srgb, var(--text) 29%, transparent);
+  --field-active: color-mix(in srgb, var(--accent) 7%, var(--panel, var(--panel2)));
+  --field-radius: 6px;
+}
+:root[data-fields='flat'][data-theme='light'] {
+  --field-fill: color-mix(in srgb, var(--text) 2%, transparent);
+  --field-edge: color-mix(in srgb, var(--text) 18%, transparent);
+}
+:root[data-fields='flat'][data-control-material='solid'] {
+  --field-fill: var(--panel2);
+  --field-hover: color-mix(in srgb, var(--text) 5%, var(--panel2));
+}
+:root[data-fields='flat'] body {
+  /* Keep the illusion of depth on floating UI, not on every settings row. */
+  & :is(.vane-settings-section:not([data-floating]), .spec section[data-spec-group], .spec-sidebar) {
+    background: var(--panel, var(--panel2));
+    box-shadow: none;
+  }
+  & :is(.appbar-actions, .overview .controls, .overview .segmented, .ledger-switch,
+        .spec-segments, .glass-segments, .vane-options-tabs, .vane-setting-choices,
+        .pose-tabs, .node-loads, .combo-filter) {
+    --tool-gleam: inset 0 0 0 1px var(--soft-stroke, var(--settings-line));
+    --tool-glass: var(--vane-control-fill);
+    --tool-selected: color-mix(in srgb, var(--accent) 13%, var(--panel, var(--panel2)));
+  }
+  & :is(.appbar-actions, .overview .controls, .overview .segmented, .ledger-switch,
+        .spec-segments, .glass-segments, .vane-options-tabs, .pose-tabs, .node-loads, .combo-filter) {
+    background: var(--tool-glass);
+    box-shadow: inset 0 0 0 1px var(--tool-rim, var(--soft-stroke));
+  }
+  & :is(.vane-settings-back, .vane-reset-option button, .ir-actions button, .inspect-close, .combo-close) {
+    background: var(--field-fill);
+    box-shadow: none;
+    &:enabled:is(:hover, :focus-visible) { background: var(--field-hover); }
+  }
+  & button.vane-button:not(.appbar-actions button, .ui-notification button, [data-row-action]) {
+    background: var(--field-fill);
+    box-shadow: none;
+    border-color: var(--button-border);
+    &[data-tone] { background: color-mix(in srgb, var(--button-ink) 9%, transparent); }
+    &:enabled:hover { background: color-mix(in srgb, var(--button-ink) 12%, transparent); }
+    &:enabled:active { background: color-mix(in srgb, var(--button-ink) 14%, transparent); }
+  }
+  & button.vane-button[data-row-action] {
+    --button-fill: transparent;
+    &:not([data-status]) { color: var(--soft); }
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    border-radius: var(--field-radius);
+    &:enabled:is(:hover, :focus-visible) { background: var(--field-hover); }
+    &:not([data-status]):enabled:is(:hover, :focus-visible) { color: var(--text); }
+    &[aria-pressed='true']:not([data-status]) { color: var(--accent); }
+  }
+  & :is(#vane-options, [data-plugin-settings]) {
+    --settings-surface: var(--field-fill);
+    & .vane-apply {
+      box-shadow: none;
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+      &:enabled:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+    }
+  }
+  & #vane-backup .vane-sync-actions button:not(.vane-apply) {
+    box-shadow: none;
+    background: var(--field-fill);
+    border: 1px solid var(--field-edge);
+    &:enabled:hover { background: var(--field-hover); }
+  }
+}
+/* Settings have ID-scoped defaults. Keep field states consistent inside dialogs. */
+:root[data-fields='flat'] :is(body, #vane-options) {
+  /* Number/unit pairs draw one border on the wrapper. Keep native switches,
+     range sliders, file and colour pickers out of the text-field rules. */
+  & :is(input:not([type]):not(.vil-search input, .vane-padding-number input), input:is([type='text'], [type='email'], [type='password'], [type='search'],
+        [type='url'], [type='date'], [type='datetime-local'], [type='time'], [type='number']):not(.vil-search input, .vane-padding-number input),
+        textarea, .vane-padding-number, .vil-search, button.vane-select-trigger, button.vane-node-picker-trigger,
+        .catalog-controls select, .field select) {
+    background: var(--field-fill);
+    border: 1px solid var(--field-edge);
+    border-radius: var(--field-radius);
+    box-shadow: none;
+    &:not(:disabled, [readonly]):hover {
+      border-color: var(--field-hover-edge);
+      background: var(--field-hover);
+    }
+    &:not(:disabled):is(:focus-within, [aria-expanded='true']) {
+      background: var(--field-active);
+      border-color: var(--accent);
+    }
+    &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    &[aria-invalid='true'] { border-color: var(--status-bad, #cc4949); }
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root[data-fields='flat'] { --field-fill: var(--panel2); --field-hover: var(--panel, var(--panel2)); }
+}

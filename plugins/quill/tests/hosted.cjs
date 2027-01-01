@@ -133,6 +133,16 @@ async function main() {
     assert(await nav.locator('.nav-pic :is(img,.mask)').isVisible());
     const channels = f.locator('#vendor-list .vendor-choice');
     assert.equal(await channels.count(), 4);
+    // Exercise the real sandboxed frame as well as the standalone responsive layout.
+    await q('channel-rail-toggle').click();
+    await q('vendor-compact').click();
+    await q('channel-drawer').waitFor();
+    assert(await q('close-channels').evaluate((el) => document.activeElement === el));
+    await q('close-channels').press('Escape');
+    await q('channel-drawer').waitFor({ state: 'hidden' });
+    assert(await q('vendor-compact').evaluate((el) => document.activeElement === el));
+    await q('channel-rail-toggle').click();
+    await q('vendor-list').waitFor();
     await verify('3 / 3', 'model-matches');
     const speed = f.locator('#group-test-a .model-tier').first();
     const pickSpeed = async (value) => {

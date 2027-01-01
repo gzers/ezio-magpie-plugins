@@ -29,6 +29,7 @@ window.startKcs = async function (workspace) {
       sidebar();
     }
     drawer.showModal();
+    $('close-channels').focus({ preventScroll: true });
     drawerTrigger.setAttribute('aria-expanded', 'true');
     const active = channelRail.querySelector('[data-active=true] .vendor-choice');
     active?.scrollIntoView({ block: 'nearest' });
